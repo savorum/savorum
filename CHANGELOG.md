@@ -4,6 +4,35 @@ Notable changes to Savorum Core. Each release publishes
 `ghcr.io/savorum/savorum` and, with PDF and photo import,
 `ghcr.io/savorum/savorum` with a `-documents` tag.
 
+## Unreleased
+
+### Added
+
+- Add import support for Mela, Cooklang, Crouton, and RecipeKeeper exports.
+- Add HEIC/HEIF, WebP, AVIF, TIFF, and JPEG XL photo imports.
+- Add bulk URL imports.
+- Add an OCR language choice for PDF and photo imports, with re-scanning in a different language during review.
+- Add pasting images from the clipboard on the Imports page.
+- Add warnings for low-confidence OCR text.
+- Add `time:`, `active:`, and `lang:` search qualifiers, cooking count and date forms of `made:`, and excluding any qualifier with a leading `-`.
+- Add a pantry link to find recipes using an ingredient.
+- Add a title page, table of contents, and section headings to full-page book prints, with a toggle in print options. A book cover made for the page size at 300 ppi prints edge to edge as the title page.
+- Show the book's title in the footer of printed book pages.
+- Add printing of shopping lists and meal plans.
+- Add bulk facet assignment to the bulk API.
+- Add endpoint and schema search to `savorum_help`, an MCP server card at `/.well-known/mcp/server-card.json`, and an MCP Registry manifest.
+
+### Changed
+
+- Bundle PaddleOCR via ONNX Runtime alongside Tesseract in the `documents` image, supporting 35 OCR languages with lower peak memory, automatic rotation recovery, and dark-mode screenshot inversion.
+- Use server-side bulk endpoints for bulk tag and facet updates in the web library.
+- Reject `on_duplicate` in URL preview requests; choose the duplicate policy when committing the preview.
+
+### Fixed
+
+- Fix full-text and ingredient search missing partial words in Chinese, Japanese, Korean, and Thai.
+- Fix recipe cards showing a tag and a category with the same name twice.
+
 ## 0.6.0
 
 ### Added
