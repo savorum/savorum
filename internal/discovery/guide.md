@@ -55,7 +55,7 @@ The setup prompt contains no secret. Keep device codes and issued credentials ou
 
 MCP exposes three tools. They use relative `/api/v1` paths, act in the approved library, and apply the same permissions and validation as direct HTTP requests.
 
-- `savorum_help`: this guide, one endpoint or component schema, or HTTP API authorization with `topic: "connect"`.
+- `savorum_help`: this guide, search available endpoint paths and schema names with `query` (or `"*"` for all endpoints), inspect one endpoint or component schema, or HTTP API authorization with `topic: "connect"`.
 - `savorum_read`: GET operations.
 - `savorum_write`: `method` (POST, PUT, PATCH or DELETE), `path`, and a JSON `body` built from the endpoint's request schema. Pass the current revision as `revision` for conditional writes, and `idempotency_key` to operations that declare an `Idempotency-Key` header. Reuse a key only to retry the same request.
 

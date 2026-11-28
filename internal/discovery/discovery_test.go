@@ -122,3 +122,30 @@ func TestAPICatalog(t *testing.T) {
 		t.Fatalf("catalog = %s", response.Body.String())
 	}
 }
+
+func TestMCPServerCardUsesResolvedOrigin(t *testing.T) {
+	t.Parallel()
+
+	response := serve(t, handler("https://cook.example.org/"), "/.well-known/mcp/server-card.json")
+	if response.Code != http.StatusOK || !strings.HasPrefix(response.Header().Get("Content-Type"), "application/json") {
+		t.Fatalf("server card = %d %s", response.Code, response.Body.String())
+	}
+
+	var card struct {
+		Name        string `json:"name"`
+		Description string `json:"description"`
+		Remotes     []struct {
+			Type string `json:"type"`
+			URL  string `json:"url"`
+		} `json:"remotes"`
+		OAuthResource string `json:"oauth_protected_resource"`
+	}
+	if err := json.Unmarshal(response.Body.Bytes(), &card); err != nil {
+		t.Fatal(err)
+	}
+
+	if card.Name != "io.github.savorum/savorum" || card.Description == "" || len(card.Remotes) != 1 || card.Remotes[0].Type != "streamable-http" ||
+		card.Remotes[0].URL != "https://cook.example.org/mcp" || card.OAuthResource != "https://cook.example.org/.well-known/oauth-protected-resource/mcp" {
+		t.Fatalf("card = %+v", card)
+	}
+}

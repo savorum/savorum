@@ -1,0 +1,25 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "app.savorum/savorum",
+  "title": "Savorum",
+  "description": "Recipe library with structured ingredients, meal planning, shopping lists, and SREF exchange.",
+  "version": "0.7.0",
+  "websiteUrl": "https://savorum.app",
+  "repository": {
+    "url": "https://github.com/savorum/savorum",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://{instance_host}/mcp",
+      "variables": {
+        "instance_host": {
+          "description": "Host and optional base path of your Savorum instance, without the scheme or a trailing slash",
+          "isRequired": true,
+          "format": "string"
+        }
+      }
+    }
+  ]
+}
