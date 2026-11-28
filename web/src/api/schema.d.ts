@@ -75,43 +75,63 @@ export interface components {
       value?: string
     }
     "Apply-bulk-book-recipesRequest": {
+      add_facets?: string[] | null
       add_tags?: string[] | null
       book_id?: string
       book_revision?: number
       items: components["schemas"]["Target"][] | null
       member?: boolean
+      remove_facets?: string[] | null
+      remove_tags?: string[] | null
+    }
+    "Apply-bulk-facets-recipesRequest": {
+      add_facets?: string[] | null
+      add_tags?: string[] | null
+      book_id?: string
+      book_revision?: number
+      items: components["schemas"]["Target"][] | null
+      member?: boolean
+      remove_facets?: string[] | null
       remove_tags?: string[] | null
     }
     "Apply-bulk-read-recipesRequest": {
+      add_facets?: string[] | null
       add_tags?: string[] | null
       book_id?: string
       book_revision?: number
       items: components["schemas"]["Target"][] | null
       member?: boolean
+      remove_facets?: string[] | null
       remove_tags?: string[] | null
     }
     "Apply-bulk-restore-recipesRequest": {
+      add_facets?: string[] | null
       add_tags?: string[] | null
       book_id?: string
       book_revision?: number
       items: components["schemas"]["Target"][] | null
       member?: boolean
+      remove_facets?: string[] | null
       remove_tags?: string[] | null
     }
     "Apply-bulk-tags-recipesRequest": {
+      add_facets?: string[] | null
       add_tags?: string[] | null
       book_id?: string
       book_revision?: number
       items: components["schemas"]["Target"][] | null
       member?: boolean
+      remove_facets?: string[] | null
       remove_tags?: string[] | null
     }
     "Apply-bulk-trash-recipesRequest": {
+      add_facets?: string[] | null
       add_tags?: string[] | null
       book_id?: string
       book_revision?: number
       items: components["schemas"]["Target"][] | null
       member?: boolean
+      remove_facets?: string[] | null
       remove_tags?: string[] | null
     }
     Asset: {
@@ -3504,6 +3524,19 @@ export interface paths {
         }
       }
       body: components["schemas"]["Apply-bulk-book-recipesRequest"]
+      data: components["schemas"]["BulkOutputBody"]
+      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+    }
+  }
+  "/api/v1/bulk/recipes/facets": {
+    /** Bulk facets recipes */
+    post: {
+      params?: {
+        header?: {
+          "Idempotency-Key"?: string
+        }
+      }
+      body: components["schemas"]["Apply-bulk-facets-recipesRequest"]
       data: components["schemas"]["BulkOutputBody"]
       error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
     }

@@ -4,6 +4,7 @@ import test from "node:test"
 import type { BookSummary, RecipeOrganization } from "@/api/client"
 
 import {
+  executeBulkTagAndFacetPlan,
   planIdentifiers,
   planMembership,
   planOrganization,
@@ -109,4 +110,114 @@ test("a bulk edit rewrites only the organization it was given", () => {
 test("a plan with nothing in it is not applicable", () => {
   assert.equal(plannedChanges({ tags: {}, facets: {}, books: {} }), 0)
   assert.equal(plannedChanges({ tags: { a: "add" }, facets: { b: "remove" }, books: {} }), 2)
+})
+
+test("bulk tag and facet execution batches by limit and bounds organization fetch concurrency", async () => {
+  const ids = ["r1", "r2", "r3", "r4", "r5"]
+  let inFlight = 0
+  let maxInFlight = 0
+  const tagBatches: { id: string; revision: number }[][] = []
+  const facetBatches: { id: string; revision: number }[][] = []
+  const progress: number[] = []
+
+  const failures = await executeBulkTagAndFacetPlan(
+    ids,
+    { tags: { quick: "add" }, facets: { dinner: "add" }, books: {} },
+    {
+      batchSize: 2,
+      concurrency: 2,
+      getOrganization: async (id) => {
+        inFlight += 1
+        maxInFlight = Math.max(maxInFlight, inFlight)
+        await new Promise((resolve) => setTimeout(resolve, 5))
+        inFlight -= 1
+        return { revision: Number(id.slice(1)) }
+      },
+      applyTags: async (items) => {
+        tagBatches.push(items)
+        return {
+          items: items.map((item) => ({
+            id: item.id,
+            status: "succeeded",
+            revision: item.revision + 10,
+          })),
+        }
+      },
+      applyFacets: async (items) => {
+        facetBatches.push(items)
+        return {
+          items: items.map((item) => ({
+            id: item.id,
+            status: "succeeded",
+            revision: item.revision + 10,
+          })),
+        }
+      },
+      waitForJob: async () => {
+        throw new Error("unexpected job wait")
+      },
+      onProgress: (done) => progress.push(done),
+    },
+  )
+
+  assert.deepEqual(failures, [])
+  assert.ok(maxInFlight <= 2, `maxInFlight=${maxInFlight} exceeded concurrency 2`)
+  assert.deepEqual(
+    tagBatches.map((batch) => batch.length),
+    [2, 2, 1],
+  )
+  assert.deepEqual(facetBatches, [
+    [
+      { id: "r1", revision: 11 },
+      { id: "r2", revision: 12 },
+    ],
+    [
+      { id: "r3", revision: 13 },
+      { id: "r4", revision: 14 },
+    ],
+    [{ id: "r5", revision: 15 }],
+  ])
+  assert.deepEqual(progress, [2, 4, 5])
+})
+
+test("queued 202 bulk responses wait for the job before facets and report job failures", async () => {
+  const facetInputs: { id: string; revision: number }[][] = []
+  const waitedJobs: string[] = []
+
+  const failures = await executeBulkTagAndFacetPlan(
+    ["r1", "r2", "r3"],
+    { tags: { quick: "add" }, facets: { dinner: "add" }, books: {} },
+    {
+      batchSize: 10,
+      getOrganization: async () => ({ revision: 1 }),
+      applyTags: async () => ({ job: { id: "job-tags" } }),
+      applyFacets: async (items) => {
+        facetInputs.push(items)
+        return { job: { id: "job-facets" } }
+      },
+      waitForJob: async (jobID) => {
+        waitedJobs.push(jobID)
+        if (jobID === "job-tags") {
+          return [
+            { id: "r1", status: "succeeded", revision: 2 },
+            { id: "r2", status: "failed" },
+            { id: "r3", status: "succeeded", revision: 2 },
+          ]
+        }
+        return [
+          { id: "r1", status: "succeeded", revision: 3 },
+          { id: "r3", status: "failed" },
+        ]
+      },
+    },
+  )
+
+  assert.deepEqual(waitedJobs, ["job-tags", "job-facets"])
+  assert.deepEqual(facetInputs, [
+    [
+      { id: "r1", revision: 2 },
+      { id: "r3", revision: 2 },
+    ],
+  ])
+  assert.deepEqual(failures, ["r2", "r3"])
 })

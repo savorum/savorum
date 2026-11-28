@@ -118,3 +118,136 @@ export function plannedChangeList(
   }
   return changes
 }
+
+export interface BulkTarget {
+  id: string
+  revision: number
+}
+
+export interface BulkItemOutcome {
+  id: string
+  status: string
+  revision?: number
+}
+
+export interface BulkResponse {
+  items?: BulkItemOutcome[] | null
+  job?: { id: string } | null
+}
+
+export interface BulkTagAndFacetRunner {
+  batchSize: number
+  concurrency?: number
+  getOrganization: (id: string) => Promise<{ revision: number }>
+  applyTags: (items: BulkTarget[], addTags: string[], removeTags: string[]) => Promise<BulkResponse>
+  applyFacets: (
+    items: BulkTarget[],
+    addFacets: string[],
+    removeFacets: string[],
+  ) => Promise<BulkResponse>
+  waitForJob: (jobID: string) => Promise<BulkItemOutcome[]>
+  onProgress?: (done: number) => void
+  onError?: (error: unknown) => void
+}
+
+async function resolveBulkItems(
+  response: BulkResponse,
+  waitForJob: (jobID: string) => Promise<BulkItemOutcome[]>,
+): Promise<BulkItemOutcome[]> {
+  if (response.items != null) return response.items
+  if (response.job?.id) return waitForJob(response.job.id)
+  throw new Error("Bulk response returned neither items nor a job")
+}
+
+/**
+ * Applies tag and facet changes in batches bounded by the server's synchronous
+ * bulk limit, with bounded concurrency for organization revision reads and
+ * job polling fallback if a batch is still queued as 202.
+ */
+export async function executeBulkTagAndFacetPlan(
+  ids: readonly string[],
+  chosen: BulkOrganizationPlan,
+  runner: BulkTagAndFacetRunner,
+): Promise<string[]> {
+  const failures = new Set<string>()
+  const batchSize = Math.max(1, Math.floor(runner.batchSize))
+  const concurrency = Math.max(1, Math.floor(runner.concurrency ?? 6))
+
+  const addTags = Object.keys(chosen.tags).filter((id) => chosen.tags[id] === "add")
+  const removeTags = Object.keys(chosen.tags).filter((id) => chosen.tags[id] === "remove")
+  const addFacets = Object.keys(chosen.facets).filter((id) => chosen.facets[id] === "add")
+  const removeFacets = Object.keys(chosen.facets).filter((id) => chosen.facets[id] === "remove")
+
+  let completed = 0
+  for (let offset = 0; offset < ids.length; offset += batchSize) {
+    const chunk = ids.slice(offset, offset + batchSize)
+    const revisions = new Map<string, number>()
+
+    let cursor = 0
+    const workers = Array.from({ length: Math.min(concurrency, chunk.length) }, async () => {
+      while (cursor < chunk.length) {
+        const id = chunk[cursor++]!
+        try {
+          const current = await runner.getOrganization(id)
+          revisions.set(id, current.revision)
+        } catch (failure) {
+          failures.add(id)
+          runner.onError?.(failure)
+        }
+      }
+    })
+    await Promise.all(workers)
+
+    if ((addTags.length > 0 || removeTags.length > 0) && revisions.size > 0) {
+      const sent = [...revisions.entries()].map(([id, revision]) => ({ id, revision }))
+      try {
+        const items = await resolveBulkItems(
+          await runner.applyTags(sent, addTags, removeTags),
+          runner.waitForJob,
+        )
+        const succeeded = new Set<string>()
+        for (const item of items) {
+          if (item.status === "succeeded") {
+            succeeded.add(item.id)
+            if (item.revision) revisions.set(item.id, item.revision)
+          }
+        }
+        for (const target of sent) {
+          if (!succeeded.has(target.id)) {
+            failures.add(target.id)
+            revisions.delete(target.id)
+          }
+        }
+      } catch (failure) {
+        runner.onError?.(failure)
+        for (const target of sent) failures.add(target.id)
+        revisions.clear()
+      }
+    }
+
+    if ((addFacets.length > 0 || removeFacets.length > 0) && revisions.size > 0) {
+      const sent = [...revisions.entries()].map(([id, revision]) => ({ id, revision }))
+      try {
+        const items = await resolveBulkItems(
+          await runner.applyFacets(sent, addFacets, removeFacets),
+          runner.waitForJob,
+        )
+        const succeeded = new Set<string>()
+        for (const item of items) {
+          if (item.status === "succeeded") succeeded.add(item.id)
+        }
+        for (const target of sent) {
+          if (!succeeded.has(target.id)) failures.add(target.id)
+        }
+      } catch (failure) {
+        runner.onError?.(failure)
+        for (const target of sent) failures.add(target.id)
+      }
+    }
+
+    completed += chunk.length
+    runner.onProgress?.(completed)
+  }
+
+  return ids.filter((id) => failures.has(id))
+}

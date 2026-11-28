@@ -117,7 +117,7 @@ func automationError(err error) error {
 }
 
 func registerAutomation(api huma.API, recipes RecipeService, options Options) {
-	for _, action := range []string{"read", "tags", "book", "trash", "restore"} {
+	for _, action := range []string{"read", "tags", "facets", "book", "trash", "restore"} {
 		registerBulk(api, recipes, options, action)
 	}
 
@@ -355,12 +355,14 @@ func registerBulk(api huma.API, recipes RecipeService, options Options, action s
 		return
 	}
 
-	huma.Register(api, huma.Operation{OperationID: "apply-bulk-" + action + "-recipes", Method: http.MethodPost, Path: "/api/v1/bulk/recipes/" + action, Summary: "Bulk " + action + " recipes", Description: "Partial success: each item uses normal resource authorization and its own revision. Tags/book use the organization's revision; trash/restore use the recipe revision. Book membership also requires the initial book revision, advanced only by this batch's successful items. Work above the advertised synchronous limit, or with an Idempotency-Key, returns 202 with a persistent job. No arbitrary operation names are accepted.", Tags: []string{"Bulk"}, Errors: []int{403, 409, 422, 429}}, func(ctx context.Context, input *struct {
+	huma.Register(api, huma.Operation{OperationID: "apply-bulk-" + action + "-recipes", Method: http.MethodPost, Path: "/api/v1/bulk/recipes/" + action, Summary: "Bulk " + action + " recipes", Description: "Partial success: each item uses normal resource authorization and its own revision. Tags, facets, and book use the organization's revision; trash/restore use the recipe revision. Book membership also requires the initial book revision, advanced only by this batch's successful items. Work above the advertised synchronous limit, or with an Idempotency-Key, returns 202 with a persistent job. No arbitrary operation names are accepted.", Tags: []string{"Bulk"}, Errors: []int{403, 409, 422, 429}}, func(ctx context.Context, input *struct {
 		IdempotencyKey string `header:"Idempotency-Key" maxLength:"200"`
 		Body           struct {
 			Items        []automation.Target `json:"items" minItems:"1" maxItems:"10000"`
 			AddTags      []string            `json:"add_tags,omitempty" maxItems:"100"`
 			RemoveTags   []string            `json:"remove_tags,omitempty" maxItems:"100"`
+			AddFacets    []string            `json:"add_facets,omitempty" maxItems:"100"`
+			RemoveFacets []string            `json:"remove_facets,omitempty" maxItems:"100"`
 			BookID       string              `json:"book_id,omitempty"`
 			BookRevision uint64              `json:"book_revision,omitempty"`
 			Member       bool                `json:"member,omitempty"`
@@ -369,7 +371,7 @@ func registerBulk(api huma.API, recipes RecipeService, options Options, action s
 	) (*bulkOutput, error) {
 		body := input.Body
 
-		request := automation.BulkRequest{Action: action, Items: body.Items, AddTags: body.AddTags, RemoveTags: body.RemoveTags, BookID: body.BookID, BookRevision: body.BookRevision, Member: body.Member}
+		request := automation.BulkRequest{Action: action, Items: body.Items, AddTags: body.AddTags, RemoveTags: body.RemoveTags, AddFacets: body.AddFacets, RemoveFacets: body.RemoveFacets, BookID: body.BookID, BookRevision: body.BookRevision, Member: body.Member}
 		if err := automation.ValidateBulk(request); err != nil {
 			return nil, automationError(err)
 		}

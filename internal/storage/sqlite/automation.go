@@ -218,7 +218,7 @@ func automationCapability(kind string) string {
 		return "recipes:read"
 	case "import":
 		return "imports:write"
-	case "bulk-tags", "bulk-book":
+	case "bulk-tags", "bulk-facets", "bulk-book":
 		return "library:write"
 	case "bulk-trash", "bulk-restore":
 		return "recipes:write"
