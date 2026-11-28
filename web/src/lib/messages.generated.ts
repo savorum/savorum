@@ -5219,6 +5219,9 @@ export const pantry_edit: Messages["pantry_edit"] = /* @__PURE__ */ localized("p
 export const pantry_failed: Messages["pantry_failed"] = /* @__PURE__ */ localized("pantry_failed", () => {
 	return /** @type {LocalizedString} */ (`The pantry could not be updated. Reload to check for household changes; your draft is still here.`)
 })
+export const pantry_find_recipes: Messages["pantry_find_recipes"] = /* @__PURE__ */ localized("pantry_find_recipes", () => {
+	return /** @type {LocalizedString} */ (`Find recipes`)
+})
 export const pantry_hint: Messages["pantry_hint"] = /* @__PURE__ */ localized("pantry_hint", () => {
 	return /** @type {LocalizedString} */ (`Keep a rough idea of what you have. Amounts are optional and never change automatically when you shop or cook.`)
 })

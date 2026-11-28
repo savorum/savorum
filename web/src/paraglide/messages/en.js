@@ -1670,6 +1670,7 @@
 /** @typedef {{}} Pantry_CancelInputs */
 /** @typedef {{}} Pantry_EditInputs */
 /** @typedef {{}} Pantry_FailedInputs */
+/** @typedef {{}} Pantry_Find_RecipesInputs */
 /** @typedef {{}} Pantry_HintInputs */
 /** @typedef {{}} Pantry_LocationInputs */
 /** @typedef {{ value: NonNullable<unknown> }} Pantry_May_HaveInputs */
@@ -9392,6 +9393,10 @@ export const pantry_edit = /** @type {(inputs: Pantry_EditInputs) => LocalizedSt
 
 export const pantry_failed = /** @type {(inputs: Pantry_FailedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`The pantry could not be updated. Reload to check for household changes; your draft is still here.`)
+};
+
+export const pantry_find_recipes = /** @type {(inputs: Pantry_Find_RecipesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Find recipes`)
 };
 
 export const pantry_hint = /** @type {(inputs: Pantry_HintInputs) => LocalizedString} */ () => {

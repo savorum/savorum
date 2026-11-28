@@ -1672,6 +1672,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Pantry_CancelInputs */
 /** @typedef {{}} Pantry_EditInputs */
 /** @typedef {{}} Pantry_FailedInputs */
+/** @typedef {{}} Pantry_Find_RecipesInputs */
 /** @typedef {{}} Pantry_HintInputs */
 /** @typedef {{}} Pantry_LocationInputs */
 /** @typedef {{ value: NonNullable<unknown> }} Pantry_May_HaveInputs */
@@ -71129,6 +71130,47 @@ export const pantry_failed = /** @type {((inputs?: Pantry_FailedInputs, options?
 	if (locale === "zh-Hans") return __zh_hans1.pantry_failed(inputs)
 	if (locale === "zh-Hant") return __zh_hant1.pantry_failed(inputs)
 	return __en.pantry_failed(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Find recipes" |
+*
+* @param {Pantry_Find_RecipesInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const pantry_find_recipes = /** @type {((inputs?: Pantry_Find_RecipesInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Pantry_Find_RecipesInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.pantry_find_recipes(inputs)
+	if (locale === "cs") return __cs.pantry_find_recipes(inputs)
+	if (locale === "da") return __da.pantry_find_recipes(inputs)
+	if (locale === "de") return __de.pantry_find_recipes(inputs)
+	if (locale === "el") return __el.pantry_find_recipes(inputs)
+	if (locale === "es") return __es.pantry_find_recipes(inputs)
+	if (locale === "fi") return __fi.pantry_find_recipes(inputs)
+	if (locale === "fr") return __fr.pantry_find_recipes(inputs)
+	if (locale === "he") return __he.pantry_find_recipes(inputs)
+	if (locale === "hu") return __hu.pantry_find_recipes(inputs)
+	if (locale === "id") return __id.pantry_find_recipes(inputs)
+	if (locale === "it") return __it.pantry_find_recipes(inputs)
+	if (locale === "ja") return __ja.pantry_find_recipes(inputs)
+	if (locale === "ko") return __ko.pantry_find_recipes(inputs)
+	if (locale === "nb") return __nb.pantry_find_recipes(inputs)
+	if (locale === "nl") return __nl.pantry_find_recipes(inputs)
+	if (locale === "pl") return __pl.pantry_find_recipes(inputs)
+	if (locale === "pt-BR") return __pt_br2.pantry_find_recipes(inputs)
+	if (locale === "pt-PT") return __pt_pt2.pantry_find_recipes(inputs)
+	if (locale === "ro") return __ro.pantry_find_recipes(inputs)
+	if (locale === "ru") return __ru.pantry_find_recipes(inputs)
+	if (locale === "sv") return __sv.pantry_find_recipes(inputs)
+	if (locale === "th") return __th.pantry_find_recipes(inputs)
+	if (locale === "tr") return __tr.pantry_find_recipes(inputs)
+	if (locale === "uk") return __uk.pantry_find_recipes(inputs)
+	if (locale === "vi") return __vi.pantry_find_recipes(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.pantry_find_recipes(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.pantry_find_recipes(inputs)
+	return __en.pantry_find_recipes(inputs)
 });
 /**
 * | output |

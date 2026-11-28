@@ -9,7 +9,10 @@ import { IntegrationsPage } from "./integrations-page"
 
 const requests = vi.hoisted(() => ({
   changeLibrary: (_library: string) => {},
-  GET: vi.fn(async () => ({ data: [], response: new Response("[]") })),
+  GET: vi.fn(async () => ({
+    data: [] as { id: string; name: string }[],
+    response: new Response("[]"),
+  })),
   PUT: vi.fn(async (_path?: unknown, _options?: unknown) => ({
     data: { revision: 1 },
     response: new Response("{}"),
@@ -20,7 +23,11 @@ const requests = vi.hoisted(() => ({
   ),
 }))
 vi.mock("@tanstack/solid-router", () => ({
-  Link: (props: { children?: JSX.Element }) => <a href="/account">{props.children}</a>,
+  Link: (props: { children?: JSX.Element; "aria-labelledby"?: string }) => (
+    <a href="/account" aria-labelledby={props["aria-labelledby"]}>
+      {props.children}
+    </a>
+  ),
 }))
 vi.mock("./account-state", async () => {
   const { createSignal } = await import("solid-js")
@@ -85,12 +92,21 @@ function compose(input: HTMLInputElement, value = "abc東京def") {
 }
 
 test("pantry drafts retain identity, focus, composition, and edits during a live refresh", async () => {
+  requests.GET.mockResolvedValueOnce({
+    data: [
+      { id: "shelf rice", name: "Rice" },
+      { id: "beans", name: "Beans" },
+    ],
+    response: new Response("[]"),
+  })
   const view = render(() => (
     <Suspense fallback={<p>Loading</p>}>
       <PantryPanel canEdit />
     </Suspense>
   ))
   fireEvent.click(await view.findByRole("button", { name: "Pantry" }))
+  expect(await view.findByRole("link", { name: "Find recipes Rice" })).toBeTruthy()
+  expect(view.getByRole("link", { name: "Find recipes Beans" })).toBeTruthy()
   fireEvent.click(await view.findByRole("button", { name: "Add ingredient" }))
   const inputs = [
     ...view.container.querySelectorAll<HTMLInputElement>("form input:not([type=date])"),

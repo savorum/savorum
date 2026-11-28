@@ -1668,6 +1668,7 @@ export const pantry_best_before_value: (inputs: Pantry_Best_Before_ValueInputs) 
 export const pantry_cancel: (inputs: Pantry_CancelInputs) => LocalizedString;
 export const pantry_edit: (inputs: Pantry_EditInputs) => LocalizedString;
 export const pantry_failed: (inputs: Pantry_FailedInputs) => LocalizedString;
+export const pantry_find_recipes: (inputs: Pantry_Find_RecipesInputs) => LocalizedString;
 export const pantry_hint: (inputs: Pantry_HintInputs) => LocalizedString;
 export const pantry_location: (inputs: Pantry_LocationInputs) => LocalizedString;
 export const pantry_may_have: (inputs: Pantry_May_HaveInputs) => LocalizedString;
@@ -4174,6 +4175,7 @@ export type Pantry_Best_Before_ValueInputs = { date: NonNullable<unknown> };
 export type Pantry_CancelInputs = {};
 export type Pantry_EditInputs = {};
 export type Pantry_FailedInputs = {};
+export type Pantry_Find_RecipesInputs = {};
 export type Pantry_HintInputs = {};
 export type Pantry_LocationInputs = {};
 export type Pantry_May_HaveInputs = { value: NonNullable<unknown> };
