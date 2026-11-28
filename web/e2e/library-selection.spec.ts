@@ -141,8 +141,8 @@ test("a bulk edit that fails part way through says what is still waiting", async
     await offered(dialog, "Add a tag", "tags to add", name, `Add ${name} to 1 recipe.`)
   ).click()
 
-  await page.route("**/organization", async (route) => {
-    if (route.request().method() === "PUT") {
+  await page.route("**/bulk/recipes/**", async (route) => {
+    if (route.request().method() === "POST") {
       await route.fulfill({ status: 503, json: { title: "Unavailable", status: 503 } })
       return
     }
@@ -153,7 +153,7 @@ test("a bulk edit that fails part way through says what is still waiting", async
   await expect(dialog.getByText("1 of 1 could not be saved. The rest were.")).toBeVisible()
 
   // The plan survives the failure, so the reader retries rather than rebuilds.
-  await page.unroute("**/organization")
+  await page.unroute("**/bulk/recipes/**")
   await dialog.getByRole("button", { name: "Try 1 again" }).click()
   await expect(dialog).not.toBeVisible()
   expect((await organization(request, recipe.id)).tag_ids ?? []).toHaveLength(1)

@@ -38,6 +38,8 @@ type BulkRequest struct {
 	Items        []Target `json:"items" minItems:"1" maxItems:"10000"`
 	AddTags      []string `json:"add_tags,omitempty" maxItems:"100"`
 	RemoveTags   []string `json:"remove_tags,omitempty" maxItems:"100"`
+	AddFacets    []string `json:"add_facets,omitempty" maxItems:"100"`
+	RemoveFacets []string `json:"remove_facets,omitempty" maxItems:"100"`
 	BookID       string   `json:"book_id,omitempty"`
 	BookRevision uint64   `json:"book_revision,omitempty"`
 	Member       bool     `json:"member,omitempty"`
@@ -130,9 +132,9 @@ type Library interface {
 // Exchange shares importer selection, preview diagnostics, and reviewed plans with interactive imports.
 type Exchange interface {
 	PreviewURL(context.Context, string) (exchange.ImportPreview, error)
+	PreviewURLs(context.Context, []string) (exchange.ImportPreview, error)
 	PreviewFiles(context.Context, []exchange.UploadedImport) (exchange.ImportPreview, error)
 	PlanPreviewImport(context.Context, string, []exchange.PreviewResolution, bool) (exchange.ImportPlan, error)
-	PreviewURLs(context.Context, []string) (exchange.ImportPreview, error)
 	CancelPreviewScoped(context.Context, string) error
 }
 

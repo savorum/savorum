@@ -25,7 +25,7 @@ func (f *bulkLibrary) Get(context.Context, library.EntryID) (library.Entry, erro
 }
 
 func (*bulkLibrary) GetOrganization(context.Context, string) (library.Organization, error) {
-	return library.Organization{TagIDs: []string{"keep", "remove"}}, nil
+	return library.Organization{TagIDs: []string{"keep", "remove"}, FacetIDs: []string{"keep-facet", "remove-facet"}}, nil
 }
 
 func (f *bulkLibrary) ReplaceOrganization(_ context.Context, _ string, revision uint64, value library.Organization, _ []library.BookMembershipChange) (library.Organization, error) {
@@ -45,6 +45,8 @@ func TestBulkValidationRejectsAmbiguousRequests(t *testing.T) {
 		{Action: "read", Items: []automation.Target{{ID: "a"}}, AddTags: []string{"tag"}},
 		{Action: "book", Items: []automation.Target{{ID: "a"}}, BookID: "book"},
 		{Action: "tags", Items: []automation.Target{{ID: "a"}}, BookID: "book", BookRevision: 1},
+		{Action: "tags", Items: []automation.Target{{ID: "a"}}, AddFacets: []string{"facet"}},
+		{Action: "facets", Items: []automation.Target{{ID: "a"}}, AddTags: []string{"tag"}},
 	} {
 		if !errors.Is(automation.ValidateBulk(in), automation.ErrInvalid) {
 			t.Fatalf("accepted malformed request: %+v", in)
@@ -94,6 +96,15 @@ func TestBulkTagEditPreservesUnrelatedTagsAndRevision(t *testing.T) {
 	result := automation.BulkItem(t.Context(), f, automation.BulkRequest{Action: "tags", RemoveTags: []string{"remove"}, AddTags: []string{"keep", "new", "new"}}, automation.Target{ID: "a", Revision: 4})
 	if result.Status != "succeeded" || result.Revision != 5 || f.expected != 4 || !reflect.DeepEqual(f.organization.TagIDs, []string{"keep", "new"}) {
 		t.Fatalf("tag edit: %+v, %+v", result, f.organization)
+	}
+}
+
+func TestBulkFacetEditPreservesUnrelatedFacetsAndRevision(t *testing.T) {
+	f := &bulkLibrary{}
+
+	result := automation.BulkItem(t.Context(), f, automation.BulkRequest{Action: "facets", RemoveFacets: []string{"remove-facet"}, AddFacets: []string{"keep-facet", "new-facet", "new-facet"}}, automation.Target{ID: "a", Revision: 4})
+	if result.Status != "succeeded" || result.Revision != 5 || f.expected != 4 || !reflect.DeepEqual(f.organization.FacetIDs, []string{"keep-facet", "new-facet"}) {
+		t.Fatalf("facet edit: %+v, %+v", result, f.organization)
 	}
 }
 

@@ -11,15 +11,19 @@ import (
 
 // ValidateBulk rejects a whole malformed request before any item is attempted.
 func ValidateBulk(input BulkRequest) error {
-	if len(input.Items) == 0 || len(input.Items) > 10000 || len(input.AddTags) > 100 || len(input.RemoveTags) > 100 {
+	if len(input.Items) == 0 || len(input.Items) > 10000 || len(input.AddTags) > 100 || len(input.RemoveTags) > 100 || len(input.AddFacets) > 100 || len(input.RemoveFacets) > 100 {
 		return ErrInvalid
 	}
 
-	if !slices.Contains([]string{"read", "trash", "restore", "tags", "book"}, input.Action) {
+	if !slices.Contains([]string{"read", "trash", "restore", "tags", "facets", "book"}, input.Action) {
 		return ErrInvalid
 	}
 
 	if input.Action != "tags" && (len(input.AddTags) > 0 || len(input.RemoveTags) > 0) {
+		return ErrInvalid
+	}
+
+	if input.Action != "facets" && (len(input.AddFacets) > 0 || len(input.RemoveFacets) > 0) {
 		return ErrInvalid
 	}
 
@@ -82,7 +86,7 @@ func BulkItem(ctx context.Context, service Library, input BulkRequest, item Targ
 				result.Entry = &entry
 			}
 		}
-	case "tags", "book":
+	case "tags", "facets", "book":
 		result.Revision, result.BookRevision, err = bulkOrganization(ctx, service, input, item)
 	}
 
@@ -127,14 +131,22 @@ func bulkOrganization(ctx context.Context, service Library, input BulkRequest, i
 		bookRevision uint64
 	)
 
-	if input.Action == "tags" {
+	switch input.Action {
+	case "tags":
 		organization.TagIDs = slices.DeleteFunc(organization.TagIDs, func(id string) bool { return slices.Contains(input.RemoveTags, id) })
 		for _, id := range input.AddTags {
 			if !slices.Contains(organization.TagIDs, id) {
 				organization.TagIDs = append(organization.TagIDs, id)
 			}
 		}
-	} else {
+	case "facets":
+		organization.FacetIDs = slices.DeleteFunc(organization.FacetIDs, func(id string) bool { return slices.Contains(input.RemoveFacets, id) })
+		for _, id := range input.AddFacets {
+			if !slices.Contains(organization.FacetIDs, id) {
+				organization.FacetIDs = append(organization.FacetIDs, id)
+			}
+		}
+	default:
 		book, err := service.GetBook(ctx, input.BookID)
 		if err != nil {
 			return 0, 0, err

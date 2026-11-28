@@ -100,7 +100,7 @@ func tokenCapability(r *http.Request) string {
 				return "recipes:read"
 			case "trash", "restore":
 				return "recipes:write"
-			case "tags", "book":
+			case "tags", "facets", "book":
 				return "library:write"
 			}
 		}

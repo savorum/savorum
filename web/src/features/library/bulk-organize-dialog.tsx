@@ -1,7 +1,8 @@
 import { For, Show, createMemo, createSignal, untrack } from "solid-js"
 import { css } from "styled-system/css"
 
-import type { BookSummary, FacetKind } from "@/api/client"
+import { capabilities } from "@/api/capabilities"
+import { type BookSummary, type FacetKind, client, unwrap } from "@/api/client"
 import { getOrganization, replaceOrganization } from "@/api/organization"
 import { lookupBooks, lookupRecipes } from "@/api/selections"
 import { LabelChooser, type ChoiceLoader } from "@/components/label-choices"
@@ -13,10 +14,12 @@ import { formatNumber } from "@/lib/locale-format"
 
 import { m } from "../../lib/messages.ts"
 import {
+  type BulkItemOutcome,
   type BulkOrganizationPlan,
   type LabelIntent,
   type PlannedChange,
   emptyBulkPlan,
+  executeBulkTagAndFacetPlan,
   planMembership,
   planOrganization,
   plannedChangeList,
@@ -100,6 +103,39 @@ const GroupPlan = (props: {
   )
 }
 
+const DEFAULT_BULK_LIMIT = 100
+const ORGANIZATION_FETCH_CONCURRENCY = 6
+const TERMINAL_JOB_STATES = new Set(["completed", "completed-with-errors", "failed", "cancelled"])
+
+async function waitForBulkJob(jobID: string, label: string): Promise<BulkItemOutcome[]> {
+  let delayMs = 250
+  for (;;) {
+    const job = unwrap(
+      await client.GET("/api/v1/jobs/{id}", { params: { path: { id: jobID } } }),
+      label,
+    )
+    if (TERMINAL_JOB_STATES.has(job.state)) break
+    await new Promise((resolve) => setTimeout(resolve, delayMs))
+    delayMs = Math.min(1000, delayMs * 2)
+  }
+
+  const items: BulkItemOutcome[] = []
+  let offset = 0
+  for (;;) {
+    const page = unwrap(
+      await client.GET("/api/v1/jobs/{id}/items", {
+        params: { path: { id: jobID }, query: { offset, limit: 200 } },
+      }),
+      label,
+    )
+    const batch = page.items ?? []
+    items.push(...batch)
+    if (batch.length === 0 || page.next_offset <= offset || items.length >= page.total) break
+    offset = page.next_offset
+  }
+  return items
+}
+
 export function BulkOrganizeDialog(props: {
   recipeIDs: string[]
   vocabulary: LibraryVocabulary
@@ -117,32 +153,76 @@ export function BulkOrganizeDialog(props: {
   const unchoose = (group: keyof BulkOrganizationPlan, id: string) =>
     setPlan((current) => ({ ...current, [group]: withoutIntent(current[group], id) }))
 
+  const applyBulkTagAndFacetPlan = async (
+    ids: string[],
+    chosen: BulkOrganizationPlan,
+  ): Promise<string[]> => {
+    const label = m.bulk_organize_dialog_apply_to({ value1: noun() })
+    return executeBulkTagAndFacetPlan(ids, chosen, {
+      batchSize: capabilities()?.limits?.bulk_items ?? DEFAULT_BULK_LIMIT,
+      concurrency: ORGANIZATION_FETCH_CONCURRENCY,
+      getOrganization,
+      applyTags: async (items, addTags, removeTags) =>
+        unwrap(
+          await client.POST("/api/v1/bulk/recipes/tags", {
+            body: {
+              items,
+              ...(addTags.length > 0 ? { add_tags: addTags } : {}),
+              ...(removeTags.length > 0 ? { remove_tags: removeTags } : {}),
+            },
+          }),
+          label,
+        ),
+      applyFacets: async (items, addFacets, removeFacets) =>
+        unwrap(
+          await client.POST("/api/v1/bulk/recipes/facets", {
+            body: {
+              items,
+              ...(addFacets.length > 0 ? { add_facets: addFacets } : {}),
+              ...(removeFacets.length > 0 ? { remove_facets: removeFacets } : {}),
+            },
+          }),
+          label,
+        ),
+      waitForJob: (jobID) => waitForBulkJob(jobID, label),
+      onProgress: setDone,
+      onError: setError,
+    })
+  }
+
   /**
-   * One recipe at a time, each read immediately before it is written, so a
-   * partial failure keeps what was saved and concurrent edits are not lost.
+   * Uses the server-side bulk endpoints for tag and category edits, and falls
+   * back to per-recipe updates when book membership changes are included.
    */
   const applyTo = async (ids: string[]) => {
     const chosen = untrack(plan)
-    const failures: string[] = []
     setBusy(true)
     setDone(0)
     setError(undefined)
-    for (const id of ids) {
-      try {
-        const current = await getOrganization(id)
-        const membership = Object.keys(chosen.books).length
-          ? planMembership(await membershipBooks(id, Object.keys(chosen.books)), chosen.books)
-          : []
-        await replaceOrganization(id, current.revision, {
-          ...planOrganization(current.value, chosen),
-          book_membership: membership,
-        })
-      } catch (failure) {
-        failures.push(id)
-        setError(failure)
+
+    let failures: string[] = []
+    if (Object.keys(chosen.books).length === 0) {
+      failures = await applyBulkTagAndFacetPlan(ids, chosen)
+    } else {
+      for (const id of ids) {
+        try {
+          const current = await getOrganization(id)
+          const membership = planMembership(
+            await membershipBooks(id, Object.keys(chosen.books)),
+            chosen.books,
+          )
+          await replaceOrganization(id, current.revision, {
+            ...planOrganization(current.value, chosen),
+            book_membership: membership,
+          })
+        } catch (failure) {
+          failures.push(id)
+          setError(failure)
+        }
+        setDone((count) => count + 1)
       }
-      setDone((count) => count + 1)
     }
+
     setBusy(false)
     setFailed(failures)
     props.onApplied()

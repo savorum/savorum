@@ -106,3 +106,41 @@ func TestAnInterruptedExportJobIsResumed(t *testing.T) {
 		t.Fatal("resumed export job is still interrupted")
 	}
 }
+
+func TestBulkFacetsUpdatesRecipeOrganization(t *testing.T) {
+	t.Parallel()
+
+	h := newHarness(t)
+
+	entry := h.recipe()
+	facet := decode[struct {
+		ID string `json:"id"`
+	}](t, h.send(http.MethodPost, "/api/v1/facets", map[string]any{"kind": "course", "value": "Dinner"}, http.StatusCreated))
+
+	org := decode[struct {
+		Revision uint64 `json:"revision"`
+	}](t, h.send(http.MethodGet, "/api/v1/recipes/"+entry+"/organization", nil, http.StatusOK))
+
+	applied := decode[struct {
+		Items []struct {
+			ID       string `json:"id"`
+			Status   string `json:"status"`
+			Revision uint64 `json:"revision"`
+		} `json:"items"`
+	}](t, h.send(http.MethodPost, "/api/v1/bulk/recipes/facets", map[string]any{
+		"items":      []map[string]any{{"id": entry, "revision": org.Revision}},
+		"add_facets": []string{facet.ID},
+	}, http.StatusOK))
+
+	if len(applied.Items) != 1 || applied.Items[0].Status != "succeeded" || applied.Items[0].Revision <= org.Revision {
+		t.Fatalf("bulk facets = %+v", applied)
+	}
+
+	after := decode[struct {
+		FacetIDs []string `json:"facet_ids"`
+	}](t, h.send(http.MethodGet, "/api/v1/recipes/"+entry+"/organization", nil, http.StatusOK))
+
+	if len(after.FacetIDs) != 1 || after.FacetIDs[0] != facet.ID {
+		t.Fatalf("organization facets = %v, want [%s]", after.FacetIDs, facet.ID)
+	}
+}
