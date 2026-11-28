@@ -3169,5 +3169,6 @@
   "account_register_password_hint": "至少12個字元。",
   "account_invitation_create_heading": "建立帳號以加入",
   "account_invitation_sign_in_heading": "登入以加入",
-  "account_invitation_need_account": "需要帳號？"
+  "account_invitation_need_account": "需要帳號？",
+  "imports_page_ocr_language": "OCR 語言"
 }

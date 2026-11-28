@@ -4014,5 +4014,6 @@
   "account_register_password_hint": "12 حرفًا على الأقل.",
   "account_invitation_create_heading": "أنشئ حسابك للانضمام",
   "account_invitation_sign_in_heading": "سجّل الدخول للانضمام",
-  "account_invitation_need_account": "تحتاج إلى حساب؟"
+  "account_invitation_need_account": "تحتاج إلى حساب؟",
+  "imports_page_ocr_language": "لغة التعرف على النص"
 }

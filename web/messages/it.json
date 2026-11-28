@@ -3321,5 +3321,6 @@
   "account_register_password_hint": "Almeno 12 caratteri.",
   "account_invitation_create_heading": "Crea il tuo account per aderire",
   "account_invitation_sign_in_heading": "Accedi per aderire",
-  "account_invitation_need_account": "Ti serve un account?"
+  "account_invitation_need_account": "Ti serve un account?",
+  "imports_page_ocr_language": "Lingua OCR"
 }

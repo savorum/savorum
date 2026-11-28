@@ -1184,6 +1184,7 @@
 /** @typedef {{ title: NonNullable<unknown>, count: NonNullable<unknown> }} Imports_Page_Lead_And_OthersInputs */
 /** @typedef {{}} Imports_Page_Load_More_ImportsInputs */
 /** @typedef {{}} Imports_Page_No_Imports_YetInputs */
+/** @typedef {{}} Imports_Page_Ocr_LanguageInputs */
 /** @typedef {{}} Imports_Page_Reading_Your_ImportsInputs */
 /** @typedef {{}} Imports_Page_Your_Recent_Imports_Newest_FirstInputs */
 /** @typedef {{}} Index_Recipes_SavorumInputs */
@@ -7411,6 +7412,10 @@ export const imports_page_load_more_imports = /** @type {(inputs: Imports_Page_L
 
 export const imports_page_no_imports_yet = /** @type {(inputs: Imports_Page_No_Imports_YetInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`No imports yet.`)
+};
+
+export const imports_page_ocr_language = /** @type {(inputs: Imports_Page_Ocr_LanguageInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`OCR language`)
 };
 
 export const imports_page_reading_your_imports = /** @type {(inputs: Imports_Page_Reading_Your_ImportsInputs) => LocalizedString} */ () => {

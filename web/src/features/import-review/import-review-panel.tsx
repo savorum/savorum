@@ -1,11 +1,13 @@
 import { For, Show, createSignal, untrack } from "solid-js"
 import { css } from "styled-system/css"
 
+import { capabilities } from "@/api/capabilities"
 import { Button } from "@/components/ui/button"
 import { Select } from "@/components/ui/select"
 import { ImportCandidate } from "@/features/import-review/import-candidate"
 import { isolate } from "@/lib/direction"
 import { type CandidateFilter, describeCandidateOutcome } from "@/lib/import-candidate"
+import { ocrLanguageChoices } from "@/lib/languages"
 
 import { m } from "../../lib/messages.ts"
 import type { ImportWorkflow, SavedRecipeView } from "./create-import-workflow"
@@ -239,6 +241,17 @@ export function ImportReviewPanel(props: {
               {cancel()}
             </>
           )}
+        </Show>
+        <Show when={props.workflow.canRescanOCR()}>
+          <Select
+            class={styles.filter}
+            size="sm"
+            disabled={busy()}
+            aria-label={m.imports_page_ocr_language()}
+            value={props.workflow.effectiveOCRLanguage()}
+            onValueChange={(value) => void props.workflow.rescanOCR(value)}
+            items={ocrLanguageChoices(capabilities()?.ocr_languages ?? [])}
+          />
         </Show>
       </div>
     </section>

@@ -419,6 +419,8 @@ export interface components {
       importers?: components["schemas"]["CapabilityAdapter"][] | null
       limits?: components["schemas"]["CapabilityLimits"]
       links: components["schemas"]["CapabilityLinks"]
+      /** OCR languages available on this host for PDF and image import */
+      ocr_languages?: string[] | null
       product: string
       schema_version: number
       sref_read?: string[] | null

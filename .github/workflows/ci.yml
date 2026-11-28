@@ -87,7 +87,7 @@ jobs:
           elif [[ "$EVENT" == pull_request ]]; then
             changed="$(git diff --name-only "$BASE" HEAD)"
             e2e_paths='^(\.github/|go\.mod$|go\.sum$|justfile$|web/|api/|cmd/savorum/|cmd/scalecheck/|scripts/(corepack/|scale-check\.sh$)|internal/(scalefixture|capacity|recovery|access|account|api|app|assets|configuration|export|exchange|federation|httpsecurity|identity|importjob|importer|library|print|recipe|render|storage|webui)/)'
-            container_paths='^(\.github/|\.dockerignore$|Dockerfile$|compose\.yaml$|scripts/(container-smoke-test|publish-container|prepare-containers|bootstrap-pnpm)\.sh$|cmd/savorum/(healthcheck|healthcheck_test|main)\.go$|internal/buildinfo/)'
+            container_paths='^(\.github/|\.dockerignore$|Dockerfile$|compose\.yaml$|scripts/((container-smoke-test|publish-container|prepare-containers|bootstrap-pnpm|fetch-ocr-models)\.sh|ocr-models\.sha256)$|cmd/savorum/(healthcheck|healthcheck_test|main)\.go$|cmd/savorum-ocr/|internal/(buildinfo|paddleocr)/)'
             if grep -qE "$e2e_paths" <<< "$changed"; then e2e=true; fi
             if grep -qE "$container_paths" <<< "$changed"; then container=true; fi
           fi

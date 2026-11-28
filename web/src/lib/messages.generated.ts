@@ -3725,6 +3725,9 @@ export const imports_page_load_more_imports: Messages["imports_page_load_more_im
 export const imports_page_no_imports_yet: Messages["imports_page_no_imports_yet"] = /* @__PURE__ */ localized("imports_page_no_imports_yet", () => {
 	return /** @type {LocalizedString} */ (`No imports yet.`)
 })
+export const imports_page_ocr_language: Messages["imports_page_ocr_language"] = /* @__PURE__ */ localized("imports_page_ocr_language", () => {
+	return /** @type {LocalizedString} */ (`OCR language`)
+})
 export const imports_page_reading_your_imports: Messages["imports_page_reading_your_imports"] = /* @__PURE__ */ localized("imports_page_reading_your_imports", () => {
 	return /** @type {LocalizedString} */ (`Reading your imports…`)
 })

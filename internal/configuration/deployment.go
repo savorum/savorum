@@ -63,7 +63,10 @@ var serveEnvironment = map[string]string{ //nolint:gosec // G101: these are envi
 // deploymentEnvironment is every SAVORUM_* name Savorum accepts. Any other
 // name is a misspelling rather than configuration this process ignores.
 var deploymentEnvironment = func() map[string]struct{} {
-	names := map[string]struct{}{trustedProxyEnvironment: {}}
+	names := map[string]struct{}{
+		trustedProxyEnvironment: {},
+		ocrModelsEnvironment:    {},
+	}
 	for _, variable := range serveEnvironment {
 		names[variable] = struct{}{}
 	}
@@ -72,8 +75,12 @@ var deploymentEnvironment = func() map[string]struct{} {
 }()
 
 // trustedProxyEnvironment carries a comma-separated list rather than one
-// value, so it is resolved apart from serveEnvironment.
-const trustedProxyEnvironment = "SAVORUM_TRUSTED_PROXIES"
+// value, so it is resolved apart from serveEnvironment. ocrModelsEnvironment
+// configures the external savorum-ocr helper process.
+const (
+	trustedProxyEnvironment = "SAVORUM_TRUSTED_PROXIES"
+	ocrModelsEnvironment    = "SAVORUM_OCR_MODELS"
+)
 
 // Deployment is restart-bound process configuration, including secrets. It is
 // never persisted or exposed by the public configuration endpoint.

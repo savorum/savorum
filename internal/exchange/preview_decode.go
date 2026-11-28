@@ -60,6 +60,9 @@ func (s *Service) readableFormats() string {
 
 func (s *Service) decodeUpload(ctx context.Context, upload UploadedImport, options importer.Options) ([]decodedCandidate, error) {
 	filename := filepath.Base(upload.Filename)
+	if upload.OCRLanguage != "" {
+		options.OCRLanguage = upload.OCRLanguage
+	}
 
 	batch, err := s.decodeSource(ctx, importer.Input{Name: filename, Data: upload.Data}, options)
 	if err != nil {

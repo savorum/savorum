@@ -78,15 +78,46 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
 ENTRYPOINT ["/savorum"]
 CMD ["serve"]
 
-# The documents target adds Poppler and Tesseract for PDF and photo import:
+# The OCR helper links against Alpine's ONNX Runtime C API on the target platform
+# while keeping the main savorum binary CGO-free.
+FROM golang:${GO_VERSION}-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS go-alpine
+
+FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS ocr-build
+COPY --from=go-alpine /usr/local/go /usr/local/go
+ENV PATH="/usr/local/go/bin:${PATH}"
+RUN apk add --no-cache \
+       build-base=0.5-r4 \
+       onnxruntime-dev=1.24.4-r1
+WORKDIR /src
+COPY go.mod go.sum ./
+COPY internal/paddleocr/ internal/paddleocr/
+COPY cmd/savorum-ocr/ cmd/savorum-ocr/
+RUN --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=1 go build -trimpath -tags onnxruntime \
+    -ldflags="-s -w" \
+    -o /out/savorum-ocr ./cmd/savorum-ocr
+
+FROM --platform=$BUILDPLATFORM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS ocr-models
+RUN apk add --no-cache \
+       ca-certificates-bundle=20261020-r0 \
+       curl=8.23.0-r0
+COPY scripts/fetch-ocr-models.sh scripts/ocr-models.sha256 /opt/ocr/
+RUN sh /opt/ocr/fetch-ocr-models.sh /models
+
+# The documents target adds Poppler, PaddleOCR via ONNX Runtime, and Tesseract
+# for multilingual PDF and photo import:
 #   docker build --target documents -t savorum:documents .
 FROM runtime AS documents
 USER 0:0
 RUN apk add --no-cache \
+       onnxruntime=1.24.4-r1 \
        poppler-utils=25.12.0-r1 \
        tesseract-ocr=5.5.2-r0 \
-       tesseract-ocr-data-eng=5.5.2-r0 \
        font-dejavu=2.37-r6
+COPY --from=ocr-build /out/savorum-ocr /usr/local/bin/savorum-ocr
+COPY --from=ocr-models /models/*.onnx /usr/share/savorum-ocr/
+COPY --from=ocr-models /models/tessdata/*.traineddata /usr/share/tessdata/
+ENV SAVORUM_OCR_MODELS=/usr/share/savorum-ocr
 
 LABEL org.opencontainers.image.description="Self-hosted recipe manager with PDF and photo import"
 USER 65532:65532

@@ -25,8 +25,11 @@ for variant in minimal documents; do
   ./scripts/container-smoke-test.sh "$image"
   if [[ "$variant" == documents ]]; then
     docker run --rm --entrypoint sh "$image" -c \
-      'for tool in pdfinfo pdftotext pdftoppm tesseract; do command -v "$tool" || exit 1; done'
+      'for tool in pdfinfo pdftotext pdftoppm savorum-ocr tesseract; do command -v "$tool" || exit 1; done; test -f /usr/share/tessdata/configs/tsv'
+    docker run --rm --entrypoint savorum-ocr "$image" -list-langs | grep -qx eng
     docker run --rm --entrypoint tesseract "$image" --list-langs | grep -qx eng
+    docker run --rm --entrypoint tesseract "$image" --list-langs | grep -qx heb
+    docker run --rm --entrypoint tesseract "$image" --list-langs | grep -qx ara
   fi
 done
 

@@ -158,6 +158,32 @@ func TestDocumentProcessLimitSetupFailsBeforeTool(t *testing.T) {
 	}
 }
 
+func TestRunOCRToolCapsTimeoutBelowLongerParentDeadline(t *testing.T) {
+	previous := ocrToolTimeout
+	ocrToolTimeout = 100 * time.Millisecond
+
+	t.Cleanup(func() { ocrToolTimeout = previous })
+
+	withTools(t, toolPath(t, map[string]string{
+		"slow-ocr": "sleep 5",
+	}))
+
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Minute)
+	defer cancel()
+
+	start := time.Now()
+	out := cappedBuffer{max: 1024}
+
+	err := runOCRTool(ctx, &out, "slow-ocr")
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("err=%v want context.DeadlineExceeded", err)
+	}
+
+	if elapsed := time.Since(start); elapsed > 2*time.Second {
+		t.Fatalf("runOCRTool stretched past cap: elapsed=%v", elapsed)
+	}
+}
+
 func TestDocumentWorkAdmissionAndCancellation(t *testing.T) {
 	release, err := acquireDocumentWork(t.Context())
 	if err != nil {

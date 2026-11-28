@@ -126,8 +126,9 @@ type ImportPreview struct {
 
 // UploadedImport carries one named input payload and its optional media type.
 type UploadedImport struct {
-	Filename string
-	Data     []byte
+	Filename    string
+	Data        []byte
+	OCRLanguage string
 }
 
 // PreviewCommitOptions controls application-owned behavior that is not part

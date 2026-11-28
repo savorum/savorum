@@ -3741,5 +3741,6 @@
   "account_register_password_hint": "Co najmniej 12 znaków.",
   "account_invitation_create_heading": "Utwórz konto, aby dołączyć",
   "account_invitation_sign_in_heading": "Zaloguj się, aby dołączyć",
-  "account_invitation_need_account": "Potrzebujesz konta?"
+  "account_invitation_need_account": "Potrzebujesz konta?",
+  "imports_page_ocr_language": "Język OCR"
 }

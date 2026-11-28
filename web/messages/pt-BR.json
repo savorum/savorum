@@ -3321,5 +3321,6 @@
   "account_register_password_hint": "Pelo menos 12 caracteres.",
   "account_invitation_create_heading": "Crie sua conta para participar",
   "account_invitation_sign_in_heading": "Entre para participar",
-  "account_invitation_need_account": "Precisa de uma conta?"
+  "account_invitation_need_account": "Precisa de uma conta?",
+  "imports_page_ocr_language": "Idioma do OCR"
 }

@@ -3319,5 +3319,6 @@
   "account_register_password_hint": "Minimaal 12 tekens.",
   "account_invitation_create_heading": "Maak je account aan om deel te nemen",
   "account_invitation_sign_in_heading": "Log in om deel te nemen",
-  "account_invitation_need_account": "Heb je een account nodig?"
+  "account_invitation_need_account": "Heb je een account nodig?",
+  "imports_page_ocr_language": "OCR-taal"
 }

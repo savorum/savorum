@@ -135,3 +135,71 @@ func TestPDFGeometryIsReadPageByPage(t *testing.T) {
 		t.Fatalf("pages = %#v", pages)
 	}
 }
+
+func TestDocumentPageTextForRTLLanguage(t *testing.T) {
+	t.Parallel()
+
+	words := []layoutWord{
+		{minX: 354, minY: 20, maxX: 400, maxY: 32, text: "ראשון"},
+		{minX: 300, minY: 20, maxX: 350, maxY: 32, text: "טור"},
+		{minX: 354, minY: 40, maxX: 400, maxY: 52, text: "שורה"},
+		{minX: 300, minY: 40, maxX: 350, maxY: 52, text: "שנייה"},
+		{minX: 354, minY: 60, maxX: 400, maxY: 72, text: "שורה"},
+		{minX: 300, minY: 60, maxX: 350, maxY: 72, text: "שלישית"},
+		{minX: 104, minY: 20, maxX: 150, maxY: 32, text: "שני"},
+		{minX: 50, minY: 20, maxX: 100, maxY: 32, text: "טור"},
+		{minX: 104, minY: 40, maxX: 150, maxY: 52, text: "שורה"},
+		{minX: 50, minY: 40, maxX: 100, maxY: 52, text: "רביעית"},
+		{minX: 104, minY: 60, maxX: 150, maxY: 72, text: "שורה"},
+		{minX: 50, minY: 60, maxX: 100, maxY: 72, text: "חמישית"},
+	}
+
+	got := documentPageTextForLanguage(words, "heb")
+	want := strings.Join([]string{
+		"ראשון טור",
+		"שורה שנייה",
+		"שורה שלישית",
+		"שני טור",
+		"שורה רביעית",
+		"שורה חמישית",
+	}, "\n")
+
+	if got != want {
+		t.Fatalf("documentPageTextForLanguage =\n%s\nwant:\n%s", got, want)
+	}
+}
+
+func TestDocumentPageTextSplitsTwoPageSpreadWithNarrowGutter(t *testing.T) {
+	t.Parallel()
+
+	var words []layoutWord
+
+	for i := range 12 {
+		y := 100.0 + float64(i)*34
+		words = append(words,
+			layoutWord{minX: 100, minY: y, maxX: 500, maxY: y + 28, text: "L" + string(rune('A'+i))},
+			layoutWord{minX: 506, minY: y, maxX: 906, maxY: y + 28, text: "R" + string(rune('A'+i))},
+		)
+	}
+
+	lines := strings.Split(documentPageText(words), "\n")
+	if len(lines) != 24 || lines[0] != "LA" || lines[11] != "LL" || lines[12] != "RA" || lines[23] != "RL" {
+		t.Fatalf("spread lines = %v", lines)
+	}
+}
+
+func TestTesseractPreservesLowConfidenceNonASCIIScriptWords(t *testing.T) {
+	t.Parallel()
+
+	report := strings.Join([]string{
+		"level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext",
+		"5\t1\t1\t1\t1\t1\t200\t20\t40\t16\t0\tدقيق",
+		"5\t1\t1\t1\t1\t2\t150\t20\t40\t16\t12\tأبيض",
+		"5\t1\t1\t1\t1\t3\t130\t20\t4\t16\t3\t~n",
+	}, "\n")
+
+	lines := tesseractLayoutLines([]byte(report))
+	if len(lines) != 1 || lines[0].text != "دقيق أبيض" {
+		t.Fatalf("tesseractLayoutLines = %+v, want single Arabic line without ASCII speckle", lines)
+	}
+}

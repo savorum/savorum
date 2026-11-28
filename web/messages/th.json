@@ -3169,5 +3169,6 @@
   "account_register_password_hint": "อย่างน้อย 12 อักขระ",
   "account_invitation_create_heading": "สร้างบัญชีเพื่อเข้าร่วม",
   "account_invitation_sign_in_heading": "ลงชื่อเข้าใช้เพื่อเข้าร่วม",
-  "account_invitation_need_account": "ต้องการบัญชีใช่ไหม"
+  "account_invitation_need_account": "ต้องการบัญชีใช่ไหม",
+  "imports_page_ocr_language": "ภาษา OCR"
 }

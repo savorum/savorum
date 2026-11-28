@@ -1,5 +1,6 @@
 import { type Accessor, createEffect, createSignal, onCleanup } from "solid-js"
 
+import { capabilities } from "@/api/capabilities"
 import {
   getImportJob,
   importJobFinished,
@@ -16,6 +17,7 @@ import {
   readImportPreview,
 } from "@/api/import-previews"
 import type { ImportPhase } from "@/lib/import-progress"
+import { defaultOCRLanguage } from "@/lib/languages"
 
 import { m } from "../../lib/messages.ts"
 import { createImportReview } from "./create-import-review"
@@ -23,7 +25,53 @@ import { createMeasurementResolution } from "./create-measurement-resolution"
 
 export type SavedRecipeView = "read" | "edit"
 
+export function clipboardImageFiles(data: DataTransfer | null | undefined): File[] {
+  if (!data) return []
+  const files: File[] = []
+  if (data.items) {
+    for (const item of Array.from(data.items)) {
+      if (item.kind !== "file" || !item.type.startsWith("image/")) continue
+      const file = item.getAsFile()
+      if (file) files.push(normalizePastedImage(file))
+    }
+  }
+  if (files.length === 0 && data.files) {
+    for (const file of Array.from(data.files)) {
+      if (file.type.startsWith("image/")) files.push(normalizePastedImage(file))
+    }
+  }
+  return files
+}
+
+function normalizePastedImage(file: File): File {
+  if (file.name && file.name.trim() !== "") return file
+  const subtype =
+    file.type
+      .split("/")[1]
+      ?.split(";")[0]
+      ?.replace(/[^a-z0-9]/gi, "") || "png"
+  return new File([file], `pasted-image.${subtype}`, { type: file.type })
+}
+
 const savePollInterval = 500
+const ocrLanguageStorageKey = "savorum.ocrLanguage"
+
+function readStoredOCRLanguage(): string {
+  try {
+    return globalThis.localStorage?.getItem(ocrLanguageStorageKey)?.trim() ?? ""
+  } catch {
+    return ""
+  }
+}
+
+function writeStoredOCRLanguage(value: string) {
+  try {
+    if (value) globalThis.localStorage?.setItem(ocrLanguageStorageKey, value)
+    else globalThis.localStorage?.removeItem(ocrLanguageStorageKey)
+  } catch {
+    // Storage may be unavailable in private browsing or test environments.
+  }
+}
 
 export function createImportWorkflow(
   capture: Accessor<string | undefined>,
@@ -57,7 +105,22 @@ export function createImportWorkflow(
   const [editingTextItem, setEditingTextItem] = createSignal<ImportPreviewItem>()
   const [urlImport, setURLImport] = createSignal("")
   const [urlImportError, setURLImportError] = createSignal<unknown>()
+  const [ocrLanguage, setOCRLanguageSignal] = createSignal(readStoredOCRLanguage())
+  const [stagedFiles, setStagedFiles] = createSignal<readonly File[]>([])
   let previewController: AbortController | undefined
+
+  const setOCRLanguage = (value: string) => {
+    const trimmed = value.trim()
+    setOCRLanguageSignal(trimmed)
+    writeStoredOCRLanguage(trimmed)
+  }
+
+  const effectiveOCRLanguage = () => {
+    const installed = capabilities()?.ocr_languages ?? []
+    const chosen = ocrLanguage().trim()
+    if (chosen && (installed.length === 0 || installed.includes(chosen))) return chosen
+    return installed.length > 1 ? defaultOCRLanguage(installed) : ""
+  }
 
   const prepareImportPreview = async (
     opening: ImportPhase,
@@ -99,11 +162,14 @@ export function createImportWorkflow(
 
   const stageImportFiles = (files: readonly File[]) => {
     const total = files.reduce((bytes, file) => bytes + file.size, 0)
+    const selectedLanguage = effectiveOCRLanguage()
+    setStagedFiles(files)
     return prepareImportPreview(
       { kind: "uploading", files: files.length, sent: 0, total },
       (signal) =>
         previewExternalRecipes(files, {
           signal,
+          ...(selectedLanguage ? { ocrLanguage: selectedLanguage } : {}),
           onUpload: ({ sent, total: reported }) =>
             !signal.aborted &&
             !disposed &&
@@ -119,6 +185,18 @@ export function createImportWorkflow(
             setImportPhase({ kind: "reading", files: files.length }),
         }),
     ).then(() => undefined)
+  }
+
+  const canRescanOCR = () =>
+    stagedFiles().length > 0 &&
+    (capabilities()?.ocr_languages?.length ?? 0) > 1 &&
+    importPreview().items.some((item) => item.source.format_id === "document")
+
+  const rescanOCR = (language: string) => {
+    setOCRLanguage(language)
+    const files = stagedFiles()
+    if (files.length === 0) return Promise.resolve()
+    return stageImportFiles(files)
   }
 
   const stageImportURL = async () => {
@@ -261,7 +339,10 @@ export function createImportWorkflow(
     setImportError(undefined)
     try {
       if (staged.id) await cancelImportPreview(staged.id)
-      if (isCurrent()) review.closeSession()
+      if (isCurrent()) {
+        setStagedFiles([])
+        review.closeSession()
+      }
     } catch (error) {
       if (isCurrent()) setImportError(error)
     } finally {
@@ -294,6 +375,11 @@ export function createImportWorkflow(
     setURLImport,
     urlImportError,
     setURLImportError,
+    ocrLanguage,
+    effectiveOCRLanguage,
+    setOCRLanguage,
+    canRescanOCR,
+    rescanOCR,
     stageImportFiles,
     stageImportURL,
     fetchPastedURL,

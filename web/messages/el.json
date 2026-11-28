@@ -3313,5 +3313,6 @@
   "account_register_password_hint": "Τουλάχιστον 12 χαρακτήρες.",
   "account_invitation_create_heading": "Δημιουργήστε λογαριασμό για συμμετοχή",
   "account_invitation_sign_in_heading": "Συνδεθείτε για συμμετοχή",
-  "account_invitation_need_account": "Χρειάζεστε λογαριασμό;"
+  "account_invitation_need_account": "Χρειάζεστε λογαριασμό;",
+  "imports_page_ocr_language": "Γλώσσα OCR"
 }

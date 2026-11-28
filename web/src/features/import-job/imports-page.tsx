@@ -9,12 +9,13 @@ import {
   createSignal,
   lazy,
   onCleanup,
+  onMount,
 } from "solid-js"
 import { createStore, reconcile } from "solid-js/store"
 import { css, cx } from "styled-system/css"
 import { pageShell } from "styled-system/recipes"
 
-import { importAccept } from "@/api/capabilities"
+import { capabilities, importAccept } from "@/api/capabilities"
 import { listImportJobs, type ImportJob } from "@/api/import-jobs"
 import { createLiveRefresh } from "@/api/live-events"
 import { ContextHelp } from "@/components/context-help"
@@ -24,12 +25,14 @@ import { SkeletonBlock, SkeletonGroup, SkeletonLine } from "@/components/skeleto
 import { ChangeError, ResourceState } from "@/components/status"
 import { Button } from "@/components/ui/button"
 import { directionalIcon } from "@/components/ui/directional"
+import { Select } from "@/components/ui/select"
 import { formatDateTime } from "@/lib/date-format"
 import { describeImportJob, importJobLabel, importJobOutcome } from "@/lib/import-job-presentation"
+import { ocrLanguageChoices } from "@/lib/languages"
 import { latestUnlessFailed } from "@/lib/settled"
 
 import { m } from "../../lib/messages.ts"
-import { createImportWorkflow } from "../import-review/create-import-workflow"
+import { clipboardImageFiles, createImportWorkflow } from "../import-review/create-import-workflow"
 import { ImportOutcomeMark, outcomeText } from "./import-outcome"
 
 const ImportSourceDialogs = lazy(() =>
@@ -52,6 +55,8 @@ const styles = {
   title: cx(layout.title, css({ margin: "0" })),
   intro: css({ color: "fg.muted", margin: "0", marginBottom: "6" }),
   fileInput: css({ display: "none" }),
+  actions: css({ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "2" }),
+  ocrSelect: css({ minWidth: "10rem" }),
   list: css({ display: "grid", gap: "3", listStyle: "none", margin: 0, padding: 0 }),
   row: css({
     alignItems: "center",
@@ -161,6 +166,31 @@ export function ImportsPage(props: {
     const staged = workflow.review.importPreview().id
     if (staged) props.onStaged(staged)
   })
+  onMount(() => {
+    const onPaste = (event: ClipboardEvent) => {
+      if (
+        workflow.busy() ||
+        workflow.urlImportOpen() ||
+        workflow.textImportOpen() ||
+        Boolean(workflow.editingTextItem())
+      ) {
+        return
+      }
+      const target = event.target as HTMLElement | null
+      if (
+        target &&
+        (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)
+      ) {
+        return
+      }
+      const images = clipboardImageFiles(event.clipboardData)
+      if (images.length === 0) return
+      event.preventDefault()
+      void workflow.stageImportFiles(images)
+    }
+    window.addEventListener("paste", onPaste)
+    onCleanup(() => window.removeEventListener("paste", onPaste))
+  })
   let importInput: HTMLInputElement | undefined
 
   return (
@@ -184,14 +214,26 @@ export function ImportsPage(props: {
           <h1 class={styles.title}>{m.imports_page_imports()}</h1>
           <ContextHelp guide="import-recipes" label={m.help_imports()} />
         </div>
-        <ImportMenu
-          busy={workflow.busy()}
-          variant="solid"
-          class={styles.importMenu}
-          onFiles={() => importInput?.click()}
-          onURL={() => workflow.setURLImportOpen(true)}
-          onText={() => workflow.setTextImportOpen(true)}
-        />
+        <div class={styles.actions}>
+          <Show when={(capabilities()?.ocr_languages?.length ?? 0) > 1}>
+            <Select
+              class={styles.ocrSelect}
+              size="sm"
+              aria-label={m.imports_page_ocr_language()}
+              value={workflow.effectiveOCRLanguage()}
+              onValueChange={(value) => workflow.setOCRLanguage(value)}
+              items={ocrLanguageChoices(capabilities()?.ocr_languages ?? [])}
+            />
+          </Show>
+          <ImportMenu
+            busy={workflow.busy()}
+            variant="solid"
+            class={styles.importMenu}
+            onFiles={() => importInput?.click()}
+            onURL={() => workflow.setURLImportOpen(true)}
+            onText={() => workflow.setTextImportOpen(true)}
+          />
+        </div>
       </div>
       <p class={styles.intro}>{m.imports_page_your_recent_imports_newest_first()}</p>
       <ImportProgress

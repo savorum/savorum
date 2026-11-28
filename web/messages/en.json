@@ -3168,5 +3168,6 @@
   "account_register_password_hint": "At least 12 characters.",
   "account_invitation_create_heading": "Create your account to join",
   "account_invitation_sign_in_heading": "Sign in to join",
-  "account_invitation_need_account": "Need an account?"
+  "account_invitation_need_account": "Need an account?",
+  "imports_page_ocr_language": "OCR language"
 }

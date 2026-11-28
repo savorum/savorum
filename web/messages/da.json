@@ -3319,5 +3319,6 @@
   "account_register_password_hint": "Mindst 12 tegn.",
   "account_invitation_create_heading": "Opret din konto for at deltage",
   "account_invitation_sign_in_heading": "Log ind for at deltage",
-  "account_invitation_need_account": "Har du brug for en konto?"
+  "account_invitation_need_account": "Har du brug for en konto?",
+  "imports_page_ocr_language": "OCR-sprog"
 }

@@ -3319,5 +3319,6 @@
   "account_register_password_hint": "Minst 12 tegn.",
   "account_invitation_create_heading": "Opprett kontoen din for å bli med",
   "account_invitation_sign_in_heading": "Logg inn for å bli med",
-  "account_invitation_need_account": "Trenger du en konto?"
+  "account_invitation_need_account": "Trenger du en konto?",
+  "imports_page_ocr_language": "OCR-språk"
 }

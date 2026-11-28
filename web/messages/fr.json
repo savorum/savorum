@@ -3321,5 +3321,6 @@
   "account_register_password_hint": "Au moins 12 caractères.",
   "account_invitation_create_heading": "Créez votre compte pour rejoindre la bibliothèque",
   "account_invitation_sign_in_heading": "Connectez-vous pour rejoindre la bibliothèque",
-  "account_invitation_need_account": "Besoin d’un compte ?"
+  "account_invitation_need_account": "Besoin d’un compte ?",
+  "imports_page_ocr_language": "Langue OCR"
 }

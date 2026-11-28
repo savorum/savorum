@@ -3312,5 +3312,6 @@
   "account_register_password_hint": "Legalább 12 karakter.",
   "account_invitation_create_heading": "Hozz létre fiókot a csatlakozáshoz",
   "account_invitation_sign_in_heading": "Jelentkezz be a csatlakozáshoz",
-  "account_invitation_need_account": "Szükséged van fiókra?"
+  "account_invitation_need_account": "Szükséged van fiókra?",
+  "imports_page_ocr_language": "OCR nyelv"
 }

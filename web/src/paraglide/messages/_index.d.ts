@@ -8400,6 +8400,13 @@ export const imports_page_no_imports_yet: ((inputs?: Imports_Page_No_Imports_Yet
 /**
 * | output |
 * | --- |
+* | "OCR language" |
+*
+*/
+export const imports_page_ocr_language: ((inputs?: Imports_Page_Ocr_LanguageInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Imports_Page_Ocr_LanguageInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
+/**
+* | output |
+* | --- |
 * | "Reading your imports…" |
 *
 */
@@ -18854,6 +18861,7 @@ export type Imports_Page_ImportsInputs = {};
 export type Imports_Page_Lead_And_OthersInputs = { title: NonNullable<unknown>, count: NonNullable<unknown> };
 export type Imports_Page_Load_More_ImportsInputs = {};
 export type Imports_Page_No_Imports_YetInputs = {};
+export type Imports_Page_Ocr_LanguageInputs = {};
 export type Imports_Page_Reading_Your_ImportsInputs = {};
 export type Imports_Page_Your_Recent_Imports_Newest_FirstInputs = {};
 export type Index_Recipes_SavorumInputs = {};
