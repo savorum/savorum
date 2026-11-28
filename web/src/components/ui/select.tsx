@@ -42,21 +42,30 @@ const quietRoot = css({
   width: "auto",
   "& [data-part=label]": { color: "fg.muted", fontSize: "xs", fontWeight: "normal" },
   "& [data-part=control]": { maxWidth: "100%", width: "auto" },
-  "& [data-part=trigger]": {
-    background: "transparent",
-    borderColor: "transparent",
-    borderRadius: "l1",
-    color: "fg.muted",
-    fontSize: "xs",
-    gap: "1",
-    height: "auto",
-    minHeight: "1.75rem",
-    maxWidth: "100%",
-    paddingBlock: "0.5",
-    paddingInline: "1.5",
-    width: "auto",
-    _hover: { background: "bg.muted", color: "fg.default" },
-  },
+})
+
+/** The quiet chooser's trigger, shared by menus that sit beside one. */
+export const quietTrigger = css({
+  alignItems: "center",
+  background: "transparent",
+  borderColor: "transparent",
+  borderRadius: "l1",
+  borderWidth: "1px",
+  color: "fg.muted",
+  cursor: "pointer",
+  display: "inline-flex",
+  fontSize: "xs",
+  gap: "1",
+  height: "auto",
+  minHeight: "1.75rem",
+  maxWidth: "100%",
+  paddingBlock: "0.5",
+  paddingInline: "1.5",
+  width: "auto",
+  focusVisibleRing: "inside",
+  outline: "0",
+  "@media (pointer: coarse)": { minHeight: "11" },
+  _hover: { background: "bg.muted", color: "fg.default" },
 })
 
 const StyledRoot = withRootProvider(ArkSelect.Root, {
@@ -214,7 +223,11 @@ export const Select = (props: SelectProps) => {
           <ArkSelect.HiddenSelect />
         </Show>
         <Control>
-          <Trigger title={props.title} data-focus={props["data-focus"]}>
+          <Trigger
+            class={props.quiet ? quietTrigger : undefined}
+            title={props.title}
+            data-focus={props["data-focus"]}
+          >
             <ValueText placeholder={props.placeholder} />
             <Indicator>
               <ChevronDown aria-hidden="true" size={16} />

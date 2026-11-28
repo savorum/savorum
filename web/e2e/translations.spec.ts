@@ -141,9 +141,12 @@ test("translations are separate recipes linked explicitly and grouped in the lib
   await dialog.getByRole("button", { name: "Done" }).click()
 
   // Each language is its own address; choosing one navigates to it.
-  const languages = page.getByRole("navigation", { name: "Languages" })
-  await expect(languages.getByText("English")).toHaveAttribute("aria-current", "page")
-  await languages.getByRole("link", { name: "العربية" }).click()
+  await page.getByRole("button", { name: "Language American English" }).click()
+  await expect(page.getByRole("menuitem", { name: /^American English/ })).toHaveAttribute(
+    "aria-current",
+    "page",
+  )
+  await page.getByRole("menuitem", { name: /^العربية/ }).click()
   await expect(page).toHaveURL(new RegExp(`/recipes/${arabic.id}$`))
   await expect(page.getByRole("heading", { level: 1, name: "شاي بالنعناع للترجمة" })).toBeVisible()
 
