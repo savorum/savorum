@@ -535,11 +535,13 @@ export interface components {
     "Create-import-jobRequest": {
       file_content?: string
       filename?: string
-      kind: "url" | "file" | "text"
+      kind: "url" | "urls" | "file" | "text"
+      ocr_language?: string
       on_duplicate?: "reject" | "skip"
       policy?: "preview-only" | "require-no-warnings" | "allow-warnings"
       text?: string
       url?: string
+      urls?: string[] | null
     }
     "Create-instance-webhook-redeliveryResponse": {
       queued: boolean
@@ -1628,6 +1630,12 @@ export interface components {
     PreferencesInputBody: {
       overrides: components["schemas"]["PreferenceValues"]
       revision: number
+    }
+    PreviewURLInput: {
+      /** Single public recipe page URL to preview */
+      url?: string
+      /** Multiple public recipe page URLs to preview together in one review session */
+      urls?: string[] | null
     }
     PrintDimensions: {
       height: components["schemas"]["PrintLength"]
@@ -4642,9 +4650,9 @@ export interface paths {
     }
   }
   "/api/v1/recipes/import-url/preview": {
-    /** Preview a web page */
+    /** Preview one or more web pages */
     post: {
-      body: components["schemas"]["ImportURLInput"]
+      body: components["schemas"]["PreviewURLInput"]
       data: components["schemas"]["ImportPreviewResponse"]
       error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
     }

@@ -784,14 +784,37 @@ type ExchangeService interface {
 	CancelPreviewScoped(ctx context.Context, previewID string) error
 }
 
+type batchURLPreviewer interface {
+	PreviewURLs(ctx context.Context, rawURLs []string) (exchange.ImportPreview, error)
+}
+
 func registerExchange(api huma.API, exchanger ExchangeService) {
 	huma.Register(api, huma.Operation{
 		OperationID: "preview-recipe-url", Method: http.MethodPost, Path: "/api/v1/recipes/import-url/preview",
-		Summary:     "Preview a web page",
-		Description: "Fetches and interprets a public recipe page without changing the library. The response uses the same candidate and diagnostic model as uploaded JSON-LD and SREF files.",
+		Summary:     "Preview one or more web pages",
+		Description: "Fetches and interprets one or more public recipe pages without changing the library. The response uses the same candidate and diagnostic model as uploaded JSON-LD and SREF files.",
 		Tags:        []string{"Import"}, Errors: []int{413, 422, 502, 503, 504},
-	}, func(ctx context.Context, input *importURLInput) (*importPreviewOutput, error) {
-		preview, err := exchanger.PreviewURL(ctx, input.Body.URL)
+	}, func(ctx context.Context, input *previewURLInput) (*importPreviewOutput, error) {
+		var (
+			preview exchange.ImportPreview
+			err     error
+		)
+
+		if len(input.Body.URLs) > 0 {
+			batch, ok := exchanger.(batchURLPreviewer)
+			if !ok {
+				return nil, problem(http.StatusBadRequest, "recipe-import-invalid", "Batch URL preview is unavailable")
+			}
+
+			preview, err = batch.PreviewURLs(ctx, input.Body.URLs)
+		} else {
+			if strings.TrimSpace(input.Body.URL) == "" {
+				return nil, problem(http.StatusUnprocessableEntity, "recipe-import-invalid", "Provide url or urls to preview")
+			}
+
+			preview, err = exchanger.PreviewURL(ctx, input.Body.URL)
+		}
+
 		if err != nil {
 			return nil, mapImportError(err)
 		}
@@ -834,12 +857,19 @@ func registerExchange(api huma.API, exchanger ExchangeService) {
 	})
 }
 
+// PreviewURLInput supplies one or more recipe page URLs to preview.
+type PreviewURLInput struct {
+	URL  string   `json:"url,omitempty" format:"uri" doc:"Single public recipe page URL to preview"`
+	URLs []string `json:"urls,omitempty" maxItems:"25" doc:"Multiple public recipe page URLs to preview together in one review session"`
+}
+
 // ImportURLInput supplies a URL to import.
 type ImportURLInput struct {
 	URL         string `json:"url" format:"uri"`
 	OnDuplicate string `json:"on_duplicate,omitempty" enum:"reject,skip,replace"`
 }
 type (
+	previewURLInput     struct{ Body PreviewURLInput }
 	importURLInput      struct{ Body ImportURLInput }
 	importPreviewOutput struct{ Body ImportPreviewResponse }
 )

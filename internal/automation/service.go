@@ -97,11 +97,22 @@ func (s *Service) StartImport(ctx context.Context, input ImportInput) (Record, e
 
 	switch input.Kind {
 	case "url":
-		if input.URL == "" || input.Filename != "" || len(input.Data) != 0 {
+		if input.URL == "" || len(input.URLs) != 0 || input.Filename != "" || len(input.Data) != 0 || input.OCRLanguage != "" {
 			return Record{}, ErrInvalid
 		}
+	case "urls":
+		if input.URL != "" || len(input.URLs) == 0 || len(input.URLs) > exchange.MaximumBatchURLs || input.Filename != "" || len(input.Data) != 0 || input.OCRLanguage != "" {
+			return Record{}, ErrInvalid
+		}
+
+		for _, u := range input.URLs {
+			trimmed := strings.TrimSpace(u)
+			if trimmed == "" || len(trimmed) > 8192 {
+				return Record{}, ErrInvalid
+			}
+		}
 	case "file", "text":
-		if input.URL != "" || len(input.Data) == 0 || len(input.Data) > 64<<20 || input.Filename == "" || strings.ContainsAny(input.Filename, "/\\") || len(input.Filename) > 255 {
+		if input.URL != "" || len(input.URLs) != 0 || len(input.Data) == 0 || len(input.Data) > 64<<20 || input.Filename == "" || strings.ContainsAny(input.Filename, "/\\") || len(input.Filename) > 255 {
 			return Record{}, ErrInvalid
 		}
 	default:
@@ -392,10 +403,14 @@ func (s *Service) prepareImport(ctx context.Context, record *Record) error {
 		preview exchange.ImportPreview
 		err     error
 	)
-	if input.Kind == "url" {
+
+	switch input.Kind {
+	case "url":
 		preview, err = s.exchange.PreviewURL(ctx, input.URL)
-	} else {
-		preview, err = s.exchange.PreviewFiles(ctx, []exchange.UploadedImport{{Filename: input.Filename, Data: input.Data}})
+	case "urls":
+		preview, err = s.exchange.PreviewURLs(ctx, input.URLs)
+	default:
+		preview, err = s.exchange.PreviewFiles(ctx, []exchange.UploadedImport{{Filename: input.Filename, Data: input.Data, OCRLanguage: input.OCRLanguage}})
 	}
 
 	if err != nil {
@@ -507,7 +522,16 @@ func (s *Service) commitPrepared(ctx context.Context, record *Record, policy str
 		return operationError("commitPrepared", err)
 	}
 
-	job, err := s.imports.Start(work, importjob.StartRequest{Importer: "automation", Source: input.Filename, Policy: library.DuplicatePolicy(input.OnDuplicate), Items: items})
+	source := input.Filename
+	if source == "" {
+		source = input.URL
+	}
+
+	if source == "" && len(input.URLs) > 0 {
+		source = "batch-urls"
+	}
+
+	job, err := s.imports.Start(work, importjob.StartRequest{Importer: "automation", Source: source, Policy: library.DuplicatePolicy(input.OnDuplicate), Items: items})
 	if err != nil {
 		return operationError("commitPrepared", err)
 	}

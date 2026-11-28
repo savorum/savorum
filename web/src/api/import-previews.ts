@@ -354,6 +354,22 @@ export async function previewRecipeURL(url: string, signal?: AbortSignal): Promi
   return normalizeImportPreview((await response.json()) as Nullable<ImportPreview>)
 }
 
+export async function previewRecipeURLs(
+  urls: readonly string[],
+  signal?: AbortSignal,
+): Promise<ImportPreview> {
+  const response = await sessionFetch("/api/v1/recipes/import-url/preview", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ urls }),
+    signal,
+  })
+  if (!response.ok) {
+    return importFailure(response, m.import_previews_the_recipe_page_could_not_be_previewed())
+  }
+  return normalizeImportPreview((await response.json()) as Nullable<ImportPreview>)
+}
+
 /** Reparse corrected extracted text while the preview is still staged. */
 export async function editImportPreviewText(
   previewID: string,

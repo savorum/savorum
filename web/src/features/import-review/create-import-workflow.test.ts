@@ -5,7 +5,7 @@ import { startImportJob } from "@/api/import-jobs"
 import * as api from "@/api/import-previews"
 import { decision, deferred, group, item, occurrence, plan, preview } from "@/test/import-fixtures"
 
-import { createImportWorkflow } from "./create-import-workflow"
+import { clipboardImageFiles, createImportWorkflow } from "./create-import-workflow"
 import { everyMeasurement } from "./create-measurement-resolution"
 
 vi.mock("@/api/import-previews")
@@ -268,4 +268,47 @@ test("URL preview failures remain visible in the source dialog", async () => {
   expect(flow.urlImportOpen()).toBe(true)
   expect(flow.urlImport()).toBe("https://example.com/not-a-recipe")
   expect(flow.urlImportError()).toBe(error)
+})
+
+test("pasting multiple URLs previews them together in one review session", async () => {
+  const flow = setup()
+  flow.setURLImportOpen(true)
+  flow.setURLImport("https://example.com/a\nhttps://example.com/b")
+  vi.mocked(api.previewRecipeURLs).mockResolvedValue(preview(1, [item("a"), item("b")], "batch-1"))
+  await flow.stageImportURL()
+  expect(api.previewRecipeURLs).toHaveBeenCalledWith(
+    ["https://example.com/a", "https://example.com/b"],
+    expect.any(AbortSignal),
+  )
+  expect(flow.urlImportOpen()).toBe(false)
+  expect(flow.urlImport()).toBe("")
+  expect(flow.review.importPreview().id).toBe("batch-1")
+})
+
+test("selected OCR language is forwarded to file import previews and supports rescan", async () => {
+  const flow = setup()
+  flow.setOCRLanguage("deu")
+  vi.mocked(api.previewExternalRecipes).mockResolvedValue(preview())
+  const file = new File(["img"], "card.jpg")
+  await flow.stageImportFiles([file])
+  expect(vi.mocked(api.previewExternalRecipes).mock.calls.at(-1)?.[1]?.ocrLanguage).toBe("deu")
+  await flow.rescanOCR("kor")
+  expect(vi.mocked(api.previewExternalRecipes).mock.calls.at(-1)?.[0]).toEqual([file])
+  expect(vi.mocked(api.previewExternalRecipes).mock.calls.at(-1)?.[1]?.ocrLanguage).toBe("kor")
+  flow.setOCRLanguage("")
+})
+
+test("clipboardImageFiles extracts pasted image files and names unnamed screenshots", () => {
+  const unnamed = new File(["png"], "", { type: "image/png" })
+  const text = new File(["hello"], "note.txt", { type: "text/plain" })
+  const data = {
+    items: [
+      { kind: "file", type: "text/plain", getAsFile: () => text },
+      { kind: "file", type: "image/png", getAsFile: () => unnamed },
+    ],
+  } as unknown as DataTransfer
+  const got = clipboardImageFiles(data)
+  expect(got).toHaveLength(1)
+  expect(got[0]?.name).toBe("pasted-image.png")
+  expect(got[0]?.type).toBe("image/png")
 })

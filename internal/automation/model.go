@@ -58,12 +58,14 @@ type Result struct {
 // ImportInput admits remote URLs, held file bytes, or supported text, never a
 // server filesystem path. Bytes are private job input, never a response field.
 type ImportInput struct {
-	Kind        string `json:"kind"`
-	URL         string `json:"url,omitempty"`
-	Filename    string `json:"filename,omitempty"`
-	Data        []byte `json:"data,omitempty"`
-	Policy      string `json:"policy"`
-	OnDuplicate string `json:"on_duplicate"`
+	Kind        string   `json:"kind"`
+	URL         string   `json:"url,omitempty"`
+	URLs        []string `json:"urls,omitempty"`
+	Filename    string   `json:"filename,omitempty"`
+	Data        []byte   `json:"data,omitempty"`
+	OCRLanguage string   `json:"ocr_language,omitempty"`
+	Policy      string   `json:"policy"`
+	OnDuplicate string   `json:"on_duplicate"`
 }
 
 // ExportInput selects a bounded snapshot and a registered interchange format.
@@ -130,6 +132,7 @@ type Exchange interface {
 	PreviewURL(context.Context, string) (exchange.ImportPreview, error)
 	PreviewFiles(context.Context, []exchange.UploadedImport) (exchange.ImportPreview, error)
 	PlanPreviewImport(context.Context, string, []exchange.PreviewResolution, bool) (exchange.ImportPlan, error)
+	PreviewURLs(context.Context, []string) (exchange.ImportPreview, error)
 	CancelPreviewScoped(context.Context, string) error
 }
 

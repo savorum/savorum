@@ -6,7 +6,7 @@ import { ChangeError } from "@/components/status"
 import { TextImport } from "@/components/text-import"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
 
 import { m } from "../../lib/messages.ts"
 import type { ImportWorkflow } from "./create-import-workflow"
@@ -91,8 +91,8 @@ export function ImportSourceDialogs(props: {
             <Show when={previewing()}>
               <ImportProgress phase={importPhase()} />
             </Show>
-            <Input
-              type="url"
+            <Textarea
+              rows={2}
               aria-label={m.import_source_dialogs_recipe_url()}
               placeholder={m.import_source_dialogs_https_example_com_recipes()}
               value={urlImport()}
@@ -101,7 +101,12 @@ export function ImportSourceDialogs(props: {
                 setURLImportError(undefined)
               }}
               onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.isComposing && event.keyCode !== 229) {
+                if (
+                  event.key === "Enter" &&
+                  !event.shiftKey &&
+                  !event.isComposing &&
+                  event.keyCode !== 229
+                ) {
                   event.preventDefault()
                   void stageImportURL()
                 }
