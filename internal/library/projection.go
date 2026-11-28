@@ -11,7 +11,7 @@ import (
 // ProjectionVersion identifies the presentation policy the stored projection
 // was built with. Raise it whenever that policy changes: stores rebuild the
 // cached rows from their documents, without creating revisions.
-const ProjectionVersion = 6
+const ProjectionVersion = 8
 
 // Projection contains only derived values used by ordinary library reads.
 // The recipe document remains canonical.
@@ -123,14 +123,19 @@ func BuildProjection(document recipe.Document) (Projection, error) {
 }
 
 func joinSearchText(values []string) string {
-	nonempty := values[:0]
+	nonempty := make([]string, 0, len(values))
 	for _, value := range values {
 		if value = strings.TrimSpace(value); value != "" {
 			nonempty = append(nonempty, value)
 		}
 	}
 
-	return strings.Join(nonempty, " ")
+	joined := strings.Join(nonempty, " ")
+	if extra := UnspacedScriptTokens(joined); len(extra) > 0 {
+		return joined + " " + strings.Join(extra, " ")
+	}
+
+	return joined
 }
 
 // projectedDuration returns the ISO 8601 value of a duration expression that

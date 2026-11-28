@@ -267,29 +267,52 @@ const (
 	ListSortRandom          ListSort = "random"
 )
 
+// TimeFilter constrains a projected active or total recipe duration.
+type TimeFilter struct {
+	Op       string
+	Duration time.Duration
+}
+
 // SearchCriteria combines text, taxonomy, provenance, and user-state filters.
 type SearchCriteria struct {
 	Text string
 	// TextAlternatives holds bounded title/author term expansions resolved by
 	// persistence. A non-nil map records an attempted expansion.
-	TextAlternatives map[string][]string
-	Tags             []string
-	Facets           map[FacetKind][]string
-	Books            []string
-	Sources          []string
-	Authors          []string
-	Ingredients      []string
-	Favorite         *bool
-	MinRating        *uint8
-	MadeNever        bool
-	ReviewRequired   *bool
-	MissingContent   string
+	TextAlternatives   map[string][]string
+	Tags               []string
+	ExcludeTags        []string
+	Facets             map[FacetKind][]string
+	ExcludeFacets      map[FacetKind][]string
+	Books              []string
+	ExcludeBooks       []string
+	Sources            []string
+	ExcludeSources     []string
+	Authors            []string
+	ExcludeAuthors     []string
+	Ingredients        []string
+	ExcludeIngredients []string
+	Languages          []string
+	ExcludeLanguages   []string
+	TotalTime          []TimeFilter
+	ActiveTime         []TimeFilter
+	Favorite           *bool
+	MinRating          *uint8
+	MadeNever          bool
+	MadeEver           bool
+	MinCookCount       *uint64
+	MaxCookCount       *uint64
+	MadeBefore         string
+	MadeAfter          string
+	ReviewRequired     *bool
+	MissingContent     string
 	// Imports narrows to the recipes the named imports saved.
 	Imports []string
 	// StatedDiets and StatedFreeFrom match only unconditional whole-recipe
 	// claims the source made; the absence of a contrary claim never matches.
-	StatedDiets    []string
-	StatedFreeFrom []string
+	StatedDiets           []string
+	ExcludeStatedDiets    []string
+	StatedFreeFrom        []string
+	ExcludeStatedFreeFrom []string
 }
 
 // RevisionListOptions bounds a page of immutable history summaries.

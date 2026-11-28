@@ -4,7 +4,10 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 	"unicode"
+
+	"github.com/savorum/savorum/internal/recipe"
 )
 
 // searchQualifiers is the closed set of structured filters the query language
@@ -29,6 +32,10 @@ var searchQualifiers = map[string]struct{}{
 	"import":     {},
 	"stated":     {},
 	"free":       {},
+	"time":       {},
+	"active":     {},
+	"lang":       {},
+	"language":   {},
 }
 
 // ParseSearchQuery converts the public query language into canonical repository
@@ -43,7 +50,10 @@ func ParseSearchQuery(query string) (SearchCriteria, error) {
 }
 
 func parseSearchQuery(query string) (SearchCriteria, error) {
-	result := SearchCriteria{Facets: map[FacetKind][]string{}}
+	result := SearchCriteria{
+		Facets:        map[FacetKind][]string{},
+		ExcludeFacets: map[FacetKind][]string{},
+	}
 
 	tokens, err := searchTokens(query)
 	if err != nil {
@@ -57,79 +67,8 @@ func parseSearchQuery(query string) (SearchCriteria, error) {
 			continue
 		}
 
-		field := token.field
-
-		value := strings.TrimSpace(token.value)
-		if value == "" {
-			return result, fmt.Errorf("search qualifier %q requires a value", field)
-		}
-
-		switch field {
-		case "tag":
-			result.Tags = append(result.Tags, value)
-		case "course":
-			result.Facets[FacetCourse] = append(result.Facets[FacetCourse], value)
-		case "cuisine":
-			result.Facets[FacetCuisine] = append(result.Facets[FacetCuisine], value)
-		case "method":
-			result.Facets[FacetMethod] = append(result.Facets[FacetMethod], value)
-		case "dietary":
-			result.Facets[FacetDietary] = append(result.Facets[FacetDietary], value)
-		case "book":
-			result.Books = append(result.Books, value)
-		case "source":
-			result.Sources = append(result.Sources, value)
-		case "author":
-			result.Authors = append(result.Authors, value)
-		case "ingredient":
-			result.Ingredients = append(result.Ingredients, value)
-		case "favorite":
-			parsed, parseErr := strconv.ParseBool(value)
-			if parseErr != nil {
-				return result, fmt.Errorf("favorite search value must be true or false")
-			}
-
-			result.Favorite = &parsed
-		case "rating":
-			value = strings.TrimPrefix(value, ">=")
-
-			parsed, parseErr := strconv.ParseUint(value, 10, 8)
-			if parseErr != nil || parsed < 1 || parsed > 5 {
-				return result, fmt.Errorf("rating search value must be between 1 and 5")
-			}
-
-			rating := uint8(parsed)
-			result.MinRating = &rating
-		case "made":
-			if strings.ToLower(value) != "never" {
-				return result, fmt.Errorf("made search currently supports only never")
-			}
-
-			result.MadeNever = true
-		case "missing":
-			switch value {
-			case "ingredients", "instructions", "either", "both":
-				result.MissingContent = value
-			default:
-				return result, fmt.Errorf("missing search must be ingredients, instructions, either, or both")
-			}
-		case "import":
-			result.Imports = append(result.Imports, value)
-		case "stated":
-			result.StatedDiets = append(result.StatedDiets, value)
-		case "free":
-			result.StatedFreeFrom = append(result.StatedFreeFrom, value)
-		case "review":
-			switch strings.ToLower(value) {
-			case "required":
-				required := true
-				result.ReviewRequired = &required
-			case "clear":
-				required := false
-				result.ReviewRequired = &required
-			default:
-				return result, fmt.Errorf("review search must be required or clear")
-			}
+		if err := applySearchQualifier(&result, token); err != nil {
+			return result, err
 		}
 	}
 
@@ -138,13 +77,294 @@ func parseSearchQuery(query string) (SearchCriteria, error) {
 	return result, nil
 }
 
+func applySearchQualifier(result *SearchCriteria, token searchToken) error {
+	field := token.field
+
+	value := strings.TrimSpace(token.value)
+	if value == "" {
+		return fmt.Errorf("search qualifier %q requires a value", field)
+	}
+
+	if applyListQualifier(result, field, value, token.negated) {
+		return nil
+	}
+
+	switch field {
+	case "time":
+		return applyTimeQualifier(&result.TotalTime, "time", value, token.negated)
+	case "active":
+		return applyTimeQualifier(&result.ActiveTime, "active", value, token.negated)
+	case "favorite":
+		parsed, parseErr := strconv.ParseBool(value)
+		if parseErr != nil {
+			return fmt.Errorf("favorite search value must be true or false")
+		}
+
+		if token.negated {
+			parsed = !parsed
+		}
+
+		result.Favorite = &parsed
+	case "rating":
+		return applyRatingQualifier(result, value, token.negated)
+	case "made":
+		return applyMadeQualifier(result, value, token.negated)
+	case "missing":
+		return applyMissingQualifier(result, value, token.negated)
+	case "import":
+		if token.negated {
+			return fmt.Errorf("import search cannot be negated")
+		}
+
+		result.Imports = append(result.Imports, value)
+	case "review":
+		return applyReviewQualifier(result, value, token.negated)
+	}
+
+	return nil
+}
+
+func appendSigned(positive, negative *[]string, value string, negated bool) {
+	if negated {
+		*negative = append(*negative, value)
+		return
+	}
+
+	*positive = append(*positive, value)
+}
+
+func applyListQualifier(result *SearchCriteria, field, value string, negated bool) bool {
+	switch field {
+	case "tag":
+		appendSigned(&result.Tags, &result.ExcludeTags, value, negated)
+	case "course":
+		appendFacetQualifier(result, FacetCourse, value, negated)
+	case "cuisine":
+		appendFacetQualifier(result, FacetCuisine, value, negated)
+	case "method":
+		appendFacetQualifier(result, FacetMethod, value, negated)
+	case "dietary":
+		appendFacetQualifier(result, FacetDietary, value, negated)
+	case "book":
+		appendSigned(&result.Books, &result.ExcludeBooks, value, negated)
+	case "source":
+		appendSigned(&result.Sources, &result.ExcludeSources, value, negated)
+	case "author":
+		appendSigned(&result.Authors, &result.ExcludeAuthors, value, negated)
+	case "ingredient":
+		appendSigned(&result.Ingredients, &result.ExcludeIngredients, value, negated)
+	case "lang", "language":
+		appendSigned(&result.Languages, &result.ExcludeLanguages, value, negated)
+	case "stated":
+		appendSigned(&result.StatedDiets, &result.ExcludeStatedDiets, value, negated)
+	case "free":
+		appendSigned(&result.StatedFreeFrom, &result.ExcludeStatedFreeFrom, value, negated)
+	default:
+		return false
+	}
+
+	return true
+}
+
+func applyTimeQualifier(dest *[]TimeFilter, name, value string, negated bool) error {
+	if negated {
+		return fmt.Errorf("%s search cannot be negated", name)
+	}
+
+	parsed, err := parseTimeFilter(value)
+	if err != nil {
+		return err
+	}
+
+	*dest = append(*dest, parsed)
+
+	return nil
+}
+
+func applyRatingQualifier(result *SearchCriteria, value string, negated bool) error {
+	if negated {
+		return fmt.Errorf("rating search cannot be negated")
+	}
+
+	value = strings.TrimPrefix(value, ">=")
+
+	parsed, parseErr := strconv.ParseUint(value, 10, 8)
+	if parseErr != nil || parsed < 1 || parsed > 5 {
+		return fmt.Errorf("rating search value must be between 1 and 5")
+	}
+
+	rating := uint8(parsed)
+	result.MinRating = &rating
+
+	return nil
+}
+
+func applyMissingQualifier(result *SearchCriteria, value string, negated bool) error {
+	if negated {
+		return fmt.Errorf("missing search cannot be negated")
+	}
+
+	switch value {
+	case "ingredients", "instructions", "either", "both":
+		result.MissingContent = value
+		return nil
+	default:
+		return fmt.Errorf("missing search must be ingredients, instructions, either, or both")
+	}
+}
+
+func applyReviewQualifier(result *SearchCriteria, value string, negated bool) error {
+	switch strings.ToLower(value) {
+	case "required":
+		required := !negated
+		result.ReviewRequired = &required
+
+		return nil
+	case "clear":
+		required := negated
+		result.ReviewRequired = &required
+
+		return nil
+	default:
+		return fmt.Errorf("review search must be required or clear")
+	}
+}
+
+func appendFacetQualifier(result *SearchCriteria, kind FacetKind, value string, negated bool) {
+	if negated {
+		result.ExcludeFacets[kind] = append(result.ExcludeFacets[kind], value)
+		return
+	}
+
+	result.Facets[kind] = append(result.Facets[kind], value)
+}
+
+func applyMadeQualifier(result *SearchCriteria, raw string, negated bool) error {
+	lower := strings.ToLower(strings.TrimSpace(raw))
+	switch lower {
+	case "never":
+		if negated {
+			result.MadeEver = true
+		} else {
+			result.MadeNever = true
+		}
+
+		return nil
+	case "yes", "ever":
+		if negated {
+			result.MadeNever = true
+		} else {
+			result.MadeEver = true
+		}
+
+		return nil
+	}
+
+	if negated {
+		return fmt.Errorf("made search negation supports only never, yes, or ever")
+	}
+
+	if date, ok := strings.CutPrefix(lower, "before:"); ok {
+		if _, err := time.Parse(time.DateOnly, date); err != nil {
+			return fmt.Errorf("made before date must be YYYY-MM-DD")
+		}
+
+		result.MadeBefore = date
+
+		return nil
+	}
+
+	if date, ok := strings.CutPrefix(lower, "after:"); ok {
+		if _, err := time.Parse(time.DateOnly, date); err != nil {
+			return fmt.Errorf("made after date must be YYYY-MM-DD")
+		}
+
+		result.MadeAfter = date
+
+		return nil
+	}
+
+	for _, prefix := range []string{">=", ">", "<=", "<"} {
+		if rest, ok := strings.CutPrefix(lower, prefix); ok {
+			n, err := strconv.ParseUint(rest, 10, 64)
+			if err != nil {
+				return fmt.Errorf("made search count must be a non-negative integer")
+			}
+
+			switch prefix {
+			case ">=":
+				result.MinCookCount = &n
+			case ">":
+				next := n + 1
+				result.MinCookCount = &next
+			case "<=":
+				result.MaxCookCount = &n
+			case "<":
+				if n == 0 {
+					return fmt.Errorf("made search count cannot be less than zero")
+				}
+
+				prev := n - 1
+				result.MaxCookCount = &prev
+			}
+
+			return nil
+		}
+	}
+
+	return fmt.Errorf("made search supports never, yes, ever, counts (>=N, >N, <=N, <N), or before:YYYY-MM-DD / after:YYYY-MM-DD")
+}
+
+func parseTimeFilter(raw string) (TimeFilter, error) {
+	trimmed := strings.TrimSpace(raw)
+	op := "<="
+
+	for _, candidate := range []string{"<=", ">=", "<", ">"} {
+		if rest, ok := strings.CutPrefix(trimmed, candidate); ok {
+			op = candidate
+			trimmed = strings.TrimSpace(rest)
+
+			break
+		}
+	}
+
+	duration, ok := parseSearchDuration(trimmed)
+	if !ok || duration <= 0 {
+		return TimeFilter{}, fmt.Errorf("time search value %q must be a positive duration such as 30m, 1h30m, or 45", raw)
+	}
+
+	return TimeFilter{Op: op, Duration: duration}, nil
+}
+
+func parseSearchDuration(raw string) (time.Duration, bool) {
+	if raw == "" {
+		return 0, false
+	}
+
+	if strings.HasPrefix(strings.ToUpper(raw), "P") {
+		return recipe.ParseDuration(strings.ToUpper(raw))
+	}
+
+	if mins, err := strconv.ParseUint(raw, 10, 32); err == nil {
+		return time.Duration(mins) * time.Minute, mins > 0
+	}
+
+	d, err := time.ParseDuration(strings.ToLower(raw))
+	if err != nil || d <= 0 {
+		return 0, false
+	}
+
+	return d, true
+}
+
 // searchToken is one whitespace-separated element of a query. A token carries a
-// qualifier only when a recognized qualifier name was followed by an unquoted
-// colon before any quoting began.
+// qualifier only when a recognized qualifier name (optionally prefixed with '-')
+// was followed by an unquoted colon before any quoting began.
 type searchToken struct {
-	text  string
-	field string
-	value string
+	text    string
+	field   string
+	value   string
+	negated bool
 }
 
 func searchTokens(value string) ([]searchToken, error) {
@@ -155,6 +375,7 @@ func searchTokens(value string) ([]searchToken, error) {
 
 	field := ""
 	qualified := false
+	negated := false
 	// Quoting anywhere in the leading run suppresses qualifier interpretation,
 	// so "tag":something searches for that text instead of filtering by tag.
 	quotedRun := false
@@ -170,7 +391,14 @@ func searchTokens(value string) ([]searchToken, error) {
 		if qualified {
 			token.field = field
 			token.value = current.String()
-			token.text = field + ":" + current.String()
+			token.negated = negated
+
+			prefix := ""
+			if negated {
+				prefix = "-"
+			}
+
+			token.text = prefix + field + ":" + current.String()
 		}
 
 		result = append(result, token)
@@ -179,6 +407,7 @@ func searchTokens(value string) ([]searchToken, error) {
 
 		field = ""
 		qualified = false
+		negated = false
 		quotedRun = false
 	}
 
@@ -195,11 +424,18 @@ func searchTokens(value string) ([]searchToken, error) {
 			quotedRun = true
 		case unicode.IsSpace(r) && !quoted:
 			flush()
-		case r == ':' && !quoted && !qualified && !quotedRun && isSearchQualifier(current.String()):
-			field = strings.ToLower(current.String())
-			current.Reset()
+		case r == ':' && !quoted && !qualified && !quotedRun:
+			name, isNegated, ok := parseQualifierPrefix(current.String())
+			if ok {
+				field = name
+				negated = isNegated
 
-			qualified = true
+				current.Reset()
+
+				qualified = true
+			} else {
+				current.WriteRune(r)
+			}
 		default:
 			current.WriteRune(r)
 		}
@@ -216,6 +452,26 @@ func searchTokens(value string) ([]searchToken, error) {
 	flush()
 
 	return result, nil
+}
+
+func parseQualifierPrefix(raw string) (string, bool, bool) {
+	if raw == "" {
+		return "", false, false
+	}
+
+	negated := false
+
+	candidate := raw
+	if strings.HasPrefix(candidate, "-") {
+		negated = true
+		candidate = candidate[1:]
+	}
+
+	if !isSearchQualifier(candidate) {
+		return "", false, false
+	}
+
+	return strings.ToLower(candidate), negated, true
 }
 
 func isSearchQualifier(name string) bool {

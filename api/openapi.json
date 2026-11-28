@@ -24599,12 +24599,12 @@
             }
           },
           {
-            "description": "Recipe text with bounded title/author typo matching and structured filters. author: requires full author-name membership with Unicode case, NFC, and whitespace normalization; accents and punctuation are preserved. ingredient: requires literal word-prefix matches within one ingredient name, including optional and alternative names, with original-line fallback only when that name is absent",
+            "description": "Recipe text with bounded title/author typo matching, unspaced-script search, and structured filters: tag:, course:, cuisine:, method:, dietary:, book:, source:, author:, ingredient:, favorite:, rating:, made: (never, yes, ever, \u003e=N, \u003eN, \u003c=N, \u003cN, before:YYYY-MM-DD, after:YYYY-MM-DD), time: and active: (e.g. \u003c=30m, \u003c1h), lang:/language:, review:, import:, stated:, free:, and -qualifier: negation. author: requires full author-name membership with Unicode case, NFC, and whitespace normalization; accents and punctuation are preserved. ingredient: requires literal word-prefix matches within one ingredient name (or substring matching for unspaced scripts), including optional and alternative names, with original-line fallback only when that name is absent",
             "explode": false,
             "in": "query",
             "name": "q",
             "schema": {
-              "description": "Recipe text with bounded title/author typo matching and structured filters. author: requires full author-name membership with Unicode case, NFC, and whitespace normalization; accents and punctuation are preserved. ingredient: requires literal word-prefix matches within one ingredient name, including optional and alternative names, with original-line fallback only when that name is absent",
+              "description": "Recipe text with bounded title/author typo matching, unspaced-script search, and structured filters: tag:, course:, cuisine:, method:, dietary:, book:, source:, author:, ingredient:, favorite:, rating:, made: (never, yes, ever, \u003e=N, \u003eN, \u003c=N, \u003cN, before:YYYY-MM-DD, after:YYYY-MM-DD), time: and active: (e.g. \u003c=30m, \u003c1h), lang:/language:, review:, import:, stated:, free:, and -qualifier: negation. author: requires full author-name membership with Unicode case, NFC, and whitespace normalization; accents and punctuation are preserved. ingredient: requires literal word-prefix matches within one ingredient name (or substring matching for unspaced scripts), including optional and alternative names, with original-line fallback only when that name is absent",
               "maxLength": 200,
               "type": "string"
             }

@@ -3,7 +3,6 @@ import { createSignal, onCleanup, untrack } from "solid-js"
 import { capabilities } from "@/api/capabilities"
 import { maximumBundleRecipes } from "@/api/exports"
 import { listRecipes, listSavedViewRecipes } from "@/api/recipes"
-import { filterQuery } from "@/lib/library-query"
 import { formatNumber } from "@/lib/locale-format"
 
 import { m } from "../../lib/messages.ts"
@@ -14,7 +13,7 @@ const printLimit = () => capabilities()?.limits?.print_recipes ?? 250
 const bundleLimit = () => capabilities()?.limits?.export_recipes ?? maximumBundleRecipes
 
 export function createLibrarySelection(
-  query: Pick<LibraryQuery, "text" | "filters" | "viewID" | "sort" | "seed">,
+  query: Pick<LibraryQuery, "currentQuery" | "viewID" | "sort" | "seed">,
   /**
    * Recipes already chosen when the library was reached. Returning from an
    * action taken on a selection returns to that selection; nothing else opens
@@ -22,7 +21,7 @@ export function createLibrarySelection(
    */
   resumed?: { selected?: () => string[] | undefined; onLeft?: () => void },
 ) {
-  const { text, filters, viewID, sort, seed } = query
+  const { currentQuery, viewID, sort, seed } = query
   const initial = untrack(() => resumed?.selected?.() ?? [])
   let generation = 0
   const [selectionBusy, setSelectionBusy] = createSignal(false)
@@ -84,7 +83,7 @@ export function createLibrarySelection(
     invalidate()
     const request = generation
     const snapshot = {
-      query: filterQuery(text(), filters()),
+      query: currentQuery(),
       id: viewID(),
       sort: sort(),
       seed: seed(),

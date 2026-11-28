@@ -210,3 +210,113 @@ func TestSearchBookLifecycleAndStablePages(t *testing.T) {
 		t.Fatal("book restoration not reindexed")
 	}
 }
+
+func TestSearchNegationTimeLanguageMadeAndCJK(t *testing.T) {
+	ctx := context.Background()
+
+	store, err := Open(ctx, filepath.Join(t.TempDir(), "search-advanced.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+
+	service, err := library.NewService(store, units.DefaultCatalog())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	clearTimingRefs := func(d *recipe.Document) {
+		for si := range d.InstructionSections {
+			for st := range d.InstructionSections[si].Steps {
+				d.InstructionSections[si].Steps[st].TimingRefs = nil
+			}
+		}
+	}
+
+	quick := testfixture.Document()
+	clearTimingRefs(&quick)
+	quick.ID = "adv-1"
+	quick.Title = "Quick Miso Eggplant"
+	quick.Language = "en-US"
+	quick.Times = &recipe.Times{Prep: &recipe.DurationExpression{Value: "PT10M"}, Total: &recipe.DurationExpression{Value: "PT20M"}}
+	quick.IngredientSections[0].Ingredients[0].Name = "eggplant"
+
+	slow := testfixture.Document()
+	clearTimingRefs(&slow)
+	slow.ID = "adv-2"
+	slow.Title = "なすの味噌炒めと味噌ラーメン 東京と京都の料理"
+	slow.Language = "ja"
+	slow.Times = &recipe.Times{Prep: &recipe.DurationExpression{Value: "PT25M"}, Total: &recipe.DurationExpression{Value: "PT1H30M"}}
+	slow.IngredientSections[0].Ingredients[0].Name = "白味噌"
+	slow.IngredientSections[0].Ingredients = append(slow.IngredientSections[0].Ingredients, recipe.Ingredient{ID: "i2", Name: "peanuts", SourceText: "peanuts"})
+
+	e1, err := service.Create(ctx, quick)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	e2, err := service.Create(ctx, slow)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Mark e1 as cooked twice on 2026-06-15.
+	if _, err := store.db.ExecContext(ctx, `INSERT INTO recipe_user_state(entry_id, user_id, favorite, personal_note, times_cooked, last_cooked) VALUES(?, 'local', 0, '', 2, '2026-06-15T18:00:00Z')`, e1.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	query := func(q string) []library.Summary {
+		t.Helper()
+
+		got, err := service.List(ctx, library.ListOptions{Query: q, Limit: 25})
+		if err != nil {
+			t.Fatalf("query %q: %v", q, err)
+		}
+
+		return got
+	}
+
+	if got := query("time:<=30m"); len(got) != 1 || got[0].ID != e1.ID {
+		t.Fatalf("time:<=30m = %+v", got)
+	}
+
+	if got := query("active:>15m"); len(got) != 1 || got[0].ID != e2.ID {
+		t.Fatalf("active:>15m = %+v", got)
+	}
+
+	if got := query("lang:en"); len(got) != 1 || got[0].ID != e1.ID {
+		t.Fatalf("lang:en = %+v", got)
+	}
+
+	if got := query("-lang:en"); len(got) != 1 || got[0].ID != e2.ID {
+		t.Fatalf("-lang:en = %+v", got)
+	}
+
+	if got := query("-ingredient:peanuts"); len(got) != 1 || got[0].ID != e1.ID {
+		t.Fatalf("-ingredient:peanuts = %+v", got)
+	}
+
+	if got := query("made:yes"); len(got) != 1 || got[0].ID != e1.ID {
+		t.Fatalf("made:yes = %+v", got)
+	}
+
+	if got := query("made:>=2 made:after:2026-06-01 made:before:2026-07-01"); len(got) != 1 || got[0].ID != e1.ID {
+		t.Fatalf("made range = %+v", got)
+	}
+
+	// CJK 2-char, 3-char, and 1-char substring queries inside unspaced Japanese text.
+	for _, cjkQuery := range []string{"味噌", "味噌炒め", "め", "ラーメン", "ingredient:味噌", "ingredient:白"} {
+		got := query(cjkQuery)
+		if len(got) != 1 || got[0].ID != e2.ID {
+			t.Fatalf("CJK query %q = %+v, want %s", cjkQuery, got, e2.ID)
+		}
+	}
+
+	if got := query("東京都"); len(got) != 0 {
+		t.Fatalf("東京都 matches separated bigrams: %+v", got)
+	}
+
+	if got := query("-ingredient:味噌"); len(got) != 1 || got[0].ID != e1.ID {
+		t.Fatalf("-ingredient:味噌 = %+v", got)
+	}
+}
