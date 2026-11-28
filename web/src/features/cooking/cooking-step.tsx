@@ -8,7 +8,6 @@ import { MicrowaveTiming } from "@/components/recipe-article/microwave-timing"
 import { StepTimer } from "@/components/recipe-article/step-timer"
 import { Button } from "@/components/ui/button"
 import { Popover } from "@/components/ui/popover"
-import { Progress } from "@/components/ui/progress"
 import { formatNumber } from "@/lib/locale-format"
 import { temperatureSystem } from "@/lib/preferences"
 import { temperatureLine, visibleStepTitle } from "@/lib/recipe-format"
@@ -191,7 +190,6 @@ export function CookingStep(props: {
     return grouped
   })
   const [listing, setListing] = createSignal(false)
-  const done = () => props.completedStepIDs.length
   const stepText = (entry: CookingStepEntry) =>
     entry.step.text?.trim() || entry.step.title?.trim() || ""
 
@@ -333,18 +331,6 @@ export function CookingStep(props: {
             </Show>
           </>
         )}
-      </Show>
-      <Show when={props.plan.length > 0}>
-        <Progress
-          size="sm"
-          label={m.cooking_step_steps_done()}
-          value={done()}
-          max={props.plan.length}
-          valueText={m.cooking_step_of({
-            done: formatNumber(done()),
-            total: formatNumber(props.plan.length),
-          })}
-        />
       </Show>
     </section>
   )

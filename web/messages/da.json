@@ -618,8 +618,6 @@
   "cooking_mode_next_step": "Næste trin",
   "cooking_step_step_of": "Trin {number} af {total}",
   "cooking_step_all_steps": "Alle trin",
-  "cooking_step_steps_done": "Fuldførte trin",
-  "cooking_step_of": "{done} af {total}",
   "cooking_step_this_recipe_has_no_steps": "Denne opskrift har ingen trin.",
   "cooking_step_step": "Trin {number}",
   "cooking_step_completed": "Fuldført",

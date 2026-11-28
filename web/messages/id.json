@@ -618,8 +618,6 @@
   "cooking_mode_next_step": "Langkah berikutnya",
   "cooking_step_step_of": "Langkah {number} dari {total}",
   "cooking_step_all_steps": "Semua langkah",
-  "cooking_step_steps_done": "Langkah selesai",
-  "cooking_step_of": "{done} dari {total}",
   "cooking_step_this_recipe_has_no_steps": "Resep ini tidak memiliki langkah.",
   "cooking_step_step": "Langkah {number}",
   "cooking_step_completed": "Selesai",

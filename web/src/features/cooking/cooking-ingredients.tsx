@@ -1,10 +1,12 @@
-import { For, Show, createMemo } from "solid-js"
+import { List } from "lucide-solid"
+import { For, Show, createMemo, createSignal } from "solid-js"
 import { css } from "styled-system/css"
 
 import type { Recipe } from "@/api/client"
 import type { components } from "@/api/schema"
+import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Disclosure } from "@/components/ui/disclosure"
+import { Popover } from "@/components/ui/popover"
 import { compare, rational } from "@/lib/rational"
 import {
   type IngredientChoiceLine,
@@ -32,14 +34,36 @@ const styles = {
     padding: { base: "4", md: "5" },
   }),
   head: css({
-    alignItems: "baseline",
+    alignItems: "center",
     display: "flex",
     flexWrap: "wrap",
     gap: "2",
     justifyContent: "space-between",
   }),
-  title: css({ fontSize: "lg", margin: "0" }),
-  batch: css({ color: "fg.muted", fontSize: "sm", fontVariantNumeric: "tabular-nums" }),
+  headingGroup: css({
+    alignItems: "baseline",
+    display: "flex",
+    flexWrap: "wrap",
+    gap: "2",
+  }),
+  title: css({ fontSize: "md", fontWeight: "semibold", margin: "0" }),
+  batch: css({
+    background: "bg.muted",
+    borderRadius: "full",
+    color: "fg.muted",
+    fontSize: "xs",
+    fontVariantNumeric: "tabular-nums",
+    paddingBlock: "0.5",
+    paddingInline: "2",
+  }),
+  popoverBody: css({
+    display: "grid",
+    gap: "3",
+    maxHeight: "22rem",
+    minWidth: "15rem",
+    overflowY: "auto",
+    width: "min(24rem, calc(100vw - 3rem))",
+  }),
   group: css({ display: "grid", gap: "1" }),
   groupTitle: css({
     color: "fg.muted",
@@ -61,7 +85,6 @@ const styles = {
   // A checked ingredient keeps its full contrast: the mark carries the state,
   // and a cook who has to re-read an amount should not have to read it faint.
   checked: css({ color: "fg.muted", textDecoration: "line-through" }),
-  note: css({ color: "fg.muted", fontSize: "xs", lineHeight: "1.5", margin: "0" }),
   // A cook measuring from this pane needs the same warning the reader carries:
   // an amount the batch could not change looks like one it did.
   asWritten: css({ color: "fg.muted", fontSize: "xs", marginInlineStart: "1.5" }),
@@ -166,20 +189,6 @@ export function CookingIngredients(props: {
           : ingredient
       }),
   )
-  const sharesEveryAmount = createMemo(() =>
-    props.stepIngredientUses.every(
-      (use) =>
-        use.quantity &&
-        !sections()
-          .flatMap((section) => section.ingredients ?? [])
-          .find((ingredient) => ingredient.id === use.ingredient_ref)?.alternatives?.length,
-    ),
-  )
-  /**
-   * What the disclosure holds. With a step naming ingredients that is
-   * everything it did not name; with a step naming none, the whole list is
-   * already open above and only equipment is left.
-   */
   const rest = createMemo<IngredientSection[]>(() => {
     if (focused().length === 0) return []
     return sections()
@@ -191,13 +200,14 @@ export function CookingIngredients(props: {
       }))
       .filter((section) => section.ingredients.length > 0)
   })
-  const batch = () => {
-    const scale = props.presentation.scale
-    return compare(scale, rational(1n)) === 0
-      ? m.cooking_ingredients_one_batch()
-      : m.cooking_ingredients_batch({ value1: cookNumber(scale) })
-  }
+  const [listingAll, setListingAll] = createSignal(false)
+  const isScaled = () => compare(props.presentation.scale, rational(1n)) !== 0
+  const batch = () => m.cooking_ingredients_batch({ value1: cookNumber(props.presentation.scale) })
   const checked = (ingredient: Ingredient) => props.checkedIngredientIDs.includes(ingredient.id)
+  const isScoped = () => focused().length > 0
+  const hasMore = () => rest().length > 0 || equipment().length > 0
+  const allLabel = () =>
+    rest().length > 0 ? m.cooking_ingredients_ingredients() : m.cooking_ingredients_equipment()
 
   const list = (ingredients: Ingredient[]) => (
     <ul class={styles.list} role="list">
@@ -240,13 +250,66 @@ export function CookingIngredients(props: {
   return (
     <section class={styles.panel} aria-labelledby="cooking-ingredients">
       <div class={styles.head}>
-        <h2 id="cooking-ingredients" class={styles.title}>
-          {m.cooking_ingredients_ingredients()}
-        </h2>
-        <p class={styles.batch}>{batch()}</p>
+        <div class={styles.headingGroup}>
+          <h2 id="cooking-ingredients" class={styles.title}>
+            {isScoped()
+              ? m.cooking_ingredients_for_this_step()
+              : m.cooking_ingredients_ingredients()}
+          </h2>
+          <Show when={isScaled()}>
+            <span class={styles.batch}>{batch()}</span>
+          </Show>
+        </div>
+        <Show when={hasMore()}>
+          <Popover
+            title={allLabel()}
+            open={listingAll()}
+            onOpenChange={(details) => setListingAll(details.open)}
+            positioning={{ placement: "bottom-end", gutter: 8 }}
+            trigger={(triggerProps) => (
+              <Button {...triggerProps()} variant="plain" size="sm">
+                <List aria-hidden="true" size={15} />
+                {allLabel()}
+              </Button>
+            )}
+          >
+            <div class={styles.popoverBody}>
+              <Show when={isScoped()}>
+                <For each={sections()}>
+                  {(section) => (
+                    <div class={styles.group}>
+                      <Show when={section.title}>
+                        {(title) => <h3 class={styles.groupTitle}>{title()}</h3>}
+                      </Show>
+                      {list(section.ingredients ?? [])}
+                    </div>
+                  )}
+                </For>
+              </Show>
+              <Show when={equipment().length > 0}>
+                <Show when={isScoped()}>
+                  <h3 class={styles.groupTitle}>{m.cooking_ingredients_equipment()}</h3>
+                </Show>
+                <ul class={styles.equipment} role="list">
+                  <For each={equipment()}>
+                    {(item) => (
+                      <li>
+                        {item.name}
+                        <Show when={item.note}>
+                          {" "}
+                          {m.common_dot_separator()} {item.note}
+                        </Show>
+                      </li>
+                    )}
+                  </For>
+                </ul>
+              </Show>
+            </div>
+          </Popover>
+        </Show>
       </div>
       <Show
-        when={focused().length > 0}
+        when={isScoped()}
         fallback={
           <For each={sections()}>
             {(section) => (
@@ -260,53 +323,7 @@ export function CookingIngredients(props: {
           </For>
         }
       >
-        <div class={styles.group}>
-          <h3 class={styles.groupTitle}>{m.cooking_ingredients_for_this_step()}</h3>
-          {list(focused())}
-        </div>
-        <Show when={!sharesEveryAmount()}>
-          <p class={styles.note}>{m.cooking_ingredients_amounts_guidance()}</p>
-        </Show>
-      </Show>
-      {/* Shown only when the recipe carries something more, rather than as an
-          empty disclosure promising a list it does not have. */}
-      <Show when={rest().length > 0 || equipment().length > 0}>
-        <Disclosure
-          label={
-            rest().length > 0
-              ? m.cooking_ingredients_the_rest_of_the_ingredients()
-              : m.cooking_ingredients_equipment()
-          }
-        >
-          <For each={rest()}>
-            {(section) => (
-              <div class={styles.group}>
-                <Show when={section.title}>
-                  {(title) => <h3 class={styles.groupTitle}>{title()}</h3>}
-                </Show>
-                {list(section.ingredients ?? [])}
-              </div>
-            )}
-          </For>
-          <Show when={rest().length > 0 && equipment().length > 0}>
-            <h3 class={styles.groupTitle}>{m.cooking_ingredients_equipment()}</h3>
-          </Show>
-          <Show when={equipment().length > 0}>
-            <ul class={styles.equipment} role="list">
-              <For each={equipment()}>
-                {(item) => (
-                  <li>
-                    {item.name}
-                    <Show when={item.note}>
-                      {" "}
-                      {m.common_dot_separator()} {item.note}
-                    </Show>
-                  </li>
-                )}
-              </For>
-            </ul>
-          </Show>
-        </Disclosure>
+        {list(focused())}
       </Show>
     </section>
   )

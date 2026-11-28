@@ -618,8 +618,6 @@
   "cooking_mode_next_step": "Další krok",
   "cooking_step_step_of": "Krok {number} z {total}",
   "cooking_step_all_steps": "Všechny kroky",
-  "cooking_step_steps_done": "Dokončené kroky",
-  "cooking_step_of": "{done} z {total}",
   "cooking_step_this_recipe_has_no_steps": "Tento recept nemá žádné kroky.",
   "cooking_step_step": "Krok {number}",
   "cooking_step_completed": "Dokončeno",

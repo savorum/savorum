@@ -618,8 +618,6 @@
   "cooking_mode_next_step": "Επόμενο βήμα",
   "cooking_step_step_of": "Βήμα {number} από {total}",
   "cooking_step_all_steps": "Όλα τα βήματα",
-  "cooking_step_steps_done": "Ολοκληρωμένα βήματα",
-  "cooking_step_of": "{done} από {total}",
   "cooking_step_this_recipe_has_no_steps": "Αυτή η συνταγή δεν έχει βήματα.",
   "cooking_step_step": "Βήμα {number}",
   "cooking_step_completed": "Ολοκληρώθηκε",

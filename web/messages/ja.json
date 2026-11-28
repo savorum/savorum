@@ -618,8 +618,6 @@
   "cooking_mode_next_step": "次の手順",
   "cooking_step_step_of": "手順{number}/{total}",
   "cooking_step_all_steps": "すべての手順",
-  "cooking_step_steps_done": "完了した手順",
-  "cooking_step_of": "{done}/{total}",
   "cooking_step_this_recipe_has_no_steps": "このレシピには手順がありません。",
   "cooking_step_step": "手順{number}",
   "cooking_step_completed": "完了",

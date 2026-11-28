@@ -618,8 +618,6 @@
   "cooking_mode_next_step": "Következő lépés",
   "cooking_step_step_of": "{number}. lépés / {total}",
   "cooking_step_all_steps": "Összes lépés",
-  "cooking_step_steps_done": "Kész lépések",
-  "cooking_step_of": "{done} / {total}",
   "cooking_step_this_recipe_has_no_steps": "Ennek a receptnek nincsenek lépései.",
   "cooking_step_step": "{number}. lépés",
   "cooking_step_completed": "Befejezve",

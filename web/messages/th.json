@@ -618,8 +618,6 @@
   "cooking_mode_next_step": "ขั้นตอนถัดไป",
   "cooking_step_step_of": "ขั้นตอนที่ {number} จาก {total}",
   "cooking_step_all_steps": "ทุกขั้นตอน",
-  "cooking_step_steps_done": "ขั้นตอนที่เสร็จแล้ว",
-  "cooking_step_of": "{done} จาก {total}",
   "cooking_step_this_recipe_has_no_steps": "สูตรอาหารนี้ไม่มีขั้นตอน",
   "cooking_step_step": "ขั้นตอนที่ {number}",
   "cooking_step_completed": "เสร็จแล้ว",

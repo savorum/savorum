@@ -618,8 +618,6 @@
   "cooking_mode_next_step": "Следующий шаг",
   "cooking_step_step_of": "Шаг {number} из {total}",
   "cooking_step_all_steps": "Все шаги",
-  "cooking_step_steps_done": "Завершённые шаги",
-  "cooking_step_of": "{done} из {total}",
   "cooking_step_this_recipe_has_no_steps": "В этом рецепте нет шагов.",
   "cooking_step_step": "Шаг {number}",
   "cooking_step_completed": "Завершено",

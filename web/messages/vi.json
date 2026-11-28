@@ -618,8 +618,6 @@
   "cooking_mode_next_step": "Bước tiếp theo",
   "cooking_step_step_of": "Bước {number} trên {total}",
   "cooking_step_all_steps": "Tất cả các bước",
-  "cooking_step_steps_done": "Các bước đã hoàn tất",
-  "cooking_step_of": "{done} trên {total}",
   "cooking_step_this_recipe_has_no_steps": "Công thức này không có bước thực hiện.",
   "cooking_step_step": "Bước {number}",
   "cooking_step_completed": "Đã hoàn tất",

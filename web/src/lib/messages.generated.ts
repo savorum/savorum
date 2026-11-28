@@ -2446,17 +2446,11 @@ export const cooking_step_all_steps: Messages["cooking_step_all_steps"] = /* @__
 export const cooking_step_completed: Messages["cooking_step_completed"] = /* @__PURE__ */ localized("cooking_step_completed", () => {
 	return /** @type {LocalizedString} */ (`Completed`)
 })
-export const cooking_step_of: Messages["cooking_step_of"] = /* @__PURE__ */ localized("cooking_step_of", (i) => {
-	return /** @type {LocalizedString} */ (`${i?.done} of ${i?.total}`)
-})
 export const cooking_step_step: Messages["cooking_step_step"] = /* @__PURE__ */ localized("cooking_step_step", (i) => {
 	return /** @type {LocalizedString} */ (`Step ${i?.number}`)
 })
 export const cooking_step_step_of: Messages["cooking_step_step_of"] = /* @__PURE__ */ localized("cooking_step_step_of", (i) => {
 	return /** @type {LocalizedString} */ (`Step ${i?.number} of ${i?.total}`)
-})
-export const cooking_step_steps_done: Messages["cooking_step_steps_done"] = /* @__PURE__ */ localized("cooking_step_steps_done", () => {
-	return /** @type {LocalizedString} */ (`Steps done`)
 })
 export const cooking_step_this_recipe_has_no_steps: Messages["cooking_step_this_recipe_has_no_steps"] = /* @__PURE__ */ localized("cooking_step_this_recipe_has_no_steps", () => {
 	return /** @type {LocalizedString} */ (`This recipe has no steps.`)

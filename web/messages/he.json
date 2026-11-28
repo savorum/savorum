@@ -618,8 +618,6 @@
   "cooking_mode_next_step": "השלב הבא",
   "cooking_step_step_of": "שלב {number} מתוך {total}",
   "cooking_step_all_steps": "כל השלבים",
-  "cooking_step_steps_done": "שלבים שהושלמו",
-  "cooking_step_of": "{done} מתוך {total}",
   "cooking_step_this_recipe_has_no_steps": "אין שלבים במתכון הזה.",
   "cooking_step_step": "שלב {number}",
   "cooking_step_completed": "הושלם",

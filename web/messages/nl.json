@@ -618,8 +618,6 @@
   "cooking_mode_next_step": "Volgende stap",
   "cooking_step_step_of": "Stap {number} van {total}",
   "cooking_step_all_steps": "Alle stappen",
-  "cooking_step_steps_done": "Voltooide stappen",
-  "cooking_step_of": "{done} van {total}",
   "cooking_step_this_recipe_has_no_steps": "Dit recept heeft geen stappen.",
   "cooking_step_step": "Stap {number}",
   "cooking_step_completed": "Voltooid",

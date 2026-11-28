@@ -618,8 +618,6 @@
   "cooking_mode_next_step": "Seuraava vaihe",
   "cooking_step_step_of": "Vaihe {number}/{total}",
   "cooking_step_all_steps": "Kaikki vaiheet",
-  "cooking_step_steps_done": "Valmiit vaiheet",
-  "cooking_step_of": "{done}/{total}",
   "cooking_step_this_recipe_has_no_steps": "Tässä reseptissä ei ole vaiheita.",
   "cooking_step_step": "Vaihe {number}",
   "cooking_step_completed": "Valmis",

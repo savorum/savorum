@@ -814,10 +814,8 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Cooking_Start_ReminderInputs */
 /** @typedef {{}} Cooking_Step_All_StepsInputs */
 /** @typedef {{}} Cooking_Step_CompletedInputs */
-/** @typedef {{ done: NonNullable<unknown>, total: NonNullable<unknown> }} Cooking_Step_OfInputs */
 /** @typedef {{ number: NonNullable<unknown> }} Cooking_Step_StepInputs */
 /** @typedef {{ number: NonNullable<unknown>, total: NonNullable<unknown> }} Cooking_Step_Step_OfInputs */
-/** @typedef {{}} Cooking_Step_Steps_DoneInputs */
 /** @typedef {{}} Cooking_Step_This_Recipe_Has_No_StepsInputs */
 /** @typedef {{}} Cooking_Step_TimersInputs */
 /** @typedef {{}} Cooking_Timer_AddedInputs */
@@ -35840,47 +35838,6 @@ export const cooking_step_completed = /** @type {((inputs?: Cooking_Step_Complet
 /**
 * | output |
 * | --- |
-* | "{done} of {total}" |
-*
-* @param {Cooking_Step_OfInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const cooking_step_of = /** @type {((inputs: Cooking_Step_OfInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Cooking_Step_OfInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.cooking_step_of(inputs)
-	if (locale === "cs") return __cs.cooking_step_of(inputs)
-	if (locale === "da") return __da.cooking_step_of(inputs)
-	if (locale === "de") return __de.cooking_step_of(inputs)
-	if (locale === "el") return __el.cooking_step_of(inputs)
-	if (locale === "es") return __es.cooking_step_of(inputs)
-	if (locale === "fi") return __fi.cooking_step_of(inputs)
-	if (locale === "fr") return __fr.cooking_step_of(inputs)
-	if (locale === "he") return __he.cooking_step_of(inputs)
-	if (locale === "hu") return __hu.cooking_step_of(inputs)
-	if (locale === "id") return __id.cooking_step_of(inputs)
-	if (locale === "it") return __it.cooking_step_of(inputs)
-	if (locale === "ja") return __ja.cooking_step_of(inputs)
-	if (locale === "ko") return __ko.cooking_step_of(inputs)
-	if (locale === "nb") return __nb.cooking_step_of(inputs)
-	if (locale === "nl") return __nl.cooking_step_of(inputs)
-	if (locale === "pl") return __pl.cooking_step_of(inputs)
-	if (locale === "pt-BR") return __pt_br2.cooking_step_of(inputs)
-	if (locale === "pt-PT") return __pt_pt2.cooking_step_of(inputs)
-	if (locale === "ro") return __ro.cooking_step_of(inputs)
-	if (locale === "ru") return __ru.cooking_step_of(inputs)
-	if (locale === "sv") return __sv.cooking_step_of(inputs)
-	if (locale === "th") return __th.cooking_step_of(inputs)
-	if (locale === "tr") return __tr.cooking_step_of(inputs)
-	if (locale === "uk") return __uk.cooking_step_of(inputs)
-	if (locale === "vi") return __vi.cooking_step_of(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.cooking_step_of(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.cooking_step_of(inputs)
-	return __en.cooking_step_of(inputs)
-});
-/**
-* | output |
-* | --- |
 * | "Step {number}" |
 *
 * @param {Cooking_Step_StepInputs} inputs
@@ -35959,47 +35916,6 @@ export const cooking_step_step_of = /** @type {((inputs: Cooking_Step_Step_OfInp
 	if (locale === "zh-Hans") return __zh_hans1.cooking_step_step_of(inputs)
 	if (locale === "zh-Hant") return __zh_hant1.cooking_step_step_of(inputs)
 	return __en.cooking_step_step_of(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Steps done" |
-*
-* @param {Cooking_Step_Steps_DoneInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const cooking_step_steps_done = /** @type {((inputs?: Cooking_Step_Steps_DoneInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Cooking_Step_Steps_DoneInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.cooking_step_steps_done(inputs)
-	if (locale === "cs") return __cs.cooking_step_steps_done(inputs)
-	if (locale === "da") return __da.cooking_step_steps_done(inputs)
-	if (locale === "de") return __de.cooking_step_steps_done(inputs)
-	if (locale === "el") return __el.cooking_step_steps_done(inputs)
-	if (locale === "es") return __es.cooking_step_steps_done(inputs)
-	if (locale === "fi") return __fi.cooking_step_steps_done(inputs)
-	if (locale === "fr") return __fr.cooking_step_steps_done(inputs)
-	if (locale === "he") return __he.cooking_step_steps_done(inputs)
-	if (locale === "hu") return __hu.cooking_step_steps_done(inputs)
-	if (locale === "id") return __id.cooking_step_steps_done(inputs)
-	if (locale === "it") return __it.cooking_step_steps_done(inputs)
-	if (locale === "ja") return __ja.cooking_step_steps_done(inputs)
-	if (locale === "ko") return __ko.cooking_step_steps_done(inputs)
-	if (locale === "nb") return __nb.cooking_step_steps_done(inputs)
-	if (locale === "nl") return __nl.cooking_step_steps_done(inputs)
-	if (locale === "pl") return __pl.cooking_step_steps_done(inputs)
-	if (locale === "pt-BR") return __pt_br2.cooking_step_steps_done(inputs)
-	if (locale === "pt-PT") return __pt_pt2.cooking_step_steps_done(inputs)
-	if (locale === "ro") return __ro.cooking_step_steps_done(inputs)
-	if (locale === "ru") return __ru.cooking_step_steps_done(inputs)
-	if (locale === "sv") return __sv.cooking_step_steps_done(inputs)
-	if (locale === "th") return __th.cooking_step_steps_done(inputs)
-	if (locale === "tr") return __tr.cooking_step_steps_done(inputs)
-	if (locale === "uk") return __uk.cooking_step_steps_done(inputs)
-	if (locale === "vi") return __vi.cooking_step_steps_done(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.cooking_step_steps_done(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.cooking_step_steps_done(inputs)
-	return __en.cooking_step_steps_done(inputs)
 });
 /**
 * | output |

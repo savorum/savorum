@@ -618,8 +618,6 @@
   "cooking_mode_next_step": "Sonraki adım",
   "cooking_step_step_of": "Adım {number} / {total}",
   "cooking_step_all_steps": "Tüm adımlar",
-  "cooking_step_steps_done": "Tamamlanan adımlar",
-  "cooking_step_of": "{done} / {total}",
   "cooking_step_this_recipe_has_no_steps": "Bu tarifte adım yok.",
   "cooking_step_step": "Adım {number}",
   "cooking_step_completed": "Tamamlandı",
