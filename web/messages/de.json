@@ -618,8 +618,6 @@
   "cooking_mode_next_step": "Nächster Schritt",
   "cooking_step_step_of": "Schritt {number} von {total}",
   "cooking_step_all_steps": "Alle Schritte",
-  "cooking_step_steps_done": "Erledigte Schritte",
-  "cooking_step_of": "{done} von {total}",
   "cooking_step_this_recipe_has_no_steps": "Dieses Rezept hat keine Schritte.",
   "cooking_step_step": "Schritt {number}",
   "cooking_step_completed": "Abgeschlossen",

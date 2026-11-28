@@ -618,8 +618,6 @@
   "cooking_mode_next_step": "다음 단계",
   "cooking_step_step_of": "{number}/{total}단계",
   "cooking_step_all_steps": "모든 단계",
-  "cooking_step_steps_done": "완료한 단계",
-  "cooking_step_of": "{done}/{total}",
   "cooking_step_this_recipe_has_no_steps": "이 레시피에는 단계가 없습니다.",
   "cooking_step_step": "{number}단계",
   "cooking_step_completed": "완료됨",

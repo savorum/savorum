@@ -618,8 +618,6 @@
   "cooking_mode_next_step": "Nästa steg",
   "cooking_step_step_of": "Steg {number} av {total}",
   "cooking_step_all_steps": "Alla steg",
-  "cooking_step_steps_done": "Slutförda steg",
-  "cooking_step_of": "{done} av {total}",
   "cooking_step_this_recipe_has_no_steps": "Detta recept har inga steg.",
   "cooking_step_step": "Steg {number}",
   "cooking_step_completed": "Slutfört",

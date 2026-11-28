@@ -618,8 +618,6 @@
   "cooking_mode_next_step": "Pasul următor",
   "cooking_step_step_of": "Pasul {number} din {total}",
   "cooking_step_all_steps": "Toți pașii",
-  "cooking_step_steps_done": "Pași finalizați",
-  "cooking_step_of": "{done} din {total}",
   "cooking_step_this_recipe_has_no_steps": "Această rețetă nu are pași.",
   "cooking_step_step": "Pasul {number}",
   "cooking_step_completed": "Finalizat",

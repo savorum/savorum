@@ -618,8 +618,6 @@
   "cooking_mode_next_step": "下一步",
   "cooking_step_step_of": "步驟 {number}，共 {total} 步",
   "cooking_step_all_steps": "所有步驟",
-  "cooking_step_steps_done": "已完成步驟",
-  "cooking_step_of": "{done} / {total}",
   "cooking_step_this_recipe_has_no_steps": "這份食譜沒有步驟。",
   "cooking_step_step": "步驟 {number}",
   "cooking_step_completed": "已完成",

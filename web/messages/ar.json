@@ -618,8 +618,6 @@
   "cooking_mode_next_step": "الخطوة التالية",
   "cooking_step_step_of": "الخطوة {number} من {total}",
   "cooking_step_all_steps": "كل الخطوات",
-  "cooking_step_steps_done": "الخطوات المكتملة",
-  "cooking_step_of": "{done} من {total}",
   "cooking_step_this_recipe_has_no_steps": "لا تحتوي هذه الوصفة على خطوات.",
   "cooking_step_step": "الخطوة {number}",
   "cooking_step_completed": "مكتمل",

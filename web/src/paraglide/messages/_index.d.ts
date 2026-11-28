@@ -5694,13 +5694,6 @@ export const cooking_step_completed: ((inputs?: Cooking_Step_CompletedInputs, op
 /**
 * | output |
 * | --- |
-* | "{done} of {total}" |
-*
-*/
-export const cooking_step_of: ((inputs: Cooking_Step_OfInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Cooking_Step_OfInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
 * | "Step {number}" |
 *
 */
@@ -5712,13 +5705,6 @@ export const cooking_step_step: ((inputs: Cooking_Step_StepInputs, options?: { l
 *
 */
 export const cooking_step_step_of: ((inputs: Cooking_Step_Step_OfInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Cooking_Step_Step_OfInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Steps done" |
-*
-*/
-export const cooking_step_steps_done: ((inputs?: Cooking_Step_Steps_DoneInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Cooking_Step_Steps_DoneInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
@@ -18496,10 +18482,8 @@ export type Cooking_Reminder_ExplanationInputs = {};
 export type Cooking_Start_ReminderInputs = {};
 export type Cooking_Step_All_StepsInputs = {};
 export type Cooking_Step_CompletedInputs = {};
-export type Cooking_Step_OfInputs = { done: NonNullable<unknown>, total: NonNullable<unknown> };
 export type Cooking_Step_StepInputs = { number: NonNullable<unknown> };
 export type Cooking_Step_Step_OfInputs = { number: NonNullable<unknown>, total: NonNullable<unknown> };
-export type Cooking_Step_Steps_DoneInputs = {};
 export type Cooking_Step_This_Recipe_Has_No_StepsInputs = {};
 export type Cooking_Step_TimersInputs = {};
 export type Cooking_Timer_AddedInputs = {};

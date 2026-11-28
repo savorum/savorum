@@ -812,10 +812,8 @@
 /** @typedef {{}} Cooking_Start_ReminderInputs */
 /** @typedef {{}} Cooking_Step_All_StepsInputs */
 /** @typedef {{}} Cooking_Step_CompletedInputs */
-/** @typedef {{ done: NonNullable<unknown>, total: NonNullable<unknown> }} Cooking_Step_OfInputs */
 /** @typedef {{ number: NonNullable<unknown> }} Cooking_Step_StepInputs */
 /** @typedef {{ number: NonNullable<unknown>, total: NonNullable<unknown> }} Cooking_Step_Step_OfInputs */
-/** @typedef {{}} Cooking_Step_Steps_DoneInputs */
 /** @typedef {{}} Cooking_Step_This_Recipe_Has_No_StepsInputs */
 /** @typedef {{}} Cooking_Step_TimersInputs */
 /** @typedef {{}} Cooking_Timer_AddedInputs */
@@ -5764,20 +5762,12 @@ export const cooking_step_completed = /** @type {(inputs: Cooking_Step_Completed
 	return /** @type {LocalizedString} */ (`Completed`)
 };
 
-export const cooking_step_of = /** @type {(inputs: Cooking_Step_OfInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`${i?.done} of ${i?.total}`)
-};
-
 export const cooking_step_step = /** @type {(inputs: Cooking_Step_StepInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Step ${i?.number}`)
 };
 
 export const cooking_step_step_of = /** @type {(inputs: Cooking_Step_Step_OfInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`Step ${i?.number} of ${i?.total}`)
-};
-
-export const cooking_step_steps_done = /** @type {(inputs: Cooking_Step_Steps_DoneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Steps done`)
 };
 
 export const cooking_step_this_recipe_has_no_steps = /** @type {(inputs: Cooking_Step_This_Recipe_Has_No_StepsInputs) => LocalizedString} */ () => {

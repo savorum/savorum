@@ -618,8 +618,6 @@
   "cooking_mode_next_step": "Наступний крок",
   "cooking_step_step_of": "Крок {number} із {total}",
   "cooking_step_all_steps": "Усі кроки",
-  "cooking_step_steps_done": "Завершені кроки",
-  "cooking_step_of": "{done} із {total}",
   "cooking_step_this_recipe_has_no_steps": "У цьому рецепті немає кроків.",
   "cooking_step_step": "Крок {number}",
   "cooking_step_completed": "Завершено",

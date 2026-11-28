@@ -14,13 +14,26 @@ import { CookingMode } from "@/features/cooking/cooking-mode"
 import { cookingWakeLock } from "@/features/cooking/wake-lock"
 import { SaveMeal } from "@/features/plan/saved-meals"
 import { isolate } from "@/lib/direction"
+import { formatNumber } from "@/lib/locale-format"
 import { usePageTitle } from "@/lib/page-title"
 import { formatRational, parseRational } from "@/lib/rational"
 import { settled } from "@/lib/settled"
 
 import { m } from "../../lib/messages.ts"
+import type { CookingSession } from "./cooking-session"
+import { cookingPlan } from "./cooking-step"
 import { CookingTimerSetup } from "./cooking-timer-setup"
 import { createCooking, type CreateCookingOptions } from "./create-cooking"
+
+/** Where a dish stands, counted across its whole method. */
+function dishPlace(dish: CookingSession) {
+  const plan = dish.snapshot ? cookingPlan(dish.snapshot) : []
+  const index = plan.findIndex((entry) => entry.step.id === dish.selectedStepID)
+  return m.cooking_step_step_of({
+    number: formatNumber(Math.max(index, 0) + 1),
+    total: formatNumber(plan.length),
+  })
+}
 
 const styles = {
   choices: css({ display: "grid", listStyle: "none", margin: "0", padding: "0" }),
@@ -103,15 +116,7 @@ export function CookingPage(props: CreateCookingOptions) {
               <span class={css({ display: "grid", gap: "1" })}>
                 <span>{dish().snapshot?.title}</span>{" "}
                 <span class={css({ fontSize: "sm", fontWeight: "normal" })}>
-                  {m.cooking_step_steps_done()}:{" "}
-                  {m.cooking_step_of({
-                    done: dish().completedStepIDs.length,
-                    total:
-                      dish().snapshot?.instruction_sections?.reduce(
-                        (count, section) => count + (section.steps?.length ?? 0),
-                        0,
-                      ) ?? 0,
-                  })}
+                  {dishPlace(dish())}
                 </span>
               </span>
             </Button>

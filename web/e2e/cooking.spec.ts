@@ -64,11 +64,12 @@ test("cooking mode carries the batch, resumes checkoffs, and starts clean on req
   // stove; the step it leaves behind stays counted as done.
   await page.getByRole("button", { name: "Next step", exact: true }).click()
   await expect(page.getByRole("heading", { name: "Step 2 of 2" })).toBeVisible()
-  await expect(page.getByText("1 of 2", { exact: true })).toBeVisible()
 
   await page.reload()
   await expect(page.getByRole("heading", { name: "Step 2 of 2" })).toBeVisible()
-  await expect(page.getByText("1 of 2", { exact: true })).toBeVisible()
+  await page.getByRole("button", { name: "All steps", exact: true }).click()
+  await expect(page.getByRole("button", { name: /^Completed Step 1/ })).toBeVisible()
+  await page.keyboard.press("Escape")
   await expect(page.getByRole("checkbox", { name: /fine salt/ })).toBeChecked()
   await page.getByRole("button", { name: "Exit cooking", exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`/recipes/${recipe.id}`))
@@ -77,7 +78,6 @@ test("cooking mode carries the batch, resumes checkoffs, and starts clean on req
   await page.getByRole("button", { name: "Cooking options", exact: true }).click()
   await page.getByRole("button", { name: "Start over", exact: true }).click()
   await expect(page.getByRole("heading", { name: "Step 1 of 2" })).toBeVisible()
-  await expect(page.getByText("0 of 2", { exact: true })).toBeVisible()
   await expect(page.getByRole("checkbox", { name: /fine salt/ })).not.toBeChecked()
 })
 
