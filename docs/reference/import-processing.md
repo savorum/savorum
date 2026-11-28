@@ -144,7 +144,7 @@ not asked about.
 | Imported recipe page           |                                          8 MiB |
 | Single HTML token              |                                        256 KiB |
 | Imported remote image          |                                         16 MiB |
-| PDF or image file              | 32 MiB, 8 PDF pages, 20 seconds per extraction |
+| PDF or image file              | 32 MiB, 8 PDF pages, 20 seconds per tool (45 seconds for `savorum-ocr`) |
 | Document extractions at a time |     1 per process; overlapping work is refused |
 | Import preview sessions        |              96 MiB each, 256 MiB per instance |
 | Durable asset capacity         |                       10 GiB or 50,000 objects |
@@ -176,9 +176,22 @@ name.
 
 ## Document tools
 
-PDF and image imports run Poppler and Tesseract as child processes with CPU,
-file size, and (on Linux) address space limits. These per-process limits are
-not an aggregate memory bound. Untrusted or cloud hosting needs a host or
+PDF and image imports run local extraction tools as bounded child processes with
+CPU, file size, output, and wall-time limits (and Linux address space limits on
+Poppler and Tesseract). Image imports accept PNG, JPEG, WebP, HEIC/HEIF, AVIF,
+TIFF, and JPEG XL; formats outside PNG and JPEG are decoded into bounded PNG
+inputs before OCR.
+
+When `savorum-ocr` and its PaddleOCR ONNX models are installed (as in the
+`documents` container image), languages covered by those models run through
+`savorum-ocr` via ONNX Runtime, and any other installed language (such as
+right-to-left scripts) routes to Tesseract. Hosts without `savorum-ocr` fall
+back to Tesseract for all languages. All document tools emit word or box
+geometry ordered by the shared layout engine. Savorum discovers installed
+languages at runtime from `savorum-ocr -list-langs` and
+`tesseract --list-langs`, exposes their union in `/api/v1/capabilities`, and
+defaults to `eng` when no OCR language is specified. These per-process limits
+are not an aggregate memory bound. Untrusted or cloud hosting needs a host or
 container memory limit.
 
 ## Uploaded assets

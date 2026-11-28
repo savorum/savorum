@@ -3313,5 +3313,6 @@
   "account_register_password_hint": "Vähintään 12 merkkiä.",
   "account_invitation_create_heading": "Luo tili ja liity",
   "account_invitation_sign_in_heading": "Kirjaudu sisään ja liity",
-  "account_invitation_need_account": "Tarvitsetko tilin?"
+  "account_invitation_need_account": "Tarvitsetko tilin?",
+  "imports_page_ocr_language": "OCR-kieli"
 }

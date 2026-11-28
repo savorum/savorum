@@ -3169,5 +3169,6 @@
   "account_register_password_hint": "Minimal 12 karakter.",
   "account_invitation_create_heading": "Buat akun untuk bergabung",
   "account_invitation_sign_in_heading": "Masuk untuk bergabung",
-  "account_invitation_need_account": "Perlu akun?"
+  "account_invitation_need_account": "Perlu akun?",
+  "imports_page_ocr_language": "Bahasa OCR"
 }

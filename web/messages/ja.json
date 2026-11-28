@@ -3070,5 +3070,6 @@
   "account_register_password_hint": "12文字以上。",
   "account_invitation_create_heading": "アカウントを作成して参加",
   "account_invitation_sign_in_heading": "サインインして参加",
-  "account_invitation_need_account": "アカウントが必要ですか？"
+  "account_invitation_need_account": "アカウントが必要ですか？",
+  "imports_page_ocr_language": "OCR言語"
 }

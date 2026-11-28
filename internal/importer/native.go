@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/savorum/savorum/internal/imaging"
 	"github.com/savorum/savorum/internal/ingredientparser"
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/sref/archivepolicy"
@@ -382,12 +383,8 @@ func embeddedFromValue(v any) []EmbeddedAsset {
 }
 
 func sniffImageMedia(b []byte) string {
-	if bytes.HasPrefix(b, []byte("\xff\xd8\xff")) {
-		return "image/jpeg"
-	}
-
-	if bytes.HasPrefix(b, []byte("\x89PNG")) {
-		return "image/png"
+	if media := imaging.Detect(b); imaging.Decodable(media) {
+		return media
 	}
 
 	return "application/octet-stream"

@@ -3728,5 +3728,6 @@
   "account_register_password_hint": "Alespoň 12 znaků.",
   "account_invitation_create_heading": "Vytvořte si účet a připojte se",
   "account_invitation_sign_in_heading": "Přihlaste se a připojte se",
-  "account_invitation_need_account": "Potřebujete účet?"
+  "account_invitation_need_account": "Potřebujete účet?",
+  "imports_page_ocr_language": "Jazyk OCR"
 }

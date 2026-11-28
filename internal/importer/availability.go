@@ -58,14 +58,14 @@ func (a documentAdapter) formatForTools(present func(string) bool) (Format, bool
 		format.MediaTypes = append(format.MediaTypes, "application/pdf")
 	}
 
-	if present("tesseract") {
-		format.Extensions = append(format.Extensions, ".png", ".jpg", ".jpeg")
-		format.MediaTypes = append(format.MediaTypes, "image/png", "image/jpeg")
+	if present("savorum-ocr") || present("tesseract") {
+		format.Extensions = append(format.Extensions, documentImageExtensions...)
+		format.MediaTypes = append(format.MediaTypes, documentImageMediaTypes...)
 	}
 
 	if len(format.Extensions) == 1 {
 		format.Name = "PDF"
-	} else if len(format.Extensions) == 3 {
+	} else if !present("pdfinfo") || !present("pdftotext") {
 		format.Name = "Image"
 	}
 

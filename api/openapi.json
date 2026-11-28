@@ -1788,6 +1788,16 @@
           "links": {
             "$ref": "#/components/schemas/CapabilityLinks"
           },
+          "ocr_languages": {
+            "description": "OCR languages available on this host for PDF and image import",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "product": {
             "type": "string"
           },

@@ -3321,5 +3321,6 @@
   "account_register_password_hint": "Al menos 12 caracteres.",
   "account_invitation_create_heading": "Crea tu cuenta para unirte",
   "account_invitation_sign_in_heading": "Inicia sesión para unirte",
-  "account_invitation_need_account": "¿Necesitas una cuenta?"
+  "account_invitation_need_account": "¿Necesitas una cuenta?",
+  "imports_page_ocr_language": "Idioma de OCR"
 }

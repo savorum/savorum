@@ -3318,5 +3318,6 @@
   "account_register_password_hint": "En az 12 karakter.",
   "account_invitation_create_heading": "Katılmak için hesabınızı oluşturun",
   "account_invitation_sign_in_heading": "Katılmak için giriş yapın",
-  "account_invitation_need_account": "Hesaba mı ihtiyacınız var?"
+  "account_invitation_need_account": "Hesaba mı ihtiyacınız var?",
+  "imports_page_ocr_language": "OCR dili"
 }

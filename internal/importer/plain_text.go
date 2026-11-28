@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"unicode"
 	"unicode/utf16"
 	"unicode/utf8"
 
@@ -55,7 +56,7 @@ func (plainTextAdapter) Probe(_ context.Context, input Input) ProbeResult {
 	return ProbeResult{Confidence: ConfidenceNone}
 }
 
-func (plainTextAdapter) Import(_ context.Context, input Input, _ Options) (ImportBatch, error) {
+func (plainTextAdapter) Import(_ context.Context, input Input, options Options) (ImportBatch, error) {
 	data := plainTextBytes(input.Data)
 	if len(input.Data) > 8<<20 || !isLikelyPlainText(string(data)) {
 		return ImportBatch{}, fmt.Errorf("recipe text must be valid UTF-8 text under 8 MiB")
@@ -86,11 +87,12 @@ func (plainTextAdapter) Import(_ context.Context, input Input, _ Options) (Impor
 		Source:        plainTextSource(input.URL, lines),
 	}
 	item := ImportedRecipe{Document: doc, SourceKey: fmt.Sprintf("sha256:%x", hash[:]), ImporterMetadata: map[string]any{"source_text": text}}
-	parser := plainTextParser{item: &item, mode: plainModeNotes}
+	locale := ocrLanguageToLocale(options.OCRLanguage)
+	parser := plainTextParser{item: &item, mode: plainModeNotes, readingLocale: locale}
 	parser.parse(lines, start)
 
 	if len(item.Document.IngredientSections) == 0 || len(item.Document.InstructionSections) == 0 {
-		inferRecipeSections(&item, strings.Join(lines[start:], "\n"), "")
+		inferRecipeSections(&item, strings.Join(lines[start:], "\n"), locale)
 	}
 
 	if item.Document.Title == "" {
@@ -486,7 +488,7 @@ func normalizePlainText(data []byte) string {
 func plainTitle(lines []string) (string, int) {
 	for i, line := range lines {
 		s := strings.TrimSpace(line)
-		if s == "" {
+		if s == "" || isNonTitleNoise(s) {
 			continue
 		}
 
@@ -501,6 +503,18 @@ func plainTitle(lines []string) (string, int) {
 	}
 
 	return "", len(lines)
+}
+
+// isNonTitleNoise skips bare page numbers, status-bar clocks, or punctuation
+// lines that frequently precede a recipe title in scanned pages and screenshots.
+func isNonTitleNoise(s string) bool {
+	for _, r := range s {
+		if unicode.IsLetter(r) {
+			return false
+		}
+	}
+
+	return true
 }
 
 var (

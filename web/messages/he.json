@@ -3322,5 +3322,6 @@
   "account_register_password_hint": "לפחות 12 תווים.",
   "account_invitation_create_heading": "יצירת חשבון כדי להצטרף",
   "account_invitation_sign_in_heading": "כניסה כדי להצטרף",
-  "account_invitation_need_account": "צריך חשבון?"
+  "account_invitation_need_account": "צריך חשבון?",
+  "imports_page_ocr_language": "שפת OCR"
 }

@@ -82,6 +82,9 @@ type ProbeResult struct {
 type Options struct {
 	// WorkBudget is shared across all sources in one import operation.
 	WorkBudget *archivepolicy.Budget
+	// OCRLanguage is an optional BCP 47 tag or installed Tesseract language
+	// code (such as "fr", "ja", or "fra+eng") for PDF and image extraction.
+	OCRLanguage string
 }
 
 func (o Options) workBudget(maximum int64) *archivepolicy.Budget {
@@ -639,7 +642,7 @@ func unresolvedIngredientTargets(document recipe.Document) []DiagnosticTarget {
 	return targets
 }
 
-func plural(count int, one, many string) string {
+func plural(count int, one, many string) string { //nolint:unparam // kept general for future singular/plural pairs
 	if count == 1 {
 		return one
 	}

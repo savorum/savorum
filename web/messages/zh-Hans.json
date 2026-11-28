@@ -3172,5 +3172,6 @@
   "account_register_password_hint": "至少12个字符。",
   "account_invitation_create_heading": "创建账号以加入",
   "account_invitation_sign_in_heading": "登录以加入",
-  "account_invitation_need_account": "需要账号？"
+  "account_invitation_need_account": "需要账号？",
+  "imports_page_ocr_language": "OCR 语言"
 }

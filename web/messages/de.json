@@ -3175,5 +3175,6 @@
   "account_register_password_hint": "Mindestens 12 Zeichen.",
   "account_invitation_create_heading": "Erstelle dein Konto, um beizutreten",
   "account_invitation_sign_in_heading": "Melde dich an, um beizutreten",
-  "account_invitation_need_account": "Brauchst du ein Konto?"
+  "account_invitation_need_account": "Brauchst du ein Konto?",
+  "imports_page_ocr_language": "OCR-Sprache"
 }

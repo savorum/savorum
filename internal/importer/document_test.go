@@ -292,3 +292,94 @@ func TestLocalOCRNamesTheToolAHostIsMissing(t *testing.T) {
 		})
 	}
 }
+
+func TestLocalOCRRoutesBetweenPaddleAndTesseract(t *testing.T) {
+	dir := toolPath(t, map[string]string{
+		"savorum-ocr": `if [ "$1" = "-list-langs" ]; then printf 'eng\njpn\nkor\n'; exit 0; fi; printf '[{"text":"paddle:%s","box":[10,10,100,30]}]\n' "$2"`,
+		"tesseract":   `if [ "$1" = "--list-langs" ]; then printf 'List of available languages (3):\nara\neng\nheb\n'; exit 0; fi; ` + tsvTool("tess:rtl"),
+	})
+	withTools(t, dir)
+
+	langs := AvailableOCRLanguages()
+	for _, want := range []string{"ara", "eng", "heb", "jpn", "kor"} {
+		if !strings.Contains(strings.Join(langs, ","), want) {
+			t.Fatalf("AvailableOCRLanguages = %v, missing %q", langs, want)
+		}
+	}
+
+	scan := readDocumentFixture(t, "document-scan.png")
+
+	for _, tc := range []struct {
+		lang string
+		want string
+	}{
+		{"", "paddle:eng"},
+		{"ja", "paddle:jpn"},
+		{"en+ko", "paddle:kor"},
+		{"he", "tess:rtl"},
+		{"ar+en", "tess:rtl"},
+	} {
+		got, err := (localOCR{}).ExtractWithLanguage(t.Context(), "scan.png", scan, tc.lang)
+		if err != nil || got != tc.want {
+			t.Fatalf("ExtractWithLanguage(%q) = (%q, %v), want %q", tc.lang, got, err, tc.want)
+		}
+	}
+}
+
+func TestLocalOCRScannedPDFUsesPaddleWhenAvailable(t *testing.T) {
+	dir := toolPath(t, map[string]string{
+		"pdftotext":   bboxTool(nil),
+		"pdftoppm":    `test "$7" = -scale-to && test "$8" = 2000 || exit 9; ` + renderPageTool(t),
+		"savorum-ocr": `if [ "$1" = "-list-langs" ]; then printf 'eng\n'; exit 0; fi; printf '[{"text":"Ingredients","box":[10,10,100,30]},{"text":"1 cup oats","box":[10,40,120,60]}]\n'`,
+		"tesseract":   "exit 9",
+	})
+	withTools(t, dir)
+
+	got, err := (localOCR{}).Extract(t.Context(), "scanned.pdf", []byte("%PDF-1.7"))
+	if err != nil || !strings.Contains(got, "1 cup oats") {
+		t.Fatalf("Extract = (%q, %v)", got, err)
+	}
+}
+
+func TestLocalOCRBatchesMultiPageScannedPDF(t *testing.T) {
+	dir := toolPath(t, map[string]string{
+		"pdftotext":   bboxTool(nil, nil),
+		"pdftoppm":    renderPageTool(t),
+		"savorum-ocr": `if [ "$1" = "-list-langs" ]; then printf 'eng\n'; exit 0; fi; test "$#" -eq 4 || exit 7; printf '[[{"text":"Page One","box":[10,10,100,30]}],[{"text":"Page Two","box":[10,10,100,30]}]]\n'`,
+		"tesseract":   "exit 9",
+	})
+	withTools(t, dir)
+
+	got, err := (localOCR{}).Extract(t.Context(), "two-page.pdf", []byte("%PDF-1.7"))
+	if err != nil || !strings.Contains(got, "Page One") || !strings.Contains(got, "Page Two") {
+		t.Fatalf("Extract = (%q, %v)", got, err)
+	}
+}
+
+func TestDocumentAdapterNormalizesOCRFractionsAndSkipsNoiseTitles(t *testing.T) {
+	t.Parallel()
+
+	ocr := stubOCR("42\n\nApple Tart\n\nIngredients\n1½/2 cups flour\n\nInstructions\n1. Bake until golden.")
+
+	batch, err := (documentAdapter{OCR: ocr}).Import(t.Context(), Input{Name: "scan.png", Data: []byte("img")}, Options{OCRLanguage: "eng"})
+	if err != nil {
+		t.Fatalf("Import: %v", err)
+	}
+
+	if len(batch.Recipes) != 1 {
+		t.Fatalf("recipes = %d, want 1", len(batch.Recipes))
+	}
+
+	doc := batch.Recipes[0].Document
+	if doc.Title != "Apple Tart" {
+		t.Fatalf("Title = %q, want Apple Tart", doc.Title)
+	}
+
+	if len(doc.IngredientSections) == 0 || !strings.Contains(doc.IngredientSections[0].Ingredients[0].SourceText, "1½ cups flour") {
+		t.Fatalf("ingredients = %+v", doc.IngredientSections)
+	}
+}
+
+type stubOCR string
+
+func (s stubOCR) Extract(context.Context, string, []byte) (string, error) { return string(s), nil }

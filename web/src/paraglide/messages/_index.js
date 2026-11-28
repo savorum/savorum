@@ -1186,6 +1186,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ title: NonNullable<unknown>, count: NonNullable<unknown> }} Imports_Page_Lead_And_OthersInputs */
 /** @typedef {{}} Imports_Page_Load_More_ImportsInputs */
 /** @typedef {{}} Imports_Page_No_Imports_YetInputs */
+/** @typedef {{}} Imports_Page_Ocr_LanguageInputs */
 /** @typedef {{}} Imports_Page_Reading_Your_ImportsInputs */
 /** @typedef {{}} Imports_Page_Your_Recent_Imports_Newest_FirstInputs */
 /** @typedef {{}} Index_Recipes_SavorumInputs */
@@ -51188,6 +51189,47 @@ export const imports_page_no_imports_yet = /** @type {((inputs?: Imports_Page_No
 	if (locale === "zh-Hans") return __zh_hans1.imports_page_no_imports_yet(inputs)
 	if (locale === "zh-Hant") return __zh_hant1.imports_page_no_imports_yet(inputs)
 	return __en.imports_page_no_imports_yet(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "OCR language" |
+*
+* @param {Imports_Page_Ocr_LanguageInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const imports_page_ocr_language = /** @type {((inputs?: Imports_Page_Ocr_LanguageInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Imports_Page_Ocr_LanguageInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.imports_page_ocr_language(inputs)
+	if (locale === "cs") return __cs.imports_page_ocr_language(inputs)
+	if (locale === "da") return __da.imports_page_ocr_language(inputs)
+	if (locale === "de") return __de.imports_page_ocr_language(inputs)
+	if (locale === "el") return __el.imports_page_ocr_language(inputs)
+	if (locale === "es") return __es.imports_page_ocr_language(inputs)
+	if (locale === "fi") return __fi.imports_page_ocr_language(inputs)
+	if (locale === "fr") return __fr.imports_page_ocr_language(inputs)
+	if (locale === "he") return __he.imports_page_ocr_language(inputs)
+	if (locale === "hu") return __hu.imports_page_ocr_language(inputs)
+	if (locale === "id") return __id.imports_page_ocr_language(inputs)
+	if (locale === "it") return __it.imports_page_ocr_language(inputs)
+	if (locale === "ja") return __ja.imports_page_ocr_language(inputs)
+	if (locale === "ko") return __ko.imports_page_ocr_language(inputs)
+	if (locale === "nb") return __nb.imports_page_ocr_language(inputs)
+	if (locale === "nl") return __nl.imports_page_ocr_language(inputs)
+	if (locale === "pl") return __pl.imports_page_ocr_language(inputs)
+	if (locale === "pt-BR") return __pt_br2.imports_page_ocr_language(inputs)
+	if (locale === "pt-PT") return __pt_pt2.imports_page_ocr_language(inputs)
+	if (locale === "ro") return __ro.imports_page_ocr_language(inputs)
+	if (locale === "ru") return __ru.imports_page_ocr_language(inputs)
+	if (locale === "sv") return __sv.imports_page_ocr_language(inputs)
+	if (locale === "th") return __th.imports_page_ocr_language(inputs)
+	if (locale === "tr") return __tr.imports_page_ocr_language(inputs)
+	if (locale === "uk") return __uk.imports_page_ocr_language(inputs)
+	if (locale === "vi") return __vi.imports_page_ocr_language(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.imports_page_ocr_language(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.imports_page_ocr_language(inputs)
+	return __en.imports_page_ocr_language(inputs)
 });
 /**
 * | output |

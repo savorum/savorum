@@ -3741,5 +3741,6 @@
   "account_register_password_hint": "Щонайменше 12 символів.",
   "account_invitation_create_heading": "Створіть обліковий запис, щоб приєднатися",
   "account_invitation_sign_in_heading": "Увійдіть, щоб приєднатися",
-  "account_invitation_need_account": "Потрібен обліковий запис?"
+  "account_invitation_need_account": "Потрібен обліковий запис?",
+  "imports_page_ocr_language": "Мова OCR"
 }

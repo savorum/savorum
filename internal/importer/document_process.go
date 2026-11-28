@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os/exec"
 	"strings"
 	"time"
 )
@@ -51,14 +52,34 @@ func (out *documentOutput) Write(data []byte) (int, error) {
 // Native limits precede exec. Pipe overflow and cancellation kill the process
 // group; WaitDelay also bounds a descendant retaining an inherited pipe.
 func runDocumentTool(ctx context.Context, out *cappedBuffer, name string, arguments ...string) error {
+	return runBoundedTool(ctx, out, 20*time.Second, documentCommand, name, arguments...)
+}
+
+var ocrToolTimeout = 45 * time.Second
+
+// runOCRTool runs the local PaddleOCR helper binary under CPU, file-size,
+// output, and wall-time limits without RLIMIT_AS, because the Go runtime and
+// ONNX Runtime reserve more virtual address space than their physical RSS.
+func runOCRTool(ctx context.Context, out *cappedBuffer, name string, arguments ...string) error {
+	return runBoundedTool(ctx, out, ocrToolTimeout, ocrCommand, name, arguments...)
+}
+
+func runBoundedTool(
+	ctx context.Context,
+	out *cappedBuffer,
+	timeout time.Duration,
+	build func(context.Context, string, ...string) (*exec.Cmd, error),
+	name string,
+	arguments ...string,
+) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
 
-	childContext, cancel := context.WithTimeout(ctx, 20*time.Second)
+	childContext, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	command, err := documentCommand(childContext, name, arguments...)
+	command, err := build(childContext, name, arguments...)
 	if err != nil {
 		return err
 	}

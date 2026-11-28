@@ -434,3 +434,25 @@ func colrDescription(colr []byte) (ColorDescription, bool) {
 		return ColorDescription{}, false
 	}
 }
+
+// Orientation reads the declared Exif orientation from header bytes without
+// decoding pixels, returning 1 when upright or absent.
+func Orientation(data []byte, format Format) int {
+	switch format {
+	case JPEG:
+		orientation, _ := jpegMetadata(data)
+		return orientation
+	case PNG:
+		orientation, _ := pngMetadata(data)
+		return orientation
+	case WebP:
+		orientation, _ := webpMetadata(data)
+		return orientation
+	case TIFF:
+		return readIFD0(data).orientation()
+	case GIF, BMP, HEIF, AVIF, JPEGXL:
+		return 1
+	default:
+		return 1
+	}
+}

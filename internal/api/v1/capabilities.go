@@ -45,6 +45,7 @@ type Capabilities struct {
 	SREFWrite     []string               `json:"sref_write,omitempty"`
 	Importers     []CapabilityAdapter    `json:"importers,omitempty"`
 	Exporters     []CapabilityAdapter    `json:"exporters,omitempty"`
+	OCRLanguages  []string               `json:"ocr_languages,omitempty" doc:"OCR languages available on this host for PDF and image import"`
 	Features      []string               `json:"features,omitempty"`
 	EventTypes    []string               `json:"event_types,omitempty"`
 	Limits        *CapabilityLimits      `json:"limits,omitempty"`
@@ -174,6 +175,9 @@ func authenticatedCapabilities(value Capabilities, options Options, printRecipes
 
 		for _, format := range advertised {
 			value.Importers = append(value.Importers, CapabilityAdapter{ID: format.ID, Name: format.Name, Version: format.Version, InputKinds: format.InputKinds, Extensions: format.Extensions, MediaTypes: format.MediaTypes, Collection: format.Capabilities.Collection})
+			if format.ID == "document" {
+				value.OCRLanguages = importer.AvailableOCRLanguages()
+			}
 		}
 	}
 

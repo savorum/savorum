@@ -283,6 +283,8 @@ async function importFailure(response: Response, fallback: string): Promise<neve
 
 export interface PreviewUploadOptions {
   signal?: AbortSignal
+  /** Optional BCP 47 tag or Tesseract language code for PDF/image OCR. */
+  ocrLanguage?: string
   /** Called as the body is sent. */
   onUpload?: (progress: { sent: number; total: number }) => void
   /** Called once the body is away and the server is reading it. */
@@ -294,6 +296,7 @@ export async function previewExternalRecipes(
   options: PreviewUploadOptions = {},
 ): Promise<ImportPreview> {
   const body = new FormData()
+  if (options.ocrLanguage?.trim()) body.append("ocr_language", options.ocrLanguage.trim())
   for (const file of Array.from(files)) body.append("files", file, file.name)
   let reading = false
   const response = await uploadWithProgress("/api/v1/recipes/import-preview", body, {

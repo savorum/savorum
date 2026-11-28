@@ -134,6 +134,11 @@ func streamImportPreview(service ExchangeService) http.HandlerFunc {
 		}
 		defer func() { _ = request.MultipartForm.RemoveAll() }()
 
+		ocrLanguage := ""
+		if values := request.MultipartForm.Value["ocr_language"]; len(values) > 0 {
+			ocrLanguage = strings.TrimSpace(values[0])
+		}
+
 		var uploads []exchange.UploadedImport
 
 		for _, headers := range request.MultipartForm.File {
@@ -152,7 +157,7 @@ func streamImportPreview(service ExchangeService) http.HandlerFunc {
 					return
 				}
 
-				uploads = append(uploads, exchange.UploadedImport{Filename: header.Filename, Data: body})
+				uploads = append(uploads, exchange.UploadedImport{Filename: header.Filename, Data: body, OCRLanguage: ocrLanguage})
 			}
 		}
 

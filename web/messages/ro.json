@@ -3501,5 +3501,6 @@
   "account_register_password_hint": "Cel puțin 12 caractere.",
   "account_invitation_create_heading": "Creează-ți contul pentru a te alătura",
   "account_invitation_sign_in_heading": "Conectează-te pentru a te alătura",
-  "account_invitation_need_account": "Ai nevoie de un cont?"
+  "account_invitation_need_account": "Ai nevoie de un cont?",
+  "imports_page_ocr_language": "Limbă OCR"
 }

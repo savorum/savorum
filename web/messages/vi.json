@@ -3169,5 +3169,6 @@
   "account_register_password_hint": "Ít nhất 12 ký tự.",
   "account_invitation_create_heading": "Tạo tài khoản để tham gia",
   "account_invitation_sign_in_heading": "Đăng nhập để tham gia",
-  "account_invitation_need_account": "Bạn cần tài khoản?"
+  "account_invitation_need_account": "Bạn cần tài khoản?",
+  "imports_page_ocr_language": "Ngôn ngữ OCR"
 }

@@ -3741,5 +3741,6 @@
   "account_register_password_hint": "Не менее 12 символов.",
   "account_invitation_create_heading": "Создайте аккаунт, чтобы присоединиться",
   "account_invitation_sign_in_heading": "Войдите, чтобы присоединиться",
-  "account_invitation_need_account": "Нужен аккаунт?"
+  "account_invitation_need_account": "Нужен аккаунт?",
+  "imports_page_ocr_language": "Язык OCR"
 }
