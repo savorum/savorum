@@ -8,7 +8,7 @@ import { LabelSwatch } from "@/components/label-swatch"
 import { formatRelativeDate } from "@/lib/date-format"
 import { contentAttributes, isolate, nativeLanguageName } from "@/lib/direction"
 import { formatDuration } from "@/lib/duration-format"
-import { rankLabels } from "@/lib/label-ranking"
+import { dedupeLabelsByName, rankLabels } from "@/lib/label-ranking"
 import { formatList, formatNumber } from "@/lib/locale-format"
 
 import { m } from "../lib/messages.ts"
@@ -177,12 +177,14 @@ export const RecipeCard = (props: RecipeCardProps) => {
   const renditions = () => props.recipe.translations ?? []
   const language = () =>
     renditions().length && props.recipe.language ? nativeLanguageName(props.recipe.language) : ""
-  const names = (matched: boolean) =>
-    formatList(
-      renditions()
-        .filter((rendition) => rendition.matched === matched)
-        .map((rendition) => isolate(nativeLanguageName(rendition.language))),
-    )
+  const MAX_CARD_LANGUAGES = 2
+  const names = (matched: boolean) => {
+    const list = renditions()
+      .filter((rendition) => rendition.matched === matched)
+      .map((rendition) => isolate(nativeLanguageName(rendition.language)))
+    if (list.length <= MAX_CARD_LANGUAGES) return formatList(list)
+    return `${formatList(list.slice(0, MAX_CARD_LANGUAGES), "unit", "short")} ${m.common_plus_symbol()}${formatNumber(list.length - MAX_CARD_LANGUAGES)}`
+  }
   const alternatives = () =>
     [
       renditions().some((rendition) => rendition.matched)
@@ -199,22 +201,24 @@ export const RecipeCard = (props: RecipeCardProps) => {
       .filter(Boolean)
       .join(` ${m.common_dot_separator()} `)
   const labels = createMemo(() =>
-    rankLabels(
-      [
-        ...(props.recipe.tags ?? []).map((tag) => ({
-          ...tag,
-          kind: "tag",
-          recipeCount: props.labelRecipeCounts?.get(tag.id) ?? 0,
-        })),
-        ...(props.recipe.facets ?? []).map((facet) => ({
-          id: facet.id,
-          name: facet.value,
-          kind: facet.kind,
-          color: undefined,
-          recipeCount: props.labelRecipeCounts?.get(facet.id) ?? 0,
-        })),
-      ],
-      props.libraryTotal,
+    dedupeLabelsByName(
+      rankLabels(
+        [
+          ...(props.recipe.tags ?? []).map((tag) => ({
+            ...tag,
+            kind: "tag",
+            recipeCount: props.labelRecipeCounts?.get(tag.id) ?? 0,
+          })),
+          ...(props.recipe.facets ?? []).map((facet) => ({
+            id: facet.id,
+            name: facet.value,
+            kind: facet.kind,
+            color: undefined,
+            recipeCount: props.labelRecipeCounts?.get(facet.id) ?? 0,
+          })),
+        ],
+        props.libraryTotal,
+      ),
     ),
   )
   const shownLabels = createMemo(() => labels().slice(0, 2))

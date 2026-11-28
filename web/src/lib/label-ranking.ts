@@ -30,13 +30,36 @@ export function rankLabels<T extends RankableLabel>(labels: T[], libraryTotal?: 
     .map((entry) => entry.label)
 }
 
-export function topLabels<T extends RankableLabel>(
+export function topLabels<T extends RankableLabel & { color?: string }>(
   labels: T[],
   limit: number,
   libraryTotal?: number,
 ): T[] {
-  return rankLabels(
-    labels.filter((label) => label.recipeCount > 0),
-    libraryTotal,
+  return dedupeLabelsByName(
+    rankLabels(
+      labels.filter((label) => label.recipeCount > 0),
+      libraryTotal,
+    ),
   ).slice(0, limit)
+}
+
+/**
+ * Collapses labels that share a case-insensitive display name (for example a
+ * course facet and a method facet or tag with the same text), keeping the
+ * highest-ranked entry and preserving a swatch colour if any duplicate has one.
+ */
+export function dedupeLabelsByName<T extends { name: string; color?: string }>(labels: T[]): T[] {
+  const seen = new Map<string, number>()
+  const result: T[] = []
+  for (const label of labels) {
+    const key = label.name.trim().toLocaleLowerCase()
+    const existing = seen.get(key)
+    if (existing === undefined) {
+      seen.set(key, result.length)
+      result.push(label)
+    } else if (!result[existing].color && label.color) {
+      result[existing] = { ...result[existing], color: label.color }
+    }
+  }
+  return result
 }
