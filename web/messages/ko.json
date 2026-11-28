@@ -1209,6 +1209,8 @@
   "api_problem_print_request_timeout": "인쇄 요청 제한 시간을 초과했습니다",
   "api_problem_print_source_ambiguous": "인쇄 요청에는 레시피북 또는 선택한 레시피 중 하나만 지정할 수 있습니다",
   "api_problem_print_source_empty": "인쇄할 레시피가 지정되지 않았습니다",
+  "api_problem_print_shopping_list_empty": "장보기 목록에 인쇄할 항목이 없습니다",
+  "api_problem_print_meal_plan_empty": "선택한 식단 기간에 인쇄할 식사가 없습니다",
   "api_problem_print_timeout": "문서가 인쇄 렌더링 제한 시간을 초과했습니다",
   "api_problem_print_unsupported_characters": "이 레시피에 인쇄 글꼴로 표시할 수 없는 문자가 있습니다: ",
   "api_problem_recipe_already_here": "이 라이브러리에 이미 있습니다: \"",
@@ -3174,5 +3176,7 @@
   "account_invitation_sign_in_heading": "로그인하여 참여하기",
   "account_invitation_need_account": "계정이 필요한가요?",
   "pantry_find_recipes": "레시피 찾기",
-  "imports_page_ocr_language": "OCR 언어"
+  "print_controls_book_front_matter": "표지 및 목차",
+  "imports_page_ocr_language": "OCR 언어",
+  "print_controls_include_bought": "구매한 항목 포함"
 }

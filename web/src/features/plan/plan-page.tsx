@@ -186,6 +186,14 @@ export function PlanPage(props: {
     void change.run(() => downloadMealCalendar(from, to))
   }
 
+  function printRange() {
+    const { from, to } = range()
+    void navigate({
+      to: "/print",
+      search: { planFrom: from, planTo: to, planView: calendarView(), planDate: iso(anchor()) },
+    })
+  }
+
   async function useSavedMeal(meal: Meal, action: "plan" | "shop" | "cook") {
     if (meal.id) await refetch()
     if (action === "plan") {
@@ -287,6 +295,7 @@ export function PlanPage(props: {
         }}
         onReviewSelected={() => setShoppingMeals(selectedMeals())}
         onExport={exportRange}
+        onPrint={printRange}
         onFeeds={() => setFeedsOpen(true)}
         onNewMeal={() => setEditing({})}
       />

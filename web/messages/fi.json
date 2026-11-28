@@ -1212,6 +1212,8 @@
   "api_problem_print_request_timeout": "Tulostuspyynnön aikaraja ylittyi",
   "api_problem_print_source_ambiguous": "Tulostukseen voi määrittää joko kirjan tai reseptivalikoiman, ei molempia",
   "api_problem_print_source_empty": "Tulostukseen ei ole määritetty reseptejä",
+  "api_problem_print_shopping_list_empty": "Ostoslistalla ei ole tulostettavia tuotteita",
+  "api_problem_print_meal_plan_empty": "Valitulla ajanjaksolla ei ole tulostettavia aterioita",
   "api_problem_print_timeout": "Asiakirjan tulostusmuotoilun aikaraja ylittyi",
   "api_problem_print_unsupported_characters": "Tämä resepti sisältää merkkejä, joita tulostusfontit eivät voi näyttää: ",
   "api_problem_recipe_already_here": "Tässä kirjastossa on jo ”",
@@ -3315,5 +3317,7 @@
   "account_invitation_sign_in_heading": "Kirjaudu sisään ja liity",
   "account_invitation_need_account": "Tarvitsetko tilin?",
   "pantry_find_recipes": "Etsi reseptejä",
-  "imports_page_ocr_language": "OCR-kieli"
+  "print_controls_book_front_matter": "Kansilehti ja sisällys",
+  "imports_page_ocr_language": "OCR-kieli",
+  "print_controls_include_bought": "Sisällytä ostetut tuotteet"
 }

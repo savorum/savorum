@@ -446,8 +446,10 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Api_Problem_Print_Artifact_InvariantInputs */
 /** @typedef {{}} Api_Problem_Print_BusyInputs */
 /** @typedef {{}} Api_Problem_Print_Document_Not_FoundInputs */
+/** @typedef {{}} Api_Problem_Print_Meal_Plan_EmptyInputs */
 /** @typedef {{}} Api_Problem_Print_Render_FailedInputs */
 /** @typedef {{}} Api_Problem_Print_Request_TimeoutInputs */
+/** @typedef {{}} Api_Problem_Print_Shopping_List_EmptyInputs */
 /** @typedef {{}} Api_Problem_Print_Source_AmbiguousInputs */
 /** @typedef {{}} Api_Problem_Print_Source_EmptyInputs */
 /** @typedef {{}} Api_Problem_Print_TimeoutInputs */
@@ -1900,6 +1902,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Print_Controls_AutomaticInputs */
 /** @typedef {{}} Print_Controls_BatchInputs */
 /** @typedef {{}} Print_Controls_Batch_To_PrintInputs */
+/** @typedef {{}} Print_Controls_Book_Front_MatterInputs */
 /** @typedef {{}} Print_Controls_Card_OutputInputs */
 /** @typedef {{}} Print_Controls_Card_SizeInputs */
 /** @typedef {{}} Print_Controls_Card_Size_PdfInputs */
@@ -1910,6 +1913,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Print_Controls_Full_PageInputs */
 /** @typedef {{}} Print_Controls_ImageInputs */
 /** @typedef {{}} Print_Controls_IncludeInputs */
+/** @typedef {{}} Print_Controls_Include_BoughtInputs */
 /** @typedef {{}} Print_Controls_LayoutInputs */
 /** @typedef {{}} Print_Controls_MeasurementsInputs */
 /** @typedef {{}} Print_Controls_Measurements_To_PrintInputs */
@@ -20749,6 +20753,47 @@ export const api_problem_print_document_not_found = /** @type {((inputs?: Api_Pr
 /**
 * | output |
 * | --- |
+* | "The selected meal plan range has no meals to print" |
+*
+* @param {Api_Problem_Print_Meal_Plan_EmptyInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const api_problem_print_meal_plan_empty = /** @type {((inputs?: Api_Problem_Print_Meal_Plan_EmptyInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Problem_Print_Meal_Plan_EmptyInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.api_problem_print_meal_plan_empty(inputs)
+	if (locale === "cs") return __cs.api_problem_print_meal_plan_empty(inputs)
+	if (locale === "da") return __da.api_problem_print_meal_plan_empty(inputs)
+	if (locale === "de") return __de.api_problem_print_meal_plan_empty(inputs)
+	if (locale === "el") return __el.api_problem_print_meal_plan_empty(inputs)
+	if (locale === "es") return __es.api_problem_print_meal_plan_empty(inputs)
+	if (locale === "fi") return __fi.api_problem_print_meal_plan_empty(inputs)
+	if (locale === "fr") return __fr.api_problem_print_meal_plan_empty(inputs)
+	if (locale === "he") return __he.api_problem_print_meal_plan_empty(inputs)
+	if (locale === "hu") return __hu.api_problem_print_meal_plan_empty(inputs)
+	if (locale === "id") return __id.api_problem_print_meal_plan_empty(inputs)
+	if (locale === "it") return __it.api_problem_print_meal_plan_empty(inputs)
+	if (locale === "ja") return __ja.api_problem_print_meal_plan_empty(inputs)
+	if (locale === "ko") return __ko.api_problem_print_meal_plan_empty(inputs)
+	if (locale === "nb") return __nb.api_problem_print_meal_plan_empty(inputs)
+	if (locale === "nl") return __nl.api_problem_print_meal_plan_empty(inputs)
+	if (locale === "pl") return __pl.api_problem_print_meal_plan_empty(inputs)
+	if (locale === "pt-BR") return __pt_br2.api_problem_print_meal_plan_empty(inputs)
+	if (locale === "pt-PT") return __pt_pt2.api_problem_print_meal_plan_empty(inputs)
+	if (locale === "ro") return __ro.api_problem_print_meal_plan_empty(inputs)
+	if (locale === "ru") return __ru.api_problem_print_meal_plan_empty(inputs)
+	if (locale === "sv") return __sv.api_problem_print_meal_plan_empty(inputs)
+	if (locale === "th") return __th.api_problem_print_meal_plan_empty(inputs)
+	if (locale === "tr") return __tr.api_problem_print_meal_plan_empty(inputs)
+	if (locale === "uk") return __uk.api_problem_print_meal_plan_empty(inputs)
+	if (locale === "vi") return __vi.api_problem_print_meal_plan_empty(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.api_problem_print_meal_plan_empty(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.api_problem_print_meal_plan_empty(inputs)
+	return __en.api_problem_print_meal_plan_empty(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "The document could not be generated" |
 *
 * @param {Api_Problem_Print_Render_FailedInputs} inputs
@@ -20827,6 +20872,47 @@ export const api_problem_print_request_timeout = /** @type {((inputs?: Api_Probl
 	if (locale === "zh-Hans") return __zh_hans1.api_problem_print_request_timeout(inputs)
 	if (locale === "zh-Hant") return __zh_hant1.api_problem_print_request_timeout(inputs)
 	return __en.api_problem_print_request_timeout(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "The shopping list has no items to print" |
+*
+* @param {Api_Problem_Print_Shopping_List_EmptyInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const api_problem_print_shopping_list_empty = /** @type {((inputs?: Api_Problem_Print_Shopping_List_EmptyInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Problem_Print_Shopping_List_EmptyInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.api_problem_print_shopping_list_empty(inputs)
+	if (locale === "cs") return __cs.api_problem_print_shopping_list_empty(inputs)
+	if (locale === "da") return __da.api_problem_print_shopping_list_empty(inputs)
+	if (locale === "de") return __de.api_problem_print_shopping_list_empty(inputs)
+	if (locale === "el") return __el.api_problem_print_shopping_list_empty(inputs)
+	if (locale === "es") return __es.api_problem_print_shopping_list_empty(inputs)
+	if (locale === "fi") return __fi.api_problem_print_shopping_list_empty(inputs)
+	if (locale === "fr") return __fr.api_problem_print_shopping_list_empty(inputs)
+	if (locale === "he") return __he.api_problem_print_shopping_list_empty(inputs)
+	if (locale === "hu") return __hu.api_problem_print_shopping_list_empty(inputs)
+	if (locale === "id") return __id.api_problem_print_shopping_list_empty(inputs)
+	if (locale === "it") return __it.api_problem_print_shopping_list_empty(inputs)
+	if (locale === "ja") return __ja.api_problem_print_shopping_list_empty(inputs)
+	if (locale === "ko") return __ko.api_problem_print_shopping_list_empty(inputs)
+	if (locale === "nb") return __nb.api_problem_print_shopping_list_empty(inputs)
+	if (locale === "nl") return __nl.api_problem_print_shopping_list_empty(inputs)
+	if (locale === "pl") return __pl.api_problem_print_shopping_list_empty(inputs)
+	if (locale === "pt-BR") return __pt_br2.api_problem_print_shopping_list_empty(inputs)
+	if (locale === "pt-PT") return __pt_pt2.api_problem_print_shopping_list_empty(inputs)
+	if (locale === "ro") return __ro.api_problem_print_shopping_list_empty(inputs)
+	if (locale === "ru") return __ru.api_problem_print_shopping_list_empty(inputs)
+	if (locale === "sv") return __sv.api_problem_print_shopping_list_empty(inputs)
+	if (locale === "th") return __th.api_problem_print_shopping_list_empty(inputs)
+	if (locale === "tr") return __tr.api_problem_print_shopping_list_empty(inputs)
+	if (locale === "uk") return __uk.api_problem_print_shopping_list_empty(inputs)
+	if (locale === "vi") return __vi.api_problem_print_shopping_list_empty(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.api_problem_print_shopping_list_empty(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.api_problem_print_shopping_list_empty(inputs)
+	return __en.api_problem_print_shopping_list_empty(inputs)
 });
 /**
 * | output |
@@ -80491,6 +80577,47 @@ export const print_controls_batch_to_print = /** @type {((inputs?: Print_Control
 /**
 * | output |
 * | --- |
+* | "Title page & contents" |
+*
+* @param {Print_Controls_Book_Front_MatterInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const print_controls_book_front_matter = /** @type {((inputs?: Print_Controls_Book_Front_MatterInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Print_Controls_Book_Front_MatterInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.print_controls_book_front_matter(inputs)
+	if (locale === "cs") return __cs.print_controls_book_front_matter(inputs)
+	if (locale === "da") return __da.print_controls_book_front_matter(inputs)
+	if (locale === "de") return __de.print_controls_book_front_matter(inputs)
+	if (locale === "el") return __el.print_controls_book_front_matter(inputs)
+	if (locale === "es") return __es.print_controls_book_front_matter(inputs)
+	if (locale === "fi") return __fi.print_controls_book_front_matter(inputs)
+	if (locale === "fr") return __fr.print_controls_book_front_matter(inputs)
+	if (locale === "he") return __he.print_controls_book_front_matter(inputs)
+	if (locale === "hu") return __hu.print_controls_book_front_matter(inputs)
+	if (locale === "id") return __id.print_controls_book_front_matter(inputs)
+	if (locale === "it") return __it.print_controls_book_front_matter(inputs)
+	if (locale === "ja") return __ja.print_controls_book_front_matter(inputs)
+	if (locale === "ko") return __ko.print_controls_book_front_matter(inputs)
+	if (locale === "nb") return __nb.print_controls_book_front_matter(inputs)
+	if (locale === "nl") return __nl.print_controls_book_front_matter(inputs)
+	if (locale === "pl") return __pl.print_controls_book_front_matter(inputs)
+	if (locale === "pt-BR") return __pt_br2.print_controls_book_front_matter(inputs)
+	if (locale === "pt-PT") return __pt_pt2.print_controls_book_front_matter(inputs)
+	if (locale === "ro") return __ro.print_controls_book_front_matter(inputs)
+	if (locale === "ru") return __ru.print_controls_book_front_matter(inputs)
+	if (locale === "sv") return __sv.print_controls_book_front_matter(inputs)
+	if (locale === "th") return __th.print_controls_book_front_matter(inputs)
+	if (locale === "tr") return __tr.print_controls_book_front_matter(inputs)
+	if (locale === "uk") return __uk.print_controls_book_front_matter(inputs)
+	if (locale === "vi") return __vi.print_controls_book_front_matter(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.print_controls_book_front_matter(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.print_controls_book_front_matter(inputs)
+	return __en.print_controls_book_front_matter(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Card output" |
 *
 * @param {Print_Controls_Card_OutputInputs} inputs
@@ -80897,6 +81024,47 @@ export const print_controls_include = /** @type {((inputs?: Print_Controls_Inclu
 	if (locale === "zh-Hans") return __zh_hans1.print_controls_include(inputs)
 	if (locale === "zh-Hant") return __zh_hant1.print_controls_include(inputs)
 	return __en.print_controls_include(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Include bought items" |
+*
+* @param {Print_Controls_Include_BoughtInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const print_controls_include_bought = /** @type {((inputs?: Print_Controls_Include_BoughtInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Print_Controls_Include_BoughtInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.print_controls_include_bought(inputs)
+	if (locale === "cs") return __cs.print_controls_include_bought(inputs)
+	if (locale === "da") return __da.print_controls_include_bought(inputs)
+	if (locale === "de") return __de.print_controls_include_bought(inputs)
+	if (locale === "el") return __el.print_controls_include_bought(inputs)
+	if (locale === "es") return __es.print_controls_include_bought(inputs)
+	if (locale === "fi") return __fi.print_controls_include_bought(inputs)
+	if (locale === "fr") return __fr.print_controls_include_bought(inputs)
+	if (locale === "he") return __he.print_controls_include_bought(inputs)
+	if (locale === "hu") return __hu.print_controls_include_bought(inputs)
+	if (locale === "id") return __id.print_controls_include_bought(inputs)
+	if (locale === "it") return __it.print_controls_include_bought(inputs)
+	if (locale === "ja") return __ja.print_controls_include_bought(inputs)
+	if (locale === "ko") return __ko.print_controls_include_bought(inputs)
+	if (locale === "nb") return __nb.print_controls_include_bought(inputs)
+	if (locale === "nl") return __nl.print_controls_include_bought(inputs)
+	if (locale === "pl") return __pl.print_controls_include_bought(inputs)
+	if (locale === "pt-BR") return __pt_br2.print_controls_include_bought(inputs)
+	if (locale === "pt-PT") return __pt_pt2.print_controls_include_bought(inputs)
+	if (locale === "ro") return __ro.print_controls_include_bought(inputs)
+	if (locale === "ru") return __ru.print_controls_include_bought(inputs)
+	if (locale === "sv") return __sv.print_controls_include_bought(inputs)
+	if (locale === "th") return __th.print_controls_include_bought(inputs)
+	if (locale === "tr") return __tr.print_controls_include_bought(inputs)
+	if (locale === "uk") return __uk.print_controls_include_bought(inputs)
+	if (locale === "vi") return __vi.print_controls_include_bought(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.print_controls_include_bought(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.print_controls_include_bought(inputs)
+	return __en.print_controls_include_bought(inputs)
 });
 /**
 * | output |

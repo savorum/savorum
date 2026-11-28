@@ -1216,6 +1216,8 @@
   "api_problem_print_request_timeout": "Cererea de imprimare a depășit timpul alocat",
   "api_problem_print_source_ambiguous": "Imprimarea specifică fie o carte, fie o selecție de rețete, nu ambele",
   "api_problem_print_source_empty": "Imprimarea nu specifică nicio rețetă",
+  "api_problem_print_shopping_list_empty": "Lista de cumpărături nu conține articole de tipărit",
+  "api_problem_print_meal_plan_empty": "Planul de mese nu conține mese de tipărit în perioada selectată",
   "api_problem_print_timeout": "Documentul a depășit timpul alocat randării pentru imprimare",
   "api_problem_print_unsupported_characters": "Această rețetă conține caractere pe care fonturile de imprimare nu le pot reda: ",
   "api_problem_recipe_already_here": "Această bibliotecă conține deja „",
@@ -3503,5 +3505,7 @@
   "account_invitation_sign_in_heading": "Conectează-te pentru a te alătura",
   "account_invitation_need_account": "Ai nevoie de un cont?",
   "pantry_find_recipes": "Găsește rețete",
-  "imports_page_ocr_language": "Limbă OCR"
+  "print_controls_book_front_matter": "Pagină de titlu și cuprins",
+  "imports_page_ocr_language": "Limbă OCR",
+  "print_controls_include_bought": "Include articolele cumpărate"
 }

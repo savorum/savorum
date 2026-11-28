@@ -519,6 +519,17 @@ function ShoppingListView(props: { owner: string }) {
         />
         <div class={css({ display: "flex", alignItems: "center", gap: "3" })}>
           <ContextHelp guide="shopping-lists" label={m.help_shopping()} />
+          <Show
+            when={(store.list()?.items ?? []).some((item) => !item.deleted && !item.merged_into)}
+          >
+            <Link
+              class={buttonLink({ size: "sm", variant: "plain" })}
+              to="/print"
+              search={{ shoppingList: owner.list }}
+            >
+              {m.print_workspace_print()}
+            </Link>
+          </Show>
           <Link
             class={cx(buttonLink({ size: "sm", variant: "plain" }), styles.fromPlan)}
             to="/plan"

@@ -1212,6 +1212,8 @@
   "api_problem_print_request_timeout": "Utskriftsbegäran överskred tidsgränsen",
   "api_problem_print_source_ambiguous": "En utskrift anger antingen en receptbok eller ett urval recept, inte båda",
   "api_problem_print_source_empty": "Utskriften anger inga recept",
+  "api_problem_print_shopping_list_empty": "Inköpslistan har inga varor att skriva ut",
+  "api_problem_print_meal_plan_empty": "Det finns inga måltider att skriva ut för den valda perioden",
   "api_problem_print_timeout": "Dokumentet överskred tidsgränsen för utskriftsgenerering",
   "api_problem_print_unsupported_characters": "Receptet innehåller tecken som utskriftsteckensnitten inte kan visa: ",
   "api_problem_recipe_already_here": "Detta bibliotek innehåller redan \"",
@@ -3321,5 +3323,7 @@
   "account_invitation_sign_in_heading": "Logga in för att gå med",
   "account_invitation_need_account": "Behöver du ett konto?",
   "pantry_find_recipes": "Hitta recept",
-  "imports_page_ocr_language": "OCR-språk"
+  "print_controls_book_front_matter": "Titelsida och innehåll",
+  "imports_page_ocr_language": "OCR-språk",
+  "print_controls_include_bought": "Ta med köpta varor"
 }

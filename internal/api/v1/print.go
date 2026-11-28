@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -11,9 +12,12 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
+	"github.com/savorum/savorum/internal/identity"
 	"github.com/savorum/savorum/internal/library"
+	"github.com/savorum/savorum/internal/meal"
 	"github.com/savorum/savorum/internal/print"
 	"github.com/savorum/savorum/internal/recipe"
+	"github.com/savorum/savorum/internal/shopping"
 	"github.com/savorum/savorum/internal/units"
 )
 
@@ -43,6 +47,7 @@ type PrintOptions struct {
 	Source               *bool  `json:"source,omitempty" doc:"Print where the recipe came from"`
 	Nutrition            *bool  `json:"nutrition,omitempty" doc:"Print the nutrition the recipe's source states; off by default"`
 	Claims               *bool  `json:"claims,omitempty" doc:"Print the dietary and allergen statements the recipe's source makes"`
+	FrontMatter          *bool  `json:"front_matter,omitempty" doc:"Include a title page, table of contents, and section headings when printing a full-page book; on by default"`
 	Scale                string `json:"scale,omitempty" enum:"original,preferred,custom" doc:"Which batch to print"`
 	CustomScale          string `json:"custom_scale,omitempty" pattern:"^([1-9][0-9]*|[1-9][0-9]*/[1-9][0-9]*)$" doc:"Exact batch factor, required when scale is custom"`
 	Measurement          string `json:"measurement,omitempty" enum:"original,metric,us,au" doc:"Measures the recipe is written in for this print"`
@@ -50,10 +55,20 @@ type PrintOptions struct {
 	MicrowaveOutputWatts int    `json:"microwave_output_watts,omitempty" minimum:"100" maximum:"5000" doc:"Explicit cooking-output basis for an adjusted print; omitted prints authored timings"`
 }
 
+// PrintMealPlanScope selects a date window of planned meals to print.
+type PrintMealPlanScope struct {
+	From               string `json:"from" pattern:"^[0-9]{4}-[0-9]{2}-[0-9]{2}$" doc:"Inclusive start date (YYYY-MM-DD)"`
+	To                 string `json:"to" pattern:"^[0-9]{4}-[0-9]{2}-[0-9]{2}$" doc:"Inclusive end date (YYYY-MM-DD)"`
+	IncludeUnscheduled bool   `json:"include_unscheduled,omitempty" doc:"Also include unscheduled meals"`
+}
+
 type printRequestBody struct {
-	Recipes []string     `json:"recipes,omitempty" doc:"Library entries to print, in the order they should appear. Capabilities report the most one document holds."`
-	Book    string       `json:"book,omitempty" doc:"Book to print instead of a recipe selection"`
-	Options PrintOptions `json:"options,omitzero"`
+	Recipes       []string            `json:"recipes,omitempty" doc:"Library entries to print, in the order they should appear. Capabilities report the most one document holds."`
+	Book          string              `json:"book,omitempty" doc:"Book to print instead of a recipe selection"`
+	ShoppingList  string              `json:"shopping_list,omitempty" doc:"Shopping list ID to print as a checklist"`
+	IncludeBought bool                `json:"include_bought,omitempty" doc:"Include already-bought items when printing a shopping list"`
+	MealPlan      *PrintMealPlanScope `json:"meal_plan,omitempty" doc:"Meal plan date range to print"`
+	Options       PrintOptions        `json:"options,omitzero"`
 }
 
 type printLength struct {
@@ -115,31 +130,47 @@ type printDocumentHeaders struct {
 	ContentSecurityPolicy string `header:"Content-Security-Policy"`
 }
 
+type planShoppingPrinter interface {
+	RenderShoppingList(ctx context.Context, input print.ShoppingListInput, options print.Options) (print.Artifact, error)
+	RenderMealPlan(ctx context.Context, input print.MealPlanInput, options print.Options) (print.Artifact, error)
+}
+
 func registerPrint(api huma.API, printer PrintService) {
+	registerPrintWithSources(api, printer, nil, nil)
+}
+
+func registerPrintWithSources(api huma.API, printer PrintService, shoppingSvc ShoppingService, mealSvc MealService) {
 	huma.Register(api, huma.Operation{
 		OperationID:   "create-print-document",
 		Method:        http.MethodPost,
 		Path:          "/api/v1/print/documents",
 		Summary:       "Create a print document",
-		Description:   "Freezes the revision of every named recipe, resolves the batch and measures asked for, and typesets the result. The document is generated on demand and is not stored as part of any recipe.",
+		Description:   "Freezes the revision of every named recipe, book, shopping list, or meal plan window, resolves the batch and measures asked for, and typesets the result. The document is generated on demand and is not stored as part of any recipe.",
 		Tags:          []string{"Print"},
-		Errors:        []int{http.StatusBadRequest, http.StatusNotFound, http.StatusRequestEntityTooLarge, http.StatusServiceUnavailable, http.StatusUnprocessableEntity},
+		Errors:        []int{http.StatusBadRequest, http.StatusForbidden, http.StatusNotFound, http.StatusRequestEntityTooLarge, http.StatusServiceUnavailable, http.StatusUnprocessableEntity},
 		DefaultStatus: http.StatusCreated,
 		Middlewares:   huma.Middlewares{printWriteDeadline(api)},
 	}, func(ctx context.Context, input *struct{ Body printRequestBody }) (*createPrintOutput, error) {
-		source, err := printSource(printer, input.Body)
-		if err != nil {
-			return nil, err
-		}
-
 		options, err := printOptions(input.Body.Options)
 		if err != nil {
 			return nil, err
 		}
 
-		artifact, err := printer.Render(ctx, print.Request{Source: source, Options: options})
+		artifact, handled, err := renderNonRecipePrint(ctx, printer, shoppingSvc, mealSvc, input.Body, options)
 		if err != nil {
-			return nil, mapPrintError(err)
+			return nil, err
+		}
+
+		if !handled {
+			source, err := printSource(printer, input.Body)
+			if err != nil {
+				return nil, err
+			}
+
+			artifact, err = printer.Render(ctx, print.Request{Source: source, Options: options})
+			if err != nil {
+				return nil, mapPrintError(err)
+			}
 		}
 
 		info := printInfo(artifact)
@@ -269,6 +300,232 @@ func printSource(printer PrintService, body printRequestBody) (print.PrintSource
 	return print.NewSelectionSource(printer.Library(), ids), nil
 }
 
+func renderNonRecipePrint(
+	ctx context.Context,
+	printer PrintService,
+	shoppingSvc ShoppingService,
+	mealSvc MealService,
+	body printRequestBody,
+	options print.Options,
+) (print.Artifact, bool, error) {
+	shoppingID := strings.TrimSpace(body.ShoppingList)
+	hasRecipes := len(body.Recipes) > 0
+	hasBook := strings.TrimSpace(body.Book) != ""
+	hasShopping := shoppingID != ""
+	hasMealPlan := body.MealPlan != nil
+
+	count := 0
+
+	for _, present := range []bool{hasRecipes, hasBook, hasShopping, hasMealPlan} {
+		if present {
+			count++
+		}
+	}
+
+	if count > 1 {
+		return print.Artifact{}, false, problem(http.StatusBadRequest, "print-source-ambiguous",
+			"A print names one source: recipes, a book, a shopping list, or a meal plan")
+	}
+
+	if !hasShopping && !hasMealPlan {
+		return print.Artifact{}, false, nil
+	}
+
+	if token, ok := identity.PersonalTokenFromContext(ctx); ok && !slices.Contains(token.Scopes, "library:read") {
+		return print.Artifact{}, false, problem(http.StatusForbidden, "token-scope-required",
+			"This token does not include the library:read scope.")
+	}
+
+	ext, ok := printer.(planShoppingPrinter)
+	if !ok {
+		return print.Artifact{}, false, problem(http.StatusServiceUnavailable, "print-render-failed", "This print source is unavailable")
+	}
+
+	if hasShopping {
+		return renderShoppingListPrint(ctx, ext, shoppingSvc, shoppingID, body.IncludeBought, options)
+	}
+
+	return renderMealPlanPrint(ctx, ext, mealSvc, body.MealPlan, options)
+}
+
+func renderShoppingListPrint(
+	ctx context.Context,
+	ext planShoppingPrinter,
+	shoppingSvc ShoppingService,
+	shoppingID string,
+	includeBought bool,
+	options print.Options,
+) (print.Artifact, bool, error) {
+	if shoppingSvc == nil {
+		return print.Artifact{}, false, problem(http.StatusNotFound, "shopping-list-not-found", "Shopping lists are unavailable")
+	}
+
+	list, err := shoppingSvc.Get(shopping.WithList(ctx, shoppingID))
+	if err != nil {
+		return print.Artifact{}, false, mapShoppingError(err)
+	}
+
+	input := print.ShoppingListInput{
+		ID:            list.ID,
+		Name:          list.Name,
+		Revision:      list.Revision,
+		IncludeBought: includeBought,
+	}
+
+	for _, item := range list.Items {
+		if item.Deleted || item.MergedInto != "" {
+			continue
+		}
+
+		input.Items = append(input.Items, print.ShoppingListItemInput{
+			Name:     item.Name,
+			Buy:      item.Buy,
+			Needed:   item.Needed,
+			Note:     item.Note,
+			Category: item.Category,
+			Bought:   item.Bought,
+			Sources:  uniqueShoppingSources(item.Sources),
+		})
+	}
+
+	artifact, err := ext.RenderShoppingList(ctx, input, options)
+	if err != nil {
+		return print.Artifact{}, false, mapPrintError(err)
+	}
+
+	return artifact, true, nil
+}
+
+func uniqueShoppingSources(sources []shopping.ShoppingSource) []string {
+	var labels []string
+
+	seen := map[string]bool{}
+
+	for _, src := range sources {
+		label := strings.TrimSpace(src.Label)
+		if label != "" && !seen[label] {
+			seen[label] = true
+			labels = append(labels, label)
+		}
+	}
+
+	return labels
+}
+
+func renderMealPlanPrint(
+	ctx context.Context,
+	ext planShoppingPrinter,
+	mealSvc MealService,
+	scope *PrintMealPlanScope,
+	options print.Options,
+) (print.Artifact, bool, error) {
+	if mealSvc == nil {
+		return print.Artifact{}, false, problem(http.StatusNotFound, "meal-not-found", "Meal planning is unavailable")
+	}
+
+	fromDate, err := library.ParseDate(scope.From)
+	if err != nil {
+		return print.Artifact{}, false, problem(http.StatusUnprocessableEntity, "print-options-invalid", "Check the meal plan start date")
+	}
+
+	toDate, err := library.ParseDate(scope.To)
+	if err != nil || toDate.String() < fromDate.String() {
+		return print.Artifact{}, false, problem(http.StatusUnprocessableEntity, "print-options-invalid", "Check the meal plan date range")
+	}
+
+	const maxPrintMeals = 1000
+
+	var meals []meal.Meal
+
+	for offset := 0; ; {
+		page, total, err := mealSvc.ListMeals(ctx, meal.ListOptions{
+			DateFrom:    &fromDate,
+			DateTo:      &toDate,
+			Unscheduled: scope.IncludeUnscheduled,
+			Limit:       meal.MaximumListLimit,
+			Offset:      offset,
+		})
+		if err != nil {
+			return print.Artifact{}, false, mapMealError(err, "meal")
+		}
+
+		if total > maxPrintMeals {
+			return print.Artifact{}, false, problem(http.StatusUnprocessableEntity, "print-meal-limit", "Choose a shorter meal plan date range to print")
+		}
+
+		meals = append(meals, page...)
+		if len(page) == 0 || len(meals) >= total {
+			break
+		}
+
+		offset += len(page)
+	}
+
+	artifact, err := ext.RenderMealPlan(ctx, buildMealPlanPrintInput(fromDate.String(), toDate.String(), meals), options)
+	if err != nil {
+		return print.Artifact{}, false, mapPrintError(err)
+	}
+
+	return artifact, true, nil
+}
+
+func buildMealPlanPrintInput(fromStr, toStr string, meals []meal.Meal) print.MealPlanInput {
+	dayOrder := []string{}
+	byDay := map[string][]print.MealPlanEntryInput{}
+
+	var unscheduled []print.MealPlanEntryInput
+
+	for _, m := range meals {
+		if m.Skipped {
+			continue
+		}
+
+		dishes := make([]print.PrintMealDish, 0, len(m.Dishes))
+		for _, dish := range m.Dishes {
+			scale := ""
+			if dish.Scale != nil && string(*dish.Scale) != "" && string(*dish.Scale) != "1" {
+				scale = string(*dish.Scale)
+			}
+
+			dishes = append(dishes, print.PrintMealDish{
+				Title: dish.DisplayName,
+				Scale: scale,
+				Notes: dish.Notes,
+			})
+		}
+
+		entry := print.MealPlanEntryInput{
+			MealType: string(m.MealType),
+			Title:    strings.TrimSpace(m.Name),
+			Notes:    strings.TrimSpace(m.Notes),
+			Dishes:   dishes,
+		}
+		if m.Date == nil {
+			unscheduled = append(unscheduled, entry)
+			continue
+		}
+
+		key := m.Date.String()
+		if _, exists := byDay[key]; !exists {
+			dayOrder = append(dayOrder, key)
+		}
+
+		byDay[key] = append(byDay[key], entry)
+	}
+
+	days := make([]print.MealPlanDayInput, 0, len(dayOrder))
+	for _, key := range dayOrder {
+		days = append(days, print.MealPlanDayInput{Date: key, Meals: byDay[key]})
+	}
+
+	return print.MealPlanInput{
+		From:        fromStr,
+		To:          toStr,
+		Days:        days,
+		Unscheduled: unscheduled,
+	}
+}
+
 func printOptions(wire PrintOptions) (print.Options, error) {
 	options := print.DefaultOptions()
 	if wire.Size != "" {
@@ -305,6 +562,10 @@ func printOptions(wire PrintOptions) (print.Options, error) {
 
 	if wire.Claims != nil {
 		options.Content.Claims = *wire.Claims
+	}
+
+	if wire.FrontMatter != nil {
+		options.Content.FrontMatter = *wire.FrontMatter
 	}
 
 	if wire.Scale != "" {
@@ -410,6 +671,16 @@ func mapPrintError(err error) error {
 		return problem(http.StatusNotFound, "recipe-not-found", "The recipe does not exist")
 	case errors.Is(err, print.ErrNoRecipes):
 		return problem(http.StatusBadRequest, "print-source-empty", "The print names no recipes")
+	case errors.Is(err, print.ErrEmptyShoppingList):
+		result := problem(http.StatusBadRequest, "print-source-empty", "The shopping list has no items to print")
+		result.Params = map[string]any{"source": "shopping_list"}
+
+		return result
+	case errors.Is(err, print.ErrEmptyMealPlan):
+		result := problem(http.StatusBadRequest, "print-source-empty", "The selected meal plan range has no meals to print")
+		result.Params = map[string]any{"source": "meal_plan"}
+
+		return result
 	case errors.Is(err, print.ErrInvalidOptions):
 		return problem(http.StatusUnprocessableEntity, "print-options-invalid", err.Error())
 	case errors.Is(err, print.ErrTooLarge):

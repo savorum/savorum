@@ -444,8 +444,10 @@
 /** @typedef {{}} Api_Problem_Print_Artifact_InvariantInputs */
 /** @typedef {{}} Api_Problem_Print_BusyInputs */
 /** @typedef {{}} Api_Problem_Print_Document_Not_FoundInputs */
+/** @typedef {{}} Api_Problem_Print_Meal_Plan_EmptyInputs */
 /** @typedef {{}} Api_Problem_Print_Render_FailedInputs */
 /** @typedef {{}} Api_Problem_Print_Request_TimeoutInputs */
+/** @typedef {{}} Api_Problem_Print_Shopping_List_EmptyInputs */
 /** @typedef {{}} Api_Problem_Print_Source_AmbiguousInputs */
 /** @typedef {{}} Api_Problem_Print_Source_EmptyInputs */
 /** @typedef {{}} Api_Problem_Print_TimeoutInputs */
@@ -1898,6 +1900,7 @@
 /** @typedef {{}} Print_Controls_AutomaticInputs */
 /** @typedef {{}} Print_Controls_BatchInputs */
 /** @typedef {{}} Print_Controls_Batch_To_PrintInputs */
+/** @typedef {{}} Print_Controls_Book_Front_MatterInputs */
 /** @typedef {{}} Print_Controls_Card_OutputInputs */
 /** @typedef {{}} Print_Controls_Card_SizeInputs */
 /** @typedef {{}} Print_Controls_Card_Size_PdfInputs */
@@ -1908,6 +1911,7 @@
 /** @typedef {{}} Print_Controls_Full_PageInputs */
 /** @typedef {{}} Print_Controls_ImageInputs */
 /** @typedef {{}} Print_Controls_IncludeInputs */
+/** @typedef {{}} Print_Controls_Include_BoughtInputs */
 /** @typedef {{}} Print_Controls_LayoutInputs */
 /** @typedef {{}} Print_Controls_MeasurementsInputs */
 /** @typedef {{}} Print_Controls_Measurements_To_PrintInputs */
@@ -4292,12 +4296,20 @@ export const api_problem_print_document_not_found = /** @type {(inputs: Api_Prob
 	return /** @type {LocalizedString} */ (`The generated document is no longer available. Generate it again.`)
 };
 
+export const api_problem_print_meal_plan_empty = /** @type {(inputs: Api_Problem_Print_Meal_Plan_EmptyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The selected meal plan range has no meals to print`)
+};
+
 export const api_problem_print_render_failed = /** @type {(inputs: Api_Problem_Print_Render_FailedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`The document could not be generated`)
 };
 
 export const api_problem_print_request_timeout = /** @type {(inputs: Api_Problem_Print_Request_TimeoutInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`The print request exceeded its deadline`)
+};
+
+export const api_problem_print_shopping_list_empty = /** @type {(inputs: Api_Problem_Print_Shopping_List_EmptyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`The shopping list has no items to print`)
 };
 
 export const api_problem_print_source_ambiguous = /** @type {(inputs: Api_Problem_Print_Source_AmbiguousInputs) => LocalizedString} */ () => {
@@ -10322,6 +10334,10 @@ export const print_controls_batch_to_print = /** @type {(inputs: Print_Controls_
 	return /** @type {LocalizedString} */ (`Batch to print`)
 };
 
+export const print_controls_book_front_matter = /** @type {(inputs: Print_Controls_Book_Front_MatterInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Title page & contents`)
+};
+
 export const print_controls_card_output = /** @type {(inputs: Print_Controls_Card_OutputInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Card output`)
 };
@@ -10360,6 +10376,10 @@ export const print_controls_image = /** @type {(inputs: Print_Controls_ImageInpu
 
 export const print_controls_include = /** @type {(inputs: Print_Controls_IncludeInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Include`)
+};
+
+export const print_controls_include_bought = /** @type {(inputs: Print_Controls_Include_BoughtInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Include bought items`)
 };
 
 export const print_controls_layout = /** @type {(inputs: Print_Controls_LayoutInputs) => LocalizedString} */ () => {

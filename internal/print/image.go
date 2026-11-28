@@ -134,7 +134,14 @@ func printDerivative(source []byte, boxInches, band float64, limits imaging.Limi
 		return nil, 0, 0, "", fmt.Errorf("decode image: %w", err)
 	}
 
-	region := bandRegion(decoded, band)
+	return derive(decoded, boxInches, band)
+}
+
+func derive(decoded imaging.Decoded, boxInches, band float64) ([]byte, int, int, string, error) {
+	return deriveRegion(decoded, bandRegion(decoded, band), boxInches)
+}
+
+func deriveRegion(decoded imaging.Decoded, region image.Rectangle, boxInches float64) ([]byte, int, int, string, error) {
 	width := min(region.Dx(), int(math.Ceil(boxInches*printResolution)))
 	height := max(region.Dy()*width/region.Dx(), 1)
 	scaled := imaging.Reduce(decoded, region, width, height)
@@ -155,6 +162,114 @@ func printDerivative(source []byte, boxInches, band float64, limits imaging.Limi
 	}
 
 	return out.Bytes(), width, height, ".jpg", nil
+}
+
+// coverBleed is the bleed print services ask cover artwork to have.
+func coverBleed(size Size) float64 {
+	switch size {
+	case SizeA4:
+		return 3 / 25.4
+	case SizeLetter:
+		return 0.125
+	case SizeCard35, SizeCard46, SizeCard58:
+		return 0
+	default:
+		return 0
+	}
+}
+
+// coverResolutionSlack allows for artwork sized to whole pixels, such as A4
+// with bleed at 300 ppi, which is 2551.2 pixels wide.
+const coverResolutionSlack = 0.995
+
+// resolveCover produces the print derivative of a book cover that can fill
+// the page edge to edge. It must meet what print services ask of cover
+// artwork: printResolution at the printed size, made at the page size or with
+// a bleed, and nothing cut beyond that bleed. Any other cover, or one that
+// cannot be read, leaves the typeset title page in place.
+func resolveCover(ctx context.Context, opener AssetOpener, id string, size Size, limits WorkloadLimits) (*PrintImage, []byte) {
+	if opener == nil || id == "" || size.Family() != FamilyFullPage {
+		return nil, nil
+	}
+
+	blob, reader, err := opener.Open(ctx, assets.ID(id))
+	if err != nil {
+		return nil, nil
+	}
+	defer reader.Close()
+
+	if blob.Size > int64(limits.DecodeBytes) {
+		return nil, nil
+	}
+
+	source, err := io.ReadAll(io.LimitReader(reader, int64(limits.DecodeBytes)+1))
+	if err != nil || len(source) > limits.DecodeBytes {
+		return nil, nil
+	}
+
+	decoded, err := imaging.Decode(source, imaging.Limits{
+		Bytes: int64(limits.DecodeBytes), Width: maximumImageSide, Height: maximumImageSide, Pixels: limits.DecodePixels,
+	})
+	if err != nil {
+		return nil, nil
+	}
+
+	dimensions := size.Dimensions()
+	page := coverPage{width: dimensions.Width.Points() / 72, height: dimensions.Height.Points() / 72, bleed: coverBleed(size)}
+
+	width, height := decoded.Size()
+
+	region, fits := page.region(width, height)
+	if !fits {
+		return nil, nil
+	}
+
+	derivative, printedWidth, printedHeight, extension, err := deriveRegion(decoded, region, page.width)
+	if err != nil {
+		return nil, nil
+	}
+
+	return &PrintImage{Name: "cover" + extension, Width: printedWidth, Height: printedHeight}, derivative
+}
+
+// coverPage is a page's trim size and the bleed its cover artwork is made
+// with, in inches.
+type coverPage struct {
+	width, height, bleed float64
+}
+
+// region is the part of a picture that prints on the page, with any bleed
+// trimmed away, or false when the picture cannot fill the page. Artwork whose
+// proportions are closer to the page with its bleed is read as made with one.
+func (p coverPage) region(width, height int) (image.Rectangle, bool) {
+	if width <= 0 || height <= 0 {
+		return image.Rectangle{}, false
+	}
+
+	ratio := float64(width) / float64(height)
+	targetWidth, targetHeight := p.width, p.height
+
+	bledWidth, bledHeight := p.width+2*p.bleed, p.height+2*p.bleed
+	if math.Abs(ratio-bledWidth/bledHeight) < math.Abs(ratio-p.width/p.height) {
+		targetWidth, targetHeight = bledWidth, bledHeight
+	}
+
+	pixelsPerInch := min(float64(width)/targetWidth, float64(height)/targetHeight)
+	if pixelsPerInch < printResolution*coverResolutionSlack {
+		return image.Rectangle{}, false
+	}
+
+	trimWidth, trimHeight := p.width*pixelsPerInch, p.height*pixelsPerInch
+	// Allow one pixel of rounding.
+	if max(float64(width)-trimWidth, float64(height)-trimHeight) > 2*p.bleed*pixelsPerInch+1 {
+		return image.Rectangle{}, false
+	}
+
+	shownWidth := min(width, int(math.Round(trimWidth)))
+	shownHeight := min(height, int(math.Round(trimHeight)))
+	left, top := (width-shownWidth)/2, (height-shownHeight)/2
+
+	return image.Rect(left, top, left+shownWidth, top+shownHeight), true
 }
 
 // bandRegion is the centred part of a picture at a band's proportions, the

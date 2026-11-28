@@ -135,3 +135,82 @@ func TestDocumentLocaleFollowsTheRecipeLanguage(t *testing.T) {
 		}
 	}
 }
+
+func TestBuildPrintMealPlanLocalizesDatesAndRanges(t *testing.T) {
+	input := MealPlanInput{
+		From: "2026-01-05",
+		To:   "2026-01-11",
+		Days: []MealPlanDayInput{
+			{
+				Date:  "2026-01-05",
+				Meals: []MealPlanEntryInput{{MealType: "dinner", Title: "Pasta"}},
+			},
+		},
+	}
+
+	cases := []struct {
+		locale    string
+		wantDate  string
+		wantRange string
+	}{
+		{"en", "Monday, January 5", "January 5 – January 11"},
+		{"fr", "lundi 5 janvier", "5 janvier – 11 janvier"},
+		{"ja", "1月5日月曜日", "1月5日 – 1月11日"},
+		{"ru", "понедельник, 5 января", "5 января – 11 января"},
+	}
+
+	for _, tc := range cases {
+		labels := printMessages(tc.locale)
+		plan := buildPrintMealPlan(input, labels["meal_plan"], tc.locale, labels)
+
+		if plan.RangeLabel != tc.wantRange {
+			t.Errorf("%s range=%q want %q", tc.locale, plan.RangeLabel, tc.wantRange)
+		}
+
+		if len(plan.Days) != 1 || plan.Days[0].DateLabel != tc.wantDate {
+			t.Errorf("%s day=%+v want DateLabel=%q", tc.locale, plan.Days, tc.wantDate)
+		}
+	}
+
+	scaleCases := []struct {
+		locale string
+		raw    string
+		want   string
+	}{
+		{"en", "3/2", "1½×"},
+		{"en", "1/2", "½×"},
+		{"en", "1", ""},
+		{"de", "1.3", "1,3×"},
+		{"fr", "5/4", "1¼×"},
+	}
+
+	for _, tc := range scaleCases {
+		if got := formatMealPlanScale(tc.raw, tc.locale); got != tc.want {
+			t.Errorf("%s scale %q=%q want %q", tc.locale, tc.raw, got, tc.want)
+		}
+	}
+}
+
+func TestMealPlanDaysListMealsInTheirOrderOfTheDay(t *testing.T) {
+	input := MealPlanInput{Days: []MealPlanDayInput{{
+		Date: "2026-01-05",
+		Meals: []MealPlanEntryInput{
+			{MealType: "breakfast", Title: "B"},
+			{MealType: "dinner", Title: "D"},
+			{MealType: "", Title: "U"},
+			{MealType: "lunch", Title: "L"},
+			{MealType: "snack", Title: "S"},
+		},
+	}}}
+
+	plan := buildPrintMealPlan(input, "Plan", "en", printMessages("en"))
+
+	var got string
+	for _, entry := range plan.Days[0].Meals {
+		got += entry.Title
+	}
+
+	if got != "BLDSU" {
+		t.Fatalf("order %q, want BLDSU", got)
+	}
+}

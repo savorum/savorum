@@ -275,7 +275,7 @@ func New(service RecipeService, health HealthChecker, printer PrintService, opti
 	}
 
 	if printer != nil {
-		registerPrint(api, printer)
+		registerPrintWithSources(api, printer, options.Shopping, options.Meals)
 	}
 	// Recipe import needs the asset store as well as the library, because a
 	// package carries the bytes of the photographs its recipe declares.

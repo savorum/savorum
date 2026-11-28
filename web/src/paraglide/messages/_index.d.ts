@@ -3115,6 +3115,13 @@ export const api_problem_print_document_not_found: ((inputs?: Api_Problem_Print_
 /**
 * | output |
 * | --- |
+* | "The selected meal plan range has no meals to print" |
+*
+*/
+export const api_problem_print_meal_plan_empty: ((inputs?: Api_Problem_Print_Meal_Plan_EmptyInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Problem_Print_Meal_Plan_EmptyInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
+/**
+* | output |
+* | --- |
 * | "The document could not be generated" |
 *
 */
@@ -3126,6 +3133,13 @@ export const api_problem_print_render_failed: ((inputs?: Api_Problem_Print_Rende
 *
 */
 export const api_problem_print_request_timeout: ((inputs?: Api_Problem_Print_Request_TimeoutInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Problem_Print_Request_TimeoutInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
+/**
+* | output |
+* | --- |
+* | "The shopping list has no items to print" |
+*
+*/
+export const api_problem_print_shopping_list_empty: ((inputs?: Api_Problem_Print_Shopping_List_EmptyInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Problem_Print_Shopping_List_EmptyInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
@@ -13421,6 +13435,13 @@ export const print_controls_batch_to_print: ((inputs?: Print_Controls_Batch_To_P
 /**
 * | output |
 * | --- |
+* | "Title page & contents" |
+*
+*/
+export const print_controls_book_front_matter: ((inputs?: Print_Controls_Book_Front_MatterInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Print_Controls_Book_Front_MatterInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
+/**
+* | output |
+* | --- |
 * | "Card output" |
 *
 */
@@ -13488,6 +13509,13 @@ export const print_controls_image: ((inputs?: Print_Controls_ImageInputs, option
 *
 */
 export const print_controls_include: ((inputs?: Print_Controls_IncludeInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Print_Controls_IncludeInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
+/**
+* | output |
+* | --- |
+* | "Include bought items" |
+*
+*/
+export const print_controls_include_bought: ((inputs?: Print_Controls_Include_BoughtInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Print_Controls_Include_BoughtInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
@@ -18128,8 +18156,10 @@ export type Api_Problem_Precondition_RequiredInputs = {};
 export type Api_Problem_Print_Artifact_InvariantInputs = {};
 export type Api_Problem_Print_BusyInputs = {};
 export type Api_Problem_Print_Document_Not_FoundInputs = {};
+export type Api_Problem_Print_Meal_Plan_EmptyInputs = {};
 export type Api_Problem_Print_Render_FailedInputs = {};
 export type Api_Problem_Print_Request_TimeoutInputs = {};
+export type Api_Problem_Print_Shopping_List_EmptyInputs = {};
 export type Api_Problem_Print_Source_AmbiguousInputs = {};
 export type Api_Problem_Print_Source_EmptyInputs = {};
 export type Api_Problem_Print_TimeoutInputs = {};
@@ -19582,6 +19612,7 @@ export type Print_Controls_AustralianInputs = {};
 export type Print_Controls_AutomaticInputs = {};
 export type Print_Controls_BatchInputs = {};
 export type Print_Controls_Batch_To_PrintInputs = {};
+export type Print_Controls_Book_Front_MatterInputs = {};
 export type Print_Controls_Card_OutputInputs = {};
 export type Print_Controls_Card_SizeInputs = {};
 export type Print_Controls_Card_Size_PdfInputs = {};
@@ -19592,6 +19623,7 @@ export type Print_Controls_DescriptionInputs = {};
 export type Print_Controls_Full_PageInputs = {};
 export type Print_Controls_ImageInputs = {};
 export type Print_Controls_IncludeInputs = {};
+export type Print_Controls_Include_BoughtInputs = {};
 export type Print_Controls_LayoutInputs = {};
 export type Print_Controls_MeasurementsInputs = {};
 export type Print_Controls_Measurements_To_PrintInputs = {};
