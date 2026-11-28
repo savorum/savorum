@@ -288,6 +288,72 @@ func (s *Service) PreviewFiles(ctx context.Context, uploads []UploadedImport) (I
 	return s.settleSoleReadings(ctx, preview), nil
 }
 
+// MaximumBatchURLs bounds how many URLs one batch URL import job previews.
+const MaximumBatchURLs = 50
+
+// PreviewURLs stages a preview from multiple recipe URLs. Individual fetch or
+// extraction failures become error items rather than discarding other URLs.
+func (s *Service) PreviewURLs(ctx context.Context, rawURLs []string) (ImportPreview, error) {
+	if len(rawURLs) == 0 || len(rawURLs) > MaximumBatchURLs {
+		return ImportPreview{}, fmt.Errorf("%w: provide between 1 and %d recipe URLs", ErrPreviewState, MaximumBatchURLs)
+	}
+
+	reservation, err := s.beginPreview(0)
+	if err != nil {
+		return ImportPreview{}, err
+	}
+	defer reservation.release()
+
+	options := importer.Options{WorkBudget: archivepolicy.NewBudget(sref.DefaultLimits().WorkBytes)}
+
+	var decoded []decodedCandidate
+
+	for _, raw := range rawURLs {
+		trimmed := strings.TrimSpace(raw)
+		if trimmed == "" {
+			continue
+		}
+
+		batch, err := s.registry.Import(ctx, importer.Input{URL: trimmed}, options)
+		if err != nil {
+			if errors.Is(err, archivepolicy.ErrLimit) {
+				return ImportPreview{}, ErrPreviewTooLarge
+			}
+
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return ImportPreview{}, fmt.Errorf("preview batch URLs: %w", ctxErr)
+			}
+
+			decoded = append(decoded, decodedCandidate{
+				source: ImportPreviewSource{URL: trimmed},
+				diagnostics: []importer.Diagnostic{{
+					Code: "url-unreadable", Message: s.decodeFailureMessage(err),
+					Severity: importer.SeverityError, Area: "source",
+				}},
+			})
+
+			continue
+		}
+
+		decoded = append(decoded, candidatesFromBatch(batch, "")...)
+	}
+
+	if len(decoded) == 0 {
+		return ImportPreview{}, fmt.Errorf("%w: provide at least one recipe URL", ErrPreviewState)
+	}
+
+	if len(decoded) > library.MaximumImportRecipes {
+		return ImportPreview{}, fmt.Errorf("%w: an import carries at most %d recipes", ErrPreviewState, library.MaximumImportRecipes)
+	}
+
+	preview, err := s.createPreview(ctx, decoded, reservation)
+	if err != nil {
+		return ImportPreview{}, err
+	}
+
+	return s.settleSoleReadings(ctx, preview), nil
+}
+
 // PreviewURL uses the same staged result as uploaded JSON-LD and SREF. Fetch
 // failures still fail the request because there is no candidate to review.
 func (s *Service) PreviewURL(ctx context.Context, rawURL string) (ImportPreview, error) {

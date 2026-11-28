@@ -2280,9 +2280,14 @@
           "kind": {
             "enum": [
               "url",
+              "urls",
               "file",
               "text"
             ],
+            "type": "string"
+          },
+          "ocr_language": {
+            "maxLength": 64,
             "type": "string"
           },
           "on_duplicate": {
@@ -2309,6 +2314,16 @@
           "url": {
             "maxLength": 8192,
             "type": "string"
+          },
+          "urls": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
         "required": [
@@ -7163,6 +7178,28 @@
           "revision",
           "overrides"
         ],
+        "type": "object"
+      },
+      "PreviewURLInput": {
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "description": "Single public recipe page URL to preview",
+            "format": "uri",
+            "type": "string"
+          },
+          "urls": {
+            "description": "Multiple public recipe page URLs to preview together in one review session",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 25,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
         "type": "object"
       },
       "PrintDimensions": {
@@ -20288,7 +20325,7 @@
         ]
       },
       "post": {
-        "description": "kind=url uses the same SSRF-protected URL importer as the UI. kind=file accepts base64 file_content; kind=text accepts text. filename is a display basename, never a local path. Default policy is preview-only; automatic commit requires require-no-warnings or allow-warnings. Read /jobs/{id}/preview for structured fidelity diagnostics and /jobs/{id} for state. Idempotency-Key is retained atomically for 24 hours.",
+        "description": "kind=url and kind=urls use the same SSRF-protected URL importer as the UI. kind=file accepts base64 file_content and optional ocr_language; kind=text accepts text. filename is a display basename, never a local path. Default policy is preview-only; automatic commit requires require-no-warnings or allow-warnings. Read /jobs/{id}/preview for structured fidelity diagnostics and /jobs/{id} for state. Idempotency-Key is retained atomically for 24 hours.",
         "operationId": "create-import-job",
         "parameters": [
           {
@@ -26681,13 +26718,13 @@
     },
     "/api/v1/recipes/import-url/preview": {
       "post": {
-        "description": "Fetches and interprets a public recipe page without changing the library. The response uses the same candidate and diagnostic model as uploaded JSON-LD and SREF files.",
+        "description": "Fetches and interprets one or more public recipe pages without changing the library. The response uses the same candidate and diagnostic model as uploaded JSON-LD and SREF files.",
         "operationId": "preview-recipe-url",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ImportURLInput"
+                "$ref": "#/components/schemas/PreviewURLInput"
               }
             }
           },
@@ -26775,7 +26812,7 @@
             "description": "Gateway Timeout"
           }
         },
-        "summary": "Preview a web page",
+        "summary": "Preview one or more web pages",
         "tags": [
           "Import"
         ]

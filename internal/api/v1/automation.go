@@ -457,16 +457,18 @@ func registerTransferCreation(api huma.API, options Options) {
 
 		return &jobOutput{Location: "/api/v1/jobs/" + record.Job.ID, Body: jobResource(record.Job)}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "create-import-job", Method: http.MethodPost, Path: "/api/v1/import-jobs", Summary: "Queue an import preview", DefaultStatus: 202, Description: "kind=url uses the same SSRF-protected URL importer as the UI. kind=file accepts base64 file_content; kind=text accepts text. filename is a display basename, never a local path. Default policy is preview-only; automatic commit requires require-no-warnings or allow-warnings. Read /jobs/{id}/preview for structured fidelity diagnostics and /jobs/{id} for state. Idempotency-Key is retained atomically for 24 hours.", Tags: []string{"Jobs"}, MaxBodyBytes: 90 << 20, Errors: []int{403, 409, 413, 422, 429}}, func(ctx context.Context, input *struct {
+	huma.Register(api, huma.Operation{OperationID: "create-import-job", Method: http.MethodPost, Path: "/api/v1/import-jobs", Summary: "Queue an import preview", DefaultStatus: 202, Description: "kind=url and kind=urls use the same SSRF-protected URL importer as the UI. kind=file accepts base64 file_content and optional ocr_language; kind=text accepts text. filename is a display basename, never a local path. Default policy is preview-only; automatic commit requires require-no-warnings or allow-warnings. Read /jobs/{id}/preview for structured fidelity diagnostics and /jobs/{id} for state. Idempotency-Key is retained atomically for 24 hours.", Tags: []string{"Jobs"}, MaxBodyBytes: 90 << 20, Errors: []int{403, 409, 413, 422, 429}}, func(ctx context.Context, input *struct {
 		IdempotencyKey string `header:"Idempotency-Key" maxLength:"200"`
 		Body           struct {
-			Kind        string `json:"kind" enum:"url,file,text"`
-			URL         string `json:"url,omitempty" maxLength:"8192"`
-			Filename    string `json:"filename,omitempty" maxLength:"255"`
-			FileContent []byte `json:"file_content,omitempty"`
-			Text        string `json:"text,omitempty" maxLength:"1000000"`
-			Policy      string `json:"policy,omitempty" default:"preview-only" enum:"preview-only,require-no-warnings,allow-warnings"`
-			OnDuplicate string `json:"on_duplicate,omitempty" default:"reject" enum:"reject,skip"`
+			Kind        string   `json:"kind" enum:"url,urls,file,text"`
+			URL         string   `json:"url,omitempty" maxLength:"8192"`
+			URLs        []string `json:"urls,omitempty" maxItems:"50"`
+			Filename    string   `json:"filename,omitempty" maxLength:"255"`
+			FileContent []byte   `json:"file_content,omitempty"`
+			Text        string   `json:"text,omitempty" maxLength:"1000000"`
+			OCRLanguage string   `json:"ocr_language,omitempty" maxLength:"64"`
+			Policy      string   `json:"policy,omitempty" default:"preview-only" enum:"preview-only,require-no-warnings,allow-warnings"`
+			OnDuplicate string   `json:"on_duplicate,omitempty" default:"reject" enum:"reject,skip"`
 		}
 	},
 	) (*jobOutput, error) {
@@ -486,7 +488,7 @@ func registerTransferCreation(api huma.API, options Options) {
 			return nil, automationError(automation.ErrInvalid)
 		}
 
-		request := automation.ImportInput{Kind: body.Kind, URL: body.URL, Filename: body.Filename, Data: content, Policy: body.Policy, OnDuplicate: body.OnDuplicate}
+		request := automation.ImportInput{Kind: body.Kind, URL: body.URL, URLs: body.URLs, Filename: body.Filename, Data: content, OCRLanguage: body.OCRLanguage, Policy: body.Policy, OnDuplicate: body.OnDuplicate}
 
 		data, err := json.Marshal(request)
 		if err != nil {

@@ -14,6 +14,7 @@ import {
   editImportPreviewText,
   previewExternalRecipes,
   previewRecipeURL,
+  previewRecipeURLs,
   readImportPreview,
 } from "@/api/import-previews"
 import type { ImportPhase } from "@/lib/import-progress"
@@ -200,11 +201,18 @@ export function createImportWorkflow(
   }
 
   const stageImportURL = async () => {
-    const value = urlImport().trim()
-    let parsed: URL
+    const rawLines = urlImport()
+      .split(/\s+/)
+      .map((item) => item.trim())
+      .filter(Boolean)
+    const parsedURLs: string[] = []
     try {
-      parsed = new URL(value)
-      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") throw new Error()
+      if (rawLines.length === 0) throw new Error()
+      for (const entry of rawLines) {
+        const parsed = new URL(entry)
+        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") throw new Error()
+        parsedURLs.push(parsed.toString())
+      }
     } catch {
       setURLImportError(
         new Error(m.create_import_workflow_enter_a_complete_http_or_https_recipe_url()),
@@ -212,9 +220,11 @@ export function createImportWorkflow(
       return
     }
     setURLImportError(undefined)
-    const staged = await prepareImportPreview(
-      { kind: "fetching", url: parsed.toString() },
-      (signal) => previewRecipeURL(parsed.toString(), signal),
+    setStagedFiles([])
+    const staged = await prepareImportPreview({ kind: "fetching", url: parsedURLs[0]! }, (signal) =>
+      parsedURLs.length > 1
+        ? previewRecipeURLs(parsedURLs, signal)
+        : previewRecipeURL(parsedURLs[0]!, signal),
     )
     if (staged) {
       setURLImportOpen(false)
