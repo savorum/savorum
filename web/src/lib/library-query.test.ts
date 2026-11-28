@@ -6,6 +6,7 @@ import {
   emptyFilters,
   describeQuery,
   filterQuery,
+  literalFilterQuery,
   parseFilterQuery,
 } from "./library-query.ts"
 
@@ -23,6 +24,13 @@ test("typed text is quoted so a colon in it never becomes a filter", () => {
 test("quoting survives a value that contains quotes or backslashes", () => {
   const query = filterQuery("", { ...emptyFilters, tags: ['Bob"s "pick" \\ done'] })
   assert.deepEqual(parseFilterQuery(query).filters.tags, ['Bob"s "pick" \\ done'])
+})
+
+test("a saved query round-trips a quoted qualifier as literal text", () => {
+  const stored = '"tag:tdessert" time:<=30m'
+  const { text, filters } = parseFilterQuery(stored)
+  assert.equal(text, "tag:tdessert")
+  assert.equal(literalFilterQuery(text, filters), stored)
 })
 
 test("author filters keep canonical names and escapes through stored-query editing", () => {
@@ -145,4 +153,40 @@ test("stated diets and free-from claims round-trip through the query", () => {
   assert.deepEqual(parseFilterQuery(query).filters.stated, ["vegan"])
   assert.deepEqual(parseFilterQuery(query).filters.free, ["peanuts"])
   assert.equal(activeFilterCount(filters), 2)
+})
+
+test("time, active, language, cooking history, and negated qualifiers round-trip", () => {
+  const query = filterQuery("", {
+    ...emptyFilters,
+    time: ["<=30m"],
+    active: ["<20m"],
+    lang: ["ja"],
+    made: [">=3"],
+    negated: ["tag:tdessert", "ingredient:peanut butter"],
+  })
+  assert.equal(
+    query,
+    'made:>=3 time:<=30m active:<20m lang:ja -tag:tdessert -ingredient:"peanut butter"',
+  )
+  const parsed = parseFilterQuery(query)
+  assert.deepEqual(parsed.filters.time, ["<=30m"])
+  assert.deepEqual(parsed.filters.active, ["<20m"])
+  assert.deepEqual(parsed.filters.lang, ["ja"])
+  assert.deepEqual(parsed.filters.made, [">=3"])
+  assert.deepEqual(parsed.filters.negated, ["tag:tdessert", "ingredient:peanut butter"])
+  assert.equal(activeFilterCount(parsed.filters), 6)
+  assert.equal(
+    describeQuery(query, (id) => (id === "tdessert" ? "Dessert" : id)),
+    "made:>=3 · time:<=30m · active:<20m · lang:ja · -tag:Dessert · -ingredient:peanut butter",
+  )
+})
+
+test("known qualifiers typed in the search box pass through unquoted", () => {
+  const query = filterQuery('soup time:<=30m language:fr -ingredient:"peanut butter"', emptyFilters)
+  assert.equal(query, '"soup" time:<=30m lang:fr -ingredient:"peanut butter"')
+  const parsed = parseFilterQuery(query)
+  assert.equal(parsed.text, "soup")
+  assert.deepEqual(parsed.filters.time, ["<=30m"])
+  assert.deepEqual(parsed.filters.lang, ["fr"])
+  assert.deepEqual(parsed.filters.negated, ["ingredient:peanut butter"])
 })

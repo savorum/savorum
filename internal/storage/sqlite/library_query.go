@@ -507,18 +507,33 @@ func organizationSearchWhereContext(ctx context.Context, search library.SearchCr
 		args = append(args, library.NormalizeAuthorName(value))
 	}
 
+	for _, value := range search.ExcludeAuthors {
+		conditions = append(conditions, `NOT EXISTS (
+			SELECT 1 FROM recipe_author_entries AS author_entry
+			JOIN recipe_author_names AS author_name ON author_name.library_id=author_entry.library_id AND author_name.name=author_entry.name
+			WHERE author_entry.entry_id=recipes.id AND author_name.library_id=recipes.library_id AND author_name.normalized_name=?
+		)`)
+		args = append(args, library.NormalizeAuthorName(value))
+	}
+
 	for _, value := range search.Ingredients {
-		expression := searchExpression(value)
-		if expression == "" {
+		cond, condArgs, ok := ingredientSearchPredicate(ctx, value, false)
+		if !ok {
 			return "", nil, false
 		}
 
-		conditions = append(conditions, `recipes.id IN (
-			SELECT ingredient.entry_id FROM recipe_ingredient_names AS ingredient
-			JOIN recipe_ingredient_names_fts ON recipe_ingredient_names_fts.rowid=ingredient.id
-			WHERE ingredient.library_id=? AND recipe_ingredient_names_fts MATCH ?
-		)`)
-		args = append(args, scopeID(ctx), expression)
+		conditions = append(conditions, cond)
+		args = append(args, condArgs...)
+	}
+
+	for _, value := range search.ExcludeIngredients {
+		cond, condArgs, ok := ingredientSearchPredicate(ctx, value, true)
+		if !ok {
+			continue
+		}
+
+		conditions = append(conditions, cond)
+		args = append(args, condArgs...)
 	}
 
 	// Taxonomy and books are addressed by their stable identifier so a rename
@@ -526,6 +541,11 @@ func organizationSearchWhereContext(ctx context.Context, search library.SearchCr
 	// normalized display name is still accepted for hand-written queries.
 	for _, value := range search.Tags {
 		conditions = append(conditions, `EXISTS (SELECT 1 FROM recipe_tags JOIN tags ON tags.id=recipe_tags.tag_id WHERE recipe_tags.entry_id=recipes.id AND (tags.id=? OR tags.normalized_name=?))`)
+		args = append(args, value, normalizeName(value))
+	}
+
+	for _, value := range search.ExcludeTags {
+		conditions = append(conditions, `NOT EXISTS (SELECT 1 FROM recipe_tags JOIN tags ON tags.id=recipe_tags.tag_id WHERE recipe_tags.entry_id=recipes.id AND (tags.id=? OR tags.normalized_name=?))`)
 		args = append(args, value, normalizeName(value))
 	}
 
@@ -537,6 +557,15 @@ func organizationSearchWhereContext(ctx context.Context, search library.SearchCr
 	// source:.
 	for _, value := range search.Books {
 		conditions = append(conditions, `EXISTS (
+			SELECT 1 FROM book_entries
+			JOIN books ON books.id=book_entries.book_id
+			WHERE book_entries.entry_id=recipes.id AND books.deleted_at IS NULL AND (books.id=? OR lower(books.title)=?)
+		)`)
+		args = append(args, value, normalizeName(value))
+	}
+
+	for _, value := range search.ExcludeBooks {
+		conditions = append(conditions, `NOT EXISTS (
 			SELECT 1 FROM book_entries
 			JOIN books ON books.id=book_entries.book_id
 			WHERE book_entries.entry_id=recipes.id AND books.deleted_at IS NULL AND (books.id=? OR lower(books.title)=?)
@@ -556,6 +585,23 @@ func organizationSearchWhereContext(ctx context.Context, search library.SearchCr
 		)`)
 		args = append(args, value, like)
 	}
+
+	for _, value := range search.ExcludeSources {
+		like := "%" + normalizeName(value) + "%"
+
+		conditions = append(conditions, `NOT EXISTS (
+			SELECT 1 FROM recipe_sources
+			LEFT JOIN books ON books.id=recipe_sources.publication_book_id
+			WHERE recipe_sources.entry_id=recipes.id
+			  AND (recipe_sources.publication_book_id=?
+			       OR lower(recipe_sources.url || ' ' || recipe_sources.original_title || ' ' || recipe_sources.attribution || ' ' || COALESCE(books.title,'')) LIKE ?)
+		)`)
+		args = append(args, value, like)
+	}
+
+	langTimeConds, langTimeArgs := searchLanguageAndTimeConditions(search)
+	conditions = append(conditions, langTimeConds...)
+	args = append(args, langTimeArgs...)
 
 	// The recipes one import saved; skipped and failed items have no entry.
 	for _, value := range search.Imports {
@@ -579,26 +625,10 @@ func organizationSearchWhereContext(ctx context.Context, search library.SearchCr
 		conditions = append(conditions, `(SELECT rating FROM recipe_user_state WHERE entry_id=recipes.id AND user_id=?)>=?`)
 		args = append(args, currentUserID(ctx), *search.MinRating)
 	}
-	// Never cooked means neither a recorded date nor a recorded count, so a
-	// recipe marked "cooked 7 times" is never offered as one to try.
-	if search.MadeNever {
-		conditions = append(conditions, `NOT EXISTS (SELECT 1 FROM recipe_user_state WHERE entry_id=recipes.id AND user_id=? AND (last_cooked IS NOT NULL OR times_cooked > 0))`)
-		args = append(args, currentUserID(ctx))
-	}
 
-	for _, diet := range search.StatedDiets {
-		conditions = append(conditions, `EXISTS (SELECT 1 FROM json_each(recipes.document_json, '$.dietary_claims') AS claim
-			WHERE json_extract(claim.value, '$.diet') = ? AND json_extract(claim.value, '$.suitability') = 'suitable'
-			AND json_extract(claim.value, '$.condition') IS NULL AND json_extract(claim.value, '$.variant_ref') IS NULL)`)
-		args = append(args, strings.ReplaceAll(strings.ToLower(strings.TrimSpace(diet)), "-", "_"))
-	}
-
-	for _, substance := range search.StatedFreeFrom {
-		conditions = append(conditions, `EXISTS (SELECT 1 FROM json_each(recipes.document_json, '$.allergen_declarations') AS claim
-			WHERE lower(json_extract(claim.value, '$.substance')) = lower(?) AND json_extract(claim.value, '$.presence') = 'free_from'
-			AND json_extract(claim.value, '$.condition') IS NULL AND json_extract(claim.value, '$.variant_ref') IS NULL)`)
-		args = append(args, strings.TrimSpace(substance))
-	}
+	madeConds, madeArgs := searchMadeAndClaimsConditions(ctx, search)
+	conditions = append(conditions, madeConds...)
+	args = append(args, madeArgs...)
 
 	if search.MissingContent != "" {
 		ingredients := `COALESCE(json_array_length(recipes.document_json, '$.ingredient_sections'), 0)=0`
@@ -654,6 +684,108 @@ func organizationSearchWhereContext(ctx context.Context, search library.SearchCr
 
 // searchTextConditions builds the full-text predicates for the search text and
 // its typo alternatives. It reports false when the text can match nothing.
+func searchLanguageAndTimeConditions(search library.SearchCriteria) ([]string, []any) {
+	var (
+		conditions []string
+		args       []any
+	)
+
+	for _, lang := range search.Languages {
+		normalized := strings.ToLower(strings.TrimSpace(lang))
+
+		conditions = append(conditions, `(lower(recipes.language) = ? OR lower(recipes.language) LIKE ?)`)
+		args = append(args, normalized, normalized+"-%")
+	}
+
+	for _, lang := range search.ExcludeLanguages {
+		normalized := strings.ToLower(strings.TrimSpace(lang))
+
+		conditions = append(conditions, `NOT (lower(recipes.language) = ? OR lower(recipes.language) LIKE ?)`)
+		args = append(args, normalized, normalized+"-%")
+	}
+
+	for _, filter := range search.TotalTime {
+		conditions = append(conditions, fmt.Sprintf(`(savorum_duration(COALESCE(recipes.total_time, '')) <> '' AND CAST(savorum_duration(COALESCE(recipes.total_time, '')) AS INTEGER) %s ?)`, filter.Op))
+		args = append(args, int64(filter.Duration))
+	}
+
+	for _, filter := range search.ActiveTime {
+		conditions = append(conditions, fmt.Sprintf(`(savorum_duration(COALESCE(recipes.active_time, '')) <> '' AND CAST(savorum_duration(COALESCE(recipes.active_time, '')) AS INTEGER) %s ?)`, filter.Op))
+		args = append(args, int64(filter.Duration))
+	}
+
+	return conditions, args
+}
+
+func searchMadeAndClaimsConditions(ctx context.Context, search library.SearchCriteria) ([]string, []any) {
+	var (
+		conditions []string
+		args       []any
+	)
+
+	userID := currentUserID(ctx)
+
+	if search.MadeNever {
+		conditions = append(conditions, `NOT EXISTS (SELECT 1 FROM recipe_user_state WHERE entry_id=recipes.id AND user_id=? AND (last_cooked IS NOT NULL OR times_cooked > 0))`)
+		args = append(args, userID)
+	}
+
+	if search.MadeEver {
+		conditions = append(conditions, `EXISTS (SELECT 1 FROM recipe_user_state WHERE entry_id=recipes.id AND user_id=? AND (last_cooked IS NOT NULL OR times_cooked > 0))`)
+		args = append(args, userID)
+	}
+
+	if search.MinCookCount != nil {
+		conditions = append(conditions, `COALESCE((SELECT times_cooked FROM recipe_user_state WHERE entry_id=recipes.id AND user_id=?), 0) >= ?`)
+		args = append(args, userID, *search.MinCookCount)
+	}
+
+	if search.MaxCookCount != nil {
+		conditions = append(conditions, `COALESCE((SELECT times_cooked FROM recipe_user_state WHERE entry_id=recipes.id AND user_id=?), 0) <= ?`)
+		args = append(args, userID, *search.MaxCookCount)
+	}
+
+	if search.MadeBefore != "" {
+		conditions = append(conditions, `EXISTS (SELECT 1 FROM recipe_user_state WHERE entry_id=recipes.id AND user_id=? AND last_cooked IS NOT NULL AND substr(last_cooked, 1, 10) < ?)`)
+		args = append(args, userID, search.MadeBefore)
+	}
+
+	if search.MadeAfter != "" {
+		conditions = append(conditions, `EXISTS (SELECT 1 FROM recipe_user_state WHERE entry_id=recipes.id AND user_id=? AND last_cooked IS NOT NULL AND substr(last_cooked, 1, 10) > ?)`)
+		args = append(args, userID, search.MadeAfter)
+	}
+
+	for _, diet := range search.StatedDiets {
+		conditions = append(conditions, `EXISTS (SELECT 1 FROM json_each(recipes.document_json, '$.dietary_claims') AS claim
+			WHERE json_extract(claim.value, '$.diet') = ? AND json_extract(claim.value, '$.suitability') = 'suitable'
+			AND json_extract(claim.value, '$.condition') IS NULL AND json_extract(claim.value, '$.variant_ref') IS NULL)`)
+		args = append(args, strings.ReplaceAll(strings.ToLower(strings.TrimSpace(diet)), "-", "_"))
+	}
+
+	for _, diet := range search.ExcludeStatedDiets {
+		conditions = append(conditions, `NOT EXISTS (SELECT 1 FROM json_each(recipes.document_json, '$.dietary_claims') AS claim
+			WHERE json_extract(claim.value, '$.diet') = ? AND json_extract(claim.value, '$.suitability') = 'suitable'
+			AND json_extract(claim.value, '$.condition') IS NULL AND json_extract(claim.value, '$.variant_ref') IS NULL)`)
+		args = append(args, strings.ReplaceAll(strings.ToLower(strings.TrimSpace(diet)), "-", "_"))
+	}
+
+	for _, substance := range search.StatedFreeFrom {
+		conditions = append(conditions, `EXISTS (SELECT 1 FROM json_each(recipes.document_json, '$.allergen_declarations') AS claim
+			WHERE lower(json_extract(claim.value, '$.substance')) = lower(?) AND json_extract(claim.value, '$.presence') = 'free_from'
+			AND json_extract(claim.value, '$.condition') IS NULL AND json_extract(claim.value, '$.variant_ref') IS NULL)`)
+		args = append(args, strings.TrimSpace(substance))
+	}
+
+	for _, substance := range search.ExcludeStatedFreeFrom {
+		conditions = append(conditions, `NOT EXISTS (SELECT 1 FROM json_each(recipes.document_json, '$.allergen_declarations') AS claim
+			WHERE lower(json_extract(claim.value, '$.substance')) = lower(?) AND json_extract(claim.value, '$.presence') = 'free_from'
+			AND json_extract(claim.value, '$.condition') IS NULL AND json_extract(claim.value, '$.variant_ref') IS NULL)`)
+		args = append(args, strings.TrimSpace(substance))
+	}
+
+	return conditions, args
+}
+
 func searchTextConditions(search library.SearchCriteria) ([]string, []any, bool) {
 	var (
 		conditions []string
@@ -698,27 +830,33 @@ func searchTextConditions(search library.SearchCriteria) ([]string, []any, bool)
 }
 
 // searchFacetConditions builds the course, cuisine, method, and dietary
-// predicates.
+// predicates, including negated facet qualifiers.
 func searchFacetConditions(search library.SearchCriteria) ([]string, []any) {
 	var (
 		conditions []string
 		args       []any
 	)
 
-	for _, kind := range []library.FacetKind{library.FacetCourse, library.FacetCuisine, library.FacetMethod, library.FacetDietary} {
-		for _, value := range search.Facets[kind] {
-			portableMember := map[library.FacetKind]string{
-				library.FacetCourse:  "courses",
-				library.FacetCuisine: "cuisines",
-				library.FacetMethod:  "cooking_methods",
-			}[kind]
-			if portableMember != "" {
-				// Course, cuisine, and method may be either authored recipe content
-				// or optional local organization. Query both without creating or
-				// assigning a facet for the portable value. A stable facet identifier
-				// resolves through the local catalog; a hand-written qualifier still
-				// works by normalized display name.
-				conditions = append(conditions, fmt.Sprintf(`(EXISTS (
+	appendFacets := func(values map[library.FacetKind][]string, negated bool) {
+		prefix := ""
+		if negated {
+			prefix = "NOT "
+		}
+
+		for _, kind := range []library.FacetKind{library.FacetCourse, library.FacetCuisine, library.FacetMethod, library.FacetDietary} {
+			for _, value := range values[kind] {
+				portableMember := map[library.FacetKind]string{
+					library.FacetCourse:  "courses",
+					library.FacetCuisine: "cuisines",
+					library.FacetMethod:  "cooking_methods",
+				}[kind]
+				if portableMember != "" {
+					// Course, cuisine, and method may be either authored recipe content
+					// or optional local organization. Query both without creating or
+					// assigning a facet for the portable value. A stable facet identifier
+					// resolves through the local catalog; a hand-written qualifier still
+					// works by normalized display name.
+					conditions = append(conditions, fmt.Sprintf(`%s(EXISTS (
 					SELECT 1 FROM recipe_facets JOIN facets ON facets.id=recipe_facets.facet_id
 					WHERE recipe_facets.entry_id=recipes.id AND facets.kind=?
 					  AND (facets.id=? OR facets.normalized_name=?))
@@ -727,27 +865,72 @@ func searchFacetConditions(search library.SearchCriteria) ([]string, []any) {
 					WHERE lower(trim(CAST(portable_value.value AS TEXT))) = COALESCE(
 						(SELECT normalized_name FROM facets WHERE kind=? AND id=?), ?
 					)
-				))`, portableMember))
-				args = append(args, kind, value, normalizeName(value), kind, value, normalizeName(value))
+				))`, prefix, portableMember))
+					args = append(args, kind, value, normalizeName(value), kind, value, normalizeName(value))
 
-				continue
+					continue
+				}
+
+				conditions = append(conditions, prefix+`EXISTS (SELECT 1 FROM recipe_facets JOIN facets ON facets.id=recipe_facets.facet_id WHERE recipe_facets.entry_id=recipes.id AND facets.kind=? AND (facets.id=? OR facets.normalized_name=?))`)
+				args = append(args, kind, value, normalizeName(value))
 			}
-
-			conditions = append(conditions, `EXISTS (SELECT 1 FROM recipe_facets JOIN facets ON facets.id=recipe_facets.facet_id WHERE recipe_facets.entry_id=recipes.id AND facets.kind=? AND (facets.id=? OR facets.normalized_name=?))`)
-			args = append(args, kind, value, normalizeName(value))
 		}
 	}
+
+	appendFacets(search.Facets, false)
+	appendFacets(search.ExcludeFacets, true)
 
 	return conditions, args
 }
 
-func searchExpression(query string) string {
-	terms := library.SearchWords(query)
-	for index, term := range terms {
-		terms[index] = `"` + strings.ReplaceAll(term, `"`, `""`) + `"*`
+func ingredientSearchPredicate(ctx context.Context, value string, negated bool) (string, []any, bool) {
+	trimmed := strings.TrimSpace(value)
+	if trimmed == "" {
+		return "", nil, false
 	}
 
-	return strings.Join(terms, " AND ")
+	prefix := ""
+	if negated {
+		prefix = "NOT "
+	}
+
+	if library.HasUnspacedScript(trimmed) {
+		return prefix + `EXISTS (
+			SELECT 1 FROM recipe_ingredient_names AS ingredient
+			WHERE ingredient.library_id=? AND ingredient.entry_id=recipes.id
+			  AND instr(lower(ingredient.name), lower(?)) > 0
+		)`, []any{scopeID(ctx), trimmed}, true
+	}
+
+	expression := searchExpression(trimmed)
+	if expression == "" {
+		return "", nil, false
+	}
+
+	return prefix + `recipes.id IN (
+		SELECT ingredient.entry_id FROM recipe_ingredient_names AS ingredient
+		JOIN recipe_ingredient_names_fts ON recipe_ingredient_names_fts.rowid=ingredient.id
+		WHERE ingredient.library_id=? AND recipe_ingredient_names_fts MATCH ?
+	)`, []any{scopeID(ctx), expression}, true
+}
+
+func searchExpression(query string) string {
+	terms := library.SearchWords(query)
+	parts := make([]string, 0, len(terms))
+
+	for _, term := range terms {
+		escaped := `"` + strings.ReplaceAll(term, `"`, `""`) + `"*`
+		if bigrams := library.UnspacedQueryBigrams(term); len(bigrams) > 0 {
+			phrase := `"` + strings.ReplaceAll(strings.Join(bigrams, " "), `"`, `""`) + `"`
+			parts = append(parts, "("+escaped+" OR "+phrase+")")
+
+			continue
+		}
+
+		parts = append(parts, escaped)
+	}
+
+	return strings.Join(parts, " AND ")
 }
 
 func (s *Store) translationSets(ctx context.Context) ([][]library.TranslationMember, error) {

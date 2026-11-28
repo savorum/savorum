@@ -19,6 +19,7 @@ import {
   type LibraryFilters,
   activeFilterCount,
   filterQuery,
+  literalFilterQuery,
   parseFilterQuery,
 } from "@/lib/library-query"
 import { contentLanguages } from "@/lib/preferences"
@@ -83,12 +84,14 @@ export function createLibraryQuery(search: Accessor<LibrarySearch>, update: Upda
   const editSearch = (next: Partial<LibrarySearch>, replace = false) => {
     if ("sort" in next)
       next = { ...next, seed: next.sort === "random" ? newShuffleSeed(seed()) : undefined }
+    if ("q" in next) next = { ...next, qLiteral: undefined }
     const shown = opened()
     if (!shown) return update(next, replace)
     update(
       {
         view: undefined,
         q: shown.text || undefined,
+        qLiteral: shown.text ? true : undefined,
         sort: (activeView()?.sort as RecipeSort | undefined) ?? undefined,
         ...filterSearch(shown.filters),
         ...next,
@@ -100,7 +103,10 @@ export function createLibraryQuery(search: Accessor<LibrarySearch>, update: Upda
   const applyFilters = (next: LibraryFilters) => editSearch(filterSearch(next))
 
   /** The search on screen, in the grammar a saved search stores. */
-  const currentQuery = () => filterQuery(text(), filters())
+  const currentQuery = () =>
+    opened() || search().qLiteral
+      ? literalFilterQuery(text(), filters())
+      : filterQuery(text(), filters())
 
   /** Whether there is a search to save that is not already the open saved one. */
   const savableSearch = () =>
@@ -137,7 +143,7 @@ export function createLibraryQuery(search: Accessor<LibrarySearch>, update: Upda
       limit: libraryPageSize,
       offset: offset(),
       shown: requestedLimit(),
-      query: viewID() ? "" : filterQuery(text(), filters()),
+      query: viewID() ? "" : currentQuery(),
       sort: viewID() ? ("relevance" as RecipeSort) : sort(),
       seed: seed(),
       id: viewID(),

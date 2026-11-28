@@ -95,6 +95,24 @@ function library(initial: LibrarySearch = {}) {
   return { query, update, setSearch, dispose }
 }
 
+test("filter changes preserve a saved view's literal text until the search field is edited", async () => {
+  const stored = '"tag:tdessert" time:<=30m'
+  api.views.mockResolvedValue([{ id: "saved", title: "Weeknight", query: stored }])
+  const { query, dispose } = library({ view: "saved" })
+  try {
+    await vi.waitFor(() => expect(query.currentQuery()).toBe(stored))
+    query.editSearch({ sort: "title-asc" })
+    await vi.waitFor(() =>
+      expect(api.recipes).toHaveBeenLastCalledWith(expect.objectContaining({ query: stored })),
+    )
+    expect(query.text()).toBe("tag:tdessert")
+    query.editSearch({ q: "tag:tother" })
+    expect(query.currentQuery()).toBe("tag:tother time:<=30m")
+  } finally {
+    dispose()
+  }
+})
+
 const result = (offset: number, total = 100): RecipePage => ({
   items: [
     {

@@ -4429,7 +4429,7 @@ export interface paths {
           limit?: number
           /** Number of entries to skip */
           offset?: number
-          /** Recipe text with bounded title/author typo matching and structured filters. author: requires full author-name membership with Unicode case, NFC, and whitespace normalization; accents and punctuation are preserved. ingredient: requires literal word-prefix matches within one ingredient name, including optional and alternative names, with original-line fallback only when that name is absent */
+          /** Recipe text with bounded title/author typo matching, unspaced-script search, and structured filters: tag:, course:, cuisine:, method:, dietary:, book:, source:, author:, ingredient:, favorite:, rating:, made: (never, yes, ever, >=N, >N, <=N, <N, before:YYYY-MM-DD, after:YYYY-MM-DD), time: and active: (e.g. <=30m, <1h), lang:/language:, review:, import:, stated:, free:, and -qualifier: negation. author: requires full author-name membership with Unicode case, NFC, and whitespace normalization; accents and punctuation are preserved. ingredient: requires literal word-prefix matches within one ingredient name (or substring matching for unspaced scripts), including optional and alternative names, with original-line fallback only when that name is absent */
           q?: string
           /** Library state to list */
           state?: "active" | "trash"

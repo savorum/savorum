@@ -169,7 +169,7 @@ To correct an ingredient, read the full recipe and ETag, parse its line with the
 
 ## Search and recovery
 
-`GET /api/v1/recipes?q=<query>` supports `missing:ingredients`, `missing:instructions`, `review:required`, `tag:`, `book:`, `course:`, `cuisine:`, `ingredient:` and `import:<job-id>`. Space-separated filters combine. Lists return `items`, `total`, `limit` and `offset`; page with limit up to 200. Collect IDs before changing a matching set. Suggestions and lookups have separate contracts.
+`GET /api/v1/recipes?q=<query>` supports `missing:ingredients`, `missing:instructions`, `review:required`, `tag:`, `book:`, `course:`, `cuisine:`, `method:`, `dietary:`, `ingredient:`, `author:`, `source:`, `lang:`, `time:` (e.g. `time:<=30m`), `active:`, `made:` (`never`, `yes`, `>=N`, `before:YYYY-MM-DD`, `after:YYYY-MM-DD`), `import:<job-id>`, and `-` negation on filters (e.g. `-ingredient:peanuts`, `-tag:dessert`). Space-separated filters combine. Lists return `items`, `total`, `limit` and `offset`; page with limit up to 200. Collect IDs before changing a matching set. Suggestions and lookups have separate contracts.
 
 Choose recovery measures for the records being changed; exporting the library is not a prerequisite for ordinary edits. Recipe history restores recipe content, not organization metadata. For bulk metadata edits, retain the relevant values and IDs for targeted recovery; restoring them still requires current preconditions. Prefer trash for reversible removal when permanent deletion is not requested.
 

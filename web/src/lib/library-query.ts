@@ -31,6 +31,16 @@ export interface LibraryFilters {
   stated?: string[]
   /** Substances the recipe's source declares it free from. */
   free?: string[]
+  /** Total-time comparisons such as `<=30m` or `<1h`. */
+  time?: string[]
+  /** Active-time comparisons such as `<=20m`. */
+  active?: string[]
+  /** Content language filters (`lang:` / `language:`). */
+  lang?: string[]
+  /** Cooking-history expressions other than `never` (e.g. `yes`, `>=3`, `before:2026-01-01`). */
+  made?: string[]
+  /** Negated qualifiers stored as `field:value` (serialized with a leading `-`). */
+  negated?: string[]
 }
 
 export const emptyFilters: LibraryFilters = {
@@ -115,10 +125,93 @@ export const facetGroups: {
  */
 const quote = (value: string) => `"${value.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`
 
+const compactValue = (value: string) => (/[\s"\\]/.test(value) ? quote(value) : value)
+
+const knownQualifiers = new Set([
+  "tag",
+  "course",
+  "cuisine",
+  "method",
+  "dietary",
+  "book",
+  "source",
+  "author",
+  "ingredient",
+  "favorite",
+  "rating",
+  "made",
+  "time",
+  "active",
+  "lang",
+  "language",
+  "review",
+  "import",
+  "stated",
+  "free",
+])
+
+const negatableQualifiers = new Set([
+  "tag",
+  "course",
+  "cuisine",
+  "method",
+  "dietary",
+  "book",
+  "source",
+  "author",
+  "ingredient",
+  "favorite",
+  "made",
+  "lang",
+  "language",
+  "review",
+  "stated",
+  "free",
+])
+
+const labeledNegatedFields = new Set([
+  "tag",
+  "course",
+  "cuisine",
+  "method",
+  "dietary",
+  "book",
+  "source",
+])
+
 /** Builds the library search string the API understands. */
 export function filterQuery(text: string, filters: LibraryFilters): string {
   const parts: string[] = []
-  if (text.trim()) parts.push(quote(text.trim()))
+  const trimmed = text.trim()
+  if (trimmed) {
+    const tokens = queryTokens(trimmed)
+    const hasQualifier = tokens.some((token) => token.field !== "" && token.value !== "")
+    if (!hasQualifier) {
+      parts.push(quote(trimmed))
+    } else {
+      const words: string[] = []
+      const inlineQualifiers: string[] = []
+      for (const token of tokens) {
+        if (token.field === "") {
+          words.push(token.value)
+        } else if (token.value !== "") {
+          const prefix = token.negated ? `-${token.field}` : token.field
+          inlineQualifiers.push(`${prefix}:${compactValue(token.value)}`)
+        }
+      }
+      if (words.length > 0) parts.push(quote(words.join(" ")))
+      parts.push(...inlineQualifiers)
+    }
+  }
+  return appendFilters(parts, filters)
+}
+
+export function literalFilterQuery(text: string, filters: LibraryFilters): string {
+  const trimmed = text.trim()
+  return appendFilters(trimmed ? [quote(trimmed)] : [], filters)
+}
+
+function appendFilters(parts: string[], filters: LibraryFilters): string {
   for (const tag of filters.tags) parts.push(`tag:${quote(tag)}`)
   for (const group of facetGroups) {
     for (const value of filters[group.key]) parts.push(`${group.kind}:${quote(value)}`)
@@ -130,45 +223,40 @@ export function filterQuery(text: string, filters: LibraryFilters): string {
   if (filters.favorite) parts.push("favorite:true")
   if (filters.rating) parts.push(`rating:>=${filters.rating}`)
   if (filters.unmade) parts.push("made:never")
+  for (const made of filters.made ?? []) parts.push(`made:${compactValue(made)}`)
+  for (const time of filters.time ?? []) parts.push(`time:${compactValue(time)}`)
+  for (const active of filters.active ?? []) parts.push(`active:${compactValue(active)}`)
+  for (const lang of filters.lang ?? []) parts.push(`lang:${compactValue(lang)}`)
   if (filters.review) parts.push("review:required")
   if (filters.imported) parts.push(`import:${quote(filters.imported)}`)
   for (const diet of filters.stated ?? []) parts.push(`stated:${quote(diet)}`)
   for (const substance of filters.free ?? []) parts.push(`free:${quote(substance)}`)
+  for (const entry of filters.negated ?? []) {
+    const colon = entry.indexOf(":")
+    if (colon <= 0) continue
+    const field = entry.slice(0, colon)
+    const value = entry.slice(colon + 1)
+    if (value) parts.push(`-${field}:${compactValue(value)}`)
+  }
   return parts.join(" ")
 }
 
 /** Splits a stored query the way the API does, keeping quoted text as text. */
-function queryTokens(query: string): { field: string; value: string }[] {
-  const known = new Set([
-    "tag",
-    "course",
-    "cuisine",
-    "method",
-    "dietary",
-    "book",
-    "source",
-    "author",
-    "ingredient",
-    "favorite",
-    "rating",
-    "made",
-    "review",
-    "import",
-    "stated",
-    "free",
-  ])
-  const tokens: { field: string; value: string }[] = []
+function queryTokens(query: string): { field: string; value: string; negated: boolean }[] {
+  const tokens: { field: string; value: string; negated: boolean }[] = []
   let current = ""
   let field = ""
+  let negated = false
   let qualified = false
   let quotedRun = false
   let quoted = false
   let escaped = false
   const flush = () => {
     if (current === "" && !qualified) return
-    tokens.push({ field, value: current })
+    tokens.push({ field, value: current, negated })
     current = ""
     field = ""
+    negated = false
     qualified = false
     quotedRun = false
   }
@@ -183,16 +271,21 @@ function queryTokens(query: string): { field: string; value: string }[] {
       quotedRun = true
     } else if (/\s/.test(character) && !quoted) {
       flush()
-    } else if (
-      character === ":" &&
-      !quoted &&
-      !qualified &&
-      !quotedRun &&
-      known.has(current.toLowerCase())
-    ) {
-      field = current.toLowerCase()
-      current = ""
-      qualified = true
+    } else if (character === ":" && !quoted && !qualified && !quotedRun) {
+      const lowered = current.toLowerCase()
+      if (knownQualifiers.has(lowered)) {
+        field = lowered === "language" ? "lang" : lowered
+        current = ""
+        qualified = true
+      } else if (lowered.startsWith("-") && negatableQualifiers.has(lowered.slice(1))) {
+        const base = lowered.slice(1)
+        field = base === "language" ? "lang" : base
+        negated = true
+        current = ""
+        qualified = true
+      } else {
+        current += character
+      }
     } else {
       current += character
     }
@@ -219,6 +312,10 @@ export function parseFilterQuery(query: string): { text: string; filters: Librar
       continue
     }
     if (token.value === "") continue
+    if (token.negated) {
+      filters.negated = [...(filters.negated ?? []), `${token.field}:${token.value}`]
+      continue
+    }
     if (token.field === "tag") filters.tags.push(token.value)
     else if (token.field === "cuisine") filters.cuisine.push(token.value)
     else if (token.field === "course") filters.course.push(token.value)
@@ -234,6 +331,10 @@ export function parseFilterQuery(query: string): { text: string; filters: Librar
     else if (token.field === "rating")
       filters.rating = Number(token.value.replace(">=", "")) || undefined
     else if (token.field === "made" && token.value === "never") filters.unmade = true
+    else if (token.field === "made") filters.made = [...(filters.made ?? []), token.value]
+    else if (token.field === "time") filters.time = [...(filters.time ?? []), token.value]
+    else if (token.field === "active") filters.active = [...(filters.active ?? []), token.value]
+    else if (token.field === "lang") filters.lang = [...(filters.lang ?? []), token.value]
     else if (token.field === "review" && token.value === "required") filters.review = true
     else if (token.field === "import") filters.imported = token.value
     else if (token.field === "stated") filters.stated = [...(filters.stated ?? []), token.value]
@@ -261,12 +362,24 @@ export function describeQuery(query: string, label: (id: string) => string = (id
     filters.favorite ? m.library_query_favorites() : "",
     filters.rating ? m.common_rating_stars_min({ value1: filters.rating }) : "",
     filters.unmade ? m.library_query_not_cooked_yet() : "",
+    ...(filters.made ?? []).map((value) => `made:${value}`),
+    ...(filters.time ?? []).map((value) => `time:${value}`),
+    ...(filters.active ?? []).map((value) => `active:${value}`),
+    ...(filters.lang ?? []).map((value) => `lang:${value}`),
     filters.review ? m.library_query_needs_ingredient_review() : "",
     filters.imported ? m.library_query_from_one_import() : "",
     ...(filters.stated ?? []).map((diet) =>
       m.library_query_stated_diet({ diet: dietName(diet as Diet) }),
     ),
     ...(filters.free ?? []).map((substance) => m.library_query_stated_free_from({ substance })),
+    ...(filters.negated ?? []).map((entry) => {
+      const colon = entry.indexOf(":")
+      if (colon <= 0) return ""
+      const field = entry.slice(0, colon)
+      const value = entry.slice(colon + 1)
+      const shown = labeledNegatedFields.has(field) ? label(value) : value
+      return `-${field}:${shown}`
+    }),
   ].filter(Boolean)
   return parts.join(" · ")
 }
@@ -285,9 +398,14 @@ export function activeFilterCount(filters: LibraryFilters): number {
     (filters.favorite ? 1 : 0) +
     (filters.rating ? 1 : 0) +
     (filters.unmade ? 1 : 0) +
+    (filters.made?.length ?? 0) +
+    (filters.time?.length ?? 0) +
+    (filters.active?.length ?? 0) +
+    (filters.lang?.length ?? 0) +
     (filters.review ? 1 : 0) +
     (filters.imported ? 1 : 0) +
     (filters.stated?.length ?? 0) +
-    (filters.free?.length ?? 0)
+    (filters.free?.length ?? 0) +
+    (filters.negated?.length ?? 0)
   )
 }

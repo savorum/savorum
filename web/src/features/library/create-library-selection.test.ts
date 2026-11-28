@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import type { RecipeSort } from "@/api/client"
 import { listRecipes, listSavedViewRecipes, type RecipePage } from "@/api/recipes"
-import { emptyFilters } from "@/lib/library-query"
+import { emptyFilters, filterQuery } from "@/lib/library-query"
 import { deferred } from "@/test/import-fixtures"
 
 import { createLibrarySelection } from "./create-library-selection"
@@ -26,7 +26,12 @@ function setup() {
     const [sort, setSort] = createSignal<RecipeSort>("title-asc")
     const [seed, setSeed] = createSignal<number>()
     return {
-      ...createLibrarySelection({ text, filters: () => emptyFilters, viewID, sort, seed }),
+      ...createLibrarySelection({
+        currentQuery: () => filterQuery(text(), emptyFilters),
+        viewID,
+        sort,
+        seed,
+      }),
       setText,
       setView,
       setSort,

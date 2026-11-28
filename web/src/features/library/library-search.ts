@@ -74,6 +74,8 @@ export interface LibrarySearch extends Partial<LibraryFilters> {
   /** A staged import review to reopen, so a large upload can be finished in passes. */
   preview?: string
   q?: string
+  /** Saved-view text stays literal until edited. */
+  qLiteral?: boolean
   sort?: RecipeSort
   seed?: number
   view?: string
@@ -94,6 +96,7 @@ export const validateLibrarySearch = (search: Record<string, unknown>): LibraryS
   const seed = search.seed === undefined ? NaN : Number(search.seed)
   return {
     q: typeof search.q === "string" && search.q !== "" ? search.q : undefined,
+    qLiteral: search.qLiteral === true || search.qLiteral === "true" ? true : undefined,
     capture:
       typeof search.capture === "string"
         ? capturedRecipeURL(search.capture) || undefined
@@ -131,6 +134,11 @@ export const validateLibrarySearch = (search: Record<string, unknown>): LibraryS
       typeof search.imported === "string" && search.imported !== "" ? search.imported : undefined,
     stated: list(search.stated),
     free: list(search.free),
+    time: list(search.time),
+    active: list(search.active),
+    lang: list(search.lang),
+    made: list(search.made),
+    negated: list(search.negated),
   }
 }
 /** Omits empty filter groups from the URL. */
@@ -151,6 +159,11 @@ export const filterSearch = (next: LibraryFilters): Partial<LibrarySearch> => ({
   imported: next.imported,
   stated: next.stated?.length ? next.stated : undefined,
   free: next.free?.length ? next.free : undefined,
+  time: next.time?.length ? next.time : undefined,
+  active: next.active?.length ? next.active : undefined,
+  lang: next.lang?.length ? next.lang : undefined,
+  made: next.made?.length ? next.made : undefined,
+  negated: next.negated?.length ? next.negated : undefined,
 })
 
 export type UpdateLibrarySearch = (next: Partial<LibrarySearch>, replace?: boolean) => void
@@ -173,5 +186,10 @@ export function searchFilters(current: LibrarySearch): LibraryFilters {
     imported: current.imported,
     stated: current.stated,
     free: current.free,
+    time: current.time,
+    active: current.active,
+    lang: current.lang,
+    made: current.made,
+    negated: current.negated,
   }
 }
