@@ -1,4 +1,5 @@
-import { createResource, createSignal, For, Show } from "solid-js"
+import { Link } from "@tanstack/solid-router"
+import { createResource, createSignal, createUniqueId, For, Show } from "solid-js"
 import { css } from "styled-system/css"
 
 import { client, expectOk, ifMatch, unwrap } from "@/api/client"
@@ -6,6 +7,7 @@ import { createLiveRefresh } from "@/api/live-events"
 import type { components } from "@/api/schema"
 import { ChangeError, errorMessage, Problem } from "@/components/status"
 import { Button } from "@/components/ui/button"
+import { buttonLink } from "@/components/ui/button-link"
 import { Disclosure } from "@/components/ui/disclosure"
 import { Input } from "@/components/ui/input"
 import { createAsyncAction } from "@/lib/create-async-action"
@@ -95,46 +97,59 @@ export function PantryPanel(props: { canEdit: boolean }) {
           </Button>
         </Show>
         <For each={orderByFreshness(settled(entries) ?? [], calendarDate())}>
-          {(entry) => (
-            <div
-              class={css({ display: "flex", gap: "3", alignItems: "center", paddingBlock: "2" })}
-            >
-              <p class={css({ flex: "1" })}>
-                {entry.name}{" "}
-                {[[entry.amount, entry.unit].filter(Boolean).join(" "), entry.location]
-                  .filter(Boolean)
-                  .join(" · ")}
-                <Show when={entry.note}>
-                  <span class={css({ display: "block", color: "fg.muted" })}>{entry.note}</span>
+          {(entry) => {
+            const labelID = createUniqueId()
+            return (
+              <div
+                class={css({ display: "flex", gap: "3", alignItems: "center", paddingBlock: "2" })}
+              >
+                <p class={css({ flex: "1" })}>
+                  <span id={`${labelID}-name`}>{entry.name}</span>{" "}
+                  {[[entry.amount, entry.unit].filter(Boolean).join(" "), entry.location]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  <Show when={entry.note}>
+                    <span class={css({ display: "block", color: "fg.muted" })}>{entry.note}</span>
+                  </Show>
+                  <Show when={entry.best_before}>{(value) => bestBefore(value())}</Show>
+                </p>
+                <Show when={entry.name.trim()}>
+                  <Link
+                    class={buttonLink({ size: "sm", variant: "plain" })}
+                    to="/"
+                    search={{ ingredient: [entry.name.trim()] }}
+                    aria-labelledby={`${labelID}-recipes ${labelID}-name`}
+                  >
+                    <span id={`${labelID}-recipes`}>{m.pantry_find_recipes()}</span>
+                  </Link>
                 </Show>
-                <Show when={entry.best_before}>{(value) => bestBefore(value())}</Show>
-              </p>
-              <Show when={props.canEdit}>
-                <Button
-                  variant="plain"
-                  disabled={busy()}
-                  onClick={() =>
-                    setDraft({
-                      id: entry.id,
-                      revision: entry.revision,
-                      name: entry.name,
-                      amount: entry.amount,
-                      unit: entry.unit,
-                      note: entry.note,
-                      location: entry.location,
-                      semantic_id: entry.semantic_id,
-                      best_before: entry.best_before,
-                    })
-                  }
-                >
-                  {m.pantry_edit()}
-                </Button>
-                <Button variant="plain" disabled={busy()} onClick={() => remove(entry)}>
-                  {m.pantry_remove()}
-                </Button>
-              </Show>
-            </div>
-          )}
+                <Show when={props.canEdit}>
+                  <Button
+                    variant="plain"
+                    disabled={busy()}
+                    onClick={() =>
+                      setDraft({
+                        id: entry.id,
+                        revision: entry.revision,
+                        name: entry.name,
+                        amount: entry.amount,
+                        unit: entry.unit,
+                        note: entry.note,
+                        location: entry.location,
+                        semantic_id: entry.semantic_id,
+                        best_before: entry.best_before,
+                      })
+                    }
+                  >
+                    {m.pantry_edit()}
+                  </Button>
+                  <Button variant="plain" disabled={busy()} onClick={() => remove(entry)}>
+                    {m.pantry_remove()}
+                  </Button>
+                </Show>
+              </div>
+            )
+          }}
         </For>
         <Show when={props.canEdit && !draft()}>
           <Button

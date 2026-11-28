@@ -11816,6 +11816,13 @@ export const pantry_failed: ((inputs?: Pantry_FailedInputs, options?: { locale?:
 /**
 * | output |
 * | --- |
+* | "Find recipes" |
+*
+*/
+export const pantry_find_recipes: ((inputs?: Pantry_Find_RecipesInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Pantry_Find_RecipesInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
+/**
+* | output |
+* | --- |
 * | "Keep a rough idea of what you have. Amounts are optional and never change automatically when you shop or cook." |
 *
 */
@@ -19347,6 +19354,7 @@ export type Pantry_Best_Before_ValueInputs = { date: NonNullable<unknown> };
 export type Pantry_CancelInputs = {};
 export type Pantry_EditInputs = {};
 export type Pantry_FailedInputs = {};
+export type Pantry_Find_RecipesInputs = {};
 export type Pantry_HintInputs = {};
 export type Pantry_LocationInputs = {};
 export type Pantry_May_HaveInputs = { value: NonNullable<unknown> };
