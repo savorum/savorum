@@ -418,6 +418,18 @@ func TestCompressedImagesStillConsumeAnAggregatePixelBudget(t *testing.T) {
 	if err := validateDocumentBudget(document, limits); !errors.Is(err, ErrTooLarge) {
 		t.Fatalf("pixel limit: %v", err)
 	}
+
+	document.Book = &PrintBook{Cover: &PrintImage{Name: "a", Width: 10, Height: 10}}
+
+	document.Recipes = []PrintRecipe{{}}
+	if err := validateDocumentBudget(document, limits); err != nil {
+		t.Fatal(err)
+	}
+
+	document.Book.Cover.Height++
+	if err := validateDocumentBudget(document, limits); !errors.Is(err, ErrTooLarge) {
+		t.Fatalf("cover pixel limit: %v", err)
+	}
 }
 
 func TestPrintImageBudgetScalesWithConfiguredMemory(t *testing.T) {

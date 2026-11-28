@@ -1,5 +1,6 @@
 import type { PrintOptions } from "@/api/print"
 
+import { type PlanView, parsePlanSearch } from "../features/plan/plan-calendar.ts"
 import { presentationContext } from "./locale-format.ts"
 import type { MeasurementSystem } from "./units.ts"
 
@@ -41,6 +42,7 @@ export interface PrintSettings {
   source: boolean
   nutrition: boolean
   claims: boolean
+  frontMatter: boolean
   scale: PrintScaleChoice
   measurement: PrintMeasurementChoice
   microwave: PrintMicrowaveChoice
@@ -108,6 +110,7 @@ export function defaultSettings(): PrintSettings {
     source: false,
     nutrition: false,
     claims: true,
+    frontMatter: true,
     scale: "current",
     measurement: "current",
     microwave: "written",
@@ -138,6 +141,7 @@ export function toRequestOptions(
     source: settings.source,
     nutrition: settings.nutrition,
     claims: settings.claims,
+    front_matter: settings.frontMatter,
     measurement:
       settings.measurement === "current" ? presentation.measurement : settings.measurement,
   }
@@ -161,6 +165,22 @@ export function toRequestOptions(
   return options
 }
 
+/** Resolves any print size to a full-page size for page-only print sources. */
+export function fullPageSizeOf(size: PrintSize): PageSize {
+  return familyOf(size) === "full-page"
+    ? (size as PageSize)
+    : (rememberedSizeForFamily("full-page") as PageSize)
+}
+
+/** Converts page-only settings into a print request (shopping lists, meal plans). */
+export function fullPageRequestOptions(settings: PrintSettings): PrintOptions {
+  return {
+    locale: presentationContext().locale,
+    size: fullPageSizeOf(settings.size),
+    output: "native",
+  }
+}
+
 /** URL state for the print view. */
 export interface PrintSearch {
   size?: PrintSize
@@ -172,11 +192,18 @@ export interface PrintSearch {
   source?: boolean
   nutrition?: boolean
   claims?: boolean
+  frontMatter?: boolean
   scale?: PrintScaleChoice
   batch?: string
   measurement?: PrintMeasurementChoice
   microwave?: PrintMicrowaveChoice
   recipes?: string[]
+  shoppingList?: string
+  includeBought?: boolean
+  planFrom?: string
+  planTo?: string
+  planView?: PlanView
+  planDate?: string
 }
 
 const sizes: PrintSize[] = [...pageSizes, ...cardSizes]
@@ -197,12 +224,17 @@ const flag = (value: unknown): boolean | undefined => {
 }
 
 const batchPattern = /^[1-9][0-9]*(\/[1-9][0-9]*)?$/
+const listIDPattern = /^[a-zA-Z0-9_-]{1,100}$/
+const isoDatePattern = /^\d{4}-\d{2}-\d{2}$/
 
 /** Parses a positive batch factor from URL state. */
 function batchOf(value: unknown): string | undefined {
   if (typeof value === "number" && Number.isSafeInteger(value) && value > 0) return String(value)
   return typeof value === "string" && batchPattern.test(value) ? value : undefined
 }
+
+const matching = (pattern: RegExp, value: unknown): string | undefined =>
+  typeof value === "string" && pattern.test(value) ? value : undefined
 
 export function parsePrintSearch(search: Record<string, unknown>): PrintSearch {
   const recipes = Array.isArray(search.recipes)
@@ -211,6 +243,7 @@ export function parsePrintSearch(search: Record<string, unknown>): PrintSearch {
       ? search.recipes.split(",").filter(Boolean)
       : undefined
   const batch = batchOf(search.batch)
+  const plan = parsePlanSearch({ view: search.planView, date: search.planDate })
   return {
     size: oneOf(sizes, search.size),
     output: oneOf(outputs, search.output),
@@ -221,11 +254,18 @@ export function parsePrintSearch(search: Record<string, unknown>): PrintSearch {
     source: flag(search.source),
     nutrition: flag(search.nutrition),
     claims: flag(search.claims),
+    frontMatter: flag(search.frontMatter),
     scale: oneOf(scales, search.scale),
     batch,
     measurement: oneOf(measurements, search.measurement),
     microwave: oneOf(microwaves, search.microwave),
     recipes: recipes && recipes.length > 0 ? recipes : undefined,
+    shoppingList: matching(listIDPattern, search.shoppingList),
+    includeBought: flag(search.includeBought),
+    planFrom: matching(isoDatePattern, search.planFrom),
+    planTo: matching(isoDatePattern, search.planTo),
+    planView: plan.view,
+    planDate: plan.date,
   }
 }
 
@@ -243,6 +283,7 @@ export function settingsFromSearch(search: PrintSearch): PrintSettings {
     source: search.source ?? defaults.source,
     nutrition: search.nutrition ?? defaults.nutrition,
     claims: search.claims ?? defaults.claims,
+    frontMatter: search.frontMatter ?? defaults.frontMatter,
     scale: search.scale ?? defaults.scale,
     measurement: search.measurement ?? defaults.measurement,
     microwave: search.microwave ?? defaults.microwave,
@@ -264,6 +305,7 @@ export function searchFromSettings(settings: PrintSettings): Partial<PrintSearch
     source: changed("source") as boolean | undefined,
     nutrition: changed("nutrition") as boolean | undefined,
     claims: changed("claims") as boolean | undefined,
+    frontMatter: changed("frontMatter") as boolean | undefined,
     scale: changed("scale") as PrintScaleChoice | undefined,
     measurement: changed("measurement") as PrintMeasurementChoice | undefined,
     microwave: changed("microwave") as PrintMicrowaveChoice | undefined,

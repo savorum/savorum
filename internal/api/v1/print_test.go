@@ -256,6 +256,41 @@ func TestAnUnknownDocumentIsReportedRatherThanRegenerated(t *testing.T) {
 	}
 }
 
+func TestEmptyPrintSourcesIdentifyTheSource(t *testing.T) {
+	t.Parallel()
+	handler, _, _ := testAPI(t)
+	send(t, handler, http.MethodPost, "/api/v1/shopping/lists", map[string]any{"id": "picnic", "name": "Picnic"}, http.StatusCreated)
+
+	for _, test := range []struct {
+		source string
+		body   string
+		detail string
+	}{
+		{"shopping_list", `{"shopping_list":"picnic"}`, "The shopping list has no items to print"},
+		{"meal_plan", `{"meal_plan":{"from":"2026-11-30","to":"2026-12-06"}}`, "The selected meal plan range has no meals to print"},
+	} {
+		t.Run(test.source, func(t *testing.T) {
+			response := request(t, handler, http.MethodPost, "/api/v1/print/documents", []byte(test.body))
+			if response.Code != http.StatusBadRequest {
+				t.Fatalf("status = %d, want 400; body = %s", response.Code, response.Body.String())
+			}
+
+			var failure struct {
+				Code   string            `json:"code"`
+				Detail string            `json:"detail"`
+				Params map[string]string `json:"params"`
+			}
+			if err := json.Unmarshal(response.Body.Bytes(), &failure); err != nil {
+				t.Fatal(err)
+			}
+
+			if failure.Code != "print-source-empty" || failure.Params["source"] != test.source || failure.Detail != test.detail {
+				t.Fatalf("unexpected problem: %s", response.Body.String())
+			}
+		})
+	}
+}
+
 func TestPrintingAMissingRecipeReportsTheRecipeRatherThanTheRenderer(t *testing.T) {
 	t.Parallel()
 	handler, _, _ := testAPI(t)

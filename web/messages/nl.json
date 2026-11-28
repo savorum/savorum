@@ -1212,6 +1212,8 @@
   "api_problem_print_request_timeout": "Het afdrukverzoek duurde te lang",
   "api_problem_print_source_ambiguous": "Een afdrukopdracht bevat een receptenboek of een selectie recepten, niet beide",
   "api_problem_print_source_empty": "De afdrukopdracht bevat geen recepten",
+  "api_problem_print_shopping_list_empty": "De boodschappenlijst bevat geen artikelen om af te drukken",
+  "api_problem_print_meal_plan_empty": "In de gekozen periode zijn er geen maaltijden om af te drukken",
   "api_problem_print_timeout": "Het document overschreed de tijdslimiet voor afdrukrendering",
   "api_problem_print_unsupported_characters": "Dit recept bevat tekens die de afdruklettertypen niet kunnen weergeven: ",
   "api_problem_recipe_already_here": "Deze bibliotheek bevat al \"",
@@ -3321,5 +3323,7 @@
   "account_invitation_sign_in_heading": "Log in om deel te nemen",
   "account_invitation_need_account": "Heb je een account nodig?",
   "pantry_find_recipes": "Recepten zoeken",
-  "imports_page_ocr_language": "OCR-taal"
+  "print_controls_book_front_matter": "Titelpagina en inhoud",
+  "imports_page_ocr_language": "OCR-taal",
+  "print_controls_include_bought": "Gekochte artikelen opnemen"
 }

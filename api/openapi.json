@@ -7503,6 +7503,30 @@
         ],
         "type": "object"
       },
+      "PrintMealPlanScope": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "description": "Inclusive start date (YYYY-MM-DD)",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "include_unscheduled": {
+            "description": "Also include unscheduled meals",
+            "type": "boolean"
+          },
+          "to": {
+            "description": "Inclusive end date (YYYY-MM-DD)",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object"
+      },
       "PrintOptions": {
         "additionalProperties": false,
         "properties": {
@@ -7517,6 +7541,10 @@
           },
           "description": {
             "description": "Print the recipe's headnote",
+            "type": "boolean"
+          },
+          "front_matter": {
+            "description": "Include a title page, table of contents, and section headings when printing a full-page book; on by default",
             "type": "boolean"
           },
           "image": {
@@ -7610,6 +7638,14 @@
             "description": "Book to print instead of a recipe selection",
             "type": "string"
           },
+          "include_bought": {
+            "description": "Include already-bought items when printing a shopping list",
+            "type": "boolean"
+          },
+          "meal_plan": {
+            "$ref": "#/components/schemas/PrintMealPlanScope",
+            "description": "Meal plan date range to print"
+          },
           "options": {
             "$ref": "#/components/schemas/PrintOptions"
           },
@@ -7622,6 +7658,10 @@
               "array",
               "null"
             ]
+          },
+          "shopping_list": {
+            "description": "Shopping list ID to print as a checklist",
+            "type": "string"
           }
         },
         "type": "object"
@@ -24398,7 +24438,7 @@
     },
     "/api/v1/print/documents": {
       "post": {
-        "description": "Freezes the revision of every named recipe, resolves the batch and measures asked for, and typesets the result. The document is generated on demand and is not stored as part of any recipe.",
+        "description": "Freezes the revision of every named recipe, book, shopping list, or meal plan window, resolves the batch and measures asked for, and typesets the result. The document is generated on demand and is not stored as part of any recipe.",
         "operationId": "create-print-document",
         "requestBody": {
           "content": {
@@ -24447,6 +24487,16 @@
               }
             },
             "description": "No valid session or API token (`authentication-required`), or the credential sent is invalid (`invalid-credentials`)."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
           },
           "404": {
             "content": {

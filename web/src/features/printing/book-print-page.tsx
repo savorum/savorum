@@ -56,6 +56,7 @@ export function BookPrintPage(props: {
             onSettingsChange={props.onSettingsChange}
             presentation={presentation()}
             showScale={false}
+            showFrontMatter={true}
             request={() => toRequestOptions(settings(), presentation())}
           />
         )}

@@ -88,6 +88,7 @@ export function PlanHeader(props: {
   onToggleSelecting: () => void
   onReviewSelected: () => void
   onExport: () => void
+  onPrint?: () => void
   onFeeds: () => void
   onNewMeal: () => void
 }) {
@@ -137,6 +138,7 @@ export function PlanHeader(props: {
                   <Menu
                     onSelect={({ value }) => {
                       if (value === "export") props.onExport()
+                      else if (value === "print") props.onPrint?.()
                       else props.onFeeds()
                     }}
                     trigger={(trigger) => (
@@ -148,6 +150,9 @@ export function PlanHeader(props: {
                       </Button>
                     )}
                   >
+                    <Show when={props.onPrint}>
+                      <MenuItem value="print">{m.print_workspace_print()}</MenuItem>
+                    </Show>
                     <MenuItem value="export">{m.plan_calendar_export()}</MenuItem>
                     <MenuItem value="feeds">{m.plan_calendar_feeds()}</MenuItem>
                   </Menu>

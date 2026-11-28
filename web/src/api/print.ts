@@ -6,10 +6,17 @@ export type PrintOptions = components["schemas"]["PrintOptions"]
 export type PrintDocumentInfo = components["schemas"]["PrintDocumentInfo"]
 export type PrintFormat = PrintDocumentInfo["format"]
 
-/** Where the recipes in a print come from. */
+/** Where the content in a print comes from. */
 export interface PrintSource {
   recipes?: string[]
   book?: string
+  shopping_list?: string
+  include_bought?: boolean
+  meal_plan?: {
+    from: string
+    to: string
+    include_unscheduled?: boolean
+  }
 }
 
 /**
@@ -24,7 +31,14 @@ export async function generatePrintDocument(
 ): Promise<PrintDocumentInfo> {
   return unwrap(
     await client.POST("/api/v1/print/documents", {
-      body: { recipes: source.recipes, book: source.book, options },
+      body: {
+        recipes: source.recipes,
+        book: source.book,
+        shopping_list: source.shopping_list,
+        include_bought: source.include_bought,
+        meal_plan: source.meal_plan,
+        options,
+      },
       signal,
     }),
     m.print_the_document_could_not_be_generated(),

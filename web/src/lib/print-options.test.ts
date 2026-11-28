@@ -5,6 +5,8 @@ import {
   type PrintSettings,
   defaultSettings,
   familyOf,
+  fullPageRequestOptions,
+  fullPageSizeOf,
   parsePrintSearch,
   searchFromSettings,
   settingsFromSearch,
@@ -60,6 +62,20 @@ test("a selection travels as the recipes it names", () => {
   assert.equal(parsePrintSearch({ recipes: [] }).recipes, undefined)
 })
 
+test("a meal plan print retains the originating calendar view and date", () => {
+  const search = parsePrintSearch({
+    planFrom: "2026-11-30",
+    planTo: "2027-01-03",
+    planView: "month",
+    planDate: "2026-12-15",
+  })
+  assert.equal(search.planView, "month")
+  assert.equal(search.planDate, "2026-12-15")
+  const invalid = parsePrintSearch({ planView: "unknown", planDate: "2026-12-32" })
+  assert.equal(invalid.planView, undefined)
+  assert.equal(invalid.planDate, undefined)
+})
+
 test("a full page is never arranged on sheets", () => {
   const options = toRequestOptions(settings({ size: "letter", output: "sheet-letter" }), {
     measurement: "original",
@@ -100,4 +116,32 @@ test("the measures on screen carry over unless another set is chosen", () => {
     toRequestOptions(settings({ measurement: "us" }), { measurement: "metric" }).measurement,
     "us",
   )
+})
+
+test("shopping list and meal plan print search params validate and stay full-page", () => {
+  const parsed = parsePrintSearch({
+    shoppingList: "groceries",
+    includeBought: "true",
+    planFrom: "2026-11-30",
+    planTo: "2026-12-06",
+  })
+  assert.equal(parsed.shoppingList, "groceries")
+  assert.equal(parsed.includeBought, true)
+  assert.equal(parsed.planFrom, "2026-11-30")
+  assert.equal(parsed.planTo, "2026-12-06")
+
+  const rejected = parsePrintSearch({
+    shoppingList: "../bad",
+    planFrom: "not-a-date",
+    planTo: "2026/12/06",
+  })
+  assert.equal(rejected.shoppingList, undefined)
+  assert.equal(rejected.planFrom, undefined)
+  assert.equal(rejected.planTo, undefined)
+
+  assert.equal(fullPageSizeOf("a4"), "a4")
+  assert.equal(familyOf(fullPageSizeOf("card-4x6")), "full-page")
+  const opts = fullPageRequestOptions(settings({ size: "card-4x6" }))
+  assert.equal(familyOf(opts.size as "letter" | "a4"), "full-page")
+  assert.equal(opts.output, "native")
 })

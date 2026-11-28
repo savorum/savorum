@@ -98,6 +98,9 @@ type Content struct {
 	Source      bool `json:"source"`
 	Nutrition   bool `json:"nutrition"`
 	Claims      bool `json:"claims"`
+	// FrontMatter includes a title page, table of contents, and section
+	// headings when printing a full-page book.
+	FrontMatter bool `json:"front_matter"`
 }
 
 // Options is a complete print specification. Two identical Options over the
@@ -124,7 +127,7 @@ func DefaultOptions() Options {
 		Output:      OutputNative,
 		Layout:      LayoutAutomatic,
 		Image:       ImageAutomatic,
-		Content:     Content{Description: true, Notes: true, Source: true, Claims: true},
+		Content:     Content{Description: true, Notes: true, Source: true, Claims: true, FrontMatter: true},
 		Scale:       ScaleOriginal,
 		Measurement: units.MeasureAsWritten,
 		Locale:      "en-US",
@@ -137,8 +140,13 @@ var (
 	// ErrTooLarge marks a request whose size exceeds the renderer's bounds.
 	// The request fails rather than silently printing part of it.
 	ErrTooLarge = errors.New("print request exceeds a rendering limit")
-	// ErrNoRecipes marks a print source that resolved to nothing.
+
+	// ErrNoRecipes reports an empty recipe source.
 	ErrNoRecipes = errors.New("print source resolved to no recipes")
+	// ErrEmptyShoppingList reports an empty list after filtering bought items.
+	ErrEmptyShoppingList = errors.New("no shopping list items to print")
+	// ErrEmptyMealPlan reports no meals in the requested window.
+	ErrEmptyMealPlan = errors.New("no meals to print for the selected plan range")
 )
 
 // Family reports which composition environment a size belongs to.

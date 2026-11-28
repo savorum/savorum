@@ -136,6 +136,8 @@ export function problemMessage(
     case "print-source-ambiguous":
       return m.api_problem_print_source_ambiguous()
     case "print-source-empty":
+      if (params.source === "shopping_list") return m.api_problem_print_shopping_list_empty()
+      if (params.source === "meal_plan") return m.api_problem_print_meal_plan_empty()
       return m.api_problem_print_source_empty()
     case "print-timeout":
       return m.api_problem_print_timeout()

@@ -362,6 +362,61 @@ func readableText(document print.PrintDocument) string {
 		text.WriteString(label)
 	}
 
+	if document.Book != nil {
+		text.WriteString(document.Book.Title)
+		text.WriteString(document.Book.Description)
+
+		for _, sec := range document.Book.Sections {
+			text.WriteString(sec.Title)
+			text.WriteString(sec.Description)
+		}
+	}
+
+	if document.ShoppingList != nil {
+		text.WriteString(document.ShoppingList.Title)
+		text.WriteString(document.ShoppingList.Subtitle)
+
+		for _, group := range document.ShoppingList.Groups {
+			text.WriteString(group.Title)
+
+			for _, item := range group.Items {
+				text.WriteString(item.Name)
+				text.WriteString(item.Amount)
+				text.WriteString(item.Note)
+
+				for _, src := range item.Sources {
+					text.WriteString(src)
+				}
+			}
+		}
+	}
+
+	if document.MealPlan != nil {
+		text.WriteString(document.MealPlan.Title)
+		text.WriteString(document.MealPlan.RangeLabel)
+
+		writeMealEntries := func(entries []print.PrintMealEntry) {
+			for _, entry := range entries {
+				text.WriteString(entry.TypeLabel)
+				text.WriteString(entry.Title)
+				text.WriteString(entry.Notes)
+
+				for _, dish := range entry.Dishes {
+					text.WriteString(dish.Title)
+					text.WriteString(dish.Scale)
+					text.WriteString(dish.Notes)
+				}
+			}
+		}
+
+		for _, day := range document.MealPlan.Days {
+			text.WriteString(day.DateLabel)
+			writeMealEntries(day.Meals)
+		}
+
+		writeMealEntries(document.MealPlan.Unscheduled)
+	}
+
 	for _, printed := range document.Recipes {
 		recipeText(&text, printed)
 	}

@@ -17,6 +17,13 @@ type PrintDocument struct {
 
 	Recipes []PrintRecipe `json:"recipes"`
 
+	// Book carries cookbook front matter and section structure for a book print.
+	Book *PrintBook `json:"book,omitempty"`
+	// ShoppingList carries a printable grocery checklist when printing a list.
+	ShoppingList *PrintShoppingList `json:"shopping_list,omitempty"`
+	// MealPlan carries a printable meal schedule when printing a meal plan.
+	MealPlan *PrintMealPlan `json:"meal_plan,omitempty"`
+
 	// Assets are the binary files the document refers to by name. A renderer
 	// may open exactly these and nothing else.
 	Assets map[string][]byte `json:"-"`
@@ -198,4 +205,74 @@ type PrintImage struct {
 	Height int    `json:"height"`
 	Alt    string `json:"alt,omitempty"`
 	Credit string `json:"credit,omitempty"`
+}
+
+// PrintBook carries front matter and ordered section boundaries for a book.
+type PrintBook struct {
+	Title       string             `json:"title"`
+	Description string             `json:"description,omitempty"`
+	FrontMatter bool               `json:"front_matter"`
+	Sections    []PrintBookSection `json:"sections,omitempty"`
+	// Cover is the title page when the book's cover can fill the page.
+	Cover        *PrintImage `json:"cover,omitempty"`
+	CoverAssetID string      `json:"-"`
+}
+
+// PrintBookSection names a contiguous slice of recipes within PrintDocument.Recipes.
+type PrintBookSection struct {
+	Title       string `json:"title,omitempty"`
+	Description string `json:"description,omitempty"`
+	StartIndex  int    `json:"start_index"`
+	RecipeCount int    `json:"recipe_count"`
+}
+
+// PrintShoppingList is a presentation-ready grocery checklist.
+type PrintShoppingList struct {
+	Title    string               `json:"title"`
+	Subtitle string               `json:"subtitle,omitempty"`
+	Groups   []PrintShoppingGroup `json:"groups"`
+}
+
+// PrintShoppingGroup groups checklist items by aisle or category.
+type PrintShoppingGroup struct {
+	Title string              `json:"title"`
+	Items []PrintShoppingItem `json:"items"`
+}
+
+// PrintShoppingItem is one printable checklist row.
+type PrintShoppingItem struct {
+	Name    string   `json:"name"`
+	Amount  string   `json:"amount,omitempty"`
+	Note    string   `json:"note,omitempty"`
+	Bought  bool     `json:"bought,omitempty"`
+	Sources []string `json:"sources,omitempty"`
+}
+
+// PrintMealPlan is a presentation-ready meal schedule.
+type PrintMealPlan struct {
+	Title       string           `json:"title"`
+	RangeLabel  string           `json:"range_label,omitempty"`
+	Days        []PrintMealDay   `json:"days,omitempty"`
+	Unscheduled []PrintMealEntry `json:"unscheduled,omitempty"`
+}
+
+// PrintMealDay groups meals planned for one calendar date.
+type PrintMealDay struct {
+	DateLabel string           `json:"date_label"`
+	Meals     []PrintMealEntry `json:"meals"`
+}
+
+// PrintMealEntry is one planned meal with its dishes.
+type PrintMealEntry struct {
+	TypeLabel string          `json:"type_label,omitempty"`
+	Title     string          `json:"title,omitempty"`
+	Notes     string          `json:"notes,omitempty"`
+	Dishes    []PrintMealDish `json:"dishes"`
+}
+
+// PrintMealDish is one dish inside a meal entry.
+type PrintMealDish struct {
+	Title string `json:"title"`
+	Scale string `json:"scale,omitempty"`
+	Notes string `json:"notes,omitempty"`
 }

@@ -1219,6 +1219,8 @@
   "api_problem_print_request_timeout": "Время запроса на печать истекло",
   "api_problem_print_source_ambiguous": "Для печати указывается либо книга рецептов, либо выборка рецептов, но не оба варианта",
   "api_problem_print_source_empty": "Для печати не указаны рецепты",
+  "api_problem_print_shopping_list_empty": "В списке покупок нет позиций для печати",
+  "api_problem_print_meal_plan_empty": "В плане питания нет блюд для печати за выбранный период",
   "api_problem_print_timeout": "Время подготовки документа к печати истекло",
   "api_problem_print_unsupported_characters": "В этом рецепте есть символы, которые шрифты для печати не могут отобразить: ",
   "api_problem_recipe_already_here": "В этой библиотеке уже есть \"",
@@ -3743,5 +3745,7 @@
   "account_invitation_sign_in_heading": "Войдите, чтобы присоединиться",
   "account_invitation_need_account": "Нужен аккаунт?",
   "pantry_find_recipes": "Найти рецепты",
-  "imports_page_ocr_language": "Язык OCR"
+  "print_controls_book_front_matter": "Титульный лист и содержание",
+  "imports_page_ocr_language": "Язык OCR",
+  "print_controls_include_bought": "Включить купленные товары"
 }

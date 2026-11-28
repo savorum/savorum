@@ -161,6 +161,11 @@ func (s *Service) Render(ctx context.Context, request Request) (Artifact, error)
 		return cached, nil
 	}
 
+	var book *PrintBook
+	if bs, ok := request.Source.(bookPrintSource); ok {
+		book = bs.BookMeta()
+	}
+
 	job, err := s.admit(renderRequest{
 		signature: signature,
 		scope:     scope,
@@ -168,6 +173,7 @@ func (s *Service) Render(ctx context.Context, request Request) (Artifact, error)
 		title:     source.Title,
 		options:   options,
 		snapshots: snapshots,
+		book:      book,
 	})
 	if err != nil {
 		return Artifact{}, err
@@ -234,7 +240,16 @@ func (s *Service) run(job *renderJob) {
 		return
 	}
 
-	document, err := s.compose(job.ctx, job.request.title, job.request.options, job.request.snapshots)
+	var (
+		document PrintDocument
+		err      error
+	)
+	if job.request.prebuilt != nil {
+		document = *job.request.prebuilt
+	} else {
+		document, err = s.compose(job.ctx, job.request.title, job.request.options, job.request.snapshots, job.request.book)
+	}
+
 	if err == nil {
 		err = validateDocumentBudget(document, s.workload)
 	}
@@ -355,7 +370,7 @@ func (s *Service) WorkloadStats() WorkloadStats {
 
 // compose resolves the frozen snapshots into the presentation model. After
 // this, nothing about the recipe domain is left for anyone else to decide.
-func (s *Service) compose(ctx context.Context, title string, options Options, snapshots []RecipeSnapshot) (PrintDocument, error) {
+func (s *Service) compose(ctx context.Context, title string, options Options, snapshots []RecipeSnapshot, book *PrintBook) (PrintDocument, error) {
 	format, err := formatOf(options)
 	if err != nil {
 		return PrintDocument{}, err
@@ -373,6 +388,21 @@ func (s *Service) compose(ctx context.Context, title string, options Options, sn
 		Options:   options,
 		Assets:    map[string][]byte{},
 	}
+
+	imageBytes, imagePixels := 0, 0
+
+	if book != nil {
+		document.Book = s.composeBook(ctx, *book, options, document.Assets)
+		if cover := document.Book.Cover; cover != nil {
+			imageBytes += len(document.Assets[cover.Name])
+			imagePixels += cover.Width * cover.Height
+		}
+	}
+
+	if imageBytes > s.workload.ImageBytes || imagePixels > s.workload.ImagePixels {
+		return PrintDocument{}, fmt.Errorf("%w: the cover exceeds the print memory budget", ErrTooLarge)
+	}
+
 	if document.Title == "" {
 		document.Title = snapshots[0].Recipe.Title
 	}
@@ -386,7 +416,6 @@ func (s *Service) compose(ctx context.Context, title string, options Options, sn
 		document.Sheet = &plan
 	}
 
-	imageBytes, imagePixels := 0, 0
 	images := imageResolver{opener: s.assets, size: options.Size, limits: s.workload, images: map[string]PrintImage{}}
 
 	for index, snapshot := range snapshots {
@@ -429,6 +458,22 @@ func (s *Service) compose(ctx context.Context, title string, options Options, sn
 	}
 
 	return document, nil
+}
+
+// composeBook decides the book's front matter, and places its cover among
+// the document assets when the cover becomes the title page.
+func (s *Service) composeBook(ctx context.Context, book PrintBook, options Options, documentAssets map[string][]byte) *PrintBook {
+	book.FrontMatter = options.Content.FrontMatter && options.Size.Family() == FamilyFullPage
+	book.Cover = nil
+
+	if book.FrontMatter && options.Image != ImageOmit {
+		if cover, body := resolveCover(ctx, s.assets, book.CoverAssetID, options.Size, s.workload); cover != nil {
+			documentAssets[cover.Name] = body
+			book.Cover = cover
+		}
+	}
+
+	return &book
 }
 
 func formatOf(options Options) (PrintFormat, error) {

@@ -1342,11 +1342,17 @@ export const api_problem_print_busy: Messages["api_problem_print_busy"] = /* @__
 export const api_problem_print_document_not_found: Messages["api_problem_print_document_not_found"] = /* @__PURE__ */ localized("api_problem_print_document_not_found", () => {
 	return /** @type {LocalizedString} */ (`The generated document is no longer available. Generate it again.`)
 })
+export const api_problem_print_meal_plan_empty: Messages["api_problem_print_meal_plan_empty"] = /* @__PURE__ */ localized("api_problem_print_meal_plan_empty", () => {
+	return /** @type {LocalizedString} */ (`The selected meal plan range has no meals to print`)
+})
 export const api_problem_print_render_failed: Messages["api_problem_print_render_failed"] = /* @__PURE__ */ localized("api_problem_print_render_failed", () => {
 	return /** @type {LocalizedString} */ (`The document could not be generated`)
 })
 export const api_problem_print_request_timeout: Messages["api_problem_print_request_timeout"] = /* @__PURE__ */ localized("api_problem_print_request_timeout", () => {
 	return /** @type {LocalizedString} */ (`The print request exceeded its deadline`)
+})
+export const api_problem_print_shopping_list_empty: Messages["api_problem_print_shopping_list_empty"] = /* @__PURE__ */ localized("api_problem_print_shopping_list_empty", () => {
+	return /** @type {LocalizedString} */ (`The shopping list has no items to print`)
 })
 export const api_problem_print_source_ambiguous: Messages["api_problem_print_source_ambiguous"] = /* @__PURE__ */ localized("api_problem_print_source_ambiguous", () => {
 	return /** @type {LocalizedString} */ (`A print names either a book or a selection of recipes, not both`)
@@ -5918,6 +5924,9 @@ export const print_controls_batch: Messages["print_controls_batch"] = /* @__PURE
 export const print_controls_batch_to_print: Messages["print_controls_batch_to_print"] = /* @__PURE__ */ localized("print_controls_batch_to_print", () => {
 	return /** @type {LocalizedString} */ (`Batch to print`)
 })
+export const print_controls_book_front_matter: Messages["print_controls_book_front_matter"] = /* @__PURE__ */ localized("print_controls_book_front_matter", () => {
+	return /** @type {LocalizedString} */ (`Title page & contents`)
+})
 export const print_controls_card_output: Messages["print_controls_card_output"] = /* @__PURE__ */ localized("print_controls_card_output", () => {
 	return /** @type {LocalizedString} */ (`Card output`)
 })
@@ -5947,6 +5956,9 @@ export const print_controls_image: Messages["print_controls_image"] = /* @__PURE
 })
 export const print_controls_include: Messages["print_controls_include"] = /* @__PURE__ */ localized("print_controls_include", () => {
 	return /** @type {LocalizedString} */ (`Include`)
+})
+export const print_controls_include_bought: Messages["print_controls_include_bought"] = /* @__PURE__ */ localized("print_controls_include_bought", () => {
+	return /** @type {LocalizedString} */ (`Include bought items`)
 })
 export const print_controls_layout: Messages["print_controls_layout"] = /* @__PURE__ */ localized("print_controls_layout", () => {
 	return /** @type {LocalizedString} */ (`Layout`)

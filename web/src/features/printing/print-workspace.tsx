@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button"
 import { buttonLink } from "@/components/ui/button-link"
 import { Disclosure } from "@/components/ui/disclosure"
 import { PDFPreview } from "@/features/printing/pdf-preview"
-import { PrintControls } from "@/features/printing/print-controls"
+import { PrintControls, type PrintControlsMode } from "@/features/printing/print-controls"
 import { isolate } from "@/lib/direction"
 import {
   type CurrentPresentation,
@@ -123,6 +123,10 @@ export interface PrintWorkspaceProps {
   currentBatch?: string
   hasPreferredBatch?: boolean
   showScale?: boolean
+  showFrontMatter?: boolean
+  mode?: PrintControlsMode
+  includeBought?: boolean
+  onIncludeBoughtChange?: (next: boolean) => void
   empty?: boolean
   /** The specification the settings and the presentation resolve to. */
   request: () => Parameters<typeof generatePrintDocument>[1]
@@ -212,11 +216,15 @@ export function PrintWorkspace(props: PrintWorkspaceProps) {
 
   const controls = () => (
     <PrintControls
+      mode={props.mode}
+      includeBought={props.includeBought}
+      onIncludeBoughtChange={props.onIncludeBoughtChange}
       settings={props.settings}
       onChange={props.onSettingsChange}
       currentBatch={props.currentBatch}
       hasPreferredBatch={props.hasPreferredBatch}
       showScale={props.showScale}
+      showFrontMatter={props.showFrontMatter}
       microwaveOutputWatts={props.presentation.microwaveOutputWatts}
     />
   )

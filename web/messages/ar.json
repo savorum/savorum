@@ -1222,6 +1222,8 @@
   "api_problem_print_request_timeout": "تجاوز طلب الطباعة المهلة المحددة",
   "api_problem_print_source_ambiguous": "يجب أن يحدد طلب الطباعة كتابًا أو مجموعة وصفات، لا كليهما",
   "api_problem_print_source_empty": "لم تُحدد وصفات للطباعة",
+  "api_problem_print_shopping_list_empty": "لا توجد عناصر للطباعة في قائمة التسوق",
+  "api_problem_print_meal_plan_empty": "لا توجد وجبات للطباعة في الفترة المحددة من خطة الوجبات",
   "api_problem_print_timeout": "تجاوز المستند مهلة تجهيز الطباعة",
   "api_problem_print_unsupported_characters": "تحتوي هذه الوصفة على أحرف لا تستطيع خطوط الطباعة عرضها: ",
   "api_problem_recipe_already_here": "تحتوي هذه المكتبة بالفعل على “",
@@ -4016,5 +4018,7 @@
   "account_invitation_sign_in_heading": "سجّل الدخول للانضمام",
   "account_invitation_need_account": "تحتاج إلى حساب؟",
   "pantry_find_recipes": "ابحث عن وصفات",
-  "imports_page_ocr_language": "لغة التعرف على النص"
+  "print_controls_book_front_matter": "صفحة العنوان والمحتويات",
+  "imports_page_ocr_language": "لغة التعرف على النص",
+  "print_controls_include_bought": "تضمين العناصر المشتراة"
 }

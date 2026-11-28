@@ -29,6 +29,15 @@ function SelectionPrintRoute() {
           replace: true,
         })
       }}
+      onIncludeBoughtChange={(includeBought) => {
+        void navigate({
+          search: (current: PrintSearch) => ({
+            ...current,
+            includeBought: includeBought ? true : undefined,
+          }),
+          replace: true,
+        })
+      }}
     />
   )
 }

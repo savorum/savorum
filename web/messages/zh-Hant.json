@@ -1209,6 +1209,8 @@
   "api_problem_print_request_timeout": "列印請求已逾時",
   "api_problem_print_source_ambiguous": "列印時可指定食譜集或所選食譜，但不能同時指定兩者",
   "api_problem_print_source_empty": "列印未指定任何食譜",
+  "api_problem_print_shopping_list_empty": "購物清單中沒有可列印的項目",
+  "api_problem_print_meal_plan_empty": "所選日期範圍內沒有可列印的餐食計畫項目",
   "api_problem_print_timeout": "文件產生作業超過列印轉譯時限",
   "api_problem_print_unsupported_characters": "此食譜含有列印字型無法顯示的字元： ",
   "api_problem_recipe_already_here": "此食譜庫已有「",
@@ -3171,5 +3173,7 @@
   "account_invitation_sign_in_heading": "登入以加入",
   "account_invitation_need_account": "需要帳號？",
   "pantry_find_recipes": "尋找食譜",
-  "imports_page_ocr_language": "OCR 語言"
+  "print_controls_book_front_matter": "封面與目錄",
+  "imports_page_ocr_language": "OCR 語言",
+  "print_controls_include_bought": "包含已購項目"
 }

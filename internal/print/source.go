@@ -114,12 +114,19 @@ func (s *recipeSelectionSource) Resolve(ctx context.Context, maximum int) ([]Rec
 	return snapshots, nil
 }
 
+type bookPrintSource interface {
+	BookMeta() *PrintBook
+}
+
 type bookSource struct {
-	library  RecipeLibrary
-	books    BookLibrary
-	bookID   string
-	title    string
-	revision uint64
+	library     RecipeLibrary
+	books       BookLibrary
+	bookID      string
+	title       string
+	description string
+	cover       string
+	revision    uint64
+	sections    []PrintBookSection
 }
 
 // NewBookSource prints a curated book through the same pipeline a single
@@ -133,6 +140,15 @@ func (s *bookSource) Identity() SourceIdentity {
 	return SourceIdentity{Kind: "book", ID: s.bookID, Revision: s.revision, Title: s.title}
 }
 
+func (s *bookSource) BookMeta() *PrintBook {
+	return &PrintBook{
+		Title:        s.title,
+		Description:  s.description,
+		CoverAssetID: s.cover,
+		Sections:     append([]PrintBookSection(nil), s.sections...),
+	}
+}
+
 func (s *bookSource) Resolve(ctx context.Context, maximum int) ([]RecipeSnapshot, error) {
 	book, err := s.books.GetBook(ctx, s.bookID)
 	if err != nil {
@@ -140,6 +156,8 @@ func (s *bookSource) Resolve(ctx context.Context, maximum int) ([]RecipeSnapshot
 	}
 
 	s.title = strings.TrimSpace(book.Title)
+	s.description = strings.TrimSpace(book.Description)
+	s.cover = book.CoverAssetID
 	s.revision = book.Revision
 
 	ordered := library.BookOrder(book)
@@ -150,6 +168,8 @@ func (s *bookSource) Resolve(ctx context.Context, maximum int) ([]RecipeSnapshot
 	if len(ordered) > maximum {
 		return nil, collectionTooLarge(maximum)
 	}
+
+	s.sections = bookPrintSections(book, ordered)
 
 	snapshots := make([]RecipeSnapshot, 0, len(ordered))
 	for _, id := range ordered {
@@ -162,6 +182,46 @@ func (s *bookSource) Resolve(ctx context.Context, maximum int) ([]RecipeSnapshot
 	}
 
 	return snapshots, nil
+}
+
+func bookPrintSections(book library.Book, ordered []library.EntryID) []PrintBookSection {
+	sectionByID := make(map[string]library.BookSection, len(book.Sections))
+	for _, sec := range book.Sections {
+		sectionByID[sec.ID] = sec
+	}
+
+	entrySection := make(map[library.EntryID]string, len(book.Entries))
+	for _, entry := range book.Entries {
+		if entry.State == library.StateTrash {
+			continue
+		}
+
+		if _, exists := entrySection[entry.EntryID]; !exists {
+			entrySection[entry.EntryID] = entry.SectionID
+		}
+	}
+
+	var (
+		sections  []PrintBookSection
+		currentID string
+	)
+
+	for idx, entryID := range ordered {
+		secID := entrySection[entryID]
+		if len(sections) == 0 || secID != currentID {
+			sec := sectionByID[secID]
+			sections = append(sections, PrintBookSection{
+				Title:       strings.TrimSpace(sec.Title),
+				StartIndex:  idx,
+				RecipeCount: 1,
+			})
+			currentID = secID
+		} else {
+			sections[len(sections)-1].RecipeCount++
+		}
+	}
+
+	return sections
 }
 
 func resolveSnapshot(ctx context.Context, reader RecipeLibrary, id library.EntryID) (RecipeSnapshot, error) {

@@ -195,6 +195,8 @@ type renderRequest struct {
 	title     string
 	options   Options
 	snapshots []RecipeSnapshot
+	book      *PrintBook
+	prebuilt  *PrintDocument
 }
 
 func validateSnapshotBudget(snapshots []RecipeSnapshot, limits WorkloadLimits) error {
@@ -248,6 +250,13 @@ func validateDocumentBudget(document PrintDocument, limits WorkloadLimits) error
 
 	imagePixels := 0
 	seenImages := map[string]bool{}
+
+	if document.Book != nil && document.Book.Cover != nil {
+		imagePixels += document.Book.Cover.Width * document.Book.Cover.Height
+		if imagePixels > limits.ImagePixels {
+			return fmt.Errorf("%w: print images exceed %d pixels", ErrTooLarge, limits.ImagePixels)
+		}
+	}
 
 	for _, recipe := range document.Recipes {
 		if picture := recipe.Image; picture != nil && !seenImages[picture.Name] {

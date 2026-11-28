@@ -20,6 +20,16 @@ test("structured recipe errors translate codes without exposing diagnostic prose
   expect(error.violations).toEqual(["Value cannot be empty."])
 })
 
+test("empty print messages identify the source while preserving the recipe message", () => {
+  expect(problemMessage("print-source-empty", 400, "Fallback", { source: "shopping_list" })).toBe(
+    "The shopping list has no items to print",
+  )
+  expect(problemMessage("print-source-empty", 400, "Fallback", { source: "meal_plan" })).toBe(
+    "The selected meal plan range has no meals to print",
+  )
+  expect(problemMessage("print-source-empty", 400, "Fallback")).toBe("The print names no recipes")
+})
+
 test("framework and unknown errors use localized status fallback without English parsing", () => {
   const error = failure(
     {

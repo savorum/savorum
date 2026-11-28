@@ -1210,6 +1210,8 @@
   "api_problem_print_request_timeout": "The print request exceeded its deadline",
   "api_problem_print_source_ambiguous": "A print names either a book or a selection of recipes, not both",
   "api_problem_print_source_empty": "The print names no recipes",
+  "api_problem_print_shopping_list_empty": "The shopping list has no items to print",
+  "api_problem_print_meal_plan_empty": "The selected meal plan range has no meals to print",
   "api_problem_print_timeout": "The document exceeded the print rendering deadline",
   "api_problem_print_unsupported_characters": "This recipe contains characters the print fonts cannot draw: ",
   "api_problem_recipe_already_here": "This library already holds “",
@@ -3170,5 +3172,7 @@
   "account_invitation_sign_in_heading": "Sign in to join",
   "account_invitation_need_account": "Need an account?",
   "pantry_find_recipes": "Find recipes",
-  "imports_page_ocr_language": "OCR language"
+  "print_controls_book_front_matter": "Title page & contents",
+  "imports_page_ocr_language": "OCR language",
+  "print_controls_include_bought": "Include bought items"
 }

@@ -1693,6 +1693,14 @@ export interface components {
       value: number
       [key: string]: unknown
     }
+    PrintMealPlanScope: {
+      /** Inclusive start date (YYYY-MM-DD) */
+      from: string
+      /** Also include unscheduled meals */
+      include_unscheduled?: boolean
+      /** Inclusive end date (YYYY-MM-DD) */
+      to: string
+    }
     PrintOptions: {
       /** Print the dietary and allergen statements the recipe's source makes */
       claims?: boolean
@@ -1700,6 +1708,8 @@ export interface components {
       custom_scale?: string
       /** Print the recipe's headnote */
       description?: boolean
+      /** Include a title page, table of contents, and section headings when printing a full-page book; on by default */
+      front_matter?: boolean
       /** Whether the recipe photograph is printed */
       image?: "automatic" | "include" | "omit"
       /** Full-page composition */
@@ -1726,9 +1736,15 @@ export interface components {
     PrintRequestBody: {
       /** Book to print instead of a recipe selection */
       book?: string
+      /** Include already-bought items when printing a shopping list */
+      include_bought?: boolean
+      /** Meal plan date range to print */
+      meal_plan?: components["schemas"]["PrintMealPlanScope"]
       options?: components["schemas"]["PrintOptions"]
       /** Library entries to print, in the order they should appear. Capabilities report the most one document holds. */
       recipes?: string[] | null
+      /** Shopping list ID to print as a checklist */
+      shopping_list?: string
     }
     PrintedRecipe: {
       entry_id: string
