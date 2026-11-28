@@ -210,6 +210,7 @@ export function RecipePage(props: CreateRecipeReaderOptions) {
             languages={
               <TranslationLanguages
                 language={loaded().value.recipe.language}
+                title={loaded().value.recipe.title}
                 renditions={latestUnlessFailed(translations)?.renditions ?? []}
               />
             }

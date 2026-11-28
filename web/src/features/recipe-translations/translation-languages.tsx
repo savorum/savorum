@@ -1,83 +1,100 @@
 import { Link } from "@tanstack/solid-router"
+import { Check, ChevronDown } from "lucide-solid"
 import { For, Show } from "solid-js"
 import { css } from "styled-system/css"
 
 import type { TranslationRendition } from "@/api/client"
+import {
+  Menu,
+  MenuIndicator,
+  MenuItem,
+  MenuItemDescription,
+  MenuItemText,
+} from "@/components/ui/menu"
+import { quietTrigger } from "@/components/ui/select"
 import { nativeLanguageName } from "@/lib/direction"
 import { interfaceAttributes } from "@/lib/i18n"
 
 import { m } from "../../lib/messages.ts"
 
 const styles = {
-  nav: css({
-    alignItems: "baseline",
-    color: "fg.muted",
-    display: "flex",
-    flexWrap: "wrap",
-    fontSize: "sm",
-    rowGap: "1",
-    columnGap: "3",
-    marginTop: "2",
-  }),
-  list: css({
-    display: "flex",
-    flexWrap: "wrap",
-    rowGap: "1",
-    columnGap: "3",
-    listStyle: "none",
-    margin: "0",
-    padding: "0",
-  }),
-  current: css({ color: "fg.default", fontWeight: "semibold" }),
-  link: css({
-    color: "fg.muted",
-    textDecoration: "underline",
-    textDecorationColor: "border.default",
-    textUnderlineOffset: "3px",
-    _hover: { color: "accent.default" },
-  }),
+  hidden: css({ srOnly: true }),
+  current: css({ color: "accent.default", flexShrink: "0" }),
 }
 
 /**
- * The languages a recipe is available in. Each is its own recipe with its own
- * address, so choosing one navigates rather than swapping text in place.
+ * Chooses which language to read a recipe in. Each translation is its own
+ * recipe with its own address, so its entry is a link.
  */
 export function TranslationLanguages(props: {
   language?: string
+  title?: string
   renditions: TranslationRendition[]
 }) {
-  const others = () =>
-    [...props.renditions].sort((left, right) =>
-      nativeLanguageName(left.language).localeCompare(nativeLanguageName(right.language)),
+  const current = () => (props.language ? nativeLanguageName(props.language) : undefined)
+  const others = () => {
+    const collator = new Intl.Collator(interfaceAttributes().lang)
+    return [...props.renditions].sort((left, right) =>
+      collator.compare(nativeLanguageName(left.language), nativeLanguageName(right.language)),
     )
+  }
   return (
-    <Show when={props.language && props.renditions.length > 0}>
-      <nav class={styles.nav} aria-label={m.translations_languages()} {...interfaceAttributes()}>
-        <span aria-hidden="true">{m.translations_languages()}</span>
-        <ul class={styles.list} role="list">
-          <li>
-            <span class={styles.current} lang={props.language} aria-current="page">
-              {nativeLanguageName(props.language!)}
-            </span>
-          </li>
-          <For each={others()}>
-            {(rendition) => (
-              <li>
+    <Show when={props.renditions.length > 0}>
+      <Menu
+        trigger={(triggerProps) => (
+          <button {...triggerProps()} type="button" class={quietTrigger}>
+            <Show when={current()} fallback={<span>{m.translations_languages()}</span>}>
+              {(name) => (
+                <>
+                  <span class={styles.hidden}>{m.metadata_language()}</span>{" "}
+                  <span lang={props.language}>{name()}</span>
+                </>
+              )}
+            </Show>
+            <MenuIndicator>
+              <ChevronDown aria-hidden="true" size={16} />
+            </MenuIndicator>
+          </button>
+        )}
+      >
+        <Show when={props.language}>
+          {(language) => (
+            <MenuItem value={language()} lang={language()} aria-current="page">
+              <MenuItemText>
+                {current()}
+                <Show when={props.title}>
+                  <MenuItemDescription>{props.title}</MenuItemDescription>
+                </Show>
+              </MenuItemText>
+              <Check class={styles.current} aria-hidden="true" size={16} />
+            </MenuItem>
+          )}
+        </Show>
+        <For each={others()}>
+          {(rendition) => (
+            <MenuItem
+              value={rendition.id}
+              valueText={nativeLanguageName(rendition.language)}
+              asChild={(itemProps) => (
                 <Link
-                  class={styles.link}
+                  {...itemProps()}
                   to="/recipes/$recipeId"
                   params={{ recipeId: rendition.id }}
                   hreflang={rendition.language}
                   lang={rendition.language}
-                  title={rendition.title}
                 >
-                  {nativeLanguageName(rendition.language)}
+                  <MenuItemText>
+                    {nativeLanguageName(rendition.language)}
+                    <Show when={rendition.title}>
+                      <MenuItemDescription>{rendition.title}</MenuItemDescription>
+                    </Show>
+                  </MenuItemText>
                 </Link>
-              </li>
-            )}
-          </For>
-        </ul>
-      </nav>
+              )}
+            />
+          )}
+        </For>
+      </Menu>
     </Show>
   )
 }

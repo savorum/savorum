@@ -124,7 +124,7 @@ export interface RecipeArticleProps {
   toolbar?: JSX.Element
   /** Library organization rendered after the recipe. */
   footer?: JSX.Element
-  /** The recipe's other languages, shown beside its secondary details. */
+  /** The language chooser, shown beside the measurement chooser. A read-only article has neither. */
   languages?: JSX.Element
   readOnly?: boolean
   image?: (className: string) => JSX.Element
@@ -274,8 +274,6 @@ export const RecipeArticle = (props: RecipeArticleProps) => {
             </p>
           </Show>
 
-          {props.languages}
-
           <Show when={phases().length > 0 || disputedTotal()}>
             <div class={styles.phases} aria-label={m.recipe_article_time_phases()}>
               <For each={phases()}>{(phase) => <bdi class={styles.phase}>{phase}</bdi>}</For>
@@ -301,6 +299,7 @@ export const RecipeArticle = (props: RecipeArticleProps) => {
               rememberedYield={props.rememberedYield}
               rememberedScale={props.rememberedScale}
               onRemember={props.onRemember}
+              languages={props.languages}
             />
           </Show>
         </div>

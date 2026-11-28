@@ -1,5 +1,5 @@
 import { Info, Minus, Plus } from "lucide-solid"
-import { For, Show, createMemo } from "solid-js"
+import { For, type JSX, Show, createMemo } from "solid-js"
 import { css } from "styled-system/css"
 import { recipePage } from "styled-system/recipes"
 
@@ -160,6 +160,8 @@ export function RecipeScaleControls(props: {
   rememberedYield?: Rational
   rememberedScale?: Rational
   onRemember?: (batch: { yield?: Rational; scale?: Rational } | undefined) => void
+  /** The language chooser, shown beside the measurement chooser. */
+  languages?: JSX.Element
 }) {
   const layout = recipePage()
   const scale = () => props.scale ?? rational(1n)
@@ -401,6 +403,7 @@ export function RecipeScaleControls(props: {
           onValueChange={(value) => setMeasurementSystem(value as MeasurementSystem)}
           items={measurementOptions}
         />
+        {props.languages}
       </div>
     </div>
   )
