@@ -100,3 +100,30 @@ test("updating usage counts reorders labels without replacing the focused card",
   expect(screen.getByRole("link")).toBe(card)
   expect(document.activeElement).toBe(card)
 })
+
+test("cards deduplicate matching facet and tag names and cap language overflow", () => {
+  const screen = render(() => (
+    <RecipeCard
+      recipe={{
+        ...recipe,
+        language: "en",
+        tags: [{ id: "main-tag", name: "Main course", color: "#53745b" }],
+        facets: [
+          { id: "main-course", kind: "course", value: "Main course" },
+          { id: "baking-course", kind: "course", value: "Baking" },
+          { id: "baking-method", kind: "method", value: "Baking" },
+        ],
+        translations: [
+          { id: "de", title: "Abendessen", language: "de", matched: false },
+          { id: "es", title: "Cena", language: "es", matched: false },
+          { id: "fr", title: "Dîner", language: "fr", matched: false },
+          { id: "it", title: "Cena", language: "it", matched: false },
+        ],
+      }}
+    />
+  ))
+  expect(screen.getAllByText("Main course", { exact: true })).toHaveLength(1)
+  expect(screen.getAllByText("Baking", { exact: true })).toHaveLength(1)
+  expect(screen.queryByText(/^\+/)).toBeNull()
+  expect(screen.getByText(/also in.*Deutsch.*Español.*\+2/)).toBeTruthy()
+})

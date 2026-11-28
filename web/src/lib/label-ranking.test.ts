@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-import { rankLabels, topLabels, type RankableLabel } from "./label-ranking.ts"
+import { dedupeLabelsByName, rankLabels, topLabels, type RankableLabel } from "./label-ranking.ts"
 
 const label = (name: string, kind: string, recipeCount: number): RankableLabel => ({
   name,
@@ -31,4 +31,17 @@ test("top skips unused labels and honours the limit", () => {
 
 test("equal scores keep alphabetical order", () => {
   assert.deepEqual(names(rankLabels([label("b", "tag", 3), label("A", "tag", 3)])), ["A", "b"])
+})
+
+test("dedupeLabelsByName collapses case-insensitive duplicates and preserves colour", () => {
+  const deduped = dedupeLabelsByName([
+    { name: "Main course", kind: "course", recipeCount: 5, color: undefined },
+    { name: "main course", kind: "tag", recipeCount: 3, color: "#53745b" },
+    { name: "Baking", kind: "method", recipeCount: 4, color: undefined },
+    { name: "Baking", kind: "course", recipeCount: 2, color: undefined },
+  ])
+  assert.deepEqual(deduped, [
+    { name: "Main course", kind: "course", recipeCount: 5, color: "#53745b" },
+    { name: "Baking", kind: "method", recipeCount: 4, color: undefined },
+  ])
 })

@@ -48,9 +48,13 @@ export function localizeDecimal(value: string, locale = presentationContext().lo
 }
 
 /** Joins names into one phrase in the interface language, such as "A, B and C". */
-export function formatList(values: string[]): string {
+export function formatList(
+  values: string[],
+  type: Intl.ListFormatType = "conjunction",
+  style: Intl.ListFormatStyle = "long",
+): string {
   try {
-    return new Intl.ListFormat(presentationContext().locale, { type: "conjunction" }).format(values)
+    return new Intl.ListFormat(presentationContext().locale, { type, style }).format(values)
   } catch {
     return values.join(", ")
   }
