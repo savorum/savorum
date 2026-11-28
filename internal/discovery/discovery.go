@@ -18,11 +18,12 @@ import (
 
 // Paths of the documents this package serves.
 const (
-	GuidePath   = "/llms.txt"
-	AgentsPath  = "/AGENTS.md"
-	SpecPath    = "/openapi.json"
-	CatalogPath = "/.well-known/api-catalog"
-	TokensPath  = "/account/tokens"
+	GuidePath         = "/llms.txt"
+	AgentsPath        = "/AGENTS.md"
+	SpecPath          = "/openapi.json"
+	CatalogPath       = "/.well-known/api-catalog"
+	MCPServerCardPath = "/.well-known/mcp/server-card.json"
+	TokensPath        = "/account/tokens"
 )
 
 //go:embed guide.md
@@ -84,6 +85,8 @@ func Handler(next http.Handler, options Options) http.Handler {
 			serveGuide(w, r, origin)
 		case read && r.URL.Path == CatalogPath:
 			serveCatalog(w, r, origin)
+		case read && r.URL.Path == MCPServerCardPath:
+			serveMCPServerCard(w, r, origin)
 		case read && r.URL.Path == SpecPath && spec() != nil:
 			w.Header().Set("Content-Type", "application/openapi+json")
 			w.Header().Set("Cache-Control", "no-cache")
@@ -176,6 +179,49 @@ func serveCatalog(w http.ResponseWriter, r *http.Request, origin string) {
 
 	if r.Method == http.MethodGet {
 		if err := json.NewEncoder(w).Encode(catalog); err != nil {
+			return
+		}
+	}
+}
+
+type mcpServerCard struct {
+	Schema      string `json:"$schema"`
+	Name        string `json:"name"`
+	Title       string `json:"title"`
+	Version     string `json:"version"`
+	WebsiteURL  string `json:"websiteUrl"` //nolint:tagliatelle // MCP server.json camelCase schema field
+	Description string `json:"description"`
+	Remotes     []struct {
+		Type string `json:"type"`
+		URL  string `json:"url"`
+	} `json:"remotes"`
+	Documentation string `json:"documentation"`
+	OpenAPI       string `json:"openapi"`
+	OAuthResource string `json:"oauth_protected_resource"`
+}
+
+func serveMCPServerCard(w http.ResponseWriter, r *http.Request, origin string) {
+	card := mcpServerCard{
+		Schema:      "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+		Name:        "io.github.savorum/savorum",
+		Title:       "Savorum",
+		Description: "Recipe library with structured ingredients, meal planning, shopping lists, and SREF exchange.",
+		Version:     buildinfo.CurrentVersion(),
+		WebsiteURL:  "https://savorum.app",
+		Remotes: []struct {
+			Type string `json:"type"`
+			URL  string `json:"url"`
+		}{{Type: "streamable-http", URL: origin + "/mcp"}},
+		Documentation: origin + GuidePath,
+		OpenAPI:       origin + SpecPath,
+		OAuthResource: origin + "/.well-known/oauth-protected-resource/mcp",
+	}
+
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-cache")
+
+	if r.Method == http.MethodGet {
+		if err := json.NewEncoder(w).Encode(card); err != nil {
 			return
 		}
 	}
