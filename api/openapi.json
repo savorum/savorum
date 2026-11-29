@@ -10956,6 +10956,16 @@
             },
             "description": "Operation completed."
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -11064,6 +11074,16 @@
               }
             },
             "description": "Operation completed."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -11277,6 +11297,16 @@
             },
             "description": "Operation completed."
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -11472,6 +11502,16 @@
             },
             "description": "Completed"
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -11576,6 +11616,16 @@
             },
             "description": "Completed"
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -11627,6 +11677,16 @@
               }
             },
             "description": "Completed"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -11690,6 +11750,16 @@
               }
             },
             "description": "Completed"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -11807,6 +11877,16 @@
             },
             "description": "Operation completed."
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -11858,6 +11938,16 @@
               }
             },
             "description": "Operation completed."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -12176,6 +12266,16 @@
             },
             "description": "Completed."
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -12311,6 +12411,16 @@
               }
             },
             "description": "Completed."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -12451,6 +12561,16 @@
             },
             "description": "Completed."
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -12513,6 +12633,16 @@
               }
             },
             "description": "Operation completed."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -12733,6 +12863,16 @@
               }
             },
             "description": "Completed."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -12990,6 +13130,16 @@
               }
             },
             "description": "Operation completed."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -16908,6 +17058,16 @@
               }
             }
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -17008,6 +17168,16 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -18506,6 +18676,16 @@
               }
             }
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -18631,6 +18811,16 @@
                 }
               }
             }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -18758,6 +18948,16 @@
               }
             }
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -18883,6 +19083,16 @@
                 }
               }
             }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -19010,6 +19220,16 @@
               }
             }
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -19135,6 +19355,16 @@
                 }
               }
             }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -19278,6 +19508,16 @@
               }
             },
             "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -19694,6 +19934,16 @@
               }
             }
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -20007,6 +20257,16 @@
                 }
               }
             }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -20707,6 +20967,16 @@
               }
             }
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -21158,6 +21428,16 @@
             },
             "description": "OK"
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -21273,6 +21553,16 @@
                 }
               }
             }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -21493,6 +21783,16 @@
                 }
               }
             }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -22330,6 +22630,16 @@
               }
             }
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -22801,6 +23111,16 @@
             },
             "description": "Operation completed."
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -22871,6 +23191,16 @@
               }
             },
             "description": "Operation completed."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -22983,6 +23313,16 @@
               }
             },
             "description": "Completed"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -23182,6 +23522,16 @@
             },
             "description": "Operation completed."
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -23252,6 +23602,16 @@
               }
             },
             "description": "Operation completed."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -23360,6 +23720,16 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -23527,6 +23897,16 @@
                 }
               }
             }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -24065,6 +24445,16 @@
                 }
               }
             }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -25125,6 +25515,16 @@
               }
             }
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -25226,6 +25626,16 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -26366,6 +26776,16 @@
               }
             }
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -26996,6 +27416,16 @@
             },
             "description": "OK"
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -27087,6 +27517,16 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -27189,6 +27629,16 @@
             },
             "description": "OK"
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -27246,6 +27696,16 @@
                 }
               }
             }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -27337,6 +27797,16 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -27961,6 +28431,16 @@
               }
             }
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -28156,6 +28636,16 @@
                 }
               }
             }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -29391,6 +29881,16 @@
               }
             }
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -29492,6 +29992,16 @@
             },
             "description": "OK"
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -29592,6 +30102,16 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -29779,6 +30299,16 @@
             },
             "description": "OK"
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -29872,6 +30402,16 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -29977,6 +30517,16 @@
                 }
               }
             }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -30955,6 +31505,16 @@
               }
             }
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -31479,6 +32039,16 @@
               }
             }
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -31642,6 +32212,16 @@
                 }
               }
             }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -32280,6 +32860,16 @@
               }
             }
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -32532,6 +33122,16 @@
             },
             "description": "OK"
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -32710,6 +33310,16 @@
             },
             "description": "OK"
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -32795,6 +33405,16 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -32882,6 +33502,16 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -32990,6 +33620,16 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -33163,6 +33803,16 @@
                 }
               }
             }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -33903,6 +34553,16 @@
           "204": {
             "description": "No Content"
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -34239,6 +34899,16 @@
             },
             "description": "Operation completed."
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -34309,6 +34979,16 @@
               }
             },
             "description": "Operation completed."
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {
@@ -34538,6 +35218,16 @@
               }
             }
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -34757,6 +35447,16 @@
                 }
               }
             }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "The request body is not JSON or repeats an object key (`request-invalid`)."
           },
           "401": {
             "content": {

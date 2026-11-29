@@ -315,12 +315,12 @@ func TestImportValidatesOriginalSREFJSONBytes(t *testing.T) {
 
 	rejected := request(t, handler, http.MethodPost, "/api/v1/recipes/import",
 		[]byte(`{"recipes":[`+duplicate+`]}`))
-	if rejected.Code != http.StatusUnprocessableEntity || !strings.Contains(rejected.Body.String(), "sref-invalid") {
+	if rejected.Code != http.StatusBadRequest || !strings.Contains(rejected.Body.String(), `"code":"request-invalid"`) {
 		t.Fatalf("duplicate import status=%d body=%s", rejected.Code, rejected.Body.String())
 	}
 
-	if strings.Contains(rejected.Body.String(), "large") || strings.Contains(rejected.Body.String(), "duplicate JSON") {
-		t.Fatalf("duplicate diagnostic exposed parser internals: %s", rejected.Body.String())
+	if strings.Contains(rejected.Body.String(), "large") {
+		t.Fatalf("duplicate diagnostic echoed the request body: %s", rejected.Body.String())
 	}
 }
 

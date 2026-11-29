@@ -27,6 +27,7 @@ Notable changes to Savorum Core. Each release publishes
 - Bundle PaddleOCR via ONNX Runtime alongside Tesseract in the `documents` image, supporting 35 OCR languages with lower peak memory, automatic rotation recovery, and dark-mode screenshot inversion.
 - Use server-side bulk endpoints for bulk tag and facet updates in the web library.
 - Reject `on_duplicate` in URL preview requests; choose the duplicate policy when committing the preview.
+- Reject JSON request bodies that repeat an object key, and leave the request body out of 400 `request-invalid` problems.
 
 ### Fixed
 
