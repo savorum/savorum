@@ -468,16 +468,26 @@ func OpenSealed(ctx context.Context, input, password string, limits Limits) (*Op
 	}
 
 	opened := &Opened{Archive: filepath.Join(root, sealedArchiveName), WebhookSecrets: filepath.Join(root, sealedSecretsDir), root: root, release: release}
-	if err := extractSealed(ctx, plain, root, limits.MaximumExpandedBytes); err != nil {
+
+	staging, err := os.OpenRoot(root)
+	if err != nil {
 		_ = opened.Close()
-		return nil, err
+		return nil, fmt.Errorf("open backup staging directory: %w", err)
+	}
+
+	extractErr := extractSealed(ctx, plain, staging, limits.MaximumExpandedBytes)
+	_ = staging.Close()
+
+	if extractErr != nil {
+		_ = opened.Close()
+		return nil, extractErr
 	}
 
 	return opened, nil
 }
 
-func extractSealed(ctx context.Context, plain io.Reader, root string, budget int64) error {
-	if err := os.Mkdir(filepath.Join(root, sealedSecretsDir), 0o700); err != nil {
+func extractSealed(ctx context.Context, plain io.Reader, root *os.Root, budget int64) error {
+	if err := root.Mkdir(sealedSecretsDir, 0o700); err != nil {
 		return fmt.Errorf("create webhook key staging: %w", err)
 	}
 
@@ -513,18 +523,18 @@ func extractSealed(ctx context.Context, plain io.Reader, root string, budget int
 		case name == sealedArchiveName && manifestSeen && !archiveSeen:
 			archiveSeen = true
 
-			if err := copySealedFile(reader, filepath.Join(root, sealedArchiveName), header.Size); err != nil {
+			if err := copySealedFile(reader, root, sealedArchiveName, header.Size); err != nil {
 				return err
 			}
 		case strings.HasPrefix(name, sealedSecretsDir+"/") && archiveSeen:
 			key := strings.TrimPrefix(name, sealedSecretsDir+"/")
 			keys++
 
-			if key == "" || key == "." || key == ".." || strings.ContainsAny(key, `/\`) || header.Size > maximumWebhookKeySize || keys > storagebudget.NativeWebhookKeys() {
+			if !filepath.IsLocal(key) || key == "." || strings.ContainsAny(key, `/\`) || header.Size > maximumWebhookKeySize || keys > storagebudget.NativeWebhookKeys() {
 				return errors.New("backup contents are malformed")
 			}
 
-			if err := copySealedFile(reader, filepath.Join(root, sealedSecretsDir, key), header.Size); err != nil {
+			if err := copySealedFile(reader, root, filepath.Join(sealedSecretsDir, key), header.Size); err != nil {
 				return err
 			}
 		default:
@@ -574,8 +584,8 @@ func readSealedManifest(reader io.Reader, size int64) error {
 	return nil
 }
 
-func copySealedFile(reader io.Reader, path string, size int64) error {
-	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600) //nolint:gosec // The path is inside a new private staging directory.
+func copySealedFile(reader io.Reader, root *os.Root, path string, size int64) error {
+	file, err := root.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return fmt.Errorf("stage backup file: %w", err)
 	}

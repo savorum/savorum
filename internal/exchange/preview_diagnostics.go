@@ -73,7 +73,7 @@ func hasWarning(diagnostics []ImportDiagnostic) bool {
 func withPendingAssets(document recipe.Document, item ImportItem) recipe.Document {
 	// Match identifiers and paths as write validation does: asset paths are
 	// unique without regard to case.
-	present := make(map[string]struct{}, 2*len(document.Assets))
+	present := make(map[string]struct{})
 	for _, asset := range document.Assets {
 		present[asset.ID] = struct{}{}
 		present[strings.ToLower(asset.Path)] = struct{}{}
