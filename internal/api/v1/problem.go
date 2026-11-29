@@ -50,6 +50,29 @@ func documentProblemExtensions(api huma.API) {
 	}}}
 }
 
+// documentBodyDecoding declares the 400 that every JSON request body can
+// return when it is not JSON or repeats an object key.
+func documentBodyDecoding(document *huma.OpenAPI) {
+	for _, path := range document.Paths {
+		for _, operation := range []*huma.Operation{path.Get, path.Post, path.Put, path.Patch, path.Delete, path.Head, path.Options, path.Trace} {
+			if operation == nil || operation.RequestBody == nil || operation.RequestBody.Content["application/json"] == nil {
+				continue
+			}
+
+			if _, documented := operation.Responses["400"]; documented {
+				continue
+			}
+
+			operation.Responses["400"] = &huma.Response{
+				Description: "The request body is not JSON or repeats an object key (`request-invalid`).",
+				Content: map[string]*huma.MediaType{
+					"application/problem+json": {Schema: &huma.Schema{Ref: "#/components/schemas/ErrorModel"}},
+				},
+			}
+		}
+	}
+}
+
 func storageProblem(err error) *Problem {
 	if errors.Is(err, memoryspace.ErrResourceMemory) {
 		return problem(http.StatusServiceUnavailable, "operation-memory-exhausted", "This operation needs more memory than is safely available. Try a smaller operation or contact support.")
@@ -184,6 +207,11 @@ func contractErrors(_ huma.Context, status string, value any) (any, error) {
 	result := &Problem{ErrorModel: model, Code: code}
 	for _, detail := range model.Errors {
 		if detail != nil {
+			// A body that fails to decode is not echoed back.
+			if model.Status == http.StatusBadRequest && detail.Location == "body" {
+				detail.Value = nil
+			}
+
 			result.Violations = append(result.Violations, ProblemViolation{Code: "invalid-value", Location: detail.Location})
 		}
 	}

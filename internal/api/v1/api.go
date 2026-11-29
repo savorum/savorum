@@ -313,6 +313,7 @@ func New(service RecipeService, health HealthChecker, printer PrintService, opti
 	registerCapabilities(api, options, printRecipeLimit(printer))
 	documentProblemExtensions(api)
 	documentResponseCompatibility(api)
+	documentBodyDecoding(api.OpenAPI())
 	describeSecurity(api.OpenAPI())
 
 	operations := wrapped(humaMux, options.Wrap)

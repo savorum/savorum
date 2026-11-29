@@ -1,10 +1,10 @@
 # syntax=docker/dockerfile:1.7
 
 ARG GO_VERSION=1.27.4
-ARG NODE_VERSION=26.13.0
+ARG NODE_VERSION=26.13.1
 
 # Release builds supply the verified frontend through the web build context.
-FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-bookworm@sha256:a546d3f8acd2af4382668a7e6acd3bc4418e6a27478373e3246f8162f5181509 AS web
+FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-bookworm@sha256:893ea48106e988a5f91e69629d6472600daa9d0494adf7db87eb0b886ce82255 AS web
 WORKDIR /src
 COPY scripts/corepack/package.json scripts/corepack/package-lock.json /opt/corepack/
 ENV PATH="/opt/corepack/node_modules/.bin:${PATH}"
@@ -20,7 +20,7 @@ COPY web/ web/
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
     pnpm --dir web install --frozen-lockfile && pnpm --dir web run build
 
-FROM --platform=$BUILDPLATFORM golang:${GO_VERSION}-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea AS build
+FROM --platform=$BUILDPLATFORM golang:${GO_VERSION}-bookworm@sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34 AS build
 ARG TARGETOS
 ARG TARGETARCH
 ARG VERSION=development

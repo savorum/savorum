@@ -2513,7 +2513,7 @@ export interface paths {
       }
       body: components["schemas"]["DeleteAccountRequest"]
       data: Record<string, never>
-      error: components["schemas"]["AccountProblem"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
     /** Update the current account */
     patch: {
@@ -2525,7 +2525,7 @@ export interface paths {
       }
       body: components["schemas"]["UpdateAccountRequest"]
       data: components["schemas"]["AccountUser"]
-      error: components["schemas"]["AccountProblem"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/account/audit": {
@@ -2574,7 +2574,7 @@ export interface paths {
       }
       body: components["schemas"]["AssistantApprovalRequest"]
       data: components["schemas"]["AssistantApprovalResponse"]
-      error: components["schemas"]["AccountProblem"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/account/connections": {
@@ -2610,7 +2610,7 @@ export interface paths {
     post: {
       body: components["schemas"]["GroupMapping"]
       data: components["schemas"]["GroupMapping"]
-      error: components["schemas"]["AccountProblem"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/account/group-mappings/{id}": {
@@ -2630,7 +2630,7 @@ export interface paths {
     post: {
       body: components["schemas"]["InvitationAcceptRequest"]
       data: components["schemas"]["AcceptedResponse"]
-      error: components["schemas"]["AccountProblem"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/account/invitations/preview": {
@@ -2638,7 +2638,7 @@ export interface paths {
     post: {
       body: components["schemas"]["InvitationAcceptRequest"]
       data: components["schemas"]["InvitationPreview"]
-      error: components["schemas"]["AccountProblem"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/account/invitations/register": {
@@ -2652,7 +2652,7 @@ export interface paths {
       }
       body: components["schemas"]["InvitationRegisterRequest"]
       data: components["schemas"]["LoginResponse"]
-      error: components["schemas"]["AccountProblem"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/account/invitations/{id}": {
@@ -2678,7 +2678,7 @@ export interface paths {
       }
       body: components["schemas"]["SelectLibraryRequest"]
       data: Record<string, never>
-      error: components["schemas"]["AccountProblem"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/account/login": {
@@ -2686,7 +2686,7 @@ export interface paths {
     post: {
       body: components["schemas"]["LoginRequest"]
       data: components["schemas"]["LoginResponse"]
-      error: components["schemas"]["AccountProblem"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/account/logout": {
@@ -2758,7 +2758,7 @@ export interface paths {
         [key: string]: unknown
       }
       data: components["schemas"]["CredentialLoginResponse"]
-      error: components["schemas"]["AccountProblem"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/account/passkeys/register/begin": {
@@ -2794,7 +2794,7 @@ export interface paths {
         [key: string]: unknown
       }
       data: Record<string, never>
-      error: components["schemas"]["AccountProblem"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/account/passkeys/{id}": {
@@ -2812,7 +2812,7 @@ export interface paths {
         name: string
       }
       data: Record<string, never>
-      error: components["schemas"]["AccountProblem"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
     /** Revoke a passkey */
     delete: {
@@ -2839,7 +2839,7 @@ export interface paths {
       }
       body: components["schemas"]["PasswordRequest"]
       data: Record<string, never>
-      error: components["schemas"]["AccountProblem"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/account/providers/{id}/dependencies": {
@@ -2884,7 +2884,7 @@ export interface paths {
         login: string
       }
       data: components["schemas"]["CredentialLoginResponse"]
-      error: components["schemas"]["AccountProblem"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/account/sessions": {
@@ -2937,7 +2937,7 @@ export interface paths {
       }
       body: components["schemas"]["TokenRequest"]
       data: components["schemas"]["TokenGrant"]
-      error: components["schemas"]["AccountProblem"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/account/tokens/{id}": {
@@ -3331,7 +3331,7 @@ export interface paths {
       }
       body: components["schemas"]["BookInput"]
       data: components["schemas"]["Book"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/books/lookup": {
@@ -3339,7 +3339,7 @@ export interface paths {
     post: {
       body: components["schemas"]["LookupInputBody"]
       data: components["schemas"]["LookupOutputBookSelectionSummaryBody"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/books/suggestions": {
@@ -3541,7 +3541,7 @@ export interface paths {
       }
       body: components["schemas"]["Apply-bulk-book-recipesRequest"]
       data: components["schemas"]["BulkOutputBody"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/bulk/recipes/facets": {
@@ -3554,7 +3554,7 @@ export interface paths {
       }
       body: components["schemas"]["Apply-bulk-facets-recipesRequest"]
       data: components["schemas"]["BulkOutputBody"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/bulk/recipes/read": {
@@ -3567,7 +3567,7 @@ export interface paths {
       }
       body: components["schemas"]["Apply-bulk-read-recipesRequest"]
       data: components["schemas"]["BulkOutputBody"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/bulk/recipes/restore": {
@@ -3580,7 +3580,7 @@ export interface paths {
       }
       body: components["schemas"]["Apply-bulk-restore-recipesRequest"]
       data: components["schemas"]["BulkOutputBody"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/bulk/recipes/tags": {
@@ -3593,7 +3593,7 @@ export interface paths {
       }
       body: components["schemas"]["Apply-bulk-tags-recipesRequest"]
       data: components["schemas"]["BulkOutputBody"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/bulk/recipes/trash": {
@@ -3606,7 +3606,7 @@ export interface paths {
       }
       body: components["schemas"]["Apply-bulk-trash-recipesRequest"]
       data: components["schemas"]["BulkOutputBody"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/calendar-feeds": {
@@ -3625,7 +3625,7 @@ export interface paths {
       }
       body: components["schemas"]["CalendarFeedInputBody"]
       data: components["schemas"]["CalendarFeedSecret"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/calendar-feeds/{id}": {
@@ -3691,7 +3691,7 @@ export interface paths {
       }
       body: components["schemas"]["ExportInput"]
       data: components["schemas"]["JobResource"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/exports/sref-bundle": {
@@ -3728,7 +3728,7 @@ export interface paths {
       }
       body: components["schemas"]["FacetInput"]
       data: components["schemas"]["Facet"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/facets/{id}": {
@@ -3815,7 +3815,7 @@ export interface paths {
       }
       body: components["schemas"]["Create-import-jobRequest"]
       data: components["schemas"]["JobResource"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/import-jobs/{job_id}": {
@@ -3877,7 +3877,7 @@ export interface paths {
     post: {
       body: components["schemas"]["ParseIngredientLineInputBody"]
       data: components["schemas"]["ParseIngredientLineOutputBody"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/instance-webhooks": {
@@ -3896,7 +3896,7 @@ export interface paths {
       }
       body: components["schemas"]["Input"]
       data: components["schemas"]["Grant"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/instance-webhooks/{id}": {
@@ -3922,7 +3922,7 @@ export interface paths {
       }
       body: components["schemas"]["Input"]
       data: components["schemas"]["Subscription"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
     /** Delete instance webhook */
     delete: {
@@ -4059,7 +4059,7 @@ export interface paths {
       }
       body: components["schemas"]["Commit-automation-importRequest"]
       data: components["schemas"]["JobResource"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/jobs/{id}/downloads/{handle}": {
@@ -4134,7 +4134,7 @@ export interface paths {
       }
       body: components["schemas"]["CreateLibraryRequest"]
       data: components["schemas"]["Library"]
-      error: components["schemas"]["AccountProblem"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/libraries/{id}": {
@@ -4151,7 +4151,7 @@ export interface paths {
       }
       body: components["schemas"]["DeleteLibraryRequest"]
       data: Record<string, never>
-      error: components["schemas"]["AccountProblem"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/libraries/{id}/invitations": {
@@ -4174,7 +4174,7 @@ export interface paths {
       }
       body: components["schemas"]["InvitationCreateRequest"]
       data: components["schemas"]["InvitationCreateResponse"]
-      error: components["schemas"]["AccountProblem"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/libraries/{id}/members": {
@@ -4204,7 +4204,7 @@ export interface paths {
       }
       body: components["schemas"]["SetMemberRequest"]
       data: Record<string, never>
-      error: components["schemas"]["AccountProblem"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
     /** Remove a library member */
     delete: {
@@ -4236,7 +4236,7 @@ export interface paths {
       }
       body: components["schemas"]["RecoverLibraryRequest"]
       data: Record<string, never>
-      error: components["schemas"]["AccountProblem"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/me/preferences": {
@@ -4259,7 +4259,7 @@ export interface paths {
       }
       body: components["schemas"]["PreferencesInputBody"]
       data: components["schemas"]["UserPreferences"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/meals": {
@@ -4288,7 +4288,7 @@ export interface paths {
       }
       body: components["schemas"]["MealInput"]
       data: components["schemas"]["Meal"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/meals/calendar": {
@@ -4361,7 +4361,7 @@ export interface paths {
       }
       body: components["schemas"]["MealPlacementInput"]
       data: components["schemas"]["Meal"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/pantry": {
@@ -4505,7 +4505,7 @@ export interface paths {
       }
       body: components["schemas"]["RecipeDocument"]
       data: components["schemas"]["LibraryEntry"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/recipes/import": {
@@ -4513,7 +4513,7 @@ export interface paths {
     post: {
       body: components["schemas"]["ImportInput"]
       data: components["schemas"]["ImportOutputBody"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/recipes/import-external": {
@@ -4633,7 +4633,7 @@ export interface paths {
       }
       body: components["schemas"]["ImportJobStartInput"]
       data: components["schemas"]["ImportJobStartResponse"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/recipes/import-previews/{preview_id}/measurement-resolution-groups/{group_id}": {
@@ -4695,7 +4695,7 @@ export interface paths {
     post: {
       body: components["schemas"]["ImportURLInput"]
       data: components["schemas"]["ImportOutputBody"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/recipes/import-url/preview": {
@@ -4703,7 +4703,7 @@ export interface paths {
     post: {
       body: components["schemas"]["PreviewURLInput"]
       data: components["schemas"]["ImportPreviewResponse"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/recipes/lookup": {
@@ -4711,7 +4711,7 @@ export interface paths {
     post: {
       body: components["schemas"]["LookupInputBody"]
       data: components["schemas"]["LookupOutputRecipeSummaryBody"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/recipes/merge": {
@@ -4719,7 +4719,7 @@ export interface paths {
     post: {
       body: components["schemas"]["MergeInputBody"]
       data: components["schemas"]["LibraryEntry"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/recipes/merge/preview": {
@@ -4727,7 +4727,7 @@ export interface paths {
     post: {
       body: components["schemas"]["MergePreviewInputBody"]
       data: components["schemas"]["MergePreviewWire"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/recipes/suggestions": {
@@ -4818,7 +4818,7 @@ export interface paths {
       }
       body: components["schemas"]["CookingInput"]
       data: components["schemas"]["CookingRecord"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/recipes/{id}/cookings/{cooking_id}": {
@@ -4832,7 +4832,7 @@ export interface paths {
       }
       body: components["schemas"]["CookingInput"]
       data: components["schemas"]["CookingRecord"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
     /** Delete a cooking */
     delete: {
@@ -5030,7 +5030,7 @@ export interface paths {
       }
       body: components["schemas"]["SourceRefreshCommitInputBody"]
       data: components["schemas"]["LibraryEntry"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/recipes/{id}/source-refresh/preview": {
@@ -5043,7 +5043,7 @@ export interface paths {
       }
       body: components["schemas"]["SourceRefreshPreviewInputBody"]
       data: components["schemas"]["SourceRefreshPreviewWire"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/recipes/{id}/source-refresh/preview-url": {
@@ -5056,7 +5056,7 @@ export interface paths {
       }
       body: components["schemas"]["SourceRefreshURLInputBody"]
       data: components["schemas"]["SourceRefreshPreviewWire"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/recipes/{id}/translations": {
@@ -5081,7 +5081,7 @@ export interface paths {
       }
       body: components["schemas"]["LinkTranslationInputBody"]
       data: components["schemas"]["ChangedEntriesOutputBody"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/recipes/{id}/translations/draft": {
@@ -5095,7 +5095,7 @@ export interface paths {
       }
       body: components["schemas"]["DraftTranslationInputBody"]
       data: components["schemas"]["RecipeDocument"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/recipes/{id}/translations/new": {
@@ -5113,7 +5113,7 @@ export interface paths {
       }
       body: components["schemas"]["RecipeDocument"]
       data: components["schemas"]["LibraryEntry"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/recipes/{id}/translations/{counterpart}": {
@@ -5247,7 +5247,7 @@ export interface paths {
       }
       body: components["schemas"]["SavedMealInput"]
       data: components["schemas"]["SavedMeal"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/saved-meals/suggestions": {
@@ -5319,7 +5319,7 @@ export interface paths {
       }
       body: components["schemas"]["MealPlacementInput"]
       data: components["schemas"]["Meal"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/saved-views": {
@@ -5338,7 +5338,7 @@ export interface paths {
       }
       body: components["schemas"]["SavedViewInput"]
       data: components["schemas"]["SavedView"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/saved-views/{id}": {
@@ -5427,7 +5427,7 @@ export interface paths {
       }
       body: components["schemas"]["ShoppingListInput"]
       data: components["schemas"]["ShoppingList"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/shopping/lists/{list_id}": {
@@ -5473,7 +5473,7 @@ export interface paths {
       }
       body: components["schemas"]["ShoppingListRename"]
       data: components["schemas"]["ShoppingList"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/shopping/lists/{list_id}/activity": {
@@ -5512,7 +5512,7 @@ export interface paths {
       }
       body: components["schemas"]["ShoppingApplyInput"]
       data: components["schemas"]["ShoppingList"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/shopping/lists/{list_id}/changes": {
@@ -5530,7 +5530,7 @@ export interface paths {
       }
       body: components["schemas"]["ShoppingChange"]
       data: components["schemas"]["ShoppingList"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/shopping/lists/{list_id}/items": {
@@ -5548,7 +5548,7 @@ export interface paths {
       }
       body: components["schemas"]["Create-grocery-itemsRequest"]
       data: components["schemas"]["ShoppingList"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/shopping/lists/{list_id}/review": {
@@ -5565,7 +5565,7 @@ export interface paths {
       }
       body: components["schemas"]["ShoppingReviewInput"]
       data: components["schemas"]["ShoppingReview"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/storage-status": {
@@ -5591,7 +5591,7 @@ export interface paths {
       }
       body: components["schemas"]["TagInput"]
       data: components["schemas"]["Tag"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/tags/{id}": {
@@ -5679,7 +5679,7 @@ export interface paths {
     post: {
       body: components["schemas"]["EmptyTrashInputBody"]
       data: undefined
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/trash/recipes/{id}": {
@@ -5726,7 +5726,7 @@ export interface paths {
       }
       body: components["schemas"]["CreateUserRequest"]
       data: components["schemas"]["AccountUser"]
-      error: components["schemas"]["AccountProblem"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/users/{id}": {
@@ -5743,7 +5743,7 @@ export interface paths {
       }
       body: components["schemas"]["UpdateUserRequest"]
       data: Record<string, never>
-      error: components["schemas"]["AccountProblem"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/users/{id}/methods": {
@@ -5787,7 +5787,7 @@ export interface paths {
       }
       body: components["schemas"]["Input"]
       data: components["schemas"]["Grant"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
   }
   "/api/v1/webhooks/{id}": {
@@ -5813,7 +5813,7 @@ export interface paths {
       }
       body: components["schemas"]["Input"]
       data: components["schemas"]["Subscription"]
-      error: components["schemas"]["AccountProblem"] | components["schemas"]["ErrorModel"]
+      error: components["schemas"]["ErrorModel"] | components["schemas"]["AccountProblem"]
     }
     /** Delete library webhook */
     delete: {
