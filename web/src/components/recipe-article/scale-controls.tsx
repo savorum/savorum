@@ -1,13 +1,13 @@
 import { Info, Minus, Plus } from "lucide-solid"
-import { For, type JSX, Show, createMemo } from "solid-js"
+import { type JSX, Show, createMemo } from "solid-js"
 import { css } from "styled-system/css"
 import { recipePage } from "styled-system/recipes"
 
-import type { Recipe } from "@/api/client"
+import type { Recipe, RecipeYield } from "@/api/client"
 import { IconButton } from "@/components/ui/icon-button"
 import { Input } from "@/components/ui/input"
 import { Popover } from "@/components/ui/popover"
-import { Select } from "@/components/ui/select"
+import { Select, type SelectOption } from "@/components/ui/select"
 import { formatNumber, normalizeNumericInput } from "@/lib/locale-format"
 import { measurementSystem, setMeasurementSystem } from "@/lib/preferences"
 import { type Rational, compare, divide, multiply, rational } from "@/lib/rational"
@@ -16,12 +16,15 @@ import {
   cookNumber,
   ingredientsKeptAsWritten,
   ingredientsWithUnscaledAmounts,
+  type Presentation,
+  recipeMeasurementRegion,
+  showQuantity,
   yieldAmount,
   madeYieldLine,
   yieldLine,
   yieldNoun,
 } from "@/lib/recipe-format"
-import type { MeasurementSystem } from "@/lib/units"
+import type { MeasurementSystem, UnitConvention } from "@/lib/units"
 
 import { m } from "../../lib/messages.ts"
 
@@ -62,19 +65,8 @@ const styles = {
   }),
   batchGroup: css({ alignItems: "center", flexDirection: "row", columnGap: "3", rowGap: "1.5" }),
   batchLine: css({ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "2" }),
-  yieldChoices: css({ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "1.5" }),
-  yieldChoice: css({
-    background: "bg.muted",
-    borderRadius: "l1",
-    color: "fg.muted",
-    cursor: "pointer",
-    fontSize: "xs",
-    paddingBlock: "1",
-    paddingInline: "2",
-    _hover: { color: "fg.default" },
-    _focusVisible: { outline: "2px solid", outlineColor: "accent.default" },
-    _pressed: { background: "bg.surface", color: "fg.default", boxShadow: "xs" },
-  }),
+  // The chooser reads as the noun after the amount, in the sentence's own type.
+  yieldChooser: css({ "& [data-part=trigger]": { color: "fg.default", fontSize: "sm" } }),
   alsoMakes: css({ color: "fg.muted", fontSize: "xs", margin: "0" }),
   measureGroup: css({ columnGap: "1" }),
   remember: css({
@@ -94,32 +86,49 @@ const styles = {
   }),
 }
 
-const measurementOptions: { value: MeasurementSystem; label: string }[] = [
-  {
-    value: "original",
-    get label() {
-      return m.scale_controls_as_written()
-    },
-  },
-  {
-    value: "metric",
-    get label() {
-      return m.scale_controls_metric()
-    },
-  },
-  {
-    value: "us",
-    get label() {
-      return m.scale_controls_us()
-    },
-  },
-  {
-    value: "au",
-    get label() {
-      return m.scale_controls_australian()
-    },
-  },
-]
+/** Names a recipe's measurement convention, as in "Metric measures". */
+export const measuresName: Record<UnitConvention, () => string> = {
+  metric: () => m.recipe_article_metric_measures(),
+  us: () => m.recipe_article_us_measures(),
+  au: () => m.recipe_article_australian_measures(),
+  imperial: () => m.recipe_article_imperial_measures(),
+}
+
+const conversions = ["metric", "us", "au"] as const
+
+/**
+ * The recipe's own measures, named for their convention and marked as written,
+ * then each convention it can be converted to.
+ */
+function measurementOptions(written: UnitConvention | undefined): SelectOption[] {
+  const original: SelectOption = written
+    ? {
+        value: "original",
+        label: measuresName[written](),
+        description: m.scale_controls_as_written(),
+      }
+    : { value: "original", label: m.scale_controls_as_written() }
+  return [
+    original,
+    ...conversions
+      .filter((system) => system !== written)
+      .map((system) => ({ value: system, label: measuresName[system]() })),
+  ]
+}
+
+/**
+ * A yield without a single number to type, such as "10–12 servings", shown
+ * scaled between the batch stepper's buttons with its noun after them.
+ */
+export function steppedYield(
+  value: RecipeYield | undefined,
+  presentation: Presentation,
+): { amount: string; noun: string } | undefined {
+  const quantity = value?.quantity
+  if (quantity?.kind !== "simple" || quantity.unit) return undefined
+  const shown = showQuantity(quantity, presentation)
+  return shown ? { amount: shown.text, noun: yieldNoun(value) } : undefined
+}
 
 const scaleSteps: Rational[] = [
   rational(1n, 4n),
@@ -164,6 +173,7 @@ export function RecipeScaleControls(props: {
   languages?: JSX.Element
 }) {
   const layout = recipePage()
+  const written = createMemo(() => recipeMeasurementRegion(props.recipe))
   const scale = () => props.scale ?? rational(1n)
   const scaleIndex = () => scaleSteps.findIndex((step) => compare(step, scale()) === 0)
   const scaled = () => compare(scale(), rational(1n)) !== 0
@@ -192,6 +202,27 @@ export function RecipeScaleControls(props: {
     return written ? multiply(written, scale()) : undefined
   })
   const noun = () => yieldNoun(shown().value, wantedYield())
+  const stepped = createMemo(() =>
+    steppedYield(shown().value, {
+      system: measurementSystem(),
+      scale: scale(),
+      language: props.recipe.language,
+    }),
+  )
+  /** Each scalable yield named by its noun at the current scale, as the noun after the amount reads. */
+  const yieldOptions = createMemo(() => {
+    const nouns = scalableYields().map(({ value }) => {
+      const written = yieldAmount(value)
+      return yieldNoun(value, written ? multiply(written, scale()) : undefined)
+    })
+    const distinct = new Set(nouns).size === nouns.length
+    return scalableYields().map(({ value, index }, position) => ({
+      value: String(index),
+      label: distinct
+        ? nouns[position]
+        : yieldLine(value, { system: measurementSystem(), scale: rational(1n) }),
+    }))
+  })
 
   const stepScale = (direction: number) => {
     const index = scaleIndex()
@@ -253,7 +284,24 @@ export function RecipeScaleControls(props: {
             <Show
               when={wantedYield()}
               fallback={
-                <div class={styles.scale} role="group" aria-label={m.scale_controls_batch_size()}>
+                <div
+                  class={styles.scale}
+                  role="group"
+                  aria-label={
+                    stepped()
+                      ? m.scale_yield_group({ yieldLabel: stepped()!.noun })
+                      : m.scale_controls_batch_size()
+                  }
+                >
+                  <Show when={stepped()}>
+                    <span class={styles.yieldNoun}>{m.scale_controls_makes()}</span>
+                    <Show when={scaled()}>
+                      <span class={styles.factor} title={m.scale_controls_batch_size()}>
+                        {cookNumber(scale())}
+                        {m.common_times_symbol()}
+                      </span>
+                    </Show>
+                  </Show>
                   <IconButton
                     aria-label={m.scale_controls_make_less()}
                     size="xs"
@@ -264,7 +312,8 @@ export function RecipeScaleControls(props: {
                     <Minus aria-hidden="true" size={14} />
                   </IconButton>
                   <span class={styles.scaleValue} aria-live="polite">
-                    {scaled() ? `${cookNumber(scale())}×` : m.scale_controls_one_batch()}
+                    {stepped()?.amount ??
+                      (scaled() ? `${cookNumber(scale())}×` : m.scale_controls_one_batch())}
                   </span>
                   <IconButton
                     aria-label={m.scale_controls_make_more()}
@@ -275,6 +324,9 @@ export function RecipeScaleControls(props: {
                   >
                     <Plus aria-hidden="true" size={14} />
                   </IconButton>
+                  <Show when={stepped()}>
+                    {(shownYield) => <span class={styles.yieldNoun}>{shownYield().noun}</span>}
+                  </Show>
                 </div>
               }
             >
@@ -321,29 +373,25 @@ export function RecipeScaleControls(props: {
                   >
                     <Plus aria-hidden="true" size={14} />
                   </IconButton>
-                  <span class={styles.yieldNoun}>{noun()}</span>
+                  <Show
+                    when={props.onYieldIndexChange && scalableYields().length > 1}
+                    fallback={<span class={styles.yieldNoun}>{noun()}</span>}
+                  >
+                    <Select
+                      size="sm"
+                      quiet
+                      class={styles.yieldChooser}
+                      aria-label={m.scale_controls_scale_by()}
+                      value={String(shown().index)}
+                      onValueChange={(value) => props.onYieldIndexChange?.(Number(value))}
+                      items={yieldOptions()}
+                    />
+                  </Show>
                 </div>
               )}
             </Show>
           </Show>
         </div>
-        <Show when={props.onYieldIndexChange && scalableYields().length > 1}>
-          <div class={styles.yieldChoices} role="group" aria-label={m.scale_controls_scale_by()}>
-            <span class={layout.controlLabel}>{m.scale_controls_scale_by()}</span>
-            <For each={scalableYields()}>
-              {({ value, index }) => (
-                <button
-                  type="button"
-                  class={styles.yieldChoice}
-                  aria-pressed={shown().index === index}
-                  onClick={() => props.onYieldIndexChange?.(index)}
-                >
-                  {yieldLine(value, { system: measurementSystem(), scale: rational(1n) })}
-                </button>
-              )}
-            </For>
-          </div>
-        </Show>
         <Show when={alsoMakes().length > 0}>
           <p class={styles.alsoMakes}>
             {m.recipe_article_also_makes({ yields: alsoMakes().join(" · ") })}
@@ -399,9 +447,9 @@ export function RecipeScaleControls(props: {
           size="sm"
           quiet
           aria-label={m.scale_controls_measurements()}
-          value={measurementSystem()}
+          value={measurementSystem() === written() ? "original" : measurementSystem()}
           onValueChange={(value) => setMeasurementSystem(value as MeasurementSystem)}
-          items={measurementOptions}
+          items={measurementOptions(written())}
         />
         {props.languages}
       </div>
