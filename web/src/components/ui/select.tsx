@@ -27,6 +27,7 @@ const { withRootProvider, withContext } = createSlotRecipeContext(select)
 
 /** A name that belongs to the control rather than to the screen. */
 const visuallyHidden = css({ srOnly: true })
+const optionDescription = css({ color: "fg.muted", display: "block", textStyle: "xs" })
 
 /**
  * A chooser that reads as a line of text: its name and its value side by side,
@@ -105,6 +106,8 @@ const ItemGroupLabel = withContext(ArkSelect.ItemGroupLabel, "itemGroupLabel")
 export interface SelectOption {
   value: string
   label: string
+  /** A note under the label in the list; the trigger shows only the label. */
+  description?: string
   disabled?: boolean
 }
 
@@ -130,7 +133,17 @@ function flatten(items: SelectItems): SelectOption[] {
 
 const Choice = (props: { option: SelectOption }) => (
   <Item item={props.option}>
-    <ItemText>{props.option.label}</ItemText>
+    <ItemText>
+      {props.option.label}
+      <Show when={props.option.description}>
+        {(description) => (
+          <>
+            {" "}
+            <span class={optionDescription}>{description()}</span>
+          </>
+        )}
+      </Show>
+    </ItemText>
     <ItemIndicator>
       <Check aria-hidden="true" size={16} />
     </ItemIndicator>

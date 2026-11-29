@@ -5,7 +5,11 @@ import { recipePage } from "styled-system/recipes"
 import { type Recipe, assetURL, fallbackToOriginalImage } from "@/api/client"
 import { RecipeArticleBody } from "@/components/recipe-article/body"
 import { MediaDetails } from "@/components/recipe-article/facts"
-import { RecipeScaleControls } from "@/components/recipe-article/scale-controls"
+import {
+  RecipeScaleControls,
+  measuresName,
+  steppedYield,
+} from "@/components/recipe-article/scale-controls"
 import { languageDirection } from "@/lib/direction"
 import { formatDuration } from "@/lib/duration-format"
 import { interfaceAttributes } from "@/lib/i18n"
@@ -106,13 +110,6 @@ const styles = {
   disputedTotal: css({ flexBasis: "100%", margin: "0" }),
 }
 
-const regionNames: Record<string, () => string> = {
-  metric: () => m.recipe_article_metric_measures(),
-  us: () => m.recipe_article_us_measures(),
-  au: () => m.recipe_article_australian_measures(),
-  imperial: () => m.recipe_article_imperial_measures(),
-}
-
 export interface RecipeArticleProps {
   recipe: Recipe
   /**
@@ -205,16 +202,20 @@ export const RecipeArticle = (props: RecipeArticleProps) => {
     const entries: string[] = []
     const clock = timeSummaryLine(recipe())
     if (clock) entries.push(clock)
-    // A recipe whose yield is a number gets its own control below, so it is
-    // not also repeated here.
-    if (!writtenYield()) {
+    // A yield the scale controls show, as a number or a range, is not also
+    // repeated here.
+    const controlled =
+      writtenYield() || (!props.readOnly && steppedYield(shownYield().value, presentation()))
+    if (!controlled) {
       const yielded = yieldLine(shownYield().value, presentation())
       if (yielded) entries.push(yielded)
     }
     if (recipe().courses?.length) entries.push(recipe().courses!.join(", "))
     if (recipe().cuisines?.length) entries.push(recipe().cuisines!.join(", "))
+    // The measurement chooser names the recipe's measures when it is shown.
     const written = region()
-    if (written && measurementSystem() === "original") entries.push(regionNames[written]())
+    if (written && props.readOnly && measurementSystem() === "original")
+      entries.push(measuresName[written]())
     return entries
   })
   const byline = createMemo((): MetaEntry[] => {
