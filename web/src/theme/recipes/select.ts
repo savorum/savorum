@@ -131,7 +131,7 @@ export const select = defineSlotRecipe({
     itemGroup: {
       display: "flex",
       flexDirection: "column",
-      _notFirst: { marginTop: "1" },
+      "&:not(:first-child)": { marginTop: "1" },
     },
     itemGroupLabel: {
       color: "fg.muted",
