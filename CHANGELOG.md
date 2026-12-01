@@ -20,6 +20,7 @@ Notable changes to Savorum Core. Each release publishes
 
 - Fix source refresh rejecting either conflict choice when the conflicting item's ID contains a dot.
 - Fix source refresh and revision history conflating extension integers beyond float64 precision.
+- Fix revision history losing change descriptions when a revision is inserted while a page loads.
 - Fix category, book, source, and free-from searches missing names with accented capital letters, such as `course:été` for a recipe in "Été".
 - Fix `source:` and `lang:` searches reading `%` and `_` as wildcards.
 - Fix misspelled title and author searches finding nothing in the trash.
