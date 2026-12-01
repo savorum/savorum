@@ -14,27 +14,16 @@ type storedAutomationResult struct {
 	Entry  *library.Entry    `json:"entry,omitempty"`
 }
 
-func appendAutomationResults(ctx context.Context, tx *sql.Tx, id string, results []automation.Result) error {
-	var completed int
-	if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM automation_results WHERE job_id=?`, id).Scan(&completed); err != nil {
-		return operationError("count completed job items", err)
+func insertAutomationResult(ctx context.Context, tx *sql.Tx, id string, position int, result automation.Result) error {
+	value := storedAutomationResult{Result: result, Entry: result.Entry}
+
+	data, err := json.Marshal(value)
+	if err != nil {
+		return operationError("encode job result", err)
 	}
 
-	if completed > len(results) {
-		return automation.ErrState
-	}
-
-	for i := completed; i < len(results); i++ {
-		value := storedAutomationResult{Result: results[i], Entry: results[i].Entry}
-
-		data, err := json.Marshal(value)
-		if err != nil {
-			return operationError("encode job result", err)
-		}
-
-		if _, err = tx.ExecContext(ctx, `INSERT INTO automation_results(job_id,position,result_json) VALUES(?,?,?)`, id, i, string(data)); err != nil {
-			return operationError("checkpoint job result", err)
-		}
+	if _, err = tx.ExecContext(ctx, `INSERT INTO automation_results(job_id,position,result_json) VALUES(?,?,?)`, id, position, string(data)); err != nil {
+		return operationError("checkpoint job result", err)
 	}
 
 	return nil

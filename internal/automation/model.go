@@ -100,8 +100,9 @@ type Record struct {
 	LibraryID  string                  `json:"library_id"`
 	Actor      identity.Principal      `json:"actor"`
 	Input      json.RawMessage         `json:"input"`
+	Targets    []Target                `json:"-"`
 	InFlightID string                  `json:"in_flight_id"`
-	Results    []Result                `json:"results"`
+	Failed     int                     `json:"failed"`
 	Preview    *exchange.ImportPreview `json:"preview"`
 	Payloads   [][]byte                `json:"payloads"`
 }
@@ -110,8 +111,11 @@ type Record struct {
 type Repository interface {
 	CreateAutomationJob(context.Context, Record) error
 	AutomationJob(context.Context, string) (Record, error)
+	AutomationTargets(context.Context, string, int) ([]Target, error)
 	AutomationResults(context.Context, string, int, int) ([]Result, error)
-	SaveAutomationJob(context.Context, *Record) error
+	BeginAutomationItem(context.Context, *Record, string) error
+	FinishAutomationItem(context.Context, *Record, Result, uint64) error
+	SaveAutomationJob(context.Context, *Record, ...Result) error
 	PendingAutomationJobs(context.Context) ([]Record, error)
 	RecoverAutomationJobs(context.Context) error
 	FailAutomationJob(context.Context, string, uint64, string) error

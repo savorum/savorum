@@ -55,7 +55,7 @@ func New(repository Repository, libraryService Library, exchanger Exchange, impo
 // Close releases the private artifact root after workers have stopped.
 func (s *Service) Close() error { return operationError("close private root", s.artifacts.Close()) }
 
-func (s *Service) create(ctx context.Context, kind string, input any) (Record, error) {
+func (s *Service) create(ctx context.Context, kind string, input any, targets []Target) (Record, error) {
 	data, err := json.Marshal(input)
 	if err != nil {
 		return Record{}, operationError("create", err)
@@ -68,7 +68,7 @@ func (s *Service) create(ctx context.Context, kind string, input any) (Record, e
 
 	now := time.Now().UTC()
 
-	record := Record{Job: Job{ID: "job_" + rand.Text(), Revision: 1, Kind: kind, State: "pending", CreatedAt: now, ExpiresAt: now.Add(24 * time.Hour)}, Actor: actor, LibraryID: access.LibraryID(ctx), Input: data, Results: []Result{}}
+	record := Record{Job: Job{ID: "job_" + rand.Text(), Revision: 1, Kind: kind, State: "pending", CreatedAt: now, ExpiresAt: now.Add(24 * time.Hour), Total: len(targets)}, Actor: actor, LibraryID: access.LibraryID(ctx), Input: data, Targets: targets}
 	if err := s.repository.CreateAutomationJob(ctx, record); err != nil {
 		return Record{}, operationError("create", err)
 	}
@@ -82,7 +82,10 @@ func (s *Service) StartBulk(ctx context.Context, input BulkRequest) (Record, err
 		return Record{}, operationError("StartBulk", err)
 	}
 
-	return s.create(ctx, "bulk-"+input.Action, input)
+	targets := slices.Clone(input.Items)
+	input.Items = nil
+
+	return s.create(ctx, "bulk-"+input.Action, input, targets)
 }
 
 // StartImport holds private input for shared parsing under an explicit commit policy.
@@ -119,7 +122,7 @@ func (s *Service) StartImport(ctx context.Context, input ImportInput) (Record, e
 		return Record{}, ErrInvalid
 	}
 
-	return s.create(ctx, "import", input)
+	return s.create(ctx, "import", input, nil)
 }
 
 // StartExport queues a bounded immutable snapshot using the ordinary export service.
@@ -132,7 +135,7 @@ func (s *Service) StartExport(ctx context.Context, input ExportInput) (Record, e
 		return Record{}, ErrInvalid
 	}
 
-	return s.create(ctx, "export", input)
+	return s.create(ctx, "export", input, nil)
 }
 
 // Get rechecks the caller and projects linked import progress into the common lifecycle.
@@ -282,47 +285,37 @@ func (s *Service) runBulk(ctx context.Context, record *Record) error {
 		return operationError("runBulk", err)
 	}
 
-	record.Job.Total = len(input.Items)
-	for _, item := range input.Items[len(record.Results):] {
+	targets, err := s.repository.AutomationTargets(ctx, record.Job.ID, record.Job.Finished)
+	if err != nil {
+		return operationError("runBulk", err)
+	}
+
+	for _, item := range targets {
 		if err := ctx.Err(); err != nil {
 			return operationError("runBulk", err)
 		}
 
-		current, err := s.repository.AutomationJob(ctx, record.Job.ID)
-		if err != nil {
-			return operationError("runBulk", err)
-		}
-
-		if current.Job.State != "running" {
-			return ErrState
-		}
-
-		record.InFlightID = item.ID
-		if err := s.repository.SaveAutomationJob(ctx, record); err != nil {
+		if err := s.repository.BeginAutomationItem(ctx, record, item.ID); err != nil {
 			return operationError("runBulk", err)
 		}
 
 		result := BulkItem(ctx, s.library, input, item)
-		record.InFlightID = ""
-		record.Results = append(record.Results, result)
-		record.Job.Finished++
-
 		if result.Status == "succeeded" && input.Action == "book" {
 			input.BookRevision = result.BookRevision
 		}
 
-		record.Input, err = json.Marshal(input)
-		if err != nil {
-			return operationError("runBulk", err)
-		}
-
-		if err := s.repository.SaveAutomationJob(ctx, record); err != nil {
+		if err := s.repository.FinishAutomationItem(ctx, record, result, input.BookRevision); err != nil {
 			return operationError("runBulk", err)
 		}
 	}
 
+	record.Input, err = json.Marshal(input)
+	if err != nil {
+		return operationError("runBulk", err)
+	}
+
 	record.Job.State = "completed"
-	if slices.ContainsFunc(record.Results, func(r Result) bool { return r.Status == "failed" }) {
+	if record.Failed > 0 {
 		record.Job.State = "completed-with-errors"
 	}
 
@@ -597,17 +590,21 @@ func (s *Service) Cancel(ctx context.Context, id string) (Record, error) {
 	}
 
 	record.Job.State = "cancelled"
+
+	var extra []Result
+
 	if record.InFlightID != "" {
 		record.Job.Code = "outcome-unknown"
-		record.Results = append(record.Results, Result{ID: record.InFlightID, Status: "failed", Code: "outcome-unknown"})
+		extra = []Result{{ID: record.InFlightID, Status: "failed", Code: "outcome-unknown"}}
 		record.InFlightID = ""
 		record.Job.Finished++
+		record.Failed++
 	}
 
 	record.Payloads = nil
 
 	record.Input = nil
-	if err := s.repository.SaveAutomationJob(ctx, &record); err != nil {
+	if err := s.repository.SaveAutomationJob(ctx, &record, extra...); err != nil {
 		return record, operationError("Cancel", err)
 	}
 
@@ -666,9 +663,11 @@ func (s *Service) Resume(ctx context.Context, id string, revision uint64) (Recor
 		return record, ErrState
 	}
 
+	var extra []Result
 	if record.InFlightID != "" {
-		record.Results = append(record.Results, Result{ID: record.InFlightID, Status: "failed", Code: "outcome-unknown"})
+		extra = []Result{{ID: record.InFlightID, Status: "failed", Code: "outcome-unknown"}}
 		record.Job.Finished++
+		record.Failed++
 		record.InFlightID = ""
 	}
 
@@ -685,7 +684,7 @@ func (s *Service) Resume(ctx context.Context, id string, revision uint64) (Recor
 		}
 	}
 
-	err = s.repository.SaveAutomationJob(ctx, &record)
+	err = s.repository.SaveAutomationJob(ctx, &record, extra...)
 
 	return record, operationError("Resume", err)
 }

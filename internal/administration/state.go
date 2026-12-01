@@ -81,7 +81,7 @@ func inspectState(ctx context.Context, path string) (StateReport, error) {
 		"books", "book_sections", "book_entries", "recipe_sources", "book_revisions", "book_head_revisions",
 		"meals", "meal_dishes", "meal_dish_plain_items", "saved_meals", "saved_meal_dishes", "saved_meal_dish_plain_items", "shopping_lists", "shopping_operations", "shopping_activity", "calendar_feeds", "pantry_entries",
 		"import_jobs", "import_job_items", "import_events", "recipe_source_attachments", "recipe_source_import_baselines", "recipe_source_import_baseline_assets",
-		"webhook_subscriptions", "webhook_deliveries", "webhook_attempts", "automation_jobs", "automation_results", "domain_events", "event_consumers", "event_horizons",
+		"webhook_subscriptions", "webhook_deliveries", "webhook_attempts", "automation_jobs", "automation_results", "automation_targets", "domain_events", "event_consumers", "event_horizons",
 	} {
 		value, err := inspectTable(ctx, db, table)
 		if err != nil {

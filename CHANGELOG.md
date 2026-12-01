@@ -14,6 +14,7 @@ Notable changes to Savorum Core. Each release publishes
 
 - Compare tag and category names with Unicode case folding, so "Straße" and "STRASSE" are the same name.
 - Speed up library searches, lists, counts, and favorite filters.
+- Keep bulk job checkpoints a constant size by storing targets and item results separately from progress.
 
 ### Fixed
 

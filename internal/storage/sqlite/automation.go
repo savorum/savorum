@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/savorum/savorum/internal/access"
@@ -57,11 +59,74 @@ func (s *Store) CreateAutomationJob(ctx context.Context, record automation.Recor
 		return operationError("CreateAutomationJob", err)
 	}
 
+	if len(record.Targets) > 0 {
+		stmt, err := tx.PrepareContext(ctx, `INSERT INTO automation_targets(job_id,position,target_id,revision) VALUES(?,?,?,?)`)
+		if err != nil {
+			return operationError("CreateAutomationJob", err)
+		}
+		defer stmt.Close()
+
+		for i, target := range record.Targets {
+			if _, err := stmt.ExecContext(ctx, record.Job.ID, i, target.ID, target.Revision); err != nil {
+				return operationError("CreateAutomationJob", err)
+			}
+		}
+
+		if err := stmt.Close(); err != nil {
+			return operationError("CreateAutomationJob", err)
+		}
+	}
+
 	if err := recordIdempotency(ctx, tx, record.Job.ID); err != nil {
 		return operationError("CreateAutomationJob", err)
 	}
 
 	return operationError("CreateAutomationJob", tx.Commit())
+}
+
+// AutomationTargets returns remaining bulk targets at position >= offset in order.
+func (s *Store) AutomationTargets(ctx context.Context, id string, offset int) ([]automation.Target, error) {
+	if offset < 0 {
+		return nil, automation.ErrInvalid
+	}
+
+	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
+		return nil, operationError("AutomationTargets", err)
+	}
+
+	var kind string
+
+	err := s.db.QueryRowContext(ctx, `SELECT kind FROM automation_jobs WHERE id=? AND library_id=? AND actor_id=? AND expires_at>unixepoch()`, id, scopeID(ctx), currentUserID(ctx)).Scan(&kind)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, automation.ErrNotFound
+	}
+
+	if err != nil {
+		return nil, operationError("AutomationTargets", err)
+	}
+
+	if err := authorizeTokenCapability(ctx, s.db, automationCapability(kind)); err != nil {
+		return nil, operationError("AutomationTargets", err)
+	}
+
+	rows, err := s.db.QueryContext(ctx, `SELECT t.target_id,t.revision FROM automation_targets t JOIN automation_jobs a ON a.id=t.job_id WHERE t.job_id=? AND a.library_id=? AND a.actor_id=? AND a.expires_at>unixepoch() AND t.position>=? ORDER BY t.position`, id, scopeID(ctx), currentUserID(ctx), offset)
+	if err != nil {
+		return nil, operationError("AutomationTargets", err)
+	}
+	defer rows.Close()
+
+	targets := []automation.Target{}
+
+	for rows.Next() {
+		var target automation.Target
+		if err := rows.Scan(&target.ID, &target.Revision); err != nil {
+			return nil, operationError("AutomationTargets", err)
+		}
+
+		targets = append(targets, target)
+	}
+
+	return targets, operationError("AutomationTargets", rows.Err())
 }
 
 // AutomationJob rechecks current authority and creator scope, including downloads.
@@ -94,8 +159,119 @@ func (s *Store) AutomationJob(ctx context.Context, id string) (automation.Record
 	return record, nil
 }
 
+// BeginAutomationItem records the in-flight item before executing its mutation.
+func (s *Store) BeginAutomationItem(ctx context.Context, record *automation.Record, id string) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return operationError("BeginAutomationItem", err)
+	}
+	defer tx.Rollback()
+
+	if err := s.authorizeScopeWith(ctx, tx, automationRole(record.Job.Kind)); err != nil {
+		return operationError("BeginAutomationItem", err)
+	}
+
+	if err := authorizeTokenCapability(ctx, tx, automationCapability(record.Job.Kind)); err != nil {
+		return operationError("BeginAutomationItem", err)
+	}
+
+	result, err := tx.ExecContext(ctx, `UPDATE automation_jobs SET revision=revision+1,record_json=json_set(record_json,'$.job.revision',revision+1,'$.in_flight_id',?) WHERE id=? AND library_id=? AND actor_id=? AND revision=? AND state='running' AND expires_at>unixepoch()`, id, record.Job.ID, scopeID(ctx), currentUserID(ctx), record.Job.Revision)
+	if err != nil {
+		return operationError("BeginAutomationItem", err)
+	}
+
+	n, err := result.RowsAffected()
+	if err != nil {
+		return operationError("BeginAutomationItem", err)
+	}
+
+	if n != 1 {
+		return automation.ErrState
+	}
+
+	if err := tx.Commit(); err != nil {
+		return operationError("BeginAutomationItem", err)
+	}
+
+	record.Job.Revision++
+	record.InFlightID = id
+
+	return nil
+}
+
+// FinishAutomationItem clears the in-flight item, advances progress, and inserts the new result.
+func (s *Store) FinishAutomationItem(ctx context.Context, record *automation.Record, result automation.Result, bookRevision uint64) error {
+	if record.InFlightID != result.ID {
+		return automation.ErrState
+	}
+
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return operationError("FinishAutomationItem", err)
+	}
+	defer tx.Rollback()
+
+	if err := s.authorizeScopeWith(ctx, tx, automationRole(record.Job.Kind)); err != nil {
+		return operationError("FinishAutomationItem", err)
+	}
+
+	if err := authorizeTokenCapability(ctx, tx, automationCapability(record.Job.Kind)); err != nil {
+		return operationError("FinishAutomationItem", err)
+	}
+
+	position := record.Job.Finished
+	nextFinished := position + 1
+
+	nextFailed := record.Failed
+	if result.Status == "failed" {
+		nextFailed++
+	}
+
+	query := `UPDATE automation_jobs SET revision=revision+1,record_json=json_set(record_json,'$.job.revision',revision+1,'$.in_flight_id','','$.job.finished',?,'$.failed',?`
+	args := []any{nextFinished, nextFailed}
+
+	if record.Job.Kind == "bulk-book" {
+		query += `,'$.input.book_revision',?`
+
+		args = append(args, bookRevision)
+	}
+
+	query += `) WHERE id=? AND library_id=? AND actor_id=? AND revision=? AND state='running' AND expires_at>unixepoch()`
+
+	args = append(args, record.Job.ID, scopeID(ctx), currentUserID(ctx), record.Job.Revision)
+
+	res, err := tx.ExecContext(ctx, query, args...)
+	if err != nil {
+		return operationError("FinishAutomationItem", err)
+	}
+
+	n, err := res.RowsAffected()
+	if err != nil {
+		return operationError("FinishAutomationItem", err)
+	}
+
+	if n != 1 {
+		return automation.ErrState
+	}
+
+	if err := insertAutomationResult(ctx, tx, record.Job.ID, position, result); err != nil {
+		return err
+	}
+
+	if err := tx.Commit(); err != nil {
+		return operationError("FinishAutomationItem", err)
+	}
+
+	record.Job.Revision++
+	record.InFlightID = ""
+	record.Job.Finished = nextFinished
+	record.Failed = nextFailed
+
+	return nil
+}
+
 // SaveAutomationJob prevents a worker from overwriting cancellation or a commit.
-func (s *Store) SaveAutomationJob(ctx context.Context, record *automation.Record) error {
+func (s *Store) SaveAutomationJob(ctx context.Context, record *automation.Record, results ...automation.Result) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return operationError("SaveAutomationJob", err)
@@ -112,6 +288,10 @@ func (s *Store) SaveAutomationJob(ctx context.Context, record *automation.Record
 
 	next := *record
 	next.Job.Revision++
+
+	if len(results) > next.Job.Finished {
+		return automation.ErrState
+	}
 
 	data, err := json.Marshal(next)
 	if err != nil {
@@ -132,8 +312,17 @@ func (s *Store) SaveAutomationJob(ctx context.Context, record *automation.Record
 		return automation.ErrState
 	}
 
-	if err := appendAutomationResults(ctx, tx, next.Job.ID, next.Results); err != nil {
-		return err
+	base := next.Job.Finished - len(results)
+	for i, item := range results {
+		if err := insertAutomationResult(ctx, tx, next.Job.ID, base+i, item); err != nil {
+			return err
+		}
+	}
+
+	if strings.HasPrefix(next.Job.Kind, "bulk-") && slices.Contains([]string{"completed", "completed-with-errors", "failed", "cancelled"}, next.Job.State) {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM automation_targets WHERE job_id=?`, next.Job.ID); err != nil {
+			return operationError("SaveAutomationJob", err)
+		}
 	}
 
 	if next.Job.Kind == "export" && (next.Job.State == "completed" || next.Job.State == "failed") {
@@ -144,10 +333,6 @@ func (s *Store) SaveAutomationJob(ctx context.Context, record *automation.Record
 
 	if err := tx.Commit(); err != nil {
 		return operationError("SaveAutomationJob", err)
-	}
-
-	for i := range next.Results {
-		next.Results[i].Entry = nil
 	}
 
 	*record = next
@@ -245,6 +430,10 @@ func (s *Store) FailAutomationJob(ctx context.Context, id string, revision uint6
 
 	if err != nil {
 		return operationError("record refused job", err)
+	}
+
+	if _, err := tx.ExecContext(ctx, `DELETE FROM automation_targets WHERE job_id=?`, id); err != nil {
+		return operationError("delete refused job targets", err)
 	}
 
 	if kind == "export" {
