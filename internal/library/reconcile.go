@@ -4,6 +4,7 @@ package library
 // snapshot; recipe revisions remain ordinary user-visible revisions.
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -11,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"math/big"
 	"reflect"
 	"slices"
 	"sort"
@@ -277,7 +279,7 @@ func replaceDocumentFromMap(document *recipe.Document, value map[string]any) err
 	}
 
 	var replacement recipe.Document
-	if err := json.Unmarshal(encoded, &replacement); err != nil {
+	if err := decodeDocumentJSON(encoded, &replacement); err != nil {
 		return fmt.Errorf("decode refreshed recipe fields: %w", err)
 	}
 
@@ -441,19 +443,34 @@ func threeWayDocument(base, local, remote recipe.Document) (recipe.Document, []R
 }
 
 func rawDocumentFields(document recipe.Document) map[string]any {
-	// Public merge and refresh boundaries validate that this lossless generic
-	// decode succeeds before calling helpers that compare or copy these fields.
+	// Public merge and refresh boundaries validate that every document has a
+	// generic JSON representation before calling helpers that compare or copy
+	// these fields.
 	encoded, err := json.Marshal(document)
 	if err != nil {
 		return nil
 	}
 
 	result := map[string]any{}
-	if err := json.Unmarshal(encoded, &result); err != nil {
+	if err := decodeDocumentJSON(encoded, &result); err != nil {
 		return nil
 	}
 
 	return result
+}
+
+// decodeDocumentJSON reads generic recipe JSON while keeping numbers as their
+// source literals. Preserved values may carry integers beyond float64
+// precision, which a plain decode would round together and hide a change.
+func decodeDocumentJSON(data []byte, destination any) error {
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.UseNumber()
+
+	if err := decoder.Decode(destination); err != nil {
+		return fmt.Errorf("decode recipe JSON: %w", err)
+	}
+
+	return nil
 }
 
 // mergeStableJSON recursively applies three-way rules to maps and arrays whose
@@ -679,13 +696,15 @@ func semanticFields(document recipe.Document) map[string]any {
 	}
 
 	result := map[string]any{}
-	if err := json.Unmarshal(encoded, &result); err != nil {
+	if err := decodeDocumentJSON(encoded, &result); err != nil {
 		return nil
 	}
 
 	return result
 }
 
+// semanticAnyEqual compares generic JSON values. Numbers are equal when they
+// denote the same value, however each side spells it.
 func semanticAnyEqual(a, b any) bool {
 	ea, err := json.Marshal(a)
 	if err != nil {
@@ -697,7 +716,77 @@ func semanticAnyEqual(a, b any) bool {
 		return false
 	}
 
-	return string(ea) == string(eb)
+	if bytes.Equal(ea, eb) {
+		return true
+	}
+
+	var va, vb any
+	if decodeDocumentJSON(ea, &va) != nil || decodeDocumentJSON(eb, &vb) != nil {
+		return false
+	}
+
+	return jsonValueEqual(va, vb)
+}
+
+func jsonValueEqual(a, b any) bool {
+	switch a := a.(type) {
+	case map[string]any:
+		b, ok := b.(map[string]any)
+		if !ok || len(a) != len(b) {
+			return false
+		}
+
+		for key, value := range a {
+			other, present := b[key]
+			if !present || !jsonValueEqual(value, other) {
+				return false
+			}
+		}
+
+		return true
+	case []any:
+		b, ok := b.([]any)
+
+		return ok && slices.EqualFunc(a, b, jsonValueEqual)
+	case json.Number:
+		b, ok := b.(json.Number)
+
+		return ok && canonicalNumber(a) == canonicalNumber(b)
+	default:
+		return a == b
+	}
+}
+
+// canonicalNumber spells a JSON number so that two literals match exactly when
+// they denote the same value: 2, 2.0, and 20e-1 all become 2e0. The exponent is
+// arbitrary precision, so no literal is rounded or expanded.
+func canonicalNumber(number json.Number) string {
+	mantissa, exponentText, hasExponent := strings.Cut(strings.ToLower(number.String()), "e")
+
+	sign := ""
+	if unsigned, negative := strings.CutPrefix(mantissa, "-"); negative {
+		sign, mantissa = "-", unsigned
+	}
+
+	whole, fraction, _ := strings.Cut(mantissa, ".")
+
+	digits := strings.TrimLeft(whole+fraction, "0")
+	if digits == "" {
+		return "0"
+	}
+
+	significant := strings.TrimRight(digits, "0")
+
+	exponent := new(big.Int)
+	if hasExponent {
+		if _, ok := exponent.SetString(exponentText, 10); !ok {
+			return number.String()
+		}
+	}
+
+	exponent.Add(exponent, big.NewInt(int64(len(digits)-len(significant)-len(fraction))))
+
+	return sign + significant + "e" + exponent.String()
 }
 
 func semanticEqual(a, b recipe.Document) bool {
@@ -716,6 +805,9 @@ func validateDocumentEncoding(documents ...recipe.Document) error {
 			return fmt.Errorf("encode recipe %d for field comparison: %w", index+1, err)
 		}
 
+		// This plain decode is the public representability check: numbers
+		// outside the float64 range are rejected. Comparison and copying decode
+		// with source literals instead so preserved integers stay exact.
 		var fields map[string]any
 		if err := json.Unmarshal(encoded, &fields); err != nil {
 			return fmt.Errorf("decode recipe %d for field comparison: %w", index+1, err)
@@ -733,7 +825,7 @@ func canonicalDocument(document recipe.Document) recipe.Document {
 
 	var out recipe.Document
 
-	if err := json.Unmarshal(encoded, &out); err != nil {
+	if err := decodeDocumentJSON(encoded, &out); err != nil {
 		return document
 	}
 
@@ -863,7 +955,7 @@ func setDocumentFieldJSON(document *recipe.Document, path string, encoded []byte
 			target := v.Field(i)
 
 			value := reflect.New(target.Type())
-			if err := json.Unmarshal(encoded, value.Interface()); err != nil {
+			if err := decodeDocumentJSON(encoded, value.Interface()); err != nil {
 				return fmt.Errorf("decode refreshed field %q: %w", path, err)
 			}
 

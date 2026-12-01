@@ -2,6 +2,7 @@ package library
 
 import (
 	"context"
+	"encoding/json"
 	"slices"
 	"testing"
 
@@ -47,6 +48,35 @@ func TestChangedAreasReportsARemovedField(t *testing.T) {
 
 	if areas := ChangedAreas(previous, current); !slices.Equal(areas, []string{AreaNotes}) {
 		t.Fatalf("changed areas = %v, want [notes]", areas)
+	}
+}
+
+func TestChangedAreasComparesPreservedIntegersExactly(t *testing.T) {
+	t.Parallel()
+
+	previous := refreshDocument()
+	previous.Extensions = map[string]any{"x-example": map[string]any{"sequence": json.Number("9007199254740992")}}
+
+	current := cloneRefresh(t, previous)
+	current.Extensions = map[string]any{"x-example": map[string]any{"sequence": json.Number("9007199254740993")}}
+
+	if areas := ChangedAreas(previous, current); !slices.Equal(areas, []string{AreaOther}) {
+		t.Fatalf("changed areas = %v, want [other]", areas)
+	}
+}
+
+func TestChangedAreasIgnoresHowANumberIsSpelled(t *testing.T) {
+	t.Parallel()
+
+	previous := refreshDocument()
+	previous.Extensions = map[string]any{"x-example": map[string]any{"scale": json.Number("2.0"), "limit": json.Number("1E+2")}}
+
+	// A client that decodes numbers as float64 writes the same values back as 2 and 100.
+	current := cloneRefresh(t, previous)
+	current.Extensions = map[string]any{"x-example": map[string]any{"scale": float64(2), "limit": float64(100)}}
+
+	if areas := ChangedAreas(previous, current); len(areas) != 0 {
+		t.Fatalf("changed areas = %v, want none", areas)
 	}
 }
 
