@@ -18,6 +18,7 @@ Notable changes to Savorum Core. Each release publishes
 
 ### Fixed
 
+- Fix plain and encrypted backups to exFAT and FAT volumes on macOS failing with a capacity error.
 - Fix plain and encrypted backups replacing a destination file created after the backup started, and encrypted backups showing a partial file while they ran.
 - Fix asset collection starting an image's grace period before its last reference disappeared, such as a recipe source sharing a book cover or a source refresh dropping a source-only image.
 - Fix source refresh rejecting either conflict choice when the conflicting item's ID contains a dot.
