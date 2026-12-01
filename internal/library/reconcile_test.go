@@ -1,8 +1,10 @@
 package library
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"slices"
 	"testing"
 
 	"github.com/savorum/savorum/internal/recipe"
@@ -19,7 +21,10 @@ func cloneRefresh(t *testing.T, value recipe.Document) recipe.Document {
 
 	var result recipe.Document
 
-	if err := json.Unmarshal(encoded, &result); err != nil {
+	decoder := json.NewDecoder(bytes.NewReader(encoded))
+	decoder.UseNumber()
+
+	if err := decoder.Decode(&result); err != nil {
 		t.Fatal(err)
 	}
 
@@ -57,6 +62,106 @@ func TestCheckSourceUpdatesRejectsOpaqueJSONThatGenericDecodeCannotRepresent(t *
 	if repository.importCalls != 0 {
 		t.Fatalf("invalid refresh mutated repository %d time(s)", repository.importCalls)
 	}
+}
+
+func TestSourceRefreshPreservesExactExtensionIntegers(t *testing.T) {
+	t.Parallel()
+
+	const (
+		previous = "9007199254740992"
+		updated  = "9007199254740993"
+	)
+
+	base := refreshDocument()
+	base.Extensions = map[string]any{"x-example": map[string]any{"sequence": json.Number(previous)}}
+
+	local := cloneRefresh(t, base)
+	remote := cloneRefresh(t, base)
+	remote.Extensions = map[string]any{"x-example": map[string]any{"sequence": json.Number(updated)}}
+
+	repository := &refreshBaselineRepository{memoryRepository: &memoryRepository{created: Entry{ID: "soup-entry", Recipe: local, Revision: 2}}, baseline: base}
+
+	service, err := NewService(repository, units.DefaultCatalog())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	preview, err := service.CheckSourceUpdates(context.Background(), "soup-entry", remote, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !slices.Equal(preview.Summary, []string{"source changed extensions_raw"}) || len(preview.Conflicts) != 0 {
+		t.Fatalf("preview summary=%v conflicts=%#v", preview.Summary, preview.Conflicts)
+	}
+
+	if got := extensionSequence(t, preview.Local); got != previous {
+		t.Fatalf("preview local sequence = %s, want %s", got, previous)
+	}
+
+	if got := extensionSequence(t, preview.Merged); got != updated {
+		t.Fatalf("preview merged sequence = %s, want %s", got, updated)
+	}
+
+	entry, err := service.ApplySourceRefresh(context.Background(), preview, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got := extensionSequence(t, entry.Recipe); got != updated {
+		t.Fatalf("committed sequence = %s, want %s", got, updated)
+	}
+
+	if got := extensionSequence(t, repository.created.Recipe); got != updated {
+		t.Fatalf("stored sequence = %s, want %s", got, updated)
+	}
+}
+
+func TestCanonicalNumberMatchesLiteralsByValue(t *testing.T) {
+	t.Parallel()
+
+	for _, equal := range [][]string{
+		{"2", "2.0", "20e-1", "0.2E1", "2.000e+0"},
+		{"0", "-0", "0.0", "0e99", "-0.000e-5"},
+		{"100", "1e2", "1E+2", "10.0e1"},
+		{"0.05", "5e-2", "50E-3"},
+		{"-1.5", "-15e-1"},
+		{"9007199254740993", "9.007199254740993e15"},
+		{"1e-99999999999999999999", "10e-100000000000000000000"},
+	} {
+		for _, literal := range equal[1:] {
+			if got, want := canonicalNumber(json.Number(literal)), canonicalNumber(json.Number(equal[0])); got != want {
+				t.Errorf("%s spells %s, want %s like %s", literal, got, want, equal[0])
+			}
+		}
+	}
+
+	for _, distinct := range [][2]string{
+		{"9007199254740992", "9007199254740993"},
+		{"1.5", "-1.5"},
+		{"1e2", "1e-2"},
+		{"0.1", "0.01"},
+	} {
+		if canonicalNumber(json.Number(distinct[0])) == canonicalNumber(json.Number(distinct[1])) {
+			t.Errorf("%s and %s spell the same value", distinct[0], distinct[1])
+		}
+	}
+}
+
+func extensionSequence(t *testing.T, document recipe.Document) string {
+	t.Helper()
+
+	extension, ok := document.Extensions["x-example"].(map[string]any)
+	if !ok {
+		t.Fatalf("extension is %T: %#v", document.Extensions["x-example"], document.Extensions)
+	}
+
+	sequence, ok := extension["sequence"].(json.Number)
+	if !ok {
+		t.Fatalf("extension sequence is %T, want json.Number", extension["sequence"])
+	}
+
+	return sequence.String()
 }
 
 func TestApplySourceRefreshValidatesEveryComparedPreviewDocument(t *testing.T) {
