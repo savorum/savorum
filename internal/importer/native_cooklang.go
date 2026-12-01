@@ -181,7 +181,12 @@ func parseCooklangRecipe(raw, filePath string, images []EmbeddedAsset) ImportedR
 
 	fields := make(map[string]any, len(metadata))
 	for key, values := range metadata {
-		fields[key] = strings.Join(values, ", ")
+		texts := make([]string, len(values))
+		for i, value := range values {
+			texts[i] = value.text
+		}
+
+		fields[key] = strings.Join(texts, ", ")
 	}
 
 	addUnknownNativeFields(&item, fields, cooklangMetadataKeys)
