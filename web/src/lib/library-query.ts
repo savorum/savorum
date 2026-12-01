@@ -2,6 +2,7 @@ import type { FacetKind } from "@/api/client"
 
 import { m } from "./messages.ts"
 import { type Diet, dietName } from "./recipe-facts.ts"
+import { searchQualifiers } from "./search-grammar.generated.ts"
 
 /**
  * Filter groups named for what a cook is looking for, not for the data model.
@@ -41,6 +42,8 @@ export interface LibraryFilters {
   made?: string[]
   /** Negated qualifiers stored as `field:value` (serialized with a leading `-`). */
   negated?: string[]
+  /** Qualifiers the filter controls do not offer, such as `favorite:false`, kept as `field:value`. */
+  qualifiers?: string[]
 }
 
 export const emptyFilters: LibraryFilters = {
@@ -127,48 +130,6 @@ const quote = (value: string) => `"${value.replaceAll("\\", "\\\\").replaceAll('
 
 const compactValue = (value: string) => (/[\s"\\]/.test(value) ? quote(value) : value)
 
-const knownQualifiers = new Set([
-  "tag",
-  "course",
-  "cuisine",
-  "method",
-  "dietary",
-  "book",
-  "source",
-  "author",
-  "ingredient",
-  "favorite",
-  "rating",
-  "made",
-  "time",
-  "active",
-  "lang",
-  "language",
-  "review",
-  "import",
-  "stated",
-  "free",
-])
-
-const negatableQualifiers = new Set([
-  "tag",
-  "course",
-  "cuisine",
-  "method",
-  "dietary",
-  "book",
-  "source",
-  "author",
-  "ingredient",
-  "favorite",
-  "made",
-  "lang",
-  "language",
-  "review",
-  "stated",
-  "free",
-])
-
 const labeledNegatedFields = new Set([
   "tag",
   "course",
@@ -184,7 +145,7 @@ export function filterQuery(text: string, filters: LibraryFilters): string {
   const parts: string[] = []
   const trimmed = text.trim()
   if (trimmed) {
-    const tokens = queryTokens(trimmed)
+    const tokens = searchTokens(trimmed)
     const hasQualifier = tokens.some((token) => token.field !== "" && token.value !== "")
     if (!hasQualifier) {
       parts.push(quote(trimmed))
@@ -231,18 +192,23 @@ function appendFilters(parts: string[], filters: LibraryFilters): string {
   if (filters.imported) parts.push(`import:${quote(filters.imported)}`)
   for (const diet of filters.stated ?? []) parts.push(`stated:${quote(diet)}`)
   for (const substance of filters.free ?? []) parts.push(`free:${quote(substance)}`)
-  for (const entry of filters.negated ?? []) {
-    const colon = entry.indexOf(":")
-    if (colon <= 0) continue
-    const field = entry.slice(0, colon)
-    const value = entry.slice(colon + 1)
-    if (value) parts.push(`-${field}:${compactValue(value)}`)
+  for (const [prefix, entries] of [
+    ["-", filters.negated],
+    ["", filters.qualifiers],
+  ] as const) {
+    for (const entry of entries ?? []) {
+      const colon = entry.indexOf(":")
+      if (colon <= 0) continue
+      const field = entry.slice(0, colon)
+      const value = entry.slice(colon + 1)
+      if (value) parts.push(`${prefix}${field}:${compactValue(value)}`)
+    }
   }
   return parts.join(" ")
 }
 
-/** Splits a stored query the way the API does, keeping quoted text as text. */
-function queryTokens(query: string): { field: string; value: string; negated: boolean }[] {
+/** Splits a query the way the API does, keeping quoted text as text. */
+export function searchTokens(query: string): { field: string; value: string; negated: boolean }[] {
   const tokens: { field: string; value: string; negated: boolean }[] = []
   let current = ""
   let field = ""
@@ -252,7 +218,10 @@ function queryTokens(query: string): { field: string; value: string; negated: bo
   let quoted = false
   let escaped = false
   const flush = () => {
-    if (current === "" && !qualified) return
+    if (current === "" && !qualified) {
+      quotedRun = false
+      return
+    }
     tokens.push({ field, value: current, negated })
     current = ""
     field = ""
@@ -273,14 +242,11 @@ function queryTokens(query: string): { field: string; value: string; negated: bo
       flush()
     } else if (character === ":" && !quoted && !qualified && !quotedRun) {
       const lowered = current.toLowerCase()
-      if (knownQualifiers.has(lowered)) {
-        field = lowered === "language" ? "lang" : lowered
-        current = ""
-        qualified = true
-      } else if (lowered.startsWith("-") && negatableQualifiers.has(lowered.slice(1))) {
-        const base = lowered.slice(1)
-        field = base === "language" ? "lang" : base
-        negated = true
+      const name = lowered.startsWith("-") ? lowered.slice(1) : lowered
+      const canonical = Object.hasOwn(searchQualifiers, name) ? searchQualifiers[name] : undefined
+      if (canonical) {
+        field = canonical
+        negated = lowered.startsWith("-")
         current = ""
         qualified = true
       } else {
@@ -290,6 +256,7 @@ function queryTokens(query: string): { field: string; value: string; negated: bo
       current += character
     }
   }
+  if (escaped) current += "\\"
   flush()
   return tokens
 }
@@ -306,7 +273,7 @@ export function parseFilterQuery(query: string): { text: string; filters: Librar
     source: [],
   }
   const words: string[] = []
-  for (const token of queryTokens(query)) {
+  for (const token of searchTokens(query)) {
     if (token.field === "") {
       words.push(token.value)
       continue
@@ -326,8 +293,7 @@ export function parseFilterQuery(query: string): { text: string; filters: Librar
     else if (token.field === "author") filters.author = [...(filters.author ?? []), token.value]
     else if (token.field === "ingredient")
       filters.ingredient = [...(filters.ingredient ?? []), token.value]
-    else if (token.field === "favorite")
-      filters.favorite = token.value === "true" ? true : undefined
+    else if (token.field === "favorite" && token.value === "true") filters.favorite = true
     else if (token.field === "rating")
       filters.rating = Number(token.value.replace(">=", "")) || undefined
     else if (token.field === "made" && token.value === "never") filters.unmade = true
@@ -339,6 +305,7 @@ export function parseFilterQuery(query: string): { text: string; filters: Librar
     else if (token.field === "import") filters.imported = token.value
     else if (token.field === "stated") filters.stated = [...(filters.stated ?? []), token.value]
     else if (token.field === "free") filters.free = [...(filters.free ?? []), token.value]
+    else filters.qualifiers = [...(filters.qualifiers ?? []), `${token.field}:${token.value}`]
   }
   return { text: words.join(" "), filters }
 }
@@ -380,6 +347,7 @@ export function describeQuery(query: string, label: (id: string) => string = (id
       const shown = labeledNegatedFields.has(field) ? label(value) : value
       return `-${field}:${shown}`
     }),
+    ...(filters.qualifiers ?? []),
   ].filter(Boolean)
   return parts.join(" · ")
 }
@@ -406,6 +374,7 @@ export function activeFilterCount(filters: LibraryFilters): number {
     (filters.imported ? 1 : 0) +
     (filters.stated?.length ?? 0) +
     (filters.free?.length ?? 0) +
-    (filters.negated?.length ?? 0)
+    (filters.negated?.length ?? 0) +
+    (filters.qualifiers?.length ?? 0)
   )
 }

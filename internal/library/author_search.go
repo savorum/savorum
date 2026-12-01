@@ -53,16 +53,17 @@ func (s *Service) FindRecipeAuthors(ctx context.Context, query string, limit int
 	return repository.FindRecipeAuthors(ctx, query, limit)
 }
 
-// NormalizeAuthorName preserves script and accent distinctions while folding
-// Unicode case, canonical composition, and whitespace for full-name equality.
-func NormalizeAuthorName(value string) string {
+// NormalizeName is the one equality for names a cook types: tags, categories,
+// books, sources, and authors. It folds Unicode case, canonical composition,
+// and whitespace, and keeps accents and scripts distinct.
+func NormalizeName(value string) string {
 	return norm.NFC.String(cases.Fold().String(norm.NFC.String(strings.Join(strings.Fields(value), " "))))
 }
 
 // AuthorAccentName supplies a secondary suggestion key for wholly Latin names.
 // These suggestions require choosing an original name before applying a filter.
 func AuthorAccentName(value string) string {
-	value = NormalizeAuthorName(value)
+	value = NormalizeName(value)
 	for _, r := range value {
 		if unicode.IsLetter(r) && !unicode.In(r, unicode.Latin) {
 			return value

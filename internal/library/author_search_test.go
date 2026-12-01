@@ -36,13 +36,13 @@ func TestAuthorNormalizationPreservesMeaningfulMarks(t *testing.T) {
 	t.Parallel()
 
 	for _, pair := range [][2]string{{"  JULIA\tChild ", "julia child"}, {"Rene\u0301e", "Renée"}, {"Straße", "STRASSE"}, {"Σίγμα", "σίγμα"}} {
-		if NormalizeAuthorName(pair[0]) != NormalizeAuthorName(pair[1]) {
+		if NormalizeName(pair[0]) != NormalizeName(pair[1]) {
 			t.Errorf("canonical names differ: %q, %q", pair[0], pair[1])
 		}
 	}
 
 	for _, pair := range [][2]string{{"Renée", "Renee"}, {"İpek", "Ipek"}, {"Nguyễn", "Nguyen"}, {"مُحَمَّد", "محمد"}, {"שָׁלוֹם", "שלום"}, {"किरण", "करण"}, {"Jose", "Јose"}} {
-		if NormalizeAuthorName(pair[0]) == NormalizeAuthorName(pair[1]) {
+		if NormalizeName(pair[0]) == NormalizeName(pair[1]) {
 			t.Errorf("distinct names collapsed: %q, %q", pair[0], pair[1])
 		}
 	}
@@ -52,7 +52,7 @@ func TestAuthorNormalizationPreservesMeaningfulMarks(t *testing.T) {
 	}
 
 	for _, name := range []string{"مُحَمَّد", "שָׁלוֹם", "किरण", "Σίγμα", "山田太郎先生", "สมชายใจดี"} {
-		if AuthorAccentName(name) != NormalizeAuthorName(name) {
+		if AuthorAccentName(name) != NormalizeName(name) {
 			t.Errorf("non-Latin marks changed: %q", name)
 		}
 	}

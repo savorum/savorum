@@ -1,0 +1,185 @@
+{
+  "description": "Query text and the tokens both the server and the web client read from it.",
+  "cases": [
+    {
+      "query": "soup tag:dinner",
+      "tokens": [
+        {
+          "field": "",
+          "value": "soup",
+          "negated": false
+        },
+        {
+          "field": "tag",
+          "value": "dinner",
+          "negated": false
+        }
+      ]
+    },
+    {
+      "query": "\"tag\":dinner",
+      "tokens": [
+        {
+          "field": "",
+          "value": "tag:dinner",
+          "negated": false
+        }
+      ]
+    },
+    {
+      "query": "ratio 1:1",
+      "tokens": [
+        {
+          "field": "",
+          "value": "ratio",
+          "negated": false
+        },
+        {
+          "field": "",
+          "value": "1:1",
+          "negated": false
+        }
+      ]
+    },
+    {
+      "query": "note: keep the zest",
+      "tokens": [
+        {
+          "field": "",
+          "value": "note:",
+          "negated": false
+        },
+        {
+          "field": "",
+          "value": "keep",
+          "negated": false
+        },
+        {
+          "field": "",
+          "value": "the",
+          "negated": false
+        },
+        {
+          "field": "",
+          "value": "zest",
+          "negated": false
+        }
+      ]
+    },
+    {
+      "query": "-tag:dessert",
+      "tokens": [
+        {
+          "field": "tag",
+          "value": "dessert",
+          "negated": true
+        }
+      ]
+    },
+    {
+      "query": "LANGUAGE:fr",
+      "tokens": [
+        {
+          "field": "lang",
+          "value": "fr",
+          "negated": false
+        }
+      ]
+    },
+    {
+      "query": "tag:\"weeknight dinner\"",
+      "tokens": [
+        {
+          "field": "tag",
+          "value": "weeknight dinner",
+          "negated": false
+        }
+      ]
+    },
+    {
+      "query": "\"\" tag:dinner",
+      "tokens": [
+        {
+          "field": "tag",
+          "value": "dinner",
+          "negated": false
+        }
+      ]
+    },
+    {
+      "query": "missing:ingredients",
+      "tokens": [
+        {
+          "field": "missing",
+          "value": "ingredients",
+          "negated": false
+        }
+      ]
+    },
+    {
+      "query": "-time:30m",
+      "tokens": [
+        {
+          "field": "time",
+          "value": "30m",
+          "negated": true
+        }
+      ]
+    },
+    {
+      "query": "-review:required",
+      "tokens": [
+        {
+          "field": "review",
+          "value": "required",
+          "negated": true
+        }
+      ]
+    },
+    {
+      "query": "made:before:2026-01-01",
+      "tokens": [
+        {
+          "field": "made",
+          "value": "before:2026-01-01",
+          "negated": false
+        }
+      ]
+    },
+    {
+      "query": "tag:a\\\"b",
+      "tokens": [
+        {
+          "field": "tag",
+          "value": "a\"b",
+          "negated": false
+        }
+      ]
+    },
+    {
+      "query": "tag:a\\",
+      "tokens": [
+        {
+          "field": "tag",
+          "value": "a\\",
+          "negated": false
+        }
+      ]
+    },
+    {
+      "query": "\"crème brûlée\" ingredient:cream",
+      "tokens": [
+        {
+          "field": "",
+          "value": "crème brûlée",
+          "negated": false
+        },
+        {
+          "field": "ingredient",
+          "value": "cream",
+          "negated": false
+        }
+      ]
+    }
+  ]
+}

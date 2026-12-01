@@ -34,6 +34,7 @@ check-format:
 generate:
     go run ./cmd/openapi
     go run ./cmd/units
+    go run ./cmd/searchgrammar
     pnpm --dir web run generate
 
 # Renders the print corpus for review; print the results at 100 percent.
@@ -55,6 +56,10 @@ contract-coverage:
 # The frontend must convert through the catalog the server validates against.
 units-check:
     go run ./cmd/units --check
+
+# The web client must read a query with the grammar the server parses.
+search-grammar-check:
+    go run ./cmd/searchgrammar --check
 
 test:
     go test ./...
@@ -142,9 +147,9 @@ sref-roundtrip sref_root="../sref" reader="../sref-reader" writer="../sref-write
       --adapter "python3 {{ writer }}/tools/adapter.py --reader {{ reader }}" \
       --adapter "$PWD/bin/srefadapter"
 
-check: check-format lint test-race web-test openapi-check units-check sref-integration build e2e
+check: check-format lint test-race web-test openapi-check units-check search-grammar-check sref-integration build e2e
 
-check-fast: web-test openapi-check units-check sref-integration build e2e
+check-fast: web-test openapi-check units-check search-grammar-check sref-integration build e2e
 
 # The shared capacity/performance contract consumed by release load validation.
 scale-check: build

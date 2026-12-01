@@ -119,9 +119,10 @@ type Summary struct {
 	Books       []BookSummary
 	SourceBooks []BookSummary
 	Favorite    bool
-	// TimesCooked and LastCooked are counted from this reader's cooking
-	// records. They are reported here so a library view can say "last made
-	// three months ago" without reading every record.
+	// TimesCooked and LastCooked come from this reader's cooking records, and
+	// TimesCooked also counts imported cook counts. They are reported here so
+	// a library view can say "last made three months ago" without reading
+	// every record.
 	TimesCooked uint64
 	LastCooked  *Date
 	// Translations lists the other renditions of a grouped result.

@@ -70,7 +70,8 @@ func migrationCheck(ctx context.Context, source, target, directory string, measu
 		}
 	}
 
-	if _, err := db.ExecContext(ctx, `INSERT INTO library_recipes_fts(library_recipes_fts) VALUES('rebuild')`); err != nil {
+	if _, err := db.ExecContext(ctx, `INSERT INTO library_recipes_fts(rowid,title,ingredients,search_text,organization)
+		SELECT rowid,title,ingredients,search_text,organization FROM library_search_content`); err != nil {
 		return fmt.Errorf("rebuild legacy full-text index: %w", err)
 	}
 

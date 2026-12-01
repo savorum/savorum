@@ -139,6 +139,7 @@ export const validateLibrarySearch = (search: Record<string, unknown>): LibraryS
     lang: list(search.lang),
     made: list(search.made),
     negated: list(search.negated),
+    qualifiers: list(search.qualifiers),
   }
 }
 /** Omits empty filter groups from the URL. */
@@ -164,6 +165,7 @@ export const filterSearch = (next: LibraryFilters): Partial<LibrarySearch> => ({
   lang: next.lang?.length ? next.lang : undefined,
   made: next.made?.length ? next.made : undefined,
   negated: next.negated?.length ? next.negated : undefined,
+  qualifiers: next.qualifiers?.length ? next.qualifiers : undefined,
 })
 
 export type UpdateLibrarySearch = (next: Partial<LibrarySearch>, replace?: boolean) => void
@@ -191,5 +193,6 @@ export function searchFilters(current: LibrarySearch): LibraryFilters {
     lang: current.lang,
     made: current.made,
     negated: current.negated,
+    qualifiers: current.qualifiers,
   }
 }

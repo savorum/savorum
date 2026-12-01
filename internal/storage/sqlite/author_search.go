@@ -22,7 +22,7 @@ func (s *Store) FindRecipeAuthors(ctx context.Context, query string, limit int) 
 		value  string
 		match  string
 	}{
-		{"normalized_name", library.NormalizeAuthorName(query), "exact"},
+		{"normalized_name", library.NormalizeName(query), "exact"},
 		{"accent_name", library.AuthorAccentName(query), "accent"},
 	} {
 		items, err := s.authorCandidates(ctx, "names."+tier.column+"=?", []any{tier.value}, limit+1, tier.match)

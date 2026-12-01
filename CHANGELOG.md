@@ -10,8 +10,20 @@ Notable changes to Savorum Core. Each release publishes
 
 - Import Cooklang optional and referenced ingredients, preparation notes, recipe references, nested front matter, and photographs beside recipe files.
 
+### Changed
+
+- Compare tag and category names with Unicode case folding, so "Straße" and "STRASSE" are the same name.
+- Speed up library searches, lists, counts, and favorite filters.
+
 ### Fixed
 
+- Fix category, book, source, and free-from searches missing names with accented capital letters, such as `course:été` for a recipe in "Été".
+- Fix `source:` and `lang:` searches reading `%` and `_` as wildcards.
+- Fix misspelled title and author searches finding nothing in the trash.
+- Fix `favorite:` searches in the trash matching recipes shown as not favorites.
+- Fix the web search box running `missing:` filters as text, and saved searches dropping `favorite:false` and `review:clear`.
+- Fix an empty `""` in a search turning the next filter into text.
+- Fix recipe lists and `made:` searches ignoring imported cook counts.
 - Fix Cooklang imports rejecting a `locale` such as `es_VE`.
 - Fix Cooklang imports leaving unnamed timers as markup and splitting one paragraph into several steps.
 - Fix Cooklang archives treating same-named recipes in different folders as duplicates.

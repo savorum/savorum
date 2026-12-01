@@ -4,12 +4,14 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/testfixture"
+	"github.com/savorum/savorum/internal/units"
 )
 
 // TestCachedCookingStateFollowsTheRecords: the two cached columns follow the
@@ -95,6 +97,55 @@ func TestImportedCookCountBaselineAddsToActualCookingRecords(t *testing.T) {
 
 	if history.ImportedBaseline != 37 || history.TimesCooked != 38 || len(history.Records) != 1 {
 		t.Fatalf("history = %#v", history)
+	}
+}
+
+// TestImportedCookCountsCountInLibraryLists: a recipe list and made: searches
+// count an imported cook count as the recipe's history does.
+func TestImportedCookCountsCountInLibraryLists(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	store := openStore(ctx, t)
+	seedRecipe(ctx, t, store, "imported")
+	seedRecipe(ctx, t, store, "untried")
+
+	if err := store.SetImportedCookCountBaseline(ctx, "imported", library.DefaultUserID, library.ImportedCookCountBaseline{Count: 5, Source: "Paprika", SourceKey: "p1"}); err != nil {
+		t.Fatal(err)
+	}
+
+	service, err := library.NewService(store, units.DefaultCatalog())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for query, want := range map[string][]library.EntryID{
+		"":           {"imported", "untried"},
+		"made:never": {"untried"},
+		"made:yes":   {"imported"},
+		"made:>=5":   {"imported"},
+		"made:<5":    {"untried"},
+	} {
+		summaries, err := service.List(ctx, library.ListOptions{Query: query, Sort: library.ListSortTitleAsc, Limit: 10})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		var got []library.EntryID
+
+		for _, summary := range summaries {
+			got = append(got, summary.ID)
+
+			if want := map[library.EntryID]uint64{"imported": 5}[summary.ID]; summary.TimesCooked != want {
+				t.Fatalf("%q lists %s as cooked %d times, want %d", query, summary.ID, summary.TimesCooked, want)
+			}
+		}
+
+		slices.Sort(got)
+
+		if !slices.Equal(got, want) {
+			t.Fatalf("%q matched %v, want %v", query, got, want)
+		}
 	}
 }
 

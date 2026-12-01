@@ -31,10 +31,6 @@ func formatTime(value time.Time) string {
 	return value.UTC().Format(time.RFC3339Nano)
 }
 
-func normalizeName(value string) string {
-	return strings.ToLower(strings.Join(strings.Fields(value), " "))
-}
-
 func nullableUint64(value *uint64) any {
 	if value == nil {
 		return nil

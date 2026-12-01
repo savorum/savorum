@@ -35,7 +35,7 @@ func (s *Store) CreateTag(ctx context.Context, tag library.Tag) error {
 	_, err = tx.ExecContext(ctx, `
 		INSERT INTO tags (library_id,id, name, normalized_name, color, revision, created_at, updated_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-		scopeID(ctx), tag.ID, tag.Name, normalizeName(tag.Name), nullableString(tag.Color), tag.Revision,
+		scopeID(ctx), tag.ID, tag.Name, library.NormalizeName(tag.Name), nullableString(tag.Color), tag.Revision,
 		formatTime(tag.CreatedAt), formatTime(tag.UpdatedAt))
 	if err != nil {
 		if isConstraint(err) {
@@ -130,7 +130,7 @@ func (s *Store) ReplaceTag(ctx context.Context, expectedRevision uint64, tag lib
 		UPDATE tags
 		SET name = ?, normalized_name = ?, color = ?, revision = revision + 1, updated_at = ?
 		WHERE id = ? AND revision = ?`,
-		tag.Name, normalizeName(tag.Name), nullableString(tag.Color), formatTime(tag.UpdatedAt), tag.ID, expectedRevision)
+		tag.Name, library.NormalizeName(tag.Name), nullableString(tag.Color), formatTime(tag.UpdatedAt), tag.ID, expectedRevision)
 	if err != nil {
 		if isConstraint(err) {
 			return library.Tag{}, tagConflict(ctx, s.db, tag)
@@ -226,7 +226,7 @@ func (s *Store) CreateFacet(ctx context.Context, facet library.Facet) error {
 	_, err = tx.ExecContext(ctx, `
 		INSERT INTO facets (library_id,id, kind, name, normalized_name, revision, created_at, updated_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-		scopeID(ctx), facet.ID, facet.Kind, facet.Value, normalizeName(facet.Value), facet.Revision,
+		scopeID(ctx), facet.ID, facet.Kind, facet.Value, library.NormalizeName(facet.Value), facet.Revision,
 		formatTime(facet.CreatedAt), formatTime(facet.UpdatedAt))
 	if err != nil {
 		if isConstraint(err) {
@@ -330,7 +330,7 @@ func (s *Store) ReplaceFacet(ctx context.Context, expectedRevision uint64, facet
 		UPDATE facets
 		SET kind = ?, name = ?, normalized_name = ?, revision = revision + 1, updated_at = ?
 		WHERE id = ? AND revision = ?`,
-		facet.Kind, facet.Value, normalizeName(facet.Value), formatTime(facet.UpdatedAt), facet.ID, expectedRevision)
+		facet.Kind, facet.Value, library.NormalizeName(facet.Value), formatTime(facet.UpdatedAt), facet.ID, expectedRevision)
 	if err != nil {
 		if isConstraint(err) {
 			return library.Facet{}, facetConflict(ctx, s.db, facet)
@@ -583,12 +583,12 @@ func (s *Store) labelCounts(ctx context.Context, table, column string) (map[stri
 
 func tagConflict(ctx context.Context, db accessQueryer, tag library.Tag) error {
 	return nameConflict(ctx, db, `SELECT EXISTS (SELECT 1 FROM tags WHERE library_id = ? AND normalized_name = ? AND id <> ?)`,
-		scopeID(ctx), normalizeName(tag.Name), tag.ID)
+		scopeID(ctx), library.NormalizeName(tag.Name), tag.ID)
 }
 
 func facetConflict(ctx context.Context, db accessQueryer, facet library.Facet) error {
 	return nameConflict(ctx, db, `SELECT EXISTS (SELECT 1 FROM facets WHERE library_id = ? AND kind = ? AND normalized_name = ? AND id <> ?)`,
-		scopeID(ctx), facet.Kind, normalizeName(facet.Value), facet.ID)
+		scopeID(ctx), facet.Kind, library.NormalizeName(facet.Value), facet.ID)
 }
 
 func nameConflict(ctx context.Context, db accessQueryer, query string, args ...any) error {

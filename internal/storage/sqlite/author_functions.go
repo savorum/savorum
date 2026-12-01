@@ -17,7 +17,8 @@ var registerSearchFunctions = sync.OnceValue(func() error {
 		name string
 		call func(string) (string, error)
 	}{
-		{"savorum_author_name", func(value string) (string, error) { return library.NormalizeAuthorName(value), nil }},
+		{"savorum_name", func(value string) (string, error) { return library.NormalizeName(value), nil }},
+		{"savorum_author_name", func(value string) (string, error) { return library.NormalizeName(value), nil }},
 		{"savorum_author_accent", func(value string) (string, error) { return library.AuthorAccentName(value), nil }},
 		{"savorum_author_keys", func(value string) (string, error) {
 			encoded, err := json.Marshal(library.AuthorSearchKeys(value))
