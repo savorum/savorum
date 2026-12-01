@@ -380,14 +380,9 @@ func registerBulk(api huma.API, recipes RecipeService, options Options, action s
 		output.Body.Policy = "partial-success"
 
 		if len(request.Items) > options.BulkLimit || input.IdempotencyKey != "" {
-			data, err := json.Marshal(request)
+			work, id, release, err := beginAutomationReceipt(ctx, options.Idempotency, "bulk-"+action, input.IdempotencyKey, request)
 			if err != nil {
-				return nil, mapError(err)
-			}
-
-			work, id, release, err := options.Idempotency.Begin(ctx, "bulk-"+action, input.IdempotencyKey, data)
-			if err != nil {
-				return nil, automationError(err)
+				return nil, err
 			}
 			defer release()
 
@@ -435,14 +430,9 @@ func registerTransferCreation(api huma.API, options Options) {
 		Body           automation.ExportInput
 	},
 	) (*jobOutput, error) {
-		data, err := json.Marshal(input.Body)
+		work, id, release, err := beginAutomationReceipt(ctx, options.Idempotency, "export-job", input.IdempotencyKey, input.Body)
 		if err != nil {
-			return nil, mapError(err)
-		}
-
-		work, id, release, err := options.Idempotency.Begin(ctx, "export-job", input.IdempotencyKey, data)
-		if err != nil {
-			return nil, automationError(err)
+			return nil, err
 		}
 		defer release()
 
@@ -492,14 +482,9 @@ func registerTransferCreation(api huma.API, options Options) {
 
 		request := automation.ImportInput{Kind: body.Kind, URL: body.URL, URLs: body.URLs, Filename: body.Filename, Data: content, OCRLanguage: body.OCRLanguage, Policy: body.Policy, OnDuplicate: body.OnDuplicate}
 
-		data, err := json.Marshal(request)
+		work, id, release, err := beginAutomationReceipt(ctx, options.Idempotency, "import-job", input.IdempotencyKey, request)
 		if err != nil {
-			return nil, mapError(err)
-		}
-
-		work, id, release, err := options.Idempotency.Begin(ctx, "import-job", input.IdempotencyKey, data)
-		if err != nil {
-			return nil, automationError(err)
+			return nil, err
 		}
 		defer release()
 
@@ -516,6 +501,26 @@ func registerTransferCreation(api huma.API, options Options) {
 
 		return &jobOutput{Location: "/api/v1/jobs/" + record.Job.ID, Body: jobResource(record.Job)}, nil
 	})
+}
+
+// beginAutomationReceipt encodes the request only for a keyed retry, where the
+// encoding is the receipt's digest input.
+func beginAutomationReceipt(ctx context.Context, receipts *idempotency.Coordinator, operation, key string, request any) (context.Context, string, func(), error) {
+	if key == "" {
+		return ctx, "", func() {}, nil
+	}
+
+	data, err := json.Marshal(request)
+	if err != nil {
+		return ctx, "", func() {}, mapError(err)
+	}
+
+	work, id, release, err := receipts.Begin(ctx, operation, key, data)
+	if err != nil {
+		return ctx, "", func() {}, automationError(err)
+	}
+
+	return work, id, release, nil
 }
 
 type jobResultsOutput struct {
