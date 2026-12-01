@@ -196,80 +196,143 @@ func setDocumentPath(document *recipe.Document, path string, useRemote bool, loc
 		return setDocumentField(document, path, useRemote, local, remote)
 	}
 
+	segments, err := refreshPathSegments(path)
+	if err != nil {
+		return err
+	}
+
 	current, source := rawDocumentFields(*document), rawDocumentFields(local)
 	if useRemote {
 		source = rawDocumentFields(remote)
 	}
 
-	parts := strings.FieldsFunc(path, func(r rune) bool { return r == '.' || r == '[' || r == ']' })
-	if len(parts) < 2 {
-		return fmt.Errorf("%w: refresh path %q is invalid", ErrInvalidOrganization, path)
+	value, ok := findDocumentPath(source, segments)
+	if ok && value != nil {
+		if !assignDocumentPath(current, segments, value) {
+			return fmt.Errorf("%w: refresh path %q is unavailable", ErrInvalidOrganization, path)
+		}
+
+		return replaceDocumentFromMap(document, current)
 	}
 
-	var walk func(map[string]any, []string) (any, bool)
+	if !removeDocumentPath(current, segments) {
+		return fmt.Errorf("%w: refresh path %q is unavailable", ErrInvalidOrganization, path)
+	}
 
-	walk = func(value map[string]any, tokens []string) (any, bool) {
-		if len(tokens) == 0 {
-			return value, true
-		}
+	// current came from this document and goes straight back into it, so the
+	// round trip cannot fail on shape.
+	_ = replaceDocumentFromMap(document, current)
 
-		next, ok := value[tokens[0]]
-		if !ok {
-			return nil, false
-		}
+	return nil
+}
 
-		if len(tokens) == 1 {
-			return next, true
-		}
+// findDocumentPath returns the value a conflict path selects from one side of
+// the comparison. A missing field reports false; a present null value reports
+// true with nil.
+func findDocumentPath(value map[string]any, segments []refreshPathSegment) (any, bool) {
+	if len(segments) == 0 {
+		return value, true
+	}
 
-		if child, ok := next.(map[string]any); ok {
-			return walk(child, tokens[1:])
-		}
-
-		if list, ok := next.([]any); ok {
-			for _, member := range list {
-				item, ok := member.(map[string]any)
-				if ok && fmt.Sprint(item["id"]) == tokens[1] {
-					return walk(item, tokens[2:])
-				}
-			}
-
-			return nil, false
-		}
-
+	if segments[0].id {
 		return nil, false
 	}
 
-	value, ok := walk(source, parts)
+	next, ok := value[segments[0].key]
 	if !ok {
-		if removeDocumentPath(current, parts) {
-			// current came from this document and goes straight back into it,
-			// so the round trip cannot fail on shape.
-			_ = replaceDocumentFromMap(document, current)
+		return nil, false
+	}
 
-			return nil
+	if len(segments) == 1 {
+		return next, true
+	}
+
+	switch container := next.(type) {
+	case map[string]any:
+		return findDocumentPath(container, segments[1:])
+	case []any:
+		member := segments[1]
+		if !member.id {
+			return nil, false
 		}
 
-		return fmt.Errorf("%w: refresh path %q is unavailable", ErrInvalidOrganization, path)
+		for _, candidate := range container {
+			item, ok := candidate.(map[string]any)
+			if ok && fmt.Sprint(item["id"]) == member.key {
+				return findDocumentPath(item, segments[2:])
+			}
+		}
 	}
 
-	if value == nil {
-		if removeDocumentPath(current, parts) {
-			// current came from this document and goes straight back into it,
-			// so the round trip cannot fail on shape.
-			_ = replaceDocumentFromMap(document, current)
+	return nil, false
+}
 
-			return nil
+// refreshPathSegment is one step of a conflict path: a field name, or the
+// stable ID of an array member. Unlike a field name, an ID may contain dots.
+type refreshPathSegment struct {
+	key string
+	id  bool
+}
+
+// refreshPathSegments parses the paths mergeStableJSON writes: fields separated
+// by dots, with each array member addressed by its stable ID in brackets.
+func refreshPathSegments(path string) ([]refreshPathSegment, error) {
+	invalid := func() error {
+		return fmt.Errorf("%w: refresh path %q is invalid", ErrInvalidOrganization, path)
+	}
+
+	if path == "" {
+		return nil, invalid()
+	}
+
+	segments := make([]refreshPathSegment, 0, strings.Count(path, "[")*2+1)
+
+	for index := 0; index < len(path); {
+		start := index
+		for index < len(path) && path[index] != '.' && path[index] != '[' && path[index] != ']' {
+			index++
 		}
 
-		return fmt.Errorf("%w: refresh path %q is unavailable", ErrInvalidOrganization, path)
+		if index == start {
+			return nil, invalid()
+		}
+
+		segments = append(segments, refreshPathSegment{key: path[start:index]})
+		if index == len(path) {
+			break
+		}
+
+		if path[index] == '[' {
+			end := strings.IndexByte(path[index+1:], ']')
+			if end < 0 {
+				return nil, invalid()
+			}
+
+			id := path[index+1 : index+1+end]
+			if id == "" {
+				return nil, invalid()
+			}
+
+			segments = append(segments, refreshPathSegment{key: id, id: true})
+			index += end + 2
+
+			if index == len(path) {
+				break
+			}
+		}
+
+		if path[index] != '.' {
+			return nil, invalid()
+		}
+
+		index++
+
+		if index == len(path) {
+			return nil, invalid()
+		}
 	}
 
-	if !assignDocumentPath(current, parts, value) {
-		return fmt.Errorf("%w: refresh path %q is unavailable", ErrInvalidOrganization, path)
-	}
-
-	return replaceDocumentFromMap(document, current)
+	return segments, nil
 }
 
 func replaceDocumentFromMap(document *recipe.Document, value map[string]any) error {
@@ -288,39 +351,48 @@ func replaceDocumentFromMap(document *recipe.Document, value map[string]any) err
 	return nil
 }
 
-func assignDocumentPath(root map[string]any, parts []string, value any) bool {
-	if len(parts) == 1 {
-		root[parts[0]] = value
+func assignDocumentPath(root map[string]any, segments []refreshPathSegment, value any) bool {
+	if len(segments) == 0 || segments[0].id {
+		return false
+	}
+
+	if len(segments) == 1 {
+		root[segments[0].key] = value
 		return true
 	}
 
-	next, ok := root[parts[0]]
+	next, ok := root[segments[0].key]
 	if !ok {
 		return false
 	}
 
 	if child, ok := next.(map[string]any); ok {
-		return assignDocumentPath(child, parts[1:], value)
+		return assignDocumentPath(child, segments[1:], value)
 	}
 
 	if list, ok := next.([]any); ok {
-		for index, member := range list {
-			item, ok := member.(map[string]any)
-			if !ok || fmt.Sprint(item["id"]) != parts[1] {
+		member := segments[1]
+		if !member.id {
+			return false
+		}
+
+		for index, candidate := range list {
+			item, ok := candidate.(map[string]any)
+			if !ok || fmt.Sprint(item["id"]) != member.key {
 				continue
 			}
 
-			if len(parts) == 2 {
+			if len(segments) == 2 {
 				list[index] = value
 				return true
 			}
 
-			return assignDocumentPath(item, parts[2:], value)
+			return assignDocumentPath(item, segments[2:], value)
 		}
 
 		// The chosen side kept an element this document no longer has.
-		if len(parts) == 2 {
-			root[parts[0]] = append(list, value)
+		if len(segments) == 2 {
+			root[segments[0].key] = append(list, value)
 			return true
 		}
 	}
@@ -330,42 +402,47 @@ func assignDocumentPath(root map[string]any, parts []string, value any) bool {
 
 // removeDocumentPath removes a missing remote/local leaf, or its containing
 // stable-ID object when the object itself was deleted on that side.
-func removeDocumentPath(root map[string]any, parts []string) bool {
-	if len(parts) == 0 {
+func removeDocumentPath(root map[string]any, segments []refreshPathSegment) bool {
+	if len(segments) == 0 || segments[0].id {
 		return false
 	}
 
-	if len(parts) == 1 {
-		if _, ok := root[parts[0]]; ok {
-			delete(root, parts[0])
+	if len(segments) == 1 {
+		if _, ok := root[segments[0].key]; ok {
+			delete(root, segments[0].key)
 			return true
 		}
 
 		return false
 	}
 
-	next, ok := root[parts[0]]
+	next, ok := root[segments[0].key]
 	if !ok {
 		return false
 	}
 
 	if child, ok := next.(map[string]any); ok {
-		return removeDocumentPath(child, parts[1:])
+		return removeDocumentPath(child, segments[1:])
 	}
 
 	if list, ok := next.([]any); ok {
-		for index, member := range list {
-			item, ok := member.(map[string]any)
-			if !ok || fmt.Sprint(item["id"]) != parts[1] {
+		member := segments[1]
+		if !member.id {
+			return false
+		}
+
+		for index, candidate := range list {
+			item, ok := candidate.(map[string]any)
+			if !ok || fmt.Sprint(item["id"]) != member.key {
 				continue
 			}
 
-			if len(parts) == 2 {
-				root[parts[0]] = append(list[:index], list[index+1:]...)
+			if len(segments) == 2 {
+				root[segments[0].key] = append(list[:index], list[index+1:]...)
 				return true
 			}
 
-			return removeDocumentPath(item, parts[2:])
+			return removeDocumentPath(item, segments[2:])
 		}
 	}
 
