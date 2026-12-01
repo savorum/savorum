@@ -7,9 +7,12 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"slices"
 	"testing"
 
 	"github.com/savorum/savorum/internal/importer"
+	"github.com/savorum/savorum/internal/recipe"
+	"github.com/savorum/savorum/internal/units"
 )
 
 func tinyPNG(t *testing.T) []byte {
@@ -158,6 +161,103 @@ Add @cremini mushrooms{250%g} and @garlic{2%cloves} and cook for ~{6%minutes}. [
 	}
 }
 
+func TestCooklangSpecificationSyntax(t *testing.T) {
+	t.Parallel()
+
+	raw := []byte(`---
+title: Baked Potato
+locale: en_US
+time:
+  prep: 10m
+source:
+  name: Mum
+  url: https://example.com/potato
+tags:
+  - dinner
+  - comfort food
+---
+Poke holes in @potato{2}. Season with @salt
+and @?chilli flakes{1%pinch}.
+
+Rub with @olive oil{2%tbsp}(extra virgin), then add more @&salt.
+Bake in the #oven{} for ~{25%minutes}.
+
+Serve with @./sauces/Chive Sauce{} and @-water.
+> Don't burn
+> the potatoes.
+`)
+
+	batch, err := importer.DefaultRegistry().Decode(raw, "Baked Potato.cook")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rec := batch.Recipes[0]
+	doc := rec.Document
+
+	if err := recipe.ValidateForWrite(doc, units.DefaultCatalog()); err != nil {
+		t.Fatalf("imported recipe cannot be stored: %v", err)
+	}
+
+	if doc.Language != "en-US" || doc.Times == nil || doc.Times.Prep == nil || doc.Times.Prep.Value != "PT10M" ||
+		doc.Source.URL != "https://example.com/potato" || doc.Source.Attribution != "Mum" || len(rec.OrganizationMemberships) != 2 {
+		t.Fatalf("metadata = %+v %+v %+v", doc, doc.Source, rec.OrganizationMemberships)
+	}
+
+	var texts []string
+	for _, step := range doc.InstructionSections[0].Steps {
+		texts = append(texts, step.Text)
+	}
+
+	if want := []string{
+		"Poke holes in potato. Season with salt and chilli flakes.",
+		"Rub with olive oil, then add more salt. Bake in the oven for 25 minutes.",
+		"Serve with Chive Sauce and water.",
+	}; !slices.Equal(texts, want) {
+		t.Fatalf("steps = %q, want %q", texts, want)
+	}
+
+	ingredients := doc.IngredientSections[0].Ingredients
+	if len(ingredients) != 5 || !ingredients[2].Optional || ingredients[3].Note != "extra virgin" ||
+		ingredients[4].Recipe == nil || ingredients[4].Recipe.Title != "Chive Sauce" {
+		t.Fatalf("ingredients = %+v", ingredients)
+	}
+
+	if uses := doc.InstructionSections[0].Steps[1].IngredientUses; len(uses) != 2 || uses[1].IngredientRef != ingredients[1].ID {
+		t.Fatalf("a reference to salt is not the earlier salt: %+v", uses)
+	}
+
+	if !slices.Equal(doc.Notes, []string{"Don't burn the potatoes."}) {
+		t.Fatalf("notes = %q", doc.Notes)
+	}
+}
+
+func TestCooklangArchiveFoldersAndPhotos(t *testing.T) {
+	t.Parallel()
+
+	archive := makeZip(t, map[string][]byte{
+		"Breakfast/Pancakes.cook":            []byte("Whisk @flour{200%g} with @milk{300%ml}.\n"),
+		"Breakfast/Pancakes.jpg":             tinyPNG(t),
+		"Dessert/Pancakes.cook":              []byte("Fill the crepes with @jam{2%tbsp}.\n"),
+		"__MACOSX/Breakfast/._Pancakes.cook": {0, 5, 22, 7},
+	})
+
+	batch, err := importer.DefaultRegistry().Decode(archive, "recipes.zip")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(batch.Recipes) != 2 || batch.Recipes[0].Document.ID == batch.Recipes[1].Document.ID {
+		t.Fatalf("recipes = %+v", batch.Recipes)
+	}
+
+	for _, rec := range batch.Recipes {
+		if photographed := len(rec.EmbeddedAssets) == 1 && rec.Document.PrimaryImage != ""; photographed != (rec.SourceKey == "Breakfast/Pancakes.cook") {
+			t.Fatalf("%s photographs = %+v", rec.SourceKey, rec.EmbeddedAssets)
+		}
+	}
+}
+
 func TestCroutonSingleAndArchiveImport(t *testing.T) {
 	t.Parallel()
 
@@ -253,5 +353,23 @@ func TestRecipeKeeperArchiveImport(t *testing.T) {
 
 	if len(rec.EmbeddedAssets) != 1 || rec.Document.PrimaryImage == "" {
 		t.Fatalf("RecipeKeeper image missing: %+v", rec.EmbeddedAssets)
+	}
+
+	// A later export that lists another recipe first keeps this recipe's
+	// identity, and a zero time states no time.
+	later := bytes.Replace(htmlDoc, []byte(`<div class="recipe-details">`), []byte(`<div class="recipe-details">
+		<h2 itemprop="name">Plain Rice</h2>
+		<meta itemprop="prepTime" content="PT0S" />
+		<meta itemprop="cookTime" content="PT0S" />
+	</div>
+	<div class="recipe-details">`), 1)
+
+	batch, err = reg.Decode(makeZip(t, map[string][]byte{"recipes.html": later}), "recipekeeper-export.zip")
+	if err != nil || len(batch.Recipes) != 2 {
+		t.Fatalf("Decode later RecipeKeeper export: %v %+v", err, batch.Recipes)
+	}
+
+	if batch.Recipes[0].Document.Times != nil || batch.Recipes[1].Document.ID != rec.Document.ID {
+		t.Fatalf("later export = %+v, %s", batch.Recipes[0].Document.Times, batch.Recipes[1].Document.ID)
 	}
 }

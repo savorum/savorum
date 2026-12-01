@@ -2,7 +2,6 @@ package importer
 
 import (
 	"context"
-	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"path/filepath"
@@ -54,10 +53,8 @@ func (mealieAdapter) Import(_ context.Context, in Input, options Options) (Impor
 
 func parseMealieMember(name string, data []byte, sidecars map[string]EmbeddedAsset) (*ImportedRecipe, error) {
 	if !strings.HasSuffix(name, ".json") {
-		if mediaType := sniffImageMedia(data); strings.HasPrefix(mediaType, "image/") {
-			sum := sha256.Sum256(data)
-			base := filepath.Base(name)
-			sidecars[base] = EmbeddedAsset{ID: base, Path: name, MediaType: mediaType, SHA256: fmt.Sprintf("%x", sum), Bytes: data}
+		if asset := embeddedAsset(filepath.Base(name), name, data); strings.HasPrefix(asset.MediaType, "image/") {
+			sidecars[asset.ID] = asset
 		}
 
 		return nil, nil

@@ -559,14 +559,7 @@ func (cookbookManagerAdapter) Import(ctx context.Context, input Input, _ Options
 			Document: document, SourceKey: sourceKey, ImporterMetadata: importerMetadata,
 			LibraryMetadata: LibraryMetadata{Favorite: &favorite},
 		}
-		if targets := unresolvedIngredientTargets(document); len(targets) > 0 {
-			count := len(targets)
-			item.Diagnostics = append(item.Diagnostics, Diagnostic{
-				Code: "ingredient-review-required", Class: DiagnosticActionable,
-				Severity: SeverityWarning, Area: "ingredients", Count: count, Targets: targets,
-				Message: fmt.Sprintf("Review %d ambiguous ingredient %s.", count, plural(count, "amount", "amounts")),
-			})
-		}
+		appendUnresolvedDiagnostic(&item)
 
 		if cookCount > 0 {
 			item.LibraryMetadata.ImportedCookCount = &ImportedCookCount{Count: uint64(cookCount), Source: "CookbookManager.com", SourceKey: sourceKey}
@@ -607,6 +600,17 @@ func ReadingLocale(document recipe.Document) string {
 	return ingredientparser.AliasLanguage
 }
 
+func appendUnresolvedDiagnostic(item *ImportedRecipe) {
+	if targets := unresolvedIngredientTargets(item.Document); len(targets) > 0 {
+		count := len(targets)
+		item.Diagnostics = append(item.Diagnostics, Diagnostic{
+			Code: "ingredient-review-required", Class: DiagnosticActionable,
+			Severity: SeverityWarning, Area: "ingredients", Count: count, Targets: targets,
+			Message: fmt.Sprintf("Review %d ambiguous ingredient %s.", count, plural(count, "amount", "amounts")),
+		})
+	}
+}
+
 func unresolvedIngredientTargets(document recipe.Document) []DiagnosticTarget {
 	var targets []DiagnosticTarget
 
@@ -642,7 +646,7 @@ func unresolvedIngredientTargets(document recipe.Document) []DiagnosticTarget {
 	return targets
 }
 
-func plural(count int, one, many string) string { //nolint:unparam // kept general for future singular/plural pairs
+func plural(count int, one, many string) string {
 	if count == 1 {
 		return one
 	}

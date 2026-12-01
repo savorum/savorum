@@ -4,6 +4,20 @@ Notable changes to Savorum Core. Each release publishes
 `ghcr.io/savorum/savorum` and, with PDF and photo import,
 `ghcr.io/savorum/savorum` with a `-documents` tag.
 
+## Unreleased
+
+### Added
+
+- Import Cooklang optional and referenced ingredients, preparation notes, recipe references, nested front matter, and photographs beside recipe files.
+
+### Fixed
+
+- Fix Cooklang imports rejecting a `locale` such as `es_VE`.
+- Fix Cooklang imports leaving unnamed timers as markup and splitting one paragraph into several steps.
+- Fix Cooklang archives treating same-named recipes in different folders as duplicates.
+- Fix RecipeKeeper imports showing an empty time as `PT0S`, dropping times under a minute, and identifying recipes by their position in the export.
+- Fix Mela, Crouton, Mealie, and Cooklang archive imports reading macOS metadata files as recipes.
+
 ## 0.7.0
 
 ### Added

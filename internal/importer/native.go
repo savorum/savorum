@@ -5,8 +5,10 @@ package importer
 import (
 	"archive/zip"
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"fmt"
 	"io"
 	"math"
@@ -28,6 +30,80 @@ const nativeMaxArchive = 64 << 20
 type nativeLineGroup struct {
 	title string
 	lines []string
+}
+
+// nativeLineGroups collects lines under headings. A heading without lines is
+// dropped.
+type nativeLineGroups struct {
+	groups  []nativeLineGroup
+	current nativeLineGroup
+}
+
+func (g *nativeLineGroups) heading(title string) {
+	g.flush()
+	g.current.title = title
+}
+
+func (g *nativeLineGroups) line(text string) {
+	g.current.lines = append(g.current.lines, text)
+}
+
+func (g *nativeLineGroups) done() []nativeLineGroup {
+	g.flush()
+
+	return g.groups
+}
+
+func (g *nativeLineGroups) flush() {
+	if len(g.current.lines) > 0 {
+		g.groups = append(g.groups, g.current)
+	}
+
+	g.current = nativeLineGroup{}
+}
+
+// importNativeRecipes parses each archive member named with suffix, or the
+// input itself when it is not an archive.
+func importNativeRecipes(ctx context.Context, in Input, options Options, suffix string, parse func([]byte, string) (ImportedRecipe, error)) (ImportBatch, error) {
+	trimmed := bytes.TrimSpace(in.Data)
+	if !bytes.HasPrefix(trimmed, []byte("PK\x03\x04")) {
+		item, err := parse(trimmed, in.Name)
+		if err != nil {
+			return ImportBatch{}, err
+		}
+
+		return ImportBatch{Recipes: []ImportedRecipe{item}}, nil
+	}
+
+	var out ImportBatch
+
+	err := readNativeZipBudget(trimmed, 5000, options.workBudget(nativeMaxArchive), func(name string, data []byte) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+
+		if !strings.HasSuffix(strings.ToLower(name), suffix) {
+			return nil
+		}
+
+		item, err := parse(data, name)
+		if err != nil {
+			return err
+		}
+
+		out.Recipes = append(out.Recipes, item)
+
+		return nil
+	})
+	if err != nil {
+		return ImportBatch{}, err
+	}
+
+	if len(out.Recipes) == 0 {
+		return ImportBatch{}, fmt.Errorf("archive contains no %s files", suffix)
+	}
+
+	return out, nil
 }
 
 func readNativeZip(data []byte, maxEntries int, fn func(string, []byte) error) error {
@@ -63,6 +139,10 @@ func readNativeZipBudget(data []byte, maxEntries int, budget *archivepolicy.Budg
 		clean := filepath.ToSlash(filepath.Clean(name))
 		if clean != name || clean == "." || clean == ".." || strings.HasPrefix(clean, "../") || strings.HasPrefix(clean, "/") || strings.ContainsRune(clean, 0) || (len(clean) >= 2 && clean[1] == ':') {
 			return fmt.Errorf("unsafe archive member path %q", f.Name)
+		}
+
+		if appleDouble(clean) {
+			continue
 		}
 
 		// Reject names that become the same path on common case-insensitive or
@@ -108,6 +188,11 @@ func readNativeZipBudget(data []byte, maxEntries int, budget *archivepolicy.Budg
 	}
 
 	return nil
+}
+
+// appleDouble reports macOS metadata stored beside each archived file.
+func appleDouble(name string) bool {
+	return name == "__MACOSX" || strings.HasPrefix(name, "__MACOSX/") || strings.HasPrefix(filepath.Base(name), "._")
 }
 
 func zipContainsJSONKey(data []byte, key string) bool {
@@ -370,16 +455,31 @@ func embeddedFromValue(v any) []EmbeddedAsset {
 
 		name := firstString(m, "filename", "path", "name")
 
-		media := firstString(m, "media_type", "content_type")
-		if media == "" {
-			media = sniffImageMedia(b)
+		asset := embeddedAsset(name, name, b)
+		if media := firstString(m, "media_type", "content_type"); media != "" {
+			asset.MediaType = media
 		}
 
-		sum := sha256.Sum256(b)
-		out = append(out, EmbeddedAsset{ID: name, Path: name, MediaType: media, SHA256: fmt.Sprintf("%x", sum), Bytes: b})
+		out = append(out, asset)
 	}
 
 	return out
+}
+
+func embeddedAsset(id, path string, data []byte) EmbeddedAsset {
+	sum := sha256.Sum256(data)
+
+	return EmbeddedAsset{ID: id, Path: path, MediaType: sniffImageMedia(data), SHA256: hex.EncodeToString(sum[:]), Bytes: data}
+}
+
+func attachImages(item *ImportedRecipe, assets []EmbeddedAsset) {
+	if len(assets) == 0 {
+		return
+	}
+
+	attachEmbedded(&item.Document, assets)
+	item.EmbeddedAssets = assets
+	item.PortableAssetReferences = true
 }
 
 func sniffImageMedia(b []byte) string {

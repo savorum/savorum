@@ -96,49 +96,7 @@ func isCroutonJSON(data []byte) bool {
 }
 
 func (croutonAdapter) Import(ctx context.Context, in Input, options Options) (ImportBatch, error) {
-	var out ImportBatch
-
-	budget := options.workBudget(nativeMaxArchive)
-	trimmed := bytes.TrimSpace(in.Data)
-
-	if bytes.HasPrefix(trimmed, []byte("PK\x03\x04")) {
-		err := readNativeZipBudget(trimmed, 5000, budget, func(name string, data []byte) error {
-			if ctx.Err() != nil {
-				return ctx.Err()
-			}
-
-			if !strings.HasSuffix(strings.ToLower(name), ".crumb") {
-				return nil
-			}
-
-			item, parseErr := parseCroutonRecipe(data, name)
-			if parseErr != nil {
-				return parseErr
-			}
-
-			out.Recipes = append(out.Recipes, item)
-
-			return nil
-		})
-		if err != nil {
-			return ImportBatch{}, err
-		}
-
-		if len(out.Recipes) == 0 {
-			return ImportBatch{}, fmt.Errorf("archive contains no .crumb recipes")
-		}
-
-		return out, nil
-	}
-
-	item, err := parseCroutonRecipe(trimmed, in.Name)
-	if err != nil {
-		return ImportBatch{}, err
-	}
-
-	out.Recipes = append(out.Recipes, item)
-
-	return out, nil
+	return importNativeRecipes(ctx, in, options, ".crumb", parseCroutonRecipe)
 }
 
 func parseCroutonRecipe(data []byte, fallbackName string) (ImportedRecipe, error) {
@@ -197,20 +155,9 @@ func parseCroutonRecipe(data []byte, fallbackName string) (ImportedRecipe, error
 		}
 	}
 
-	if assets := melaBase64Images(raw["images"]); len(assets) > 0 {
-		attachEmbedded(&item.Document, assets)
-		item.EmbeddedAssets = assets
-		item.PortableAssetReferences = true
-	}
+	attachImages(&item, melaBase64Images(raw["images"]))
 
-	if targets := unresolvedIngredientTargets(item.Document); len(targets) > 0 {
-		count := len(targets)
-		item.Diagnostics = append(item.Diagnostics, Diagnostic{
-			Code: "ingredient-review-required", Class: DiagnosticActionable,
-			Severity: SeverityWarning, Area: "ingredients", Count: count, Targets: targets,
-			Message: fmt.Sprintf("Review %d ambiguous ingredient %s.", count, plural(count, "amount", "amounts")),
-		})
-	}
+	appendUnresolvedDiagnostic(&item)
 
 	addUnknownNativeFields(&item, raw, croutonNativeFields)
 
@@ -218,11 +165,29 @@ func parseCroutonRecipe(data []byte, fallbackName string) (ImportedRecipe, error
 }
 
 func croutonIngredientGroups(v any) []nativeLineGroup {
-	items := arrayMaps(v)
-	if len(items) == 0 {
-		return nil
+	var groups nativeLineGroups
+
+	for _, entry := range croutonOrdered(v) {
+		name := croutonIngredientName(entry)
+		if isSection, _ := entry["isSection"].(bool); isSection {
+			if name != "" {
+				groups.heading(name)
+			}
+
+			continue
+		}
+
+		if name != "" {
+			groups.line(formatCroutonIngredientLine(entry, name))
+		}
 	}
 
+	return groups.done()
+}
+
+// croutonOrdered sorts entries by their "order" field.
+func croutonOrdered(v any) []map[string]any {
+	items := arrayMaps(v)
 	sort.SliceStable(items, func(i, j int) bool {
 		oi, _ := items[i]["order"].(float64)
 		oj, _ := items[j]["order"].(float64)
@@ -230,39 +195,7 @@ func croutonIngredientGroups(v any) []nativeLineGroup {
 		return oi < oj
 	})
 
-	var groups []nativeLineGroup
-
-	current := nativeLineGroup{}
-	flush := func() {
-		if len(current.lines) > 0 {
-			groups = append(groups, current)
-		}
-
-		current = nativeLineGroup{}
-	}
-
-	for _, entry := range items {
-		name := croutonIngredientName(entry)
-		if isSection, _ := entry["isSection"].(bool); isSection {
-			if name != "" {
-				flush()
-
-				current.title = name
-			}
-
-			continue
-		}
-
-		if name == "" {
-			continue
-		}
-
-		current.lines = append(current.lines, formatCroutonIngredientLine(entry, name))
-	}
-
-	flush()
-
-	return groups
+	return items
 }
 
 func croutonIngredientName(entry map[string]any) string {
@@ -306,47 +239,16 @@ func croutonUnitText(rawUnit string) string {
 }
 
 func croutonStepGroups(v any) []nativeLineGroup {
-	items := arrayMaps(v)
-	if len(items) == 0 {
-		return nil
-	}
+	var groups nativeLineGroups
 
-	sort.SliceStable(items, func(i, j int) bool {
-		oi, _ := items[i]["order"].(float64)
-		oj, _ := items[j]["order"].(float64)
-
-		return oi < oj
-	})
-
-	var groups []nativeLineGroup
-
-	current := nativeLineGroup{}
-	flush := func() {
-		if len(current.lines) > 0 {
-			groups = append(groups, current)
-		}
-
-		current = nativeLineGroup{}
-	}
-
-	for _, entry := range items {
+	for _, entry := range croutonOrdered(v) {
 		text := strings.TrimSpace(firstString(entry, "step", "text"))
-		if text == "" {
-			continue
+		if isSection, _ := entry["isSection"].(bool); isSection && text != "" {
+			groups.heading(text)
+		} else if text != "" {
+			groups.line(text)
 		}
-
-		if isSection, _ := entry["isSection"].(bool); isSection {
-			flush()
-
-			current.title = text
-
-			continue
-		}
-
-		current.lines = append(current.lines, text)
 	}
 
-	flush()
-
-	return groups
+	return groups.done()
 }

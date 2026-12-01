@@ -3,7 +3,6 @@ package importer
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -105,49 +104,7 @@ func zipContainsExtension(data []byte, ext string) bool {
 var errStopProbe = fmt.Errorf("probe matched")
 
 func (melaAdapter) Import(ctx context.Context, in Input, options Options) (ImportBatch, error) {
-	var out ImportBatch
-
-	budget := options.workBudget(nativeMaxArchive)
-	trimmed := bytes.TrimSpace(in.Data)
-
-	if bytes.HasPrefix(trimmed, []byte("PK\x03\x04")) {
-		err := readNativeZipBudget(trimmed, 5000, budget, func(name string, data []byte) error {
-			if ctx.Err() != nil {
-				return ctx.Err()
-			}
-
-			if !strings.HasSuffix(strings.ToLower(name), ".melarecipe") {
-				return nil
-			}
-
-			item, parseErr := parseMelaRecipe(data, name)
-			if parseErr != nil {
-				return parseErr
-			}
-
-			out.Recipes = append(out.Recipes, item)
-
-			return nil
-		})
-		if err != nil {
-			return ImportBatch{}, err
-		}
-
-		if len(out.Recipes) == 0 {
-			return ImportBatch{}, fmt.Errorf("archive contains no Mela recipes")
-		}
-
-		return out, nil
-	}
-
-	item, err := parseMelaRecipe(trimmed, in.Name)
-	if err != nil {
-		return ImportBatch{}, err
-	}
-
-	out.Recipes = append(out.Recipes, item)
-
-	return out, nil
+	return importNativeRecipes(ctx, in, options, ".melarecipe", parseMelaRecipe)
 }
 
 func parseMelaRecipe(data []byte, fallbackName string) (ImportedRecipe, error) {
@@ -219,20 +176,9 @@ func parseMelaRecipe(data []byte, fallbackName string) (ImportedRecipe, error) {
 		addUnsupported(&item, "nutrition", nutrition)
 	}
 
-	if assets := melaBase64Images(raw["images"]); len(assets) > 0 {
-		attachEmbedded(&item.Document, assets)
-		item.EmbeddedAssets = assets
-		item.PortableAssetReferences = true
-	}
+	attachImages(&item, melaBase64Images(raw["images"]))
 
-	if targets := unresolvedIngredientTargets(item.Document); len(targets) > 0 {
-		count := len(targets)
-		item.Diagnostics = append(item.Diagnostics, Diagnostic{
-			Code: "ingredient-review-required", Class: DiagnosticActionable,
-			Severity: SeverityWarning, Area: "ingredients", Count: count, Targets: targets,
-			Message: fmt.Sprintf("Review %d ambiguous ingredient %s.", count, plural(count, "amount", "amounts")),
-		})
-	}
+	appendUnresolvedDiagnostic(&item)
 
 	addUnknownNativeFields(&item, raw, melaNativeFields)
 
@@ -242,17 +188,7 @@ func parseMelaRecipe(data []byte, fallbackName string) (ImportedRecipe, error) {
 // splitHashGroups splits Mela's newline-delimited sections where headings
 // begin with "# ".
 func splitHashGroups(text string) []nativeLineGroup {
-	var groups []nativeLineGroup
-
-	current := nativeLineGroup{}
-
-	flush := func() {
-		if len(current.lines) > 0 {
-			groups = append(groups, current)
-		}
-
-		current = nativeLineGroup{}
-	}
+	var groups nativeLineGroups
 
 	for line := range strings.SplitSeq(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
 		trimmed := strings.TrimSpace(line)
@@ -260,23 +196,15 @@ func splitHashGroups(text string) []nativeLineGroup {
 			continue
 		}
 
-		if strings.HasPrefix(trimmed, "#") {
-			heading := strings.TrimSpace(strings.TrimLeft(trimmed, "#"))
-			if heading != "" {
-				flush()
-
-				current.title = heading
-
-				continue
-			}
+		if heading := strings.TrimSpace(strings.TrimLeft(trimmed, "#")); strings.HasPrefix(trimmed, "#") && heading != "" {
+			groups.heading(heading)
+			continue
 		}
 
-		current.lines = append(current.lines, trimmed)
+		groups.line(trimmed)
 	}
 
-	flush()
-
-	return groups
+	return groups.done()
 }
 
 func melaBase64Images(v any) []EmbeddedAsset {
@@ -302,16 +230,8 @@ func melaBase64Images(v any) []EmbeddedAsset {
 			continue
 		}
 
-		media := sniffImageMedia(decoded)
-		sum := sha256.Sum256(decoded)
 		id := fmt.Sprintf("image-%d", i+1)
-		assets = append(assets, EmbeddedAsset{
-			ID:        id,
-			Path:      "assets/" + id,
-			MediaType: media,
-			SHA256:    fmt.Sprintf("%x", sum),
-			Bytes:     decoded,
-		})
+		assets = append(assets, embeddedAsset(id, "assets/"+id, decoded))
 	}
 
 	return assets
