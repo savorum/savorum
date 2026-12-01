@@ -73,3 +73,33 @@ test("a quick return reconnects before the aborted stream finishes closing", asy
   window.dispatchEvent(new Event("focus"))
   expect(sessionFetch).toHaveBeenCalledTimes(2)
 })
+
+test("initial resync sets the cursor without refreshing, later resyncs refresh", async () => {
+  vi.mocked(publish).mockClear()
+  const encoder = new TextEncoder()
+  const frames = [
+    encoder.encode('id: seq:1\nevent: resync\ndata: {"reason":"refresh-required"}\n\n'),
+    encoder.encode('id: seq:2\nevent: resync\ndata: {"reason":"refresh-required"}\n\n'),
+  ]
+  let index = 0
+  vi.mocked(sessionFetch).mockImplementation(
+    async () =>
+      ({
+        ok: true,
+        headers: new Headers({ "Content-Type": "text/event-stream" }),
+        body: {
+          getReader: () => ({
+            read: () =>
+              index < frames.length
+                ? Promise.resolve({ done: false, value: frames[index++] })
+                : new Promise<never>(() => {}),
+            cancel: async () => {},
+            releaseLock: () => {},
+          }),
+        },
+      }) as unknown as Response,
+  )
+
+  render(() => <LiveUpdates />)
+  await waitFor(() => expect(publish).toHaveBeenCalledTimes(1))
+})
