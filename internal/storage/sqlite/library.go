@@ -297,7 +297,8 @@ func (s *Store) GetRevision(ctx context.Context, id library.EntryID, revision ui
 }
 
 // ListRevisionDocuments returns a page of an entry's retained revisions with
-// their documents, so history can report what each revision changed.
+// their documents, so history can derive summaries and report what each
+// revision changed from one read. A missing entry reports library.ErrNotFound.
 func (s *Store) ListRevisionDocuments(ctx context.Context, id library.EntryID, options library.RevisionListOptions) ([]library.Revision, error) {
 	if err := s.scopedObject(ctx, "library_recipes", string(id), access.Viewer); err != nil {
 		return nil, err
@@ -331,6 +332,12 @@ func (s *Store) ListRevisionDocuments(ctx context.Context, id library.EntryID, o
 
 	if err := rows.Close(); err != nil {
 		return nil, fmt.Errorf("close recipe revision documents: %w", err)
+	}
+
+	if len(revisions) == 0 {
+		if err := s.requireRevisionOwner(ctx, id); err != nil {
+			return nil, err
+		}
 	}
 
 	return revisions, nil
@@ -373,17 +380,26 @@ func (s *Store) ListRevisions(ctx context.Context, id library.EntryID, options l
 	}
 
 	if len(revisions) == 0 {
-		var exists int
-		if err := s.db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM library_recipes WHERE id = ?)", id).Scan(&exists); err != nil {
-			return nil, fmt.Errorf("check recipe revision owner: %w", err)
-		}
-
-		if exists == 0 {
-			return nil, library.ErrNotFound
+		if err := s.requireRevisionOwner(ctx, id); err != nil {
+			return nil, err
 		}
 	}
 
 	return revisions, nil
+}
+
+// requireRevisionOwner distinguishes an empty history page from a missing entry.
+func (s *Store) requireRevisionOwner(ctx context.Context, id library.EntryID) error {
+	var exists int
+	if err := s.db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM library_recipes WHERE id = ?)", id).Scan(&exists); err != nil {
+		return fmt.Errorf("check recipe revision owner: %w", err)
+	}
+
+	if exists == 0 {
+		return library.ErrNotFound
+	}
+
+	return nil
 }
 
 // Purge permanently removes a trashed entry at its expected revision.

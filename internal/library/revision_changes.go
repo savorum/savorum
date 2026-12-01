@@ -1,11 +1,6 @@
 package library
 
-import (
-	"context"
-	"fmt"
-
-	"github.com/savorum/savorum/internal/recipe"
-)
+import "github.com/savorum/savorum/internal/recipe"
 
 // areaOrder lists recipe areas in reading order.
 var areaOrder = []string{
@@ -32,7 +27,12 @@ var areaOrder = []string{
 // revisions. Comparison is semantic: a re-encoding that says the same thing is
 // not a change, and neither is a reordering the canonical form resolves.
 func ChangedAreas(previous, current recipe.Document) []string {
-	before, after := semanticFields(previous), semanticFields(current)
+	return changedAreas(semanticFields(previous), semanticFields(current))
+}
+
+// changedAreas compares prepared semantic fields so a history page can prepare
+// each document once.
+func changedAreas(before, after map[string]any) []string {
 	if before == nil || after == nil {
 		return nil
 	}
@@ -70,29 +70,40 @@ func ChangedAreas(previous, current recipe.Document) []string {
 	return areas
 }
 
-// describeRevisionChanges fills in what each listed revision changed, using one
-// extra revision beyond the page as the comparison for its oldest member. The
-// very first revision keeps nil Changes.
-func (s *Service) describeRevisionChanges(ctx context.Context, id EntryID, options RevisionListOptions, revisions []RevisionSummary) error {
-	repository, ok := s.repository.(RevisionDocumentRepository)
-	if !ok || len(revisions) == 0 {
-		return nil
+// revisionSummaries derives a history page from one read of full revision rows.
+// The rows are newest first and include one revision beyond the page as the
+// predecessor of its oldest member. A revision with no predecessor is the first
+// revision and keeps nil Changes. A revision whose document is unchanged keeps
+// an empty change list.
+func revisionSummaries(documents []Revision, limit int) []RevisionSummary {
+	count := min(limit, len(documents))
+	if count == 0 {
+		return []RevisionSummary{}
 	}
 
-	documents, err := repository.ListRevisionDocuments(ctx, id, RevisionListOptions{Limit: len(revisions) + 1, Offset: options.Offset})
-	if err != nil {
-		return fmt.Errorf("read recipe revision documents: %w", err)
+	fields := make([]map[string]any, len(documents))
+	for index, document := range documents {
+		fields[index] = semanticFields(document.Recipe)
 	}
 
-	for index := range revisions {
-		// The rows are newest first and read from the same page of the same
-		// history, so the revision after this one is the one it was made from.
-		if index+1 >= len(documents) || documents[index].Number != revisions[index].Number {
-			continue
+	summaries := make([]RevisionSummary, count)
+	for index := range count {
+		document := documents[index]
+		summaries[index] = RevisionSummary{
+			ActorID:        document.ActorID,
+			ActorName:      document.ActorName,
+			EntryID:        document.EntryID,
+			Number:         document.Number,
+			State:          document.State,
+			Cause:          document.Cause,
+			SourceRevision: document.SourceRevision,
+			CreatedAt:      document.CreatedAt,
 		}
 
-		revisions[index].Changes = ChangedAreas(documents[index+1].Recipe, documents[index].Recipe)
+		if index+1 < len(documents) {
+			summaries[index].Changes = changedAreas(fields[index+1], fields[index])
+		}
 	}
 
-	return nil
+	return summaries
 }

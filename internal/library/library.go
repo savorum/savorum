@@ -382,11 +382,12 @@ type Repository interface {
 	PurgeMany(ctx context.Context, recipes []PurgeTarget, books []BookPurgeTarget, orphanedAt time.Time) error
 }
 
-// RevisionDocumentRepository reads the documents behind a page of revisions so
-// history can say what each change touched. Listing history does not need the
-// documents, which is why this is separate from Repository: a store that
-// cannot supply them returns history without change summaries rather than
-// failing.
+// RevisionDocumentRepository reads full revision rows so history can derive a
+// page of summaries and what each change touched from one snapshot. Listing
+// history does not need the documents, which is why this is separate from
+// Repository: a store that cannot supply them returns history without change
+// summaries rather than failing. An empty page for a missing entry reports
+// ErrNotFound.
 type RevisionDocumentRepository interface {
 	ListRevisionDocuments(ctx context.Context, id EntryID, options RevisionListOptions) ([]Revision, error)
 }

@@ -68,6 +68,16 @@ func TestCollectionReadsDoNotDecodeRecipeDocuments(t *testing.T) {
 	}
 }
 
+func TestListRevisionDocumentsReportsAMissingEntry(t *testing.T) {
+	t.Parallel()
+
+	store := openStore(t.Context(), t)
+
+	if _, err := store.ListRevisionDocuments(t.Context(), "rmissing", library.RevisionListOptions{Limit: 10}); !errors.Is(err, library.ErrNotFound) {
+		t.Fatalf("missing revision entry = %v, want ErrNotFound", err)
+	}
+}
+
 func TestPurgeManyIsAtomicAcrossExactRevisions(t *testing.T) {
 	t.Parallel()
 

@@ -527,16 +527,24 @@ func (s *Service) ListRevisions(ctx context.Context, id EntryID, options Revisio
 		return nil, errors.New("history offset cannot be negative")
 	}
 
-	revisions, err := s.repository.ListRevisions(ctx, id, options)
+	repository, ok := s.repository.(RevisionDocumentRepository)
+	if !ok {
+		revisions, err := s.repository.ListRevisions(ctx, id, options)
+		if err != nil {
+			return nil, fmt.Errorf("list recipe revisions: %w", err)
+		}
+
+		return revisions, nil
+	}
+
+	// One read returns the page and the revision before its oldest member, so
+	// the summaries and their comparisons come from the same snapshot.
+	documents, err := repository.ListRevisionDocuments(ctx, id, RevisionListOptions{Limit: options.Limit + 1, Offset: options.Offset})
 	if err != nil {
-		return nil, fmt.Errorf("list recipe revisions: %w", err)
+		return nil, fmt.Errorf("read recipe revision documents: %w", err)
 	}
 
-	if err := s.describeRevisionChanges(ctx, id, options, revisions); err != nil {
-		return nil, err
-	}
-
-	return revisions, nil
+	return revisionSummaries(documents, options.Limit), nil
 }
 
 // Purge permanently removes an entry after checking its expected revision.
