@@ -3,7 +3,6 @@ package importer
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
 	"fmt"
 	"path/filepath"
 	"strconv"
@@ -100,11 +99,13 @@ func (recipeKeeperAdapter) Import(ctx context.Context, in Input, options Options
 
 	var out ImportBatch
 
+	sourceIDs := map[string]bool{}
+
 	var walk func(*html.Node)
 
 	walk = func(n *html.Node) {
 		if n.Type == html.ElementNode && n.Data == "div" && hasHTMLClass(n, "recipe-details") {
-			if item, ok := parseRecipeKeeperBlock(n, len(out.Recipes)+1, imageFiles); ok {
+			if item, ok := parseRecipeKeeperBlock(n, sourceIDs, imageFiles); ok {
 				out.Recipes = append(out.Recipes, item)
 			}
 
@@ -132,13 +133,22 @@ type recipeKeeperFields struct {
 	favorite                                                    bool
 }
 
-func parseRecipeKeeperBlock(block *html.Node, index int, imageFiles map[string][]byte) (ImportedRecipe, bool) {
+// parseRecipeKeeperBlock identifies a recipe by its title, since the export
+// carries no recipe identifier. Only a repeated title takes a number.
+func parseRecipeKeeperBlock(block *html.Node, sourceIDs map[string]bool, imageFiles map[string][]byte) (ImportedRecipe, bool) {
 	fields := extractRecipeKeeperFields(block)
 	if fields.title == "" {
 		return ImportedRecipe{}, false
 	}
 
-	sourceID := fmt.Sprintf("rk-%d-%s", index, strings.ToLower(strings.ReplaceAll(fields.title, " ", "-")))
+	slug := strings.ToLower(strings.ReplaceAll(fields.title, " ", "-"))
+
+	sourceID := "rk-" + slug
+	for number := 2; sourceIDs[sourceID]; number++ {
+		sourceID = fmt.Sprintf("rk-%s-%d", slug, number)
+	}
+
+	sourceIDs[sourceID] = true
 	doc := sourceDoc("RecipeKeeper", sourceID, fields.title)
 
 	if fields.yieldText != "" {
@@ -154,7 +164,10 @@ func parseRecipeKeeperBlock(block *html.Node, index int, imageFiles map[string][
 	}
 
 	doc.Courses = fields.courses
-	setTimes(&doc, rkDuration(fields.prepTime), rkDuration(fields.cookTime), nil)
+
+	if prep, cook := rkDuration(fields.prepTime), rkDuration(fields.cookTime); prep != nil || cook != nil {
+		doc.Times = &recipe.Times{Prep: prep, Cook: cook}
+	}
 
 	if len(fields.ingredientLines) > 0 {
 		addNativeLines(&doc, []nativeLineGroup{{lines: fields.ingredientLines}}, ReadingLocale(doc))
@@ -284,37 +297,27 @@ func attachRecipeKeeperImages(item *ImportedRecipe, imageSrcs []string, imageFil
 			continue
 		}
 
-		sum := sha256.Sum256(data)
 		id := filepath.Base(key)
-		assets = append(assets, EmbeddedAsset{
-			ID:        id,
-			Path:      "assets/" + id,
-			MediaType: sniffImageMedia(data),
-			SHA256:    fmt.Sprintf("%x", sum),
-			Bytes:     data,
-		})
+		assets = append(assets, embeddedAsset(id, "assets/"+id, data))
 	}
 
-	if len(assets) > 0 {
-		attachEmbedded(&item.Document, assets)
-		item.EmbeddedAssets = assets
-		item.PortableAssetReferences = true
-	}
+	attachImages(item, assets)
 }
 
-func rkDuration(raw string) any {
+// rkDuration treats a zero ISO 8601 duration as no time.
+func rkDuration(raw string) *recipe.DurationExpression {
 	raw = strings.TrimSpace(raw)
-	if raw == "" {
+
+	parsed, ok := recipe.ParseDuration(raw)
+	if !ok {
+		return duration(raw)
+	}
+
+	if parsed == 0 {
 		return nil
 	}
 
-	if strings.HasPrefix(raw, "PT") || strings.HasPrefix(raw, "P") {
-		if d, ok := recipe.ParseDuration(raw); ok && d > 0 {
-			return int(d.Minutes())
-		}
-	}
-
-	return raw
+	return &recipe.DurationExpression{Value: recipe.FormatDuration(parsed)}
 }
 
 func hasHTMLClass(n *html.Node, want string) bool {

@@ -6,7 +6,6 @@ import (
 	"compress/flate"
 	"compress/gzip"
 	"context"
-	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -292,9 +291,7 @@ func paprikaSinglePhoto(fields map[string]any) (EmbeddedAsset, bool) {
 		name = firstString(fields, "photo_large")
 	}
 
-	sum := sha256.Sum256(data)
-
-	return EmbeddedAsset{ID: name, Path: name, MediaType: sniffImageMedia(data), SHA256: fmt.Sprintf("%x", sum), Bytes: data}, true
+	return embeddedAsset(name, name, data), true
 }
 
 func paprikaPhotos(value any) []EmbeddedAsset {
@@ -309,8 +306,7 @@ func paprikaPhotos(value any) []EmbeddedAsset {
 		}
 
 		name := firstString(photo, "filename")
-		sum := sha256.Sum256(data)
-		assets = append(assets, EmbeddedAsset{ID: name, Path: name, MediaType: sniffImageMedia(data), SHA256: fmt.Sprintf("%x", sum), Bytes: data})
+		assets = append(assets, embeddedAsset(name, name, data))
 	}
 
 	return assets

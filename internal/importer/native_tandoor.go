@@ -4,7 +4,6 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
-	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"path/filepath"
@@ -189,9 +188,8 @@ func isNativeImage(data []byte) bool {
 
 func nativeImage(data []byte, sequence int) EmbeddedAsset {
 	id := fmt.Sprintf("image-%d", sequence)
-	sum := sha256.Sum256(data)
 
-	return EmbeddedAsset{ID: id, Path: id, MediaType: sniffImageMedia(data), SHA256: fmt.Sprintf("%x", sum), Bytes: data}
+	return embeddedAsset(id, id, data)
 }
 
 func parseTandoorRecipe(id, name string, body []byte) (ImportedRecipe, error) {
