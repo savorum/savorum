@@ -62,10 +62,12 @@ export function LiveUpdates() {
                     .find((line) => line.startsWith(`${name}:`))
                     ?.slice(name.length + 1)
                     .trim()
+                const hadCursor = cursor !== ""
                 const id = field("id")
                 if (id && id.length <= 100) cursor = id
                 const name = field("event")
-                if (name === "resync") publish()
+                // The first resync frame establishes the initial cursor for a freshly loaded page.
+                if (name === "resync" && (hadCursor || failures > 0)) publish()
                 if (name === "change") {
                   const value: unknown = JSON.parse(field("data") ?? "null")
                   if (
