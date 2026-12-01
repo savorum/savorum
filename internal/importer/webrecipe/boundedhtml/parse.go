@@ -57,6 +57,9 @@ type parser struct {
 	// context is the context element when parsing an HTML fragment
 	// (section 12.4).
 	context *Node
+	// textNodes holds buffers for TextNodes that have had multiple text
+	// tokens coalesced into them.
+	textNodes map[*Node][]byte
 }
 
 func (p *parser) top() *Node {
@@ -339,13 +342,29 @@ func (p *parser) fosterParent(n *Node) {
 	}
 
 	if prev != nil && prev.Type == TextNode && n.Type == TextNode {
-		p.guard.spend(len(prev.Data) + len(n.Data))
-		prev.Data += n.Data
+		p.appendText(prev, n.Data)
 
 		return
 	}
 
 	p.insertBefore(parent, n, table)
+}
+
+func (p *parser) appendText(n *Node, text string) {
+	if p.textNodes == nil {
+		p.textNodes = make(map[*Node][]byte)
+	}
+
+	b, ok := p.textNodes[n]
+	if !ok {
+		p.guard.spend(len(n.Data) + len(text))
+		b = []byte(n.Data)
+		n.Data = ""
+	} else {
+		p.guard.spend(len(text))
+	}
+
+	p.textNodes[n] = append(b, text...)
 }
 
 // addText adds text to the preceding node if it is a text node, or else it
@@ -366,8 +385,7 @@ func (p *parser) addText(text string) {
 
 	t := p.top()
 	if n := t.LastChild; n != nil && n.Type == TextNode {
-		p.guard.spend(len(n.Data) + len(text))
-		n.Data += text
+		p.appendText(n, text)
 
 		return
 	}
@@ -2563,6 +2581,13 @@ func (p *parser) parse() (err error) {
 			panic(stopped{ErrLimit})
 		}
 	}
+
+	for n, b := range p.textNodes {
+		p.guard.spend(len(b))
+		n.Data = string(b)
+	}
+
+	p.textNodes = nil
 
 	return nil
 }
