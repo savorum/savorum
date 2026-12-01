@@ -379,6 +379,76 @@ func TestRefreshRemoteDeletionRemovesNestedField(t *testing.T) {
 	}
 }
 
+func TestSourceRefreshResolvesIngredientIDContainingDot(t *testing.T) {
+	const path = "ingredient_sections[main].ingredients[salt.fine].note"
+
+	for _, tc := range []struct {
+		name   string
+		choice RefreshChoice
+		want   string
+	}{
+		{"local", RefreshUseLocal, "my salt"},
+		{"remote", RefreshUseRemote, "source salt"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			base := refreshDocument()
+			base.IngredientSections[0].Ingredients = []recipe.Ingredient{{ID: "salt.fine", Name: "salt", Note: "base salt"}, {ID: "water", Name: "water"}}
+
+			local, remote := cloneRefresh(t, base), cloneRefresh(t, base)
+			local.IngredientSections[0].Ingredients[0].Note = "my salt"
+			remote.IngredientSections[0].Ingredients[0].Note = "source salt"
+
+			repository := &refreshBaselineRepository{memoryRepository: &memoryRepository{created: Entry{ID: "soup-entry", Recipe: local, Revision: 2}}, baseline: base}
+
+			service, err := NewService(repository, units.DefaultCatalog())
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			preview, err := service.CheckSourceUpdates(context.Background(), "soup-entry", remote, 2)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if len(preview.Conflicts) != 1 || preview.Conflicts[0].Path != path {
+				t.Fatalf("conflicts=%#v", preview.Conflicts)
+			}
+
+			entry, err := service.ApplySourceRefresh(context.Background(), preview, []RefreshResolution{{Path: path, Choice: tc.choice}})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if got := entry.Recipe.IngredientSections[0].Ingredients[0].Note; got != tc.want {
+				t.Fatalf("committed note = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestRefreshPathSegmentsRejectsMalformedPaths(t *testing.T) {
+	t.Parallel()
+
+	want := []refreshPathSegment{
+		{key: "ingredient_sections"},
+		{key: "main.1", id: true},
+		{key: "ingredients"},
+		{key: "salt.fine", id: true},
+		{key: "note"},
+	}
+
+	got, err := refreshPathSegments("ingredient_sections[main.1].ingredients[salt.fine].note")
+	if err != nil || !slices.Equal(got, want) {
+		t.Fatalf("valid path = %#v, %v; want %#v", got, err, want)
+	}
+
+	for _, malformed := range []string{"", ".a", "a.", "a..b", "a[]", "a[b", "a[b]c", "a]b.c", "[id].note"} {
+		if segments, err := refreshPathSegments(malformed); err == nil {
+			t.Errorf("refreshPathSegments(%q) = %#v, want error", malformed, segments)
+		}
+	}
+}
+
 func TestTwoWayMergeDefaultsEmptyFieldAndRequiresMaterialChoice(t *testing.T) {
 	left := refreshDocument()
 	right := cloneRefresh(t, left)
