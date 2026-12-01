@@ -42,16 +42,8 @@ func (s *Store) RegisterStoredAsset(ctx context.Context, blob assets.Blob, orpha
 			phash = COALESCE(assets.phash, excluded.phash),
 			orphaned_at = CASE
 				WHEN EXISTS (
-					SELECT 1 FROM recipe_revision_assets
-					WHERE recipe_revision_assets.asset_id = assets.id
-				) OR EXISTS (
-					SELECT 1 FROM books WHERE books.cover_asset_id = assets.id
-				) OR EXISTS (
-					SELECT 1 FROM book_revisions WHERE book_revisions.cover_asset_id = assets.id
-				) OR EXISTS (
-					SELECT 1 FROM recipe_source_attachments WHERE recipe_source_attachments.asset_id = assets.id
-				) OR EXISTS (
-					SELECT 1 FROM recipe_source_import_baseline_assets WHERE recipe_source_import_baseline_assets.asset_id = assets.id
+					SELECT 1 FROM retained_asset_references
+					WHERE retained_asset_references.asset_id = assets.id
 				) THEN NULL
 				ELSE COALESCE(assets.orphaned_at, excluded.orphaned_at)
 			END
@@ -148,13 +140,9 @@ func (s *Store) ListOrphanedAssets(ctx context.Context, cutoff time.Time, limit 
 		WHERE orphaned_at IS NOT NULL
 		  AND orphaned_at <= ?
 		  AND NOT EXISTS (
-			SELECT 1 FROM recipe_revision_assets
-			WHERE recipe_revision_assets.asset_id = assets.id
+			SELECT 1 FROM retained_asset_references
+			WHERE retained_asset_references.asset_id = assets.id
 		  )
-		  AND NOT EXISTS (SELECT 1 FROM books WHERE books.cover_asset_id = assets.id)
-		  AND NOT EXISTS (SELECT 1 FROM book_revisions WHERE book_revisions.cover_asset_id = assets.id)
-		  AND NOT EXISTS (SELECT 1 FROM recipe_source_attachments WHERE recipe_source_attachments.asset_id = assets.id)
-		  AND NOT EXISTS (SELECT 1 FROM recipe_source_import_baseline_assets WHERE recipe_source_import_baseline_assets.asset_id = assets.id)
 		ORDER BY orphaned_at, id
 		LIMIT ?`, formatTime(cutoff), limit)
 	if err != nil {
@@ -212,13 +200,9 @@ func (s *Store) DeleteOrphanedAsset(ctx context.Context, id assets.ID, cutoff ti
 		  AND orphaned_at IS NOT NULL
 		  AND orphaned_at <= ?
 		  AND NOT EXISTS (
-			SELECT 1 FROM recipe_revision_assets
-			WHERE recipe_revision_assets.asset_id = assets.id
-		  )
-		  AND NOT EXISTS (SELECT 1 FROM books WHERE books.cover_asset_id = assets.id)
-		  AND NOT EXISTS (SELECT 1 FROM book_revisions WHERE book_revisions.cover_asset_id = assets.id)
-		  AND NOT EXISTS (SELECT 1 FROM recipe_source_attachments WHERE recipe_source_attachments.asset_id = assets.id)
-		  AND NOT EXISTS (SELECT 1 FROM recipe_source_import_baseline_assets WHERE recipe_source_import_baseline_assets.asset_id = assets.id)`, id, formatTime(cutoff))
+			SELECT 1 FROM retained_asset_references
+			WHERE retained_asset_references.asset_id = assets.id
+		  )`, id, formatTime(cutoff))
 
 	blob, err := scanBlob(row)
 	if errors.Is(err, sql.ErrNoRows) {

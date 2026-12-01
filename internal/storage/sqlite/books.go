@@ -626,11 +626,8 @@ func purgeBook(ctx context.Context, tx *sql.Tx, id string, expectedRevision uint
 	}
 
 	for _, cover := range covers {
-		if _, err := tx.ExecContext(ctx, `UPDATE assets SET orphaned_at=COALESCE(orphaned_at, ?) WHERE id=?
-			AND NOT EXISTS (SELECT 1 FROM recipe_revision_assets WHERE asset_id=assets.id)
-			AND NOT EXISTS (SELECT 1 FROM books WHERE cover_asset_id=assets.id)
-			AND NOT EXISTS (SELECT 1 FROM book_revisions WHERE cover_asset_id=assets.id)
-			AND NOT EXISTS (SELECT 1 FROM recipe_source_import_baseline_assets WHERE asset_id=assets.id)`, formatTime(orphanedAt), cover); err != nil {
+		if _, err := tx.ExecContext(ctx, `UPDATE assets SET orphaned_at=? WHERE id=?
+			AND NOT EXISTS (SELECT 1 FROM retained_asset_references WHERE asset_id=assets.id)`, formatTime(orphanedAt), cover); err != nil {
 			return fmt.Errorf("mark purged book cover orphaned: %w", err)
 		}
 	}

@@ -18,6 +18,7 @@ Notable changes to Savorum Core. Each release publishes
 
 ### Fixed
 
+- Fix asset collection starting an image's grace period before its last reference disappeared, such as a recipe source sharing a book cover or a source refresh dropping a source-only image.
 - Fix source refresh rejecting either conflict choice when the conflicting item's ID contains a dot.
 - Fix source refresh and revision history conflating extension integers beyond float64 precision.
 - Fix revision history losing change descriptions when a revision is inserted while a page loads.

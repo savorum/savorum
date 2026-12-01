@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/savorum/savorum/internal/access"
 
@@ -74,7 +75,7 @@ func insertImportEvent(ctx context.Context, tx *sql.Tx, command library.ImportMu
 			return fmt.Errorf("record source baseline: %w", err)
 		}
 
-		if err := syncSourceBaselineAssets(ctx, tx, entry.ID, entry.Revision, command.SourceSnapshot); err != nil {
+		if err := syncSourceBaselineAssets(ctx, tx, entry.ID, entry.Revision, command.SourceSnapshot, command.Timestamp); err != nil {
 			return err
 		}
 	}
@@ -82,9 +83,13 @@ func insertImportEvent(ctx context.Context, tx *sql.Tx, command library.ImportMu
 	return auditIdentity(ctx, tx, attributionActor(ctx), string(entry.ID), "import.completed")
 }
 
-func syncSourceBaselineAssets(ctx context.Context, tx *sql.Tx, entryID library.EntryID, revision uint64, document *recipe.Document) error {
-	if _, err := tx.ExecContext(ctx, "DELETE FROM recipe_source_import_baseline_assets WHERE entry_id = ?", entryID); err != nil {
-		return fmt.Errorf("replace source baseline asset references: %w", err)
+// syncSourceBaselineAssets replaces the baseline's asset references. An asset
+// the new baseline drops starts its grace period at releasedAt unless another
+// reference retains it.
+func syncSourceBaselineAssets(ctx context.Context, tx *sql.Tx, entryID library.EntryID, revision uint64, document *recipe.Document, releasedAt time.Time) error {
+	released, err := deleteSourceBaselineAssets(ctx, tx, entryID)
+	if err != nil {
+		return err
 	}
 
 	for _, asset := range document.Assets {
@@ -100,9 +105,49 @@ func syncSourceBaselineAssets(ctx context.Context, tx *sql.Tx, entryID library.E
 		if _, err := tx.ExecContext(ctx, "INSERT OR IGNORE INTO recipe_source_import_baseline_assets(entry_id,baseline_revision,asset_id) VALUES (?,?,?)", entryID, revision, assetID); err != nil {
 			return fmt.Errorf("link source baseline asset %q: %w", asset.ID, err)
 		}
+
+		if _, err := tx.ExecContext(ctx, "UPDATE assets SET orphaned_at = NULL WHERE id = ?", assetID); err != nil {
+			return fmt.Errorf("mark source baseline asset %q reachable: %w", asset.ID, err)
+		}
+	}
+
+	for _, assetID := range released {
+		if _, err := tx.ExecContext(ctx, `UPDATE assets SET orphaned_at = ? WHERE id = ?
+			AND NOT EXISTS (SELECT 1 FROM retained_asset_references WHERE asset_id = assets.id)`, formatTime(releasedAt), assetID); err != nil {
+			return fmt.Errorf("mark released source baseline asset: %w", err)
+		}
 	}
 
 	return nil
+}
+
+func deleteSourceBaselineAssets(ctx context.Context, tx *sql.Tx, entryID library.EntryID) ([]string, error) {
+	rows, err := tx.QueryContext(ctx, "DELETE FROM recipe_source_import_baseline_assets WHERE entry_id = ? RETURNING asset_id", entryID)
+	if err != nil {
+		return nil, fmt.Errorf("replace source baseline asset references: %w", err)
+	}
+	defer rows.Close()
+
+	var released []string
+
+	for rows.Next() {
+		var assetID string
+		if err := rows.Scan(&assetID); err != nil {
+			return nil, fmt.Errorf("read replaced source baseline asset: %w", err)
+		}
+
+		released = append(released, assetID)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("replace source baseline asset references: %w", err)
+	}
+
+	if err := rows.Close(); err != nil {
+		return nil, fmt.Errorf("replace source baseline asset references: %w", err)
+	}
+
+	return released, nil
 }
 
 // GetSourceImportBaseline returns the source snapshot retained for an imported entry.

@@ -487,13 +487,9 @@ func (s *Store) PurgeMany(ctx context.Context, targets []library.PurgeTarget, bo
 		SET orphaned_at = COALESCE(orphaned_at, ?)
 		WHERE NOT EXISTS (
 			SELECT 1
-			FROM recipe_revision_assets
-			WHERE recipe_revision_assets.asset_id = assets.id
-		)
-		AND NOT EXISTS (SELECT 1 FROM books WHERE books.cover_asset_id = assets.id)
-		AND NOT EXISTS (SELECT 1 FROM book_revisions WHERE book_revisions.cover_asset_id = assets.id)
-		AND NOT EXISTS (SELECT 1 FROM recipe_source_attachments WHERE recipe_source_attachments.asset_id = assets.id)
-		AND NOT EXISTS (SELECT 1 FROM recipe_source_import_baseline_assets WHERE recipe_source_import_baseline_assets.asset_id = assets.id)`, formatTime(orphanedAt)); err != nil {
+			FROM retained_asset_references
+			WHERE retained_asset_references.asset_id = assets.id
+		)`, formatTime(orphanedAt)); err != nil {
 		return fmt.Errorf("mark unreachable assets: %w", err)
 	}
 

@@ -48,15 +48,26 @@ already commit.
 
 Garbage collection removes an asset only after its orphan grace period and only
 when no retained object references it. It rechecks that inside the write
-transaction that deletes it.
+transaction that deletes it. The grace period starts when the last reference
+disappears.
 
-The retained reference sources are recipe revisions, current book covers, and
-retained book-revision covers. Each takes part in every reachability boundary:
+The `retained_asset_references` view in SQLite is the single definition of what
+retains an asset:
 
-- asset registration and reattachment
-- orphan candidate selection
-- the transactional deletion recheck
-- orphan marking after permanent deletion of an owning resource
+- recipe revision assets
+- current book covers
+- retained book-revision covers
+- recipe source attachments
+- import baseline assets
 
-If you add another historical resource that can hold assets, extend each
-boundary and its lifecycle tests. Nothing in the code will remind you.
+Asset registration and reattachment, orphan candidate selection, the
+transactional deletion recheck, orphan marking, and storage reporting all read
+that view.
+
+Adding a reference clears the asset's orphan timestamp. Removing the last
+reference, by permanent deletion or by replacing an import baseline, sets the
+timestamp to the removal time.
+
+If you add another historical resource that can hold assets, add its reference
+to the view, follow both timestamp rules where it is written, and extend the
+lifecycle tests.

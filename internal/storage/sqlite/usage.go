@@ -54,9 +54,7 @@ func (s *Store) StorageUsage(ctx context.Context) (StorageUsage, error) {
  SELECT a.asset_id FROM recipe_revision_assets a JOIN library_recipes r ON r.id=a.entry_id AND r.revision=a.revision WHERE r.deleted_at IS NULL
  UNION SELECT cover_asset_id FROM books WHERE deleted_at IS NULL AND cover_asset_id IS NOT NULL
  ), retained_refs AS (
- SELECT asset_id FROM recipe_revision_assets UNION SELECT cover_asset_id FROM books
- UNION SELECT cover_asset_id FROM book_revisions UNION SELECT asset_id FROM recipe_source_attachments
- UNION SELECT asset_id FROM recipe_source_import_baseline_assets
+ SELECT asset_id FROM retained_asset_references WHERE asset_id IS NOT NULL
  ) SELECT
  COALESCE(sum(CASE WHEN id IN current_refs THEN size ELSE 0 END),0),
  COALESCE(sum(CASE WHEN id NOT IN current_refs AND id IN (SELECT asset_id FROM retained_refs WHERE asset_id IS NOT NULL) THEN size ELSE 0 END),0),
