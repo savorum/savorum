@@ -120,66 +120,41 @@ func Backup(ctx context.Context, store *sqlite.Store, assetRoot, output string, 
 	defer func() { _ = os.RemoveAll(staging) }()
 
 	databaseSnapshot := filepath.Join(staging, "savorum.db")
-	archivePath := filepath.Join(staging, "archive")
 
-	archive, err := os.OpenFile(archivePath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, policy.FileMode()) //nolint:gosec // archivePath is inside the private staging directory created above
-	if err != nil {
-		return fmt.Errorf("create backup archive: %w", err)
-	}
+	err = publishNewFile(output, policy.FileMode(), func(archive *os.File) error {
+		zipWriter := zip.NewWriter(archive)
 
-	zipWriter := zip.NewWriter(archive)
+		if err := store.CreateBoundedSnapshot(ctx, databaseSnapshot, max(usage.DatabaseBytes, 1), int(max(usage.StoredAssets, 1)), func(schemaVersion int, blobs []assets.Blob) error {
+			var originals uint64
+			for _, blob := range blobs {
+				if blob.Size < 0 || uint64(blob.Size) > ^uint64(0)-originals {
+					return errors.New("snapshot asset sizes overflow capacity accounting")
+				}
 
-	closed := false
-	defer func() {
-		if !closed {
-			_ = zipWriter.Close()
-			_ = archive.Close()
-		}
-	}()
-
-	err = store.CreateBoundedSnapshot(ctx, databaseSnapshot, max(usage.DatabaseBytes, 1), int(max(usage.StoredAssets, 1)), func(schemaVersion int, blobs []assets.Blob) error {
-		var originals uint64
-		for _, blob := range blobs {
-			if blob.Size < 0 || uint64(blob.Size) > ^uint64(0)-originals {
-				return errors.New("snapshot asset sizes overflow capacity accounting")
+				originals += uint64(blob.Size)
 			}
 
-			originals += uint64(blob.Size)
+			if originals > uint64(max(usage.CurrentAssetBytes+usage.RetainedOnlyAssetBytes+usage.OrphanAssetBytes, 0)) {
+				return errors.New("snapshot originals exceed reserved backup capacity")
+			}
+
+			return archiveBackupSnapshot(zipWriter, databaseSnapshot, assetRoot, schemaVersion, blobs, now)
+		}); err != nil {
+			_ = zipWriter.Close()
+			return fmt.Errorf("create coherent backup: %w", err)
 		}
 
-		if originals > uint64(max(usage.CurrentAssetBytes+usage.RetainedOnlyAssetBytes+usage.OrphanAssetBytes, 0)) {
-			return errors.New("snapshot originals exceed reserved backup capacity")
+		if err := zipWriter.Close(); err != nil {
+			return fmt.Errorf("finish backup archive: %w", err)
 		}
 
-		return archiveBackupSnapshot(zipWriter, databaseSnapshot, assetRoot, schemaVersion, blobs, now)
+		return nil
 	})
-	if err != nil {
-		return fmt.Errorf("create coherent backup: %w", err)
+	if errors.Is(err, errDestinationExists) {
+		return errors.New("backup output already exists")
 	}
 
-	if err := zipWriter.Close(); err != nil {
-		return fmt.Errorf("finish backup archive: %w", err)
-	}
-
-	if err := archive.Sync(); err != nil {
-		return fmt.Errorf("sync backup archive: %w", err)
-	}
-
-	if err := archive.Close(); err != nil {
-		return fmt.Errorf("close backup archive: %w", err)
-	}
-
-	closed = true
-
-	if err := os.Rename(archivePath, output); err != nil {
-		return fmt.Errorf("publish backup archive: %w", err)
-	}
-
-	if err := policy.SecureFile(output); err != nil {
-		return fmt.Errorf("secure backup archive: %w", err)
-	}
-
-	return syncDirectory(filepath.Dir(output))
+	return err
 }
 
 func archiveBackupSnapshot(writer *zip.Writer, databaseSnapshot, assetRoot string, schemaVersion int, blobs []assets.Blob, now time.Time) error {

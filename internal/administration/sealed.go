@@ -230,7 +230,7 @@ func Seal(ctx context.Context, archive, secrets, output, password string, now ti
 	}
 	defer memoryRelease()
 
-	release, err := diskspace.Shared.Reserve(filepath.Dir(output), payload+overhead, 1, diskspace.ReserveBytes)
+	release, err := diskspace.Shared.Reserve(filepath.Dir(output), payload+overhead, 2, diskspace.ReserveBytes)
 	if err != nil {
 		return fmt.Errorf("reserve sealed backup workspace: %w", err)
 	}
@@ -243,22 +243,14 @@ func Seal(ctx context.Context, archive, secrets, output, password string, now ti
 
 	recipient.SetWorkFactor(sealedWorkFactor)
 
-	file, err := os.OpenFile(output, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600) //nolint:gosec // The operator names a new backup file.
-	if err != nil {
-		return fmt.Errorf("create backup: %w", err)
+	err = publishNewFile(output, 0o600, func(file *os.File) error {
+		return writeSealed(ctx, file, recipient, archive, secrets, now, payload+overhead)
+	})
+	if errors.Is(err, errDestinationExists) {
+		return errors.New("backup output already exists")
 	}
 
-	err = writeSealed(ctx, file, recipient, archive, secrets, now, payload+overhead)
-	if closeErr := file.Close(); err == nil && closeErr != nil {
-		err = fmt.Errorf("close backup: %w", closeErr)
-	}
-
-	if err != nil {
-		_ = os.Remove(output)
-		return err
-	}
-
-	return nil
+	return err
 }
 
 func writeSealed(ctx context.Context, file *os.File, recipient age.Recipient, archive, secrets string, now time.Time, bound uint64) error {
