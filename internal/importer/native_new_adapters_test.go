@@ -8,6 +8,7 @@ import (
 	"image/color"
 	"image/png"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/savorum/savorum/internal/importer"
@@ -255,6 +256,35 @@ func TestCooklangArchiveFoldersAndPhotos(t *testing.T) {
 		if photographed := len(rec.EmbeddedAssets) == 1 && rec.Document.PrimaryImage != ""; photographed != (rec.SourceKey == "Breakfast/Pancakes.cook") {
 			t.Fatalf("%s photographs = %+v", rec.SourceKey, rec.EmbeddedAssets)
 		}
+	}
+}
+
+func TestCooklangPreservesReferenceNotesYAMLSequencesAndIndentedDashes(t *testing.T) {
+	t.Parallel()
+
+	raw := []byte("---\ntitle: Spiced Salt\ndescription: |\n  First line\n  ---\n  Second line\ncuisine:\n  - \"Indian, Kerala\"\n---\nSeason with @salt{1%tsp}(coarse).\n\nFinish with @&salt{}(finely ground).\n")
+
+	batch, err := importer.DefaultRegistry().Decode(raw, "spiced-salt.cook")
+	if err != nil {
+		t.Fatalf("Decode Cooklang: %v", err)
+	}
+
+	rec := batch.Recipes[0]
+	if !strings.Contains(rec.Document.Description, "---") || !strings.Contains(rec.Document.Description, "Second line") {
+		t.Fatalf("description = %q", rec.Document.Description)
+	}
+
+	if !slices.Equal(rec.Document.Cuisines, []string{"Indian, Kerala"}) {
+		t.Fatalf("cuisines = %v", rec.Document.Cuisines)
+	}
+
+	steps := rec.Document.InstructionSections[0].Steps
+	if len(steps) != 2 || !strings.Contains(steps[1].Text, "finely ground") {
+		t.Fatalf("steps = %+v", steps)
+	}
+
+	if rec.Document.IngredientSections[0].Ingredients[0].Note != "coarse" {
+		t.Fatalf("original ingredient note mutated: %q", rec.Document.IngredientSections[0].Ingredients[0].Note)
 	}
 }
 

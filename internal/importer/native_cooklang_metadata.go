@@ -24,13 +24,18 @@ var cooklangMetadataKeys = nativeFieldSet(
 	"course", "category", "cuisine", "tags",
 )
 
-type cooklangMetadata map[string][]string
+type cooklangMetadataValue struct {
+	text  string
+	split bool
+}
+
+type cooklangMetadata map[string][]cooklangMetadataValue
 
 func (m cooklangMetadata) first(keys ...string) string {
 	for _, key := range keys {
 		for _, value := range m[key] {
-			if value != "" {
-				return value
+			if value.text != "" {
+				return value.text
 			}
 		}
 	}
@@ -43,7 +48,15 @@ func (m cooklangMetadata) values(keys ...string) []string {
 
 	for _, key := range keys {
 		for _, value := range m[key] {
-			for part := range strings.SplitSeq(strings.Trim(value, "[]"), ",") {
+			if !value.split {
+				if value.text != "" {
+					result = append(result, value.text)
+				}
+
+				continue
+			}
+
+			for part := range strings.SplitSeq(strings.Trim(value.text, "[]"), ",") {
 				if part = strings.Trim(strings.TrimSpace(part), `"'`); part != "" {
 					result = append(result, part)
 				}
@@ -204,13 +217,13 @@ func parseCooklangFrontMatter(lines []string, metadata cooklangMetadata) int {
 	}
 
 	for i := 1; i < len(lines); i++ {
-		if strings.TrimSpace(lines[i]) != "---" {
+		if strings.TrimRight(lines[i], " \t\r") != "---" {
 			continue
 		}
 
 		var fields map[string]any
 		if err := yaml.Unmarshal([]byte(strings.Join(lines[1:i], "\n")), &fields); err == nil {
-			flattenCooklangMetadata("", fields, metadata)
+			flattenCooklangMetadata("", fields, metadata, true)
 		} else {
 			for _, line := range lines[1:i] {
 				recordCooklangMetaLine(line, metadata)
@@ -225,26 +238,26 @@ func parseCooklangFrontMatter(lines []string, metadata cooklangMetadata) int {
 
 // flattenCooklangMetadata names nested keys with dots, as Cooklang's
 // "source.url" and "time.prep" do.
-func flattenCooklangMetadata(key string, value any, metadata cooklangMetadata) {
+func flattenCooklangMetadata(key string, value any, metadata cooklangMetadata, split bool) {
 	switch typed := value.(type) {
 	case map[string]any:
 		for name, nested := range typed {
-			flattenCooklangMetadata(cooklangMetadataKey(key, name), nested, metadata)
+			flattenCooklangMetadata(cooklangMetadataKey(key, name), nested, metadata, split)
 		}
 	case map[any]any:
 		for name, nested := range typed {
-			flattenCooklangMetadata(cooklangMetadataKey(key, fmt.Sprint(name)), nested, metadata)
+			flattenCooklangMetadata(cooklangMetadataKey(key, fmt.Sprint(name)), nested, metadata, split)
 		}
 	case []any:
 		for _, element := range typed {
-			flattenCooklangMetadata(key, element, metadata)
+			flattenCooklangMetadata(key, element, metadata, false)
 		}
 	case nil:
 	case time.Time:
-		metadata[key] = append(metadata[key], typed.Format(time.DateOnly))
+		metadata[key] = append(metadata[key], cooklangMetadataValue{text: typed.Format(time.DateOnly), split: split})
 	default:
 		if text := strings.TrimSpace(fmt.Sprint(typed)); text != "" && key != "" {
-			metadata[key] = append(metadata[key], text)
+			metadata[key] = append(metadata[key], cooklangMetadataValue{text: text, split: split})
 		}
 	}
 }
@@ -268,6 +281,6 @@ func recordCooklangMetaLine(line string, metadata cooklangMetadata) {
 
 	val := strings.Trim(strings.TrimSpace(v), `"'`)
 	if key != "" && val != "" {
-		metadata[key] = append(metadata[key], val)
+		metadata[key] = append(metadata[key], cooklangMetadataValue{text: val, split: true})
 	}
 }

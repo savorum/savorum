@@ -187,6 +187,11 @@ func (b *cooklangBody) apply(component cooklangComponent, section *cookSection, 
 	if strings.Contains(component.modifiers, "&") && quantity == "" {
 		if id, ok := b.defined[key]; ok {
 			*uses = append(*uses, recipe.IngredientUse{IngredientRef: id})
+
+			if component.note != "" {
+				return shown + " (" + component.note + ")"
+			}
+
 			return shown
 		}
 	}
