@@ -17,8 +17,18 @@ import (
 	"github.com/savorum/savorum/internal/contracttest"
 	"github.com/savorum/savorum/internal/storage/files"
 	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/testfixture"
 	"github.com/savorum/savorum/internal/units"
 )
+
+var appTestDatabase = testfixture.DatabaseTemplate(func(path string) error {
+	store, err := sqlite.Open(context.Background(), path)
+	if err != nil {
+		return err
+	}
+
+	return store.Close()
+})
 
 // harness is the assembled application in local mode with every optional
 // capability enabled and its background work running. Responses are checked
@@ -40,7 +50,12 @@ func newHarness(t *testing.T) *harness {
 func newHarnessWith(t *testing.T, adjust func(*app.Options)) *harness {
 	t.Helper()
 
-	store, err := sqlite.Open(context.Background(), filepath.Join(t.TempDir(), "library.db"))
+	databasePath, err := appTestDatabase(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	store, err := sqlite.Open(context.Background(), databasePath)
 	if err != nil {
 		t.Fatal(err)
 	}

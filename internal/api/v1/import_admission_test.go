@@ -19,16 +19,24 @@ func (b *observedImportBody) Read([]byte) (int, error) { b.reads++; return 0, io
 func (*observedImportBody) Close() error               { return nil }
 
 func TestImportAdmissionRejectsBeforeReadingBody(t *testing.T) {
-	for range cap(importBodySlots) {
-		importBodySlots <- struct{}{}
+	t.Parallel()
+
+	gate := newImportBodyGate()
+
+	for range cap(gate.slots) {
+		gate.slots <- struct{}{}
 	}
 	defer func() {
-		for range cap(importBodySlots) {
-			<-importBodySlots
+		for range cap(gate.slots) {
+			<-gate.slots
 		}
 	}()
 
-	for _, next := range []http.HandlerFunc{streamImportPreview(nil), streamExternalRecipeImport(nil), streamPackageImport(nil)} {
+	for _, next := range []http.HandlerFunc{
+		gate.limit(streamImportPreview(nil)),
+		gate.limit(streamExternalRecipeImport(nil)),
+		gate.limit(streamPackageImport(nil)),
+	} {
 		body := &observedImportBody{}
 		request := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/", body)
 		response := httptest.NewRecorder()
@@ -41,10 +49,15 @@ func TestImportAdmissionRejectsBeforeReadingBody(t *testing.T) {
 }
 
 func TestMalformedImportReleasesAdmission(t *testing.T) {
-	for range cap(importBodySlots) + 1 {
+	t.Parallel()
+
+	gate := newImportBodyGate()
+	handler := gate.limit(streamImportPreview(nil))
+
+	for range cap(gate.slots) + 1 {
 		request := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/", strings.NewReader("invalid"))
 		response := httptest.NewRecorder()
-		streamImportPreview(nil)(response, request)
+		handler(response, request)
 
 		if response.Code != http.StatusBadRequest {
 			t.Fatalf("status=%d", response.Code)
@@ -97,8 +110,11 @@ func TestImportReadDeadlineBoundsUploadsButNotProcessing(t *testing.T) {
 		{"completed chunked package", "application/zip", streamPackageImport(delayedPackageImport{}), false, true, http.StatusOK},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			gate := newImportBodyGate()
+			limited := gate.limit(tc.handler)
+
 			server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				tc.handler(importDeadlineWriter{w}, r)
+				limited(importDeadlineWriter{w}, r)
 			}))
 			server.Config.ReadTimeout = 10 * time.Second
 
@@ -137,7 +153,7 @@ func TestImportReadDeadlineBoundsUploadsButNotProcessing(t *testing.T) {
 				t.Fatalf("status=%d, want %d", response.StatusCode, tc.status)
 			}
 
-			if len(importBodySlots) != 0 {
+			if len(gate.slots) != 0 {
 				t.Fatal("upload did not release import capacity")
 			}
 		})

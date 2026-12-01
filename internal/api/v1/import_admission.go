@@ -6,16 +6,26 @@ import (
 	"time"
 )
 
-const importBodyReadTimeout = 15 * time.Second
+const (
+	importBodyReadTimeout = 15 * time.Second
+	importBodySlotLimit   = 2
+)
 
-// Reserve upload memory before reading multipart bodies.
-var importBodySlots = make(chan struct{}, 2)
+// importBodyGate reserves upload memory per handler instance before reading
+// multipart bodies.
+type importBodyGate struct {
+	slots chan struct{}
+}
 
-func limitImportBody(next http.HandlerFunc) http.HandlerFunc {
+func newImportBodyGate() *importBodyGate {
+	return &importBodyGate{slots: make(chan struct{}, importBodySlotLimit)}
+}
+
+func (g *importBodyGate) limit(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		select {
-		case importBodySlots <- struct{}{}:
-			defer func() { <-importBodySlots }()
+		case g.slots <- struct{}{}:
+			defer func() { <-g.slots }()
 
 			control := http.NewResponseController(w)
 			_ = control.SetReadDeadline(time.Now().Add(importBodyReadTimeout))

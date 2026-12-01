@@ -205,7 +205,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [storage, administration, application]
+        group: [storage, administration, contracts, application]
     env:
       SAVORUM_REQUIRE_WEB_BUILD: "1"
     steps:
@@ -220,26 +220,26 @@ jobs:
         with:
           name: webui
           path: internal/webui/dist
-      - if: matrix.group == 'application'
+      - if: matrix.group == 'contracts' || matrix.group == 'application'
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends poppler-utils tesseract-ocr
-      # Race detection covers Go code; the embedded Typst/WASM rendering corpus
-      # runs without it because the detector cannot instrument that compiler.
+      # Race detection covers Go code; packages with //go:build !race tests
+      # (such as the embedded Typst/WASM corpus) also run a normal pass.
       - run: ./scripts/test-race.sh "${{ matrix.group }}"
         env:
           OMP_THREAD_LIMIT: "1"
-          SAVORUM_DOCUMENT_TOOLS_REQUIRED: ${{ matrix.group == 'application' && '1' || '' }}
-          SAVORUM_CONTRACT_COVERAGE: ${{ matrix.group == 'application' && format('{0}/contract-coverage.txt', runner.temp) || '' }}
-      - if: matrix.group == 'application'
+          SAVORUM_DOCUMENT_TOOLS_REQUIRED: ${{ (matrix.group == 'contracts' || matrix.group == 'application') && '1' || '' }}
+          SAVORUM_CONTRACT_COVERAGE: ${{ matrix.group == 'contracts' && format('{0}/contract-coverage.txt', runner.temp) || '' }}
+      - if: matrix.group == 'contracts'
         run: go run ./cmd/openapi --coverage "${{ runner.temp }}/contract-coverage.txt"
-      - if: matrix.group == 'application'
+      - if: matrix.group == 'contracts'
         run: go run ./cmd/openapi --check
-      - if: matrix.group == 'application'
+      - if: matrix.group == 'contracts'
         run: go run ./cmd/units --check
 
   verify:
-    if: ${{ always() }}
+    if: ${{ !cancelled() }}
     needs: go-tests
     runs-on: ubuntu-26.04
     timeout-minutes: 5
