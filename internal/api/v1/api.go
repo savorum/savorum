@@ -128,10 +128,12 @@ func registerImportRoutes(api huma.API, mux *routecatalog.Mux, service RecipeSer
 		registerSourceRefreshURL(api, refreshURL)
 	}
 
+	importGate := newImportBodyGate()
+
 	registerExchange(api, exchanger)
-	mux.HandleFunc("POST /api/v1/recipes/import-package", streamPackageImport(exchanger))
-	mux.HandleFunc("POST /api/v1/recipes/import-external", streamExternalRecipeImport(exchanger))
-	mux.HandleFunc("POST /api/v1/recipes/import-preview", streamImportPreview(exchanger))
+	mux.HandleFunc("POST /api/v1/recipes/import-package", importGate.limit(streamPackageImport(exchanger)))
+	mux.HandleFunc("POST /api/v1/recipes/import-external", importGate.limit(streamExternalRecipeImport(exchanger)))
+	mux.HandleFunc("POST /api/v1/recipes/import-preview", importGate.limit(streamImportPreview(exchanger)))
 	mux.HandleFunc("POST /api/v1/recipes/import-previews/{preview_id}/commit", streamImportPreviewCommit(exchanger))
 	mux.HandleFunc("POST /api/v1/recipes/import-previews/{preview_id}/items/{item_id}/text", streamImportPreviewText(exchanger))
 	mux.HandleFunc("GET /api/v1/recipes/import-previews/{preview_id}", streamStagedImportPreview(exchanger))
