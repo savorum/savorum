@@ -363,8 +363,13 @@ func TestAutomationRetryReceiptRecoveryAndPrivateArtifact(t *testing.T) {
 	}
 
 	resumed, err := jobs.Resume(ctx, bulk.Job.ID, interrupted.Job.Revision)
-	if err != nil || len(resumed.Results) != 1 || resumed.Results[0].Code != "outcome-unknown" {
+	if err != nil || resumed.Job.Finished != 1 {
 		t.Fatalf("uncertain item replayed: %+v %v", resumed, err)
+	}
+
+	results, err := jobs.Results(ctx, bulk.Job.ID, 0, 200)
+	if err != nil || len(results) != 1 || results[0].Code != "outcome-unknown" {
+		t.Fatalf("uncertain item result: %+v %v", results, err)
 	}
 
 	if err = jobs.ProcessPending(ctx); err != nil {
@@ -490,7 +495,7 @@ func TestBulkReadSnapshotsAreSeparateFromProgress(t *testing.T) {
 	}
 
 	progress, err := jobs.Get(ctx, job.Job.ID)
-	if err != nil || len(progress.Results) != 1 || progress.Results[0].Entry != nil {
+	if err != nil || progress.Job.Finished != 1 {
 		t.Fatalf("full recipe retained in progress: %+v %v", progress, err)
 	}
 
