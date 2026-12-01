@@ -2,6 +2,7 @@ name: CI
 
 on:
   pull_request:
+  merge_group:
   push:
     branches: [main]
   schedule:
@@ -45,7 +46,7 @@ env:
 
 jobs:
   dco:
-    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    if: github.event_name == 'pull_request' || github.event_name == 'merge_group' || github.event_name == 'push'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
@@ -56,8 +57,8 @@ jobs:
           persist-credentials: false
       - name: Require a Developer Certificate of Origin sign-off
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
         run: scripts/check-dco.sh "$BASE" "$HEAD"
 
   # Browser and container checks guard system boundaries and are expensive.
@@ -78,13 +79,13 @@ jobs:
       - id: filter
         env:
           EVENT: ${{ github.event_name }}
-          BASE: ${{ github.event.pull_request.base.sha }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: |
           e2e=false
           container=false
           if [[ "$EVENT" == schedule || "$EVENT" == workflow_dispatch ]]; then
             e2e=true
-          elif [[ "$EVENT" == pull_request ]]; then
+          elif [[ "$EVENT" == pull_request || "$EVENT" == merge_group ]]; then
             changed="$(git diff --name-only "$BASE" HEAD)"
             e2e_paths='^(\.github/|go\.mod$|go\.sum$|justfile$|web/|api/|cmd/savorum/|cmd/scalecheck/|scripts/(corepack/|scale-check\.sh$)|internal/(scalefixture|capacity|recovery|access|account|api|app|assets|configuration|export|exchange|federation|httpsecurity|identity|importjob|importer|library|print|recipe|render|storage|webui)/)'
             container_paths='^(\.github/|\.dockerignore$|Dockerfile$|compose\.yaml$|scripts/((container-smoke-test|publish-container|prepare-containers|bootstrap-pnpm|fetch-ocr-models)\.sh|ocr-models\.sha256)$|cmd/savorum/(healthcheck|healthcheck_test|main)\.go$|cmd/savorum-ocr/|internal/(buildinfo|paddleocr)/)'
