@@ -19,7 +19,8 @@ const (
 // ErrCapacity reports an exhausted byte or inode safety reserve.
 var ErrCapacity = errors.New("filesystem safety capacity is exhausted")
 
-// Space describes capacity available to the current process.
+// Space describes capacity available to the current process. TotalInodes is
+// zero on file systems without inode accounting.
 type Space struct {
 	AvailableBytes  uint64 `json:"available_bytes"`
 	TotalBytes      uint64 `json:"total_bytes"`
@@ -66,7 +67,12 @@ func Inspect(path string) (Space, error) {
 			return Space{}, errors.New("filesystem capacity overflows accounting")
 		}
 
-		return Space{AvailableBytes: fs.Bavail * block, TotalBytes: fs.Blocks * block, AvailableInodes: fs.Ffree, TotalInodes: fs.Files, Device: filesystemDevice(stat)}, nil
+		space := Space{AvailableBytes: fs.Bavail * block, TotalBytes: fs.Blocks * block, Device: filesystemDevice(stat)}
+		if countsInodes(&fs) {
+			space.AvailableInodes, space.TotalInodes = fs.Ffree, fs.Files
+		}
+
+		return space, nil
 	}
 }
 
