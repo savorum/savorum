@@ -180,7 +180,7 @@ func purgePrivateLibrary(ctx context.Context, tx *sql.Tx, id string) error {
 		}
 	}
 
-	_, err := tx.ExecContext(ctx, `UPDATE assets SET orphaned_at=COALESCE(orphaned_at,strftime('%Y-%m-%dT%H:%M:%fZ','now')) WHERE NOT EXISTS(SELECT 1 FROM library_assets WHERE asset_id=assets.id) AND NOT EXISTS(SELECT 1 FROM recipe_revision_assets WHERE asset_id=assets.id) AND NOT EXISTS(SELECT 1 FROM book_revisions WHERE cover_asset_id=assets.id) AND NOT EXISTS(SELECT 1 FROM books WHERE cover_asset_id=assets.id) AND NOT EXISTS(SELECT 1 FROM recipe_source_attachments WHERE asset_id=assets.id) AND NOT EXISTS(SELECT 1 FROM recipe_source_import_baseline_assets WHERE asset_id=assets.id)`)
+	_, err := tx.ExecContext(ctx, `UPDATE assets SET orphaned_at=COALESCE(orphaned_at,strftime('%Y-%m-%dT%H:%M:%fZ','now')) WHERE NOT EXISTS(SELECT 1 FROM library_assets WHERE asset_id=assets.id) AND NOT EXISTS(SELECT 1 FROM retained_asset_references WHERE asset_id=assets.id)`)
 	if err != nil {
 		return fmt.Errorf("mark private assets: %w", err)
 	}
