@@ -109,7 +109,7 @@ func NameSearchTerms(value string) []string {
 	terms := []string{}
 
 	for _, word := range SearchWords(value) {
-		term := NormalizeAuthorName(word)
+		term := NormalizeName(word)
 		if fuzzyAuthorLength([]rune(AuthorAccentName(term))) {
 			terms = append(terms, term)
 		}

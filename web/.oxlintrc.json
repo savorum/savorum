@@ -8,6 +8,7 @@
   "ignorePatterns": [
     "src/api/schema.d.ts",
     "src/lib/unit-registry.generated.ts",
+    "src/lib/search-grammar.generated.ts",
     "src/lib/unit-locales.generated.ts",
     "src/lib/unit-locales/*.generated.ts",
     "src/lib/messages.generated.ts",

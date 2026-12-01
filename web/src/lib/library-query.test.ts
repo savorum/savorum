@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
 import test from "node:test"
 
 import {
@@ -8,7 +9,28 @@ import {
   filterQuery,
   literalFilterQuery,
   parseFilterQuery,
+  searchTokens,
 } from "./library-query.ts"
+
+test("the client reads every shared grammar case the way the server does", () => {
+  const grammar = JSON.parse(
+    readFileSync(
+      new URL("../../../internal/library/testdata/search_grammar.json", import.meta.url),
+      "utf8",
+    ),
+  ) as { cases: { query: string; tokens: ReturnType<typeof searchTokens> }[] }
+  for (const { query, tokens } of grammar.cases) {
+    assert.deepEqual(searchTokens(query), tokens, query)
+  }
+})
+
+test("a saved search keeps filters the controls do not offer", () => {
+  const stored = "favorite:false review:clear missing:ingredients"
+  const opened = parseFilterQuery(stored)
+  assert.equal(opened.text, "")
+  assert.equal(literalFilterQuery(opened.text, opened.filters), stored)
+  assert.equal(activeFilterCount(opened.filters), 3)
+})
 
 test("typed text is quoted so a colon in it never becomes a filter", () => {
   for (const text of ["ratio 1:1", "note: keep the zest", "https://example.com/buns"]) {

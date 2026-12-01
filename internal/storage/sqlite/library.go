@@ -117,7 +117,7 @@ func (s *Store) Count(ctx context.Context, options library.ListOptions) (int, er
 		return 0, err
 	}
 
-	return s.countSummaries(ctx, options.Search, options.State)
+	return s.countSummaries(ctx, options)
 }
 
 // ListReferences names every recipe in one lifecycle state for the selected

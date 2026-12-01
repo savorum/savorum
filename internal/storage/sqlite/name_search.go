@@ -3,7 +3,6 @@ package sqlite
 import (
 	"context"
 	"fmt"
-	"strings"
 
 	"github.com/savorum/savorum/internal/library"
 )
@@ -39,7 +38,8 @@ func (s *Store) expandNameSearch(ctx context.Context, search library.SearchCrite
 			return search, err
 		}
 
-		if len(alternatives) > 0 {
+		// The word itself is always first; only a misspelling widens the search.
+		if len(alternatives) > 1 {
 			search.TextAlternatives[word] = alternatives
 		}
 	}
@@ -64,7 +64,7 @@ func (s *Store) nameTermAlternatives(ctx context.Context, word string, keys []st
 	}
 	defer rows.Close()
 
-	alternatives := []string{library.NormalizeAuthorName(word)}
+	alternatives := []string{library.NormalizeName(word)}
 
 	for rows.Next() {
 		var term string
@@ -72,7 +72,7 @@ func (s *Store) nameTermAlternatives(ctx context.Context, word string, keys []st
 			return nil, fmt.Errorf("scan indexed name term: %w", err)
 		}
 
-		if library.NormalizeAuthorName(word) != term && library.AuthorTypoMatch(word, term) {
+		if library.NormalizeName(word) != term && library.AuthorTypoMatch(word, term) {
 			alternatives = append(alternatives, term)
 		}
 	}
@@ -82,27 +82,4 @@ func (s *Store) nameTermAlternatives(ctx context.Context, word string, keys []st
 	}
 
 	return alternatives, nil
-}
-
-func exactNameTextWhere(search library.SearchCriteria) (string, []any) {
-	conditions := []string{}
-	args := []any{}
-
-	for _, word := range library.SearchWords(search.Text) {
-		condition := `recipes.rowid IN (SELECT rowid FROM library_recipes_fts WHERE library_recipes_fts MATCH ?)`
-
-		args = append(args, searchExpression(word))
-		if len(search.TextAlternatives[word]) > 0 {
-			condition = "(" + condition + ` OR EXISTS (
-				SELECT 1 FROM recipe_name_term_entries AS term_entry
-				WHERE term_entry.entry_id=recipes.id AND term_entry.library_id=recipes.library_id
-				AND term_entry.term=?))`
-
-			args = append(args, library.NormalizeAuthorName(word))
-		}
-
-		conditions = append(conditions, condition)
-	}
-
-	return strings.Join(conditions, " AND "), args
 }

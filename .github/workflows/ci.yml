@@ -237,6 +237,8 @@ jobs:
         run: go run ./cmd/openapi --check
       - if: matrix.group == 'contracts'
         run: go run ./cmd/units --check
+      - if: matrix.group == 'application'
+        run: go run ./cmd/searchgrammar --check
 
   verify:
     if: ${{ !cancelled() }}
