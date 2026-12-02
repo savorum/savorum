@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/savorum/savorum/internal/routecatalog"
+
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
@@ -69,7 +71,7 @@ type listRecipesOutput struct {
 
 func registerRecipes(api huma.API, service RecipeService) {
 	huma.Register(api, huma.Operation{
-		OperationID:     "create-recipe",
+		OperationID: "create-recipe", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite),
 		Method:          http.MethodPost,
 		Path:            "/api/v1/recipes",
 		Summary:         "Create a recipe",
@@ -94,12 +96,12 @@ func registerRecipes(api huma.API, service RecipeService) {
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID: "get-recipe",
-		Method:      http.MethodGet,
-		Path:        "/api/v1/recipes/{id}",
-		Summary:     "Get a recipe",
-		Tags:        []string{"Recipes"},
-		Errors:      []int{http.StatusNotFound},
+		OperationID: "get-recipe", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead),
+		Method:  http.MethodGet,
+		Path:    "/api/v1/recipes/{id}",
+		Summary: "Get a recipe",
+		Tags:    []string{"Recipes"},
+		Errors:  []int{http.StatusNotFound},
 	}, func(ctx context.Context, input *getRecipeInput) (*getRecipeOutput, error) {
 		entry, err := service.Get(ctx, library.EntryID(input.ID))
 		if err != nil {
@@ -115,12 +117,12 @@ func registerRecipes(api huma.API, service RecipeService) {
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID: "get-trashed-recipe",
-		Method:      http.MethodGet,
-		Path:        "/api/v1/trash/recipes/{id}",
-		Summary:     "Get a trashed recipe",
-		Tags:        []string{"Recipes"},
-		Errors:      []int{http.StatusNotFound},
+		OperationID: "get-trashed-recipe", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead),
+		Method:  http.MethodGet,
+		Path:    "/api/v1/trash/recipes/{id}",
+		Summary: "Get a trashed recipe",
+		Tags:    []string{"Recipes"},
+		Errors:  []int{http.StatusNotFound},
 	}, func(ctx context.Context, input *getRecipeInput) (*getRecipeOutput, error) {
 		entry, err := service.GetTrashed(ctx, library.EntryID(input.ID))
 		if err != nil {
@@ -131,12 +133,12 @@ func registerRecipes(api huma.API, service RecipeService) {
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID: "list-recipes",
-		Method:      http.MethodGet,
-		Path:        "/api/v1/recipes",
-		Summary:     "List recipes",
-		Tags:        []string{"Recipes"},
-		Errors:      []int{http.StatusUnprocessableEntity},
+		OperationID: "list-recipes", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead),
+		Method:  http.MethodGet,
+		Path:    "/api/v1/recipes",
+		Summary: "List recipes",
+		Tags:    []string{"Recipes"},
+		Errors:  []int{http.StatusUnprocessableEntity},
 	}, func(ctx context.Context, input *listRecipesInput) (*listRecipesOutput, error) {
 		options := library.ListOptions{
 			Limit: input.Limit, Offset: input.Offset, Query: input.Query,
@@ -272,7 +274,7 @@ func registerRecipeLifecycle(api huma.API, service RecipeService) {
 
 func registerRecipeMutations(api huma.API, service RecipeService) {
 	huma.Register(api, huma.Operation{
-		OperationID:  "replace-recipe",
+		OperationID: "replace-recipe", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite),
 		Method:       http.MethodPut,
 		Path:         "/api/v1/recipes/{id}",
 		Summary:      "Replace a recipe",
@@ -293,7 +295,7 @@ func registerRecipeMutations(api huma.API, service RecipeService) {
 		return &getRecipeOutput{ETag: revisionETag(entry.Revision), Body: fromLibrary(entry)}, nil
 	})
 
-	huma.Register(api, huma.Operation{OperationID: "update-recipe-microwave-analysis", Method: http.MethodPost, Path: "/api/v1/recipes/{id}/reanalyze/microwave", Summary: "Reanalyze microwave timings", Tags: []string{"Recipes"}, Errors: []int{http.StatusNotFound, http.StatusPreconditionFailed, http.StatusPreconditionRequired}}, func(ctx context.Context, input *preconditionedRecipeInput) (*getRecipeOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "update-recipe-microwave-analysis", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite), Method: http.MethodPost, Path: "/api/v1/recipes/{id}/reanalyze/microwave", Summary: "Reanalyze microwave timings", Tags: []string{"Recipes"}, Errors: []int{http.StatusNotFound, http.StatusPreconditionFailed, http.StatusPreconditionRequired}}, func(ctx context.Context, input *preconditionedRecipeInput) (*getRecipeOutput, error) {
 		expected, err := parseIfMatch(input.IfMatch)
 		if err != nil {
 			return nil, err
@@ -315,12 +317,12 @@ func registerRecipeMutations(api huma.API, service RecipeService) {
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID: "trash-recipe",
-		Method:      http.MethodDelete,
-		Path:        "/api/v1/recipes/{id}",
-		Summary:     "Move a recipe to trash",
-		Tags:        []string{"Recipes"},
-		Errors:      []int{http.StatusBadRequest, http.StatusNotFound, http.StatusConflict, http.StatusPreconditionFailed, http.StatusPreconditionRequired},
+		OperationID: "trash-recipe", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite),
+		Method:  http.MethodDelete,
+		Path:    "/api/v1/recipes/{id}",
+		Summary: "Move a recipe to trash",
+		Tags:    []string{"Recipes"},
+		Errors:  []int{http.StatusBadRequest, http.StatusNotFound, http.StatusConflict, http.StatusPreconditionFailed, http.StatusPreconditionRequired},
 	}, func(ctx context.Context, input *preconditionedRecipeInput) (*getRecipeOutput, error) {
 		expected, err := parseIfMatch(input.IfMatch)
 		if err != nil {
@@ -336,12 +338,12 @@ func registerRecipeMutations(api huma.API, service RecipeService) {
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID: "restore-recipe",
-		Method:      http.MethodPost,
-		Path:        "/api/v1/recipes/{id}/restore",
-		Summary:     "Restore a recipe from trash",
-		Tags:        []string{"Recipes"},
-		Errors:      []int{http.StatusBadRequest, http.StatusNotFound, http.StatusConflict, http.StatusPreconditionFailed, http.StatusPreconditionRequired},
+		OperationID: "restore-recipe", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite),
+		Method:  http.MethodPost,
+		Path:    "/api/v1/recipes/{id}/restore",
+		Summary: "Restore a recipe from trash",
+		Tags:    []string{"Recipes"},
+		Errors:  []int{http.StatusBadRequest, http.StatusNotFound, http.StatusConflict, http.StatusPreconditionFailed, http.StatusPreconditionRequired},
 	}, func(ctx context.Context, input *preconditionedRecipeInput) (*getRecipeOutput, error) {
 		expected, err := parseIfMatch(input.IfMatch)
 		if err != nil {
@@ -359,12 +361,12 @@ func registerRecipeMutations(api huma.API, service RecipeService) {
 
 func registerRecipeHistory(api huma.API, service RecipeService) {
 	huma.Register(api, huma.Operation{
-		OperationID: "list-recipe-revisions",
-		Method:      http.MethodGet,
-		Path:        "/api/v1/recipes/{id}/revisions",
-		Summary:     "List recipe revisions",
-		Tags:        []string{"Recipes"},
-		Errors:      []int{http.StatusNotFound, http.StatusUnprocessableEntity},
+		OperationID: "list-recipe-revisions", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead),
+		Method:  http.MethodGet,
+		Path:    "/api/v1/recipes/{id}/revisions",
+		Summary: "List recipe revisions",
+		Tags:    []string{"Recipes"},
+		Errors:  []int{http.StatusNotFound, http.StatusUnprocessableEntity},
 	}, func(ctx context.Context, input *listRevisionsInput) (*listRevisionsOutput, error) {
 		revisions, err := service.ListRevisions(ctx, library.EntryID(input.ID), library.RevisionListOptions{Limit: input.Limit, Offset: input.Offset})
 		if err != nil {
@@ -385,12 +387,12 @@ func registerRecipeHistory(api huma.API, service RecipeService) {
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID: "get-recipe-revision",
-		Method:      http.MethodGet,
-		Path:        "/api/v1/recipes/{id}/revisions/{revision}",
-		Summary:     "Get a recipe revision",
-		Tags:        []string{"Recipes"},
-		Errors:      []int{http.StatusNotFound, http.StatusUnprocessableEntity},
+		OperationID: "get-recipe-revision", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead),
+		Method:  http.MethodGet,
+		Path:    "/api/v1/recipes/{id}/revisions/{revision}",
+		Summary: "Get a recipe revision",
+		Tags:    []string{"Recipes"},
+		Errors:  []int{http.StatusNotFound, http.StatusUnprocessableEntity},
 	}, func(ctx context.Context, input *revisionInput) (*revisionOutput, error) {
 		revision, err := service.GetRevision(ctx, library.EntryID(input.ID), input.Revision)
 		if err != nil {
@@ -406,12 +408,12 @@ func registerRecipeHistory(api huma.API, service RecipeService) {
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID: "restore-recipe-revision",
-		Method:      http.MethodPost,
-		Path:        "/api/v1/recipes/{id}/revisions/{revision}/restore",
-		Summary:     "Restore a recipe revision",
-		Tags:        []string{"Recipes"},
-		Errors:      []int{http.StatusBadRequest, http.StatusNotFound, http.StatusConflict, http.StatusPreconditionFailed, http.StatusPreconditionRequired},
+		OperationID: "restore-recipe-revision", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite),
+		Method:  http.MethodPost,
+		Path:    "/api/v1/recipes/{id}/revisions/{revision}/restore",
+		Summary: "Restore a recipe revision",
+		Tags:    []string{"Recipes"},
+		Errors:  []int{http.StatusBadRequest, http.StatusNotFound, http.StatusConflict, http.StatusPreconditionFailed, http.StatusPreconditionRequired},
 	}, func(ctx context.Context, input *restoreRevisionInput) (*getRecipeOutput, error) {
 		expected, err := parseIfMatch(input.IfMatch)
 		if err != nil {
@@ -429,7 +431,7 @@ func registerRecipeHistory(api huma.API, service RecipeService) {
 
 func registerTrash(api huma.API, service RecipeService) {
 	huma.Register(api, huma.Operation{
-		OperationID:   "delete-trashed-recipe",
+		OperationID: "delete-trashed-recipe", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite),
 		Method:        http.MethodDelete,
 		Path:          "/api/v1/trash/recipes/{id}",
 		Summary:       "Delete a trashed recipe",

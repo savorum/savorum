@@ -52,13 +52,13 @@ func newHostingBootstrapCommand(savorum *application) *cobra.Command {
 				return err
 			}
 
-			store, closeStore, err := savorum.openAccounts(cmd.Context(), database)
+			store, closeStore, err := savorum.openInstance(maintenanceContext(cmd), database)
 			if err != nil {
 				return err
 			}
 			defer closeStore()
 
-			result, err := store.BootstrapHosting(cmd.Context(), input)
+			result, err := store.BootstrapHosting(maintenanceContext(cmd), input)
 			if err != nil {
 				return err
 			}
@@ -83,13 +83,13 @@ func newHostingShowCommand(savorum *application) *cobra.Command {
 		Short: "Print the hosting bootstrap record",
 		Args:  usageArgs(cobra.NoArgs),
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			store, closeStore, err := savorum.openAccounts(cmd.Context(), database)
+			store, closeStore, err := savorum.openInstance(maintenanceContext(cmd), database)
 			if err != nil {
 				return err
 			}
 			defer closeStore()
 
-			tenant, err := store.HostingTenant(cmd.Context())
+			tenant, err := store.HostingTenant(maintenanceContext(cmd))
 			if err != nil {
 				return err
 			}
@@ -125,13 +125,13 @@ func newHostingReleaseCommand(savorum *application) *cobra.Command {
 			"  savorum hosting release --database /data/savorum.db",
 		Args: usageArgs(cobra.NoArgs),
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			store, closeStore, err := savorum.openAccounts(cmd.Context(), database)
+			store, closeStore, err := savorum.openInstance(maintenanceContext(cmd), database)
 			if err != nil {
 				return err
 			}
 			defer closeStore()
 
-			tenant, err := store.ReleaseHosting(cmd.Context())
+			tenant, err := store.ReleaseHosting(maintenanceContext(cmd))
 			if err != nil {
 				return err
 			}
@@ -218,7 +218,7 @@ func newHostingMemberCommand() *cobra.Command {
 			return usageErrorf("hosting member requires --socket for the live guarded instance; --database is unsupported")
 		}
 
-		result, err := hosting.RequestMember(cmd.Context(), socket, input)
+		result, err := hosting.RequestMember(maintenanceContext(cmd), socket, input)
 		if err != nil {
 			return err
 		}
@@ -260,7 +260,7 @@ func newMaintenanceCommand() *cobra.Command {
 			}
 		}
 
-		if err := administration.ChangeMaintenanceLease(cmd.Context(), socket, change); err != nil {
+		if err := administration.ChangeMaintenanceLease(maintenanceContext(cmd), socket, change); err != nil {
 			return err
 		}
 
@@ -291,7 +291,7 @@ func newHostingEraseCommand() *cobra.Command {
 			return usageErrorf("erase-user requires --socket for the live guarded instance; --database is unsupported")
 		}
 
-		if err := administration.RequestErasure(cmd.Context(), socket, input); err != nil {
+		if err := administration.RequestErasure(maintenanceContext(cmd), socket, input); err != nil {
 			return err
 		}
 
@@ -329,7 +329,7 @@ func newHostingAuthorityCommand(revoke bool) *cobra.Command {
 			return usageErrorf("authority requires --socket for the live guarded instance; --database is unsupported")
 		}
 
-		if err := administration.RequestAuthority(cmd.Context(), socket, input, revoke); err != nil {
+		if err := administration.RequestAuthority(maintenanceContext(cmd), socket, input, revoke); err != nil {
 			return err
 		}
 

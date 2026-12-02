@@ -19,7 +19,7 @@ import (
 )
 
 func TestLibrariesIsolateContentPersonalStateAndAuthority(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
 	owner, err := store.LocalPrincipal(ctx)
@@ -236,14 +236,14 @@ func openRevocationFixture(ctx context.Context, t *testing.T) (*Store, context.C
 
 	path := filepath.Join(t.TempDir(), "library.db")
 
-	owner, err := Open(ctx, path)
+	owner, err := OpenStores(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	t.Cleanup(func() { _ = owner.Close() })
 
-	second, err := Open(ctx, path)
+	second, err := OpenStores(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -316,7 +316,7 @@ func awaitWrite(ctx context.Context, t *testing.T, done <-chan error) error {
 }
 
 func TestImportManyRechecksMembershipInsideWriteTransaction(t *testing.T) {
-	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(access.SystemContext(t.Context()), 30*time.Second)
 	defer cancel()
 
 	owner, ownerCtx, editorStore, editorCtx, editor := openRevocationFixture(ctx, t)
@@ -362,7 +362,7 @@ func TestImportManyRechecksMembershipInsideWriteTransaction(t *testing.T) {
 }
 
 func TestReplaceOrganizationRechecksMembershipInsideWriteTransaction(t *testing.T) {
-	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(access.SystemContext(t.Context()), 30*time.Second)
 	defer cancel()
 
 	owner, _, editorStore, editorCtx, editor := openRevocationFixture(ctx, t)
@@ -406,7 +406,7 @@ func TestReplaceOrganizationRechecksMembershipInsideWriteTransaction(t *testing.
 }
 
 func TestAssetsRequireLibraryPossession(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
 	p, err := store.LocalPrincipal(ctx)
@@ -472,7 +472,7 @@ func TestAssetsRequireLibraryPossession(t *testing.T) {
 }
 
 func TestListReferencesScopesByStateAndLibrary(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
 	p, err := store.LocalPrincipal(ctx)
@@ -551,5 +551,31 @@ func TestListReferencesScopesByStateAndLibrary(t *testing.T) {
 	wantOther := []library.RecipeReference{{ID: "rother", Title: "Aardvark", Revision: 1}}
 	if !reflect.DeepEqual(other, wantOther) {
 		t.Fatalf("other library references = %#v, want %#v", other, wantOther)
+	}
+}
+
+func TestScopedStorageRequiresAPrincipalOrSystemAuthority(t *testing.T) {
+	system := access.SystemContext(t.Context())
+	store := openStore(system, t)
+
+	if _, err := store.Count(access.WithLibrary(t.Context(), "default"), library.ListOptions{}); !errors.Is(err, access.ErrForbidden) {
+		t.Fatalf("anonymous read error=%v, want forbidden", err)
+	}
+
+	if _, err := store.ListPendingPhotographs(t.Context(), "", 1); !errors.Is(err, access.ErrForbidden) {
+		t.Fatalf("anonymous cross-library read error=%v, want forbidden", err)
+	}
+
+	if _, err := store.Count(access.WithLibrary(system, "default"), library.ListOptions{}); err != nil {
+		t.Fatalf("system read: %v", err)
+	}
+
+	stranger := identity.WithPrincipal(access.WithLibrary(system, "default"), identity.Principal{UserID: "not-a-member"})
+	if _, err := store.Count(stranger, library.ListOptions{}); !errors.Is(err, access.ErrForbidden) {
+		t.Fatalf("system grant widened a principal's authority: %v", err)
+	}
+
+	if _, err := store.ListPendingPhotographs(stranger, "", 1); !errors.Is(err, access.ErrForbidden) {
+		t.Fatalf("principal listed every library: %v", err)
 	}
 }

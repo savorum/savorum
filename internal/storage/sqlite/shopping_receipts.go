@@ -11,7 +11,7 @@ import (
 )
 
 // ReplayShopping resolves a committed review before its sources are read again.
-func (s *Store) ReplayShopping(ctx context.Context, listID, operation, digest string) (shopping.ShoppingList, bool, error) {
+func (s *PlanningStore) ReplayShopping(ctx context.Context, listID, operation, digest string) (shopping.ShoppingList, bool, error) {
 	if err := s.authorizeScope(ctx, access.Editor); err != nil {
 		return shopping.ShoppingList{}, false, operationError("read shopping receipt", err)
 	}

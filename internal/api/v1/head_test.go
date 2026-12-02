@@ -14,6 +14,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 	"github.com/savorum/savorum/internal/assets"
+	"github.com/savorum/savorum/internal/configuration"
 	"github.com/savorum/savorum/internal/export"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/print"
@@ -266,7 +267,7 @@ type headPrintService struct {
 	artifact print.Artifact
 }
 
-func (*headPrintService) RecipeLimit() int { return print.DefaultCollectionRecipes }
+func (*headPrintService) RecipeLimit() int { return configuration.DefaultPrintRecipeLimit }
 
 func (*headPrintService) Render(context.Context, print.Request) (print.Artifact, error) {
 	return print.Artifact{}, errors.New("not used")

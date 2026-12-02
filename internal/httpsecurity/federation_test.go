@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"testing"
 )
 
@@ -27,10 +28,7 @@ func TestOnlyConfiguredSAMLACSAllowsCrossSitePOST(t *testing.T) {
 }
 
 func TestImmediatePeerSurvivesForwarding(t *testing.T) {
-	peers, e := ParseTrustedProxies([]string{"192.0.2.0/24"})
-	if e != nil {
-		t.Fatal(e)
-	}
+	peers := []netip.Prefix{netip.MustParsePrefix("192.0.2.0/24")}
 
 	called := false
 	h := NewHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

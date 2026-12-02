@@ -12,7 +12,7 @@ import (
 	"github.com/savorum/savorum/internal/library"
 )
 
-var _ library.SourceAttachmentStore = (*Store)(nil)
+var _ library.SourceAttachmentStore = (*LibraryStore)(nil)
 
 // insertImportSources is deliberately transaction-scoped. Source assets are
 // ingested before ImportMany, but a recipe must never commit without the rows
@@ -54,7 +54,7 @@ func insertImportSources(ctx context.Context, tx *sql.Tx, mutation library.Impor
 }
 
 // AttachSource records an asset attachment for a source revision.
-func (s *Store) AttachSource(ctx context.Context, attachment library.SourceAttachment) error {
+func (s *LibraryStore) AttachSource(ctx context.Context, attachment library.SourceAttachment) error {
 	if err := s.scopedObject(ctx, "library_recipes", string(attachment.EntryID), access.Editor); err != nil {
 		return err
 	}
@@ -97,7 +97,7 @@ func (s *Store) AttachSource(ctx context.Context, attachment library.SourceAttac
 }
 
 // ListSourceAttachments returns attachments for an entry revision.
-func (s *Store) ListSourceAttachments(ctx context.Context, entryID library.EntryID, revision uint64) ([]library.SourceAttachment, error) {
+func (s *LibraryStore) ListSourceAttachments(ctx context.Context, entryID library.EntryID, revision uint64) ([]library.SourceAttachment, error) {
 	if err := s.scopedObject(ctx, "library_recipes", string(entryID), access.Viewer); err != nil {
 		return nil, err
 	}
@@ -131,7 +131,7 @@ func (s *Store) ListSourceAttachments(ctx context.Context, entryID library.Entry
 }
 
 // GetSourceAttachment returns one attachment for an entry revision.
-func (s *Store) GetSourceAttachment(ctx context.Context, entryID library.EntryID, revision uint64, assetID string) (library.SourceAttachment, error) {
+func (s *LibraryStore) GetSourceAttachment(ctx context.Context, entryID library.EntryID, revision uint64, assetID string) (library.SourceAttachment, error) {
 	if err := s.scopedObject(ctx, "library_recipes", string(entryID), access.Viewer); err != nil {
 		return library.SourceAttachment{}, err
 	}

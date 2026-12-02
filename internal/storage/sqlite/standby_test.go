@@ -3,11 +3,13 @@ package sqlite
 import (
 	"context"
 	"testing"
+
+	"github.com/savorum/savorum/internal/access"
 )
 
 func TestStandbyWaitsForDurableJobsAndWebhookOutbox(t *testing.T) {
-	s := openStore(t.Context(), t)
-	ctx := context.Background()
+	s := openStore(access.SystemContext(t.Context()), t)
+	ctx := access.SystemContext(context.Background())
 	exec := func(query string) {
 		t.Helper()
 

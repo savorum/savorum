@@ -13,7 +13,7 @@ import (
 )
 
 func TestHostedErasurePreservesSharedCollectionAndRequiresSuccessor(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	s := openStore(ctx, t)
 	b := testBootstrap()
 
@@ -85,7 +85,7 @@ func TestHostedErasurePreservesSharedCollectionAndRequiresSuccessor(t *testing.T
 }
 
 func TestHostedMemberErasurePurgesPrivateLibrary(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	s := openStore(ctx, t)
 	b := testBootstrap()
 

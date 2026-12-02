@@ -161,7 +161,7 @@ func TestBulkCheckpointsKeepAConstantSize(t *testing.T) {
 		sizes[position] = len(data)
 	}
 
-	if err = jobs.ProcessPending(ctx); err != nil {
+	if err = jobs.ProcessPending(access.SystemContext(t.Context())); err != nil {
 		t.Fatal(err)
 	}
 
@@ -263,7 +263,7 @@ func TestBulkCancellationAroundAnItemMutation(t *testing.T) {
 				}
 			}
 
-			if err = jobs.ProcessPending(ctx); err != nil {
+			if err = jobs.ProcessPending(access.SystemContext(t.Context())); err != nil {
 				t.Fatal(err)
 			}
 
@@ -320,7 +320,7 @@ func TestBulkRestartAroundAnItemMutation(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			workerCtx, stop := context.WithCancel(ctx)
+			workerCtx, stop := context.WithCancel(access.SystemContext(t.Context()))
 			defer stop()
 
 			hooked.trash = func(work context.Context, id library.EntryID, revision uint64) (library.Entry, error) {
@@ -346,7 +346,7 @@ func TestBulkRestartAroundAnItemMutation(t *testing.T) {
 
 			_ = jobs.Close()
 
-			restarted := restartAutomation(ctx, t, s, hooked)
+			restarted := restartAutomation(t, s, hooked)
 			resumeInterrupted(ctx, t, restarted, job.Job.ID)
 
 			done, err := restarted.Get(ctx, job.Job.ID)
@@ -405,7 +405,7 @@ func TestBulkRestartBetweenItemsKeepsTheBookRevision(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	workerCtx, stop := context.WithCancel(ctx)
+	workerCtx, stop := context.WithCancel(access.SystemContext(t.Context()))
 	defer stop()
 
 	repository.afterFinish = func(position int) {
@@ -420,7 +420,7 @@ func TestBulkRestartBetweenItemsKeepsTheBookRevision(t *testing.T) {
 
 	_ = jobs.Close()
 
-	restarted := restartAutomation(ctx, t, s, recipes)
+	restarted := restartAutomation(t, s, recipes)
 	resumeInterrupted(ctx, t, restarted, job.Job.ID)
 
 	done, err := restarted.Get(ctx, job.Job.ID)
@@ -438,10 +438,10 @@ func TestBulkRestartBetweenItemsKeepsTheBookRevision(t *testing.T) {
 	}
 }
 
-func restartAutomation(ctx context.Context, t *testing.T, s *Store, service automation.Library) *automation.Service {
+func restartAutomation(t *testing.T, s *Store, service automation.Library) *automation.Service {
 	t.Helper()
 
-	if err := s.RecoverAutomationJobs(ctx); err != nil {
+	if err := s.RecoverAutomationJobs(access.SystemContext(t.Context())); err != nil {
 		t.Fatal(err)
 	}
 
@@ -467,7 +467,7 @@ func resumeInterrupted(ctx context.Context, t *testing.T, jobs *automation.Servi
 		t.Fatal(err)
 	}
 
-	if err = jobs.ProcessPending(ctx); err != nil {
+	if err = jobs.ProcessPending(access.SystemContext(t.Context())); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -482,7 +482,7 @@ func TestAutomationTargetsUpgradeMovesBulkInput(t *testing.T) {
 		Failed  int            `json:"failed"`
 	}
 
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	path := filepath.Join(t.TempDir(), "old.db")
 
 	db, err := sql.Open("sqlite", path)
@@ -492,7 +492,7 @@ func TestAutomationTargetsUpgradeMovesBulkInput(t *testing.T) {
 
 	t.Cleanup(func() { _ = db.Close() })
 
-	partial := &Store{db: &writerDB{raw: db}, dsn: path, path: path}
+	partial := Stores(&DB{&core{db: &writerDB{raw: db}, dsn: path, path: path}})
 
 	if err := registerSearchFunctions(); err != nil {
 		t.Fatal(err)
@@ -532,7 +532,7 @@ func TestAutomationTargetsUpgradeMovesBulkInput(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	s, err := Open(ctx, path)
+	s, err := OpenStores(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}

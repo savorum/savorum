@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/savorum/savorum/internal/routecatalog"
+
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/library"
 )
@@ -102,7 +104,7 @@ func registerTaxonomy(api huma.API, service OrganizationService) {
 }
 
 func registerTags(api huma.API, service OrganizationService) {
-	huma.Register(api, huma.Operation{OperationID: "create-tag", Method: http.MethodPost, Path: "/api/v1/tags", Summary: "Create a tag", Tags: []string{"Tags"}, DefaultStatus: 201, Errors: []int{404, 409, 422}}, func(ctx context.Context, input *createTagInput) (*taxonomyOutput[Tag], error) {
+	huma.Register(api, huma.Operation{OperationID: "create-tag", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPost, Path: "/api/v1/tags", Summary: "Create a tag", Tags: []string{"Tags"}, DefaultStatus: 201, Errors: []int{404, 409, 422}}, func(ctx context.Context, input *createTagInput) (*taxonomyOutput[Tag], error) {
 		value, err := retryCreate(ctx, api, "create-tag", input, func(work context.Context) (library.Tag, error) { return service.CreateTag(work, toTag(input.Body)) }, service.GetTag)
 		if err != nil {
 			return nil, mapOrganizationError(err, "tag")
@@ -110,7 +112,7 @@ func registerTags(api huma.API, service OrganizationService) {
 
 		return &taxonomyOutput[Tag]{Location: "/api/v1/tags/" + value.ID, ETag: revisionETag(value.Revision), Body: fromTag(value)}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "list-tags", Method: http.MethodGet, Path: "/api/v1/tags", Summary: "List tags", Tags: []string{"Tags"}}, func(ctx context.Context, _ *struct{}) (*tagsOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "list-tags", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/tags", Summary: "List tags", Tags: []string{"Tags"}}, func(ctx context.Context, _ *struct{}) (*tagsOutput, error) {
 		values, err := service.ListTags(ctx)
 		if err != nil {
 			return nil, mapOrganizationError(err, "tag")
@@ -125,7 +127,7 @@ func registerTags(api huma.API, service OrganizationService) {
 
 		return output, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "get-tag", Method: http.MethodGet, Path: "/api/v1/tags/{id}", Summary: "Get a tag", Tags: []string{"Tags"}, Errors: []int{404}}, func(ctx context.Context, input *taxonomyPathInput) (*taxonomyOutput[Tag], error) {
+	huma.Register(api, huma.Operation{OperationID: "get-tag", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/tags/{id}", Summary: "Get a tag", Tags: []string{"Tags"}, Errors: []int{404}}, func(ctx context.Context, input *taxonomyPathInput) (*taxonomyOutput[Tag], error) {
 		value, err := service.GetTag(ctx, input.ID)
 		if err != nil {
 			return nil, mapOrganizationError(err, "tag")
@@ -133,7 +135,7 @@ func registerTags(api huma.API, service OrganizationService) {
 
 		return &taxonomyOutput[Tag]{ETag: revisionETag(value.Revision), Body: fromTag(value)}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "replace-tag", Method: http.MethodPut, Path: "/api/v1/tags/{id}", Summary: "Replace a tag", Tags: []string{"Tags"}, Errors: []int{400, 404, 409, 412, 422, 428}}, func(ctx context.Context, input *replaceTagInput) (*taxonomyOutput[Tag], error) {
+	huma.Register(api, huma.Operation{OperationID: "replace-tag", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPut, Path: "/api/v1/tags/{id}", Summary: "Replace a tag", Tags: []string{"Tags"}, Errors: []int{400, 404, 409, 412, 422, 428}}, func(ctx context.Context, input *replaceTagInput) (*taxonomyOutput[Tag], error) {
 		expected, err := parseRevisionPrecondition(input.IfMatch, "tag")
 		if err != nil {
 			return nil, err
@@ -146,7 +148,7 @@ func registerTags(api huma.API, service OrganizationService) {
 
 		return &taxonomyOutput[Tag]{ETag: revisionETag(value.Revision), Body: fromTag(value)}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "delete-tag", Method: http.MethodDelete, Path: "/api/v1/tags/{id}", Summary: "Delete a tag", Tags: []string{"Tags"}, DefaultStatus: 204, Errors: []int{400, 404, 409, 412, 428}}, func(ctx context.Context, input *preconditionedTaxonomyInput) (*noContentOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "delete-tag", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodDelete, Path: "/api/v1/tags/{id}", Summary: "Delete a tag", Tags: []string{"Tags"}, DefaultStatus: 204, Errors: []int{400, 404, 409, 412, 428}}, func(ctx context.Context, input *preconditionedTaxonomyInput) (*noContentOutput, error) {
 		expected, err := parseRevisionPrecondition(input.IfMatch, "tag")
 		if err != nil {
 			return nil, err
@@ -158,7 +160,7 @@ func registerTags(api huma.API, service OrganizationService) {
 
 		return &noContentOutput{}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "merge-tag", Method: http.MethodPost, Path: "/api/v1/tags/{id}/merge", Summary: "Merge a tag", Tags: []string{"Tags"}, DefaultStatus: 204, Errors: []int{400, 404, 409, 412, 422, 428}}, func(ctx context.Context, input *mergeTaxonomyInput) (*noContentOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "merge-tag", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPost, Path: "/api/v1/tags/{id}/merge", Summary: "Merge a tag", Tags: []string{"Tags"}, DefaultStatus: 204, Errors: []int{400, 404, 409, 412, 422, 428}}, func(ctx context.Context, input *mergeTaxonomyInput) (*noContentOutput, error) {
 		expected, err := parseRevisionPrecondition(input.IfMatch, "tag")
 		if err != nil {
 			return nil, err
@@ -173,7 +175,7 @@ func registerTags(api huma.API, service OrganizationService) {
 }
 
 func registerFacets(api huma.API, service OrganizationService) {
-	huma.Register(api, huma.Operation{OperationID: "create-facet", Method: http.MethodPost, Path: "/api/v1/facets", Summary: "Create a facet", Tags: []string{"Facets"}, DefaultStatus: 201, Errors: []int{404, 409, 422}}, func(ctx context.Context, input *createFacetInput) (*taxonomyOutput[Facet], error) {
+	huma.Register(api, huma.Operation{OperationID: "create-facet", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPost, Path: "/api/v1/facets", Summary: "Create a facet", Tags: []string{"Facets"}, DefaultStatus: 201, Errors: []int{404, 409, 422}}, func(ctx context.Context, input *createFacetInput) (*taxonomyOutput[Facet], error) {
 		value, err := retryCreate(ctx, api, "create-facet", input, func(work context.Context) (library.Facet, error) {
 			return service.CreateFacet(work, toFacet(input.Body))
 		}, service.GetFacet)
@@ -183,7 +185,7 @@ func registerFacets(api huma.API, service OrganizationService) {
 
 		return &taxonomyOutput[Facet]{Location: "/api/v1/facets/" + value.ID, ETag: revisionETag(value.Revision), Body: fromFacet(value)}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "list-facets", Method: http.MethodGet, Path: "/api/v1/facets", Summary: "List facets", Tags: []string{"Facets"}, Errors: []int{422}}, func(ctx context.Context, input *listFacetsInput) (*facetsOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "list-facets", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/facets", Summary: "List facets", Tags: []string{"Facets"}, Errors: []int{422}}, func(ctx context.Context, input *listFacetsInput) (*facetsOutput, error) {
 		values, err := service.ListFacets(ctx, library.FacetKind(input.Kind))
 		if err != nil {
 			return nil, mapOrganizationError(err, "facet")
@@ -198,7 +200,7 @@ func registerFacets(api huma.API, service OrganizationService) {
 
 		return output, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "get-facet", Method: http.MethodGet, Path: "/api/v1/facets/{id}", Summary: "Get a facet", Tags: []string{"Facets"}, Errors: []int{404}}, func(ctx context.Context, input *taxonomyPathInput) (*taxonomyOutput[Facet], error) {
+	huma.Register(api, huma.Operation{OperationID: "get-facet", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/facets/{id}", Summary: "Get a facet", Tags: []string{"Facets"}, Errors: []int{404}}, func(ctx context.Context, input *taxonomyPathInput) (*taxonomyOutput[Facet], error) {
 		value, err := service.GetFacet(ctx, input.ID)
 		if err != nil {
 			return nil, mapOrganizationError(err, "facet")
@@ -206,7 +208,7 @@ func registerFacets(api huma.API, service OrganizationService) {
 
 		return &taxonomyOutput[Facet]{ETag: revisionETag(value.Revision), Body: fromFacet(value)}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "replace-facet", Method: http.MethodPut, Path: "/api/v1/facets/{id}", Summary: "Replace a facet", Tags: []string{"Facets"}, Errors: []int{400, 404, 409, 412, 422, 428}}, func(ctx context.Context, input *replaceFacetInput) (*taxonomyOutput[Facet], error) {
+	huma.Register(api, huma.Operation{OperationID: "replace-facet", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPut, Path: "/api/v1/facets/{id}", Summary: "Replace a facet", Tags: []string{"Facets"}, Errors: []int{400, 404, 409, 412, 422, 428}}, func(ctx context.Context, input *replaceFacetInput) (*taxonomyOutput[Facet], error) {
 		expected, err := parseRevisionPrecondition(input.IfMatch, "facet")
 		if err != nil {
 			return nil, err
@@ -219,7 +221,7 @@ func registerFacets(api huma.API, service OrganizationService) {
 
 		return &taxonomyOutput[Facet]{ETag: revisionETag(value.Revision), Body: fromFacet(value)}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "delete-facet", Method: http.MethodDelete, Path: "/api/v1/facets/{id}", Summary: "Delete a facet", Tags: []string{"Facets"}, DefaultStatus: 204, Errors: []int{400, 404, 409, 412, 428}}, func(ctx context.Context, input *preconditionedTaxonomyInput) (*noContentOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "delete-facet", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodDelete, Path: "/api/v1/facets/{id}", Summary: "Delete a facet", Tags: []string{"Facets"}, DefaultStatus: 204, Errors: []int{400, 404, 409, 412, 428}}, func(ctx context.Context, input *preconditionedTaxonomyInput) (*noContentOutput, error) {
 		expected, err := parseRevisionPrecondition(input.IfMatch, "facet")
 		if err != nil {
 			return nil, err
@@ -231,7 +233,7 @@ func registerFacets(api huma.API, service OrganizationService) {
 
 		return &noContentOutput{}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "merge-facet", Method: http.MethodPost, Path: "/api/v1/facets/{id}/merge", Summary: "Merge a facet", Tags: []string{"Facets"}, DefaultStatus: 204, Errors: []int{400, 404, 409, 412, 422, 428}}, func(ctx context.Context, input *mergeTaxonomyInput) (*noContentOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "merge-facet", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPost, Path: "/api/v1/facets/{id}/merge", Summary: "Merge a facet", Tags: []string{"Facets"}, DefaultStatus: 204, Errors: []int{400, 404, 409, 412, 422, 428}}, func(ctx context.Context, input *mergeTaxonomyInput) (*noContentOutput, error) {
 		expected, err := parseRevisionPrecondition(input.IfMatch, "facet")
 		if err != nil {
 			return nil, err

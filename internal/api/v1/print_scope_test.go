@@ -35,7 +35,7 @@ func TestPrintDocumentGETAndHEADRequireOriginatingUserAndLibrary(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	owner := access.WithLibrary(identity.WithPrincipal(t.Context(), identity.Principal{UserID: "alice"}), "one")
+	owner := access.WithLibrary(identity.WithPrincipal(access.SystemContext(t.Context()), identity.Principal{UserID: "alice"}), "one")
 
 	artifact, err := service.Render(owner, print.Request{Source: scopePrintSource{}, Options: print.DefaultOptions()})
 	if err != nil {
@@ -55,7 +55,7 @@ func TestPrintDocumentGETAndHEADRequireOriginatingUserAndLibrary(t *testing.T) {
 			{"alice", "two", http.StatusNotFound},
 			{"", "", http.StatusNotFound},
 		} {
-			ctx := t.Context()
+			ctx := access.SystemContext(t.Context())
 			if test.user != "" {
 				ctx = access.WithLibrary(identity.WithPrincipal(ctx, identity.Principal{UserID: test.user}), test.libraryID)
 			}

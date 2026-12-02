@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/importer/webrecipe"
 )
 
@@ -30,7 +31,7 @@ func TestHTTPRemoteAssetFetcherRejectsChunkedImagePastLimit(t *testing.T) {
 		}, nil
 	})}}
 
-	if _, err := fetcher.Fetch(context.Background(), "https://images.example/photo.png"); err == nil || !strings.Contains(err.Error(), "exceeds 16 MiB") {
+	if _, err := fetcher.Fetch(access.SystemContext(context.Background()), "https://images.example/photo.png"); err == nil || !strings.Contains(err.Error(), "exceeds 16 MiB") {
 		t.Fatalf("error = %v", err)
 	}
 }
@@ -57,7 +58,7 @@ func TestHTTPRemoteAssetFetcherReturnsVerifiedBoundedBytes(t *testing.T) {
 		}, nil
 	})}}
 
-	result, err := fetcher.Fetch(context.Background(), "https://images.example/photo.png")
+	result, err := fetcher.Fetch(access.SystemContext(context.Background()), "https://images.example/photo.png")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +81,7 @@ func TestHTTPRemoteAssetFetcherRejectsURLCredentialsBeforeRequest(t *testing.T) 
 		called = true
 		return nil, nil
 	})}}
-	if _, err := fetcher.Fetch(context.Background(), "https://user:secret@images.example/photo.png"); err == nil {
+	if _, err := fetcher.Fetch(access.SystemContext(context.Background()), "https://user:secret@images.example/photo.png"); err == nil {
 		t.Fatal("credential-bearing URL was accepted")
 	}
 

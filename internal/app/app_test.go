@@ -13,28 +13,34 @@ import (
 	"github.com/savorum/savorum/internal/httpsecurity"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 	"github.com/savorum/savorum/internal/units"
 )
 
-// These assignments intentionally fail to compile if the application store
-// stops requiring organization persistence or SQLite stops implementing the
-// complete application persistence contract.
+// These assignments fail to compile if the library store stops requiring
+// organization persistence or a SQLite domain stops implementing its
+// application contract.
 var (
-	_ library.OrganizationRepository = app.Store(nil)
-	_ app.Store                      = (*sqlite.Store)(nil)
+	_ library.OrganizationRepository = app.LibraryStore(nil)
+	_ app.Database                   = (*sqlite.DB)(nil)
+	_ app.LibraryStore               = (*sqlite.LibraryStore)(nil)
+	_ app.AccountStore               = (*sqlite.AccountStore)(nil)
+	_ app.InstanceStore              = (*sqlite.InstanceStore)(nil)
+	_ app.PlanningStore              = (*sqlite.PlanningStore)(nil)
+	_ app.IntegrationStore           = (*sqlite.IntegrationStore)(nil)
 )
 
 func TestApplicationSeparatesAPIAndWebFallbacks(t *testing.T) {
 	t.Parallel()
 
-	store, err := sqlite.Open(context.Background(), filepath.Join(t.TempDir(), "library.db"))
+	store, err := sqlitetest.Open(context.Background(), filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	t.Cleanup(func() { _ = store.Close() })
 
-	application, err := app.New(store, units.DefaultCatalog(), app.Options{})
+	application, err := app.New(app.SQLite(store.DB), units.DefaultCatalog(), app.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,14 +69,14 @@ func TestApplicationSeparatesAPIAndWebFallbacks(t *testing.T) {
 func TestApplicationSecurityPolicyCoversAPIAndWebResponses(t *testing.T) {
 	t.Parallel()
 
-	store, err := sqlite.Open(context.Background(), filepath.Join(t.TempDir(), "library.db"))
+	store, err := sqlitetest.Open(context.Background(), filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	t.Cleanup(func() { _ = store.Close() })
 
-	application, err := app.New(store, units.DefaultCatalog(), app.Options{})
+	application, err := app.New(app.SQLite(store.DB), units.DefaultCatalog(), app.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,14 +104,14 @@ func TestApplicationSecurityPolicyCoversAPIAndWebResponses(t *testing.T) {
 func TestTheConfiguredPrintRecipeLimitIsReportedAndEnforced(t *testing.T) {
 	t.Parallel()
 
-	store, err := sqlite.Open(context.Background(), filepath.Join(t.TempDir(), "library.db"))
+	store, err := sqlitetest.Open(context.Background(), filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	t.Cleanup(func() { _ = store.Close() })
 
-	application, err := app.New(store, units.DefaultCatalog(), app.Options{PrintRecipeLimit: 3})
+	application, err := app.New(app.SQLite(store.DB), units.DefaultCatalog(), app.Options{PrintRecipeLimit: 3})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -13,12 +13,13 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/app"
 	"github.com/savorum/savorum/internal/configuration"
 	"github.com/savorum/savorum/internal/connect"
 	"github.com/savorum/savorum/internal/contracttest"
 	"github.com/savorum/savorum/internal/identity"
-	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 	"github.com/savorum/savorum/internal/units"
 )
 
@@ -47,14 +48,14 @@ func newAccounts(t *testing.T) *accounts {
 func newAccountsWith(t *testing.T, adjust func(*app.Options)) *accounts {
 	t.Helper()
 
-	store, err := sqlite.Open(context.Background(), filepath.Join(t.TempDir(), "library.db"))
+	store, err := sqlitetest.Open(context.Background(), filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	t.Cleanup(func() { _ = store.Close() })
 
-	if _, err := store.BootstrapAdmin(t.Context(), "admin", "Admin", adminPassword); err != nil {
+	if _, err := store.BootstrapAdmin(access.SystemContext(t.Context()), "admin", "Admin", adminPassword); err != nil {
 		t.Fatal(err)
 	}
 
@@ -74,7 +75,7 @@ func newAccountsWith(t *testing.T, adjust func(*app.Options)) *accounts {
 		adjust(&options)
 	}
 
-	application, err := app.New(store, units.DefaultCatalog(), options)
+	application, err := app.New(app.SQLite(store.DB), units.DefaultCatalog(), options)
 	if err != nil {
 		t.Fatal(err)
 	}

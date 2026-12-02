@@ -151,7 +151,7 @@ func deleteSourceBaselineAssets(ctx context.Context, tx *sql.Tx, entryID library
 }
 
 // GetSourceImportBaseline returns the source snapshot retained for an imported entry.
-func (s *Store) GetSourceImportBaseline(ctx context.Context, id library.EntryID) (library.SourceImportBaseline, error) {
+func (s *LibraryStore) GetSourceImportBaseline(ctx context.Context, id library.EntryID) (library.SourceImportBaseline, error) {
 	if err := s.scopedObject(ctx, "library_recipes", string(id), access.Viewer); err != nil {
 		return library.SourceImportBaseline{}, err
 	}
@@ -184,7 +184,7 @@ func (s *Store) GetSourceImportBaseline(ctx context.Context, id library.EntryID)
 }
 
 // ListImportEvents returns an entry's import events in descending revision order.
-func (s *Store) ListImportEvents(ctx context.Context, id library.EntryID, options library.RevisionListOptions) ([]library.ImportEvent, error) {
+func (s *LibraryStore) ListImportEvents(ctx context.Context, id library.EntryID, options library.RevisionListOptions) ([]library.ImportEvent, error) {
 	if err := s.scopedObject(ctx, "library_recipes", string(id), access.Viewer); err != nil {
 		return nil, err
 	}

@@ -5,11 +5,16 @@ import (
 	"database/sql"
 	"errors"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/idempotency"
 )
 
 // FindIdempotency never exposes another principal's request or result.
-func (s *Store) FindIdempotency(ctx context.Context, r idempotency.Receipt) (string, error) {
+func (s *IntegrationStore) FindIdempotency(ctx context.Context, r idempotency.Receipt) (string, error) {
+	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
+		return "", err
+	}
+
 	var id, digest string
 
 	err := s.db.QueryRowContext(ctx, `SELECT resource_id,digest FROM api_idempotency WHERE library_id=? AND actor_id=? AND operation=? AND key_hash=? AND expires_at>unixepoch()`, scopeID(ctx), currentUserID(ctx), r.Operation, r.Key).Scan(&id, &digest)

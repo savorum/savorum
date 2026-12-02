@@ -8,6 +8,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/automation"
 	"github.com/savorum/savorum/internal/idempotency"
 )
@@ -32,7 +33,7 @@ func (r *receiptRecorder) FindIdempotency(_ context.Context, receipt idempotency
 func TestBeginAutomationReceiptSkipsMarshalWithoutKey(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
 	work, id, release, err := beginAutomationReceipt(ctx, nil, "import-job", "", panicMarshaler{})
 	if err != nil || id != "" || work != ctx {
@@ -56,7 +57,7 @@ func TestBeginAutomationReceiptPreservesKeyedDigest(t *testing.T) {
 	recorder := &receiptRecorder{replay: "job_existing"}
 	coordinator := idempotency.New(recorder)
 
-	_, id, release, err := beginAutomationReceipt(context.Background(), coordinator, "import-job", "retry-key", request)
+	_, id, release, err := beginAutomationReceipt(access.SystemContext(context.Background()), coordinator, "import-job", "retry-key", request)
 	if err != nil {
 		t.Fatal(err)
 	}

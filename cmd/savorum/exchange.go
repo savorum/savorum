@@ -368,7 +368,7 @@ func (a *application) openExchange(ctx context.Context, databasePath, assetPath 
 
 	closeStore := func() { _ = store.Close() }
 
-	principal, err := store.LocalPrincipal(ctx)
+	principal, err := sqlite.NewAccountStore(store).LocalPrincipal(ctx)
 	if err != nil {
 		closeStore()
 		return nil, nil, err
@@ -377,7 +377,7 @@ func (a *application) openExchange(ctx context.Context, databasePath, assetPath 
 	principal.Method = "cli"
 	ctx = access.WithLibrary(identity.WithPrincipal(ctx, principal), "default")
 
-	recipes, err := library.NewService(store, units.DefaultCatalog())
+	recipes, err := library.NewService(sqlite.NewLibraryStore(store), units.DefaultCatalog())
 	if err != nil {
 		closeStore()
 		return nil, nil, err
@@ -394,7 +394,7 @@ func (a *application) openExchange(ctx context.Context, databasePath, assetPath 
 		_ = store.Close()
 	}
 
-	blobs, err := assets.NewService(store, blobStore)
+	blobs, err := assets.NewService(sqlite.NewAssetStore(store), blobStore)
 	if err != nil {
 		closeStore()
 		return nil, nil, err

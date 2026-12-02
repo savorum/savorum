@@ -78,7 +78,7 @@ func scanDelivery(row webhookScanner) (webhook.Delivery, error) {
 	return v, nil
 }
 
-func (s *Store) authorizeWebhook(ctx context.Context, q accessQueryer, scope string) error {
+func (s *IntegrationStore) authorizeWebhook(ctx context.Context, q accessQueryer, scope string) error {
 	p, ok := identity.FromContext(ctx)
 	if !ok || strings.HasPrefix(p.CredentialID, "pat:") {
 		return access.ErrForbidden
@@ -101,7 +101,7 @@ func (s *Store) authorizeWebhook(ctx context.Context, q accessQueryer, scope str
 }
 
 // WebhookSubscriptions checks owner or instance-administrator authority before listing settings.
-func (s *Store) WebhookSubscriptions(ctx context.Context, scope string) ([]webhook.Subscription, error) {
+func (s *IntegrationStore) WebhookSubscriptions(ctx context.Context, scope string) ([]webhook.Subscription, error) {
 	if err := s.authorizeWebhook(ctx, s.db, scope); err != nil {
 		return nil, operationError("WebhookSubscriptions", err)
 	}
@@ -127,7 +127,7 @@ func (s *Store) WebhookSubscriptions(ctx context.Context, scope string) ([]webho
 }
 
 // WebhookSubscription reads one subscription within its authorized scope.
-func (s *Store) WebhookSubscription(ctx context.Context, scope, id string) (webhook.Subscription, error) {
+func (s *IntegrationStore) WebhookSubscription(ctx context.Context, scope, id string) (webhook.Subscription, error) {
 	if err := s.authorizeWebhook(ctx, s.db, scope); err != nil {
 		return webhook.Subscription{}, operationError("WebhookSubscription", err)
 	}
@@ -141,7 +141,7 @@ func webhookAudit(ctx context.Context, tx *sql.Tx, scope, id, action string) err
 }
 
 // SaveWebhook commits conditional configuration and its audit record atomically.
-func (s *Store) SaveWebhook(ctx context.Context, scope string, v webhook.Subscription, expected uint64, reason string) (webhook.Subscription, error) {
+func (s *IntegrationStore) SaveWebhook(ctx context.Context, scope string, v webhook.Subscription, expected uint64, reason string) (webhook.Subscription, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return v, operationError("SaveWebhook", err)
@@ -232,7 +232,7 @@ func (s *Store) SaveWebhook(ctx context.Context, scope string, v webhook.Subscri
 }
 
 // DeleteWebhook checks the revision and cancels queued delivery in the deletion transaction.
-func (s *Store) DeleteWebhook(ctx context.Context, scope, id string, revision uint64) error {
+func (s *IntegrationStore) DeleteWebhook(ctx context.Context, scope, id string, revision uint64) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return operationError("DeleteWebhook", err)
@@ -268,7 +268,7 @@ func (s *Store) DeleteWebhook(ctx context.Context, scope, id string, revision ui
 }
 
 // WebhookDeliveries returns a bounded page of authorized delivery history.
-func (s *Store) WebhookDeliveries(ctx context.Context, scope, id string, offset, limit int) ([]webhook.Delivery, error) {
+func (s *IntegrationStore) WebhookDeliveries(ctx context.Context, scope, id string, offset, limit int) ([]webhook.Delivery, error) {
 	if _, err := s.WebhookSubscription(ctx, scope, id); err != nil {
 		return nil, operationError("WebhookDeliveries", err)
 	}
@@ -298,7 +298,7 @@ func (s *Store) WebhookDeliveries(ctx context.Context, scope, id string, offset,
 }
 
 // WebhookDelivery returns one delivery and its bounded attempt records.
-func (s *Store) WebhookDelivery(ctx context.Context, scope, id, deliveryID string) (webhook.Detail, error) {
+func (s *IntegrationStore) WebhookDelivery(ctx context.Context, scope, id, deliveryID string) (webhook.Detail, error) {
 	var detail webhook.Detail
 	if _, err := s.WebhookSubscription(ctx, scope, id); err != nil {
 		return detail, operationError("WebhookDelivery", err)
@@ -335,7 +335,7 @@ func (s *Store) WebhookDelivery(ctx context.Context, scope, id, deliveryID strin
 }
 
 // RetryWebhookDelivery preserves immutable IDs and body while starting a bounded retry cycle.
-func (s *Store) RetryWebhookDelivery(ctx context.Context, scope, id, deliveryID string) error {
+func (s *IntegrationStore) RetryWebhookDelivery(ctx context.Context, scope, id, deliveryID string) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return operationError("RetryWebhookDelivery", err)
@@ -392,7 +392,7 @@ func insertDelivery(ctx context.Context, tx *sql.Tx, subscriptionID string, fact
 }
 
 // CreateWebhookTest commits its test fact, targeted delivery, and audit record together.
-func (s *Store) CreateWebhookTest(ctx context.Context, scope, id string, fact event.Envelope) (webhook.Delivery, error) {
+func (s *IntegrationStore) CreateWebhookTest(ctx context.Context, scope, id string, fact event.Envelope) (webhook.Delivery, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return webhook.Delivery{}, operationError("CreateWebhookTest", err)
@@ -453,7 +453,11 @@ func (s *Store) CreateWebhookTest(ctx context.Context, scope, id string, fact ev
 
 // EnqueueWebhookEvents advances its outbox cursor in the same transaction as
 // unique delivery creation. A crash repeats either both or neither operation.
-func (s *Store) EnqueueWebhookEvents(ctx context.Context) error {
+func (s *IntegrationStore) EnqueueWebhookEvents(ctx context.Context) error {
+	if err := requireSystem(ctx); err != nil {
+		return err
+	}
+
 	var pending bool
 	if err := s.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM domain_events WHERE sequence>(SELECT sequence FROM event_consumers WHERE id='webhooks'))`).Scan(&pending); err != nil {
 		return operationError("EnqueueWebhookEvents", err)
@@ -526,7 +530,11 @@ func (s *Store) EnqueueWebhookEvents(ctx context.Context) error {
 const webhookRetentionInterval = time.Minute
 
 // DueWebhookDeliveries is a bounded worker read excluding paused and deleted scopes.
-func (s *Store) DueWebhookDeliveries(ctx context.Context) ([]webhook.Delivery, error) {
+func (s *IntegrationStore) DueWebhookDeliveries(ctx context.Context) ([]webhook.Delivery, error) {
+	if err := requireSystem(ctx); err != nil {
+		return nil, err
+	}
+
 	rows, err := s.db.QueryContext(ctx, `SELECT `+deliveryColumns+` FROM webhook_deliveries WHERE state IN ('pending','retrying') AND next_attempt_at<=unixepoch() AND subscription_id IN(SELECT id FROM webhook_subscriptions WHERE enabled=1 AND deleted_at=0 AND `+webhookAuthority+` AND (library_id='' OR EXISTS(SELECT 1 FROM libraries WHERE libraries.id=webhook_subscriptions.library_id AND deleted_at IS NULL))) ORDER BY next_attempt_at,id LIMIT 8`)
 	if err != nil {
 		return nil, operationError("DueWebhookDeliveries", err)
@@ -548,12 +556,20 @@ func (s *Store) DueWebhookDeliveries(ctx context.Context) ([]webhook.Delivery, e
 }
 
 // DeliveryWebhook rechecks active subscription and library existence immediately before sending.
-func (s *Store) DeliveryWebhook(ctx context.Context, id string) (webhook.Subscription, error) {
+func (s *IntegrationStore) DeliveryWebhook(ctx context.Context, id string) (webhook.Subscription, error) {
+	if err := requireSystem(ctx); err != nil {
+		return webhook.Subscription{}, err
+	}
+
 	return scanWebhook(s.db.QueryRowContext(ctx, `SELECT `+webhookColumns+` FROM webhook_subscriptions WHERE id=? AND deleted_at=0 AND `+webhookAuthority+` AND (library_id='' OR EXISTS(SELECT 1 FROM libraries WHERE libraries.id=webhook_subscriptions.library_id AND deleted_at IS NULL))`, id))
 }
 
 // FinishWebhookAttempt atomically records an attempt, schedules retry, and applies failure controls.
-func (s *Store) FinishWebhookAttempt(ctx context.Context, delivery webhook.Delivery, attempt webhook.Attempt, state string, next *time.Time, failureLimit int) error {
+func (s *IntegrationStore) FinishWebhookAttempt(ctx context.Context, delivery webhook.Delivery, attempt webhook.Attempt, state string, next *time.Time, failureLimit int) error {
+	if err := requireSystem(ctx); err != nil {
+		return err
+	}
+
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return operationError("FinishWebhookAttempt", err)

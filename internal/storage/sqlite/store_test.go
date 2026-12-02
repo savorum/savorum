@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/storage/filepolicy"
@@ -22,10 +23,10 @@ import (
 func TestStoreRoundTripsRecipeSemanticsAcrossReopen(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	databasePath := filepath.Join(t.TempDir(), "library.db")
 
-	store, err := sqlite.Open(ctx, databasePath)
+	store, err := sqlite.OpenStores(ctx, databasePath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +52,7 @@ func TestStoreRoundTripsRecipeSemanticsAcrossReopen(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	reopened, err := sqlite.Open(ctx, databasePath)
+	reopened, err := sqlite.OpenStores(ctx, databasePath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +85,7 @@ func TestDatabaseAndSidecarsIgnorePermissiveUmask(t *testing.T) {
 			parent := filepath.Join(t.TempDir(), "state")
 			path := filepath.Join(parent, "library.db")
 
-			store, err := sqlite.Open(context.Background(), path, sqlite.WithFilePolicy(testCase.policy))
+			store, err := sqlite.OpenStores(access.SystemContext(context.Background()), path, sqlite.WithFilePolicy(testCase.policy))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -128,7 +129,7 @@ func TestOpenMigratesAnInsecureExistingDatabaseMode(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	store, err := sqlite.Open(context.Background(), path)
+	store, err := sqlite.OpenStores(access.SystemContext(context.Background()), path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -155,11 +156,11 @@ func TestStoreCreateDetectsConflict(t *testing.T) {
 		CreatedAt: time.Now().UTC(),
 		UpdatedAt: time.Now().UTC(),
 	}
-	if err := store.Create(context.Background(), entry, library.RevisionMetadata{Cause: library.RevisionCauseAPI}); err != nil {
+	if err := store.Create(access.SystemContext(context.Background()), entry, library.RevisionMetadata{Cause: library.RevisionCauseAPI}); err != nil {
 		t.Fatal(err)
 	}
 
-	if err := store.Create(context.Background(), entry, library.RevisionMetadata{Cause: library.RevisionCauseAPI}); !errors.Is(err, library.ErrConflict) {
+	if err := store.Create(access.SystemContext(context.Background()), entry, library.RevisionMetadata{Cause: library.RevisionCauseAPI}); !errors.Is(err, library.ErrConflict) {
 		t.Fatalf("expected ErrConflict, got %v", err)
 	}
 }
@@ -172,11 +173,11 @@ func TestStoreAllowsOnlyOneEntryPerPortableRecipeIdentity(t *testing.T) {
 	first := library.Entry{ID: "rfirst", Recipe: document, Revision: 1, CreatedAt: timestamp, UpdatedAt: timestamp}
 	second := library.Entry{ID: "rsecond", Recipe: document, Revision: 1, CreatedAt: timestamp, UpdatedAt: timestamp}
 
-	if err := store.Create(context.Background(), first, library.RevisionMetadata{Cause: library.RevisionCauseAPI}); err != nil {
+	if err := store.Create(access.SystemContext(context.Background()), first, library.RevisionMetadata{Cause: library.RevisionCauseAPI}); err != nil {
 		t.Fatal(err)
 	}
 
-	if err := store.Create(context.Background(), second, library.RevisionMetadata{Cause: library.RevisionCauseAPI}); !errors.Is(err, library.ErrConflict) {
+	if err := store.Create(access.SystemContext(context.Background()), second, library.RevisionMetadata{Cause: library.RevisionCauseAPI}); !errors.Is(err, library.ErrConflict) {
 		t.Fatalf("duplicate portable identity error = %v", err)
 	}
 }
@@ -184,7 +185,7 @@ func TestStoreAllowsOnlyOneEntryPerPortableRecipeIdentity(t *testing.T) {
 func TestImportManyRollsBackTheWholeBatchOnConflict(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(t)
 	timestamp := time.Date(2026, time.August, 27, 12, 0, 0, 0, time.UTC)
 	first := testfixture.Document()
@@ -208,7 +209,7 @@ func TestImportManyRollsBackTheWholeBatchOnConflict(t *testing.T) {
 func TestReconciledImportAtomicallyRejectsAPurgedAndRecreatedTarget(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(t)
 	now := time.Date(2026, time.August, 31, 12, 0, 0, 0, time.UTC)
 	original := testfixture.Document()
@@ -269,12 +270,12 @@ func TestStoreListUsesStableNewestFirstOrder(t *testing.T) {
 		entry := library.Entry{ID: library.EntryID(id), Recipe: testfixture.Document(), Revision: 1, CreatedAt: base, UpdatedAt: base.Add(time.Duration(index) * time.Minute)}
 
 		entry.Recipe.ID = recipe.RecipeID("document-" + id)
-		if err := store.Create(context.Background(), entry, library.RevisionMetadata{Cause: library.RevisionCauseAPI}); err != nil {
+		if err := store.Create(access.SystemContext(context.Background()), entry, library.RevisionMetadata{Cause: library.RevisionCauseAPI}); err != nil {
 			t.Fatal(err)
 		}
 	}
 
-	entries, err := store.List(context.Background(), library.ListOptions{Limit: 2, Offset: 1, State: library.StateActive, Sort: library.ListSortUpdatedDesc})
+	entries, err := store.List(access.SystemContext(context.Background()), library.ListOptions{Limit: 2, Offset: 1, State: library.StateActive, Sort: library.ListSortUpdatedDesc})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -287,7 +288,7 @@ func TestStoreListUsesStableNewestFirstOrder(t *testing.T) {
 func TestStoreListUsesBatchedSummaryProjectionsAndSupportedSorts(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(t)
 	base := time.Date(2026, time.August, 26, 1, 0, 0, 0, time.UTC)
 	titles := map[library.EntryID]string{"ra": "Alpha", "rb": "Beta", "rz": "Zulu"}
@@ -415,7 +416,7 @@ func TestStoreListUsesBatchedSummaryProjectionsAndSupportedSorts(t *testing.T) {
 func TestStoreListKeepsBatchedBookRowsWithTheirRecipes(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(t)
 	base := time.Date(2026, time.August, 26, 2, 0, 0, 0, time.UTC)
 
@@ -529,7 +530,7 @@ func TestStoreSearchesRecipeContentWithPlainTextTerms(t *testing.T) {
 
 	entries[1].Recipe.IngredientSections[0].Ingredients[0].Name = "chickpea flour"
 	for _, entry := range entries {
-		if err := store.Create(context.Background(), entry, library.RevisionMetadata{Cause: library.RevisionCauseAPI}); err != nil {
+		if err := store.Create(access.SystemContext(context.Background()), entry, library.RevisionMetadata{Cause: library.RevisionCauseAPI}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -547,7 +548,7 @@ func TestStoreSearchesRecipeContentWithPlainTextTerms(t *testing.T) {
 			Search: library.SearchCriteria{Text: test.query},
 		}
 
-		found, err := store.List(context.Background(), options)
+		found, err := store.List(access.SystemContext(context.Background()), options)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -556,7 +557,7 @@ func TestStoreSearchesRecipeContentWithPlainTextTerms(t *testing.T) {
 			t.Fatalf("search %q returned %#v", test.query, found)
 		}
 
-		total, err := store.Count(context.Background(), options)
+		total, err := store.Count(access.SystemContext(context.Background()), options)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -566,7 +567,7 @@ func TestStoreSearchesRecipeContentWithPlainTextTerms(t *testing.T) {
 		}
 	}
 
-	total, err := store.Count(context.Background(), library.ListOptions{State: library.StateActive})
+	total, err := store.Count(access.SystemContext(context.Background()), library.ListOptions{State: library.StateActive})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -580,7 +581,7 @@ func TestStoreSearchesRecipeContentWithPlainTextTerms(t *testing.T) {
 		Search: library.SearchCriteria{Text: "---"},
 	}
 
-	found, err := store.List(context.Background(), punctuation)
+	found, err := store.List(access.SystemContext(context.Background()), punctuation)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -589,7 +590,7 @@ func TestStoreSearchesRecipeContentWithPlainTextTerms(t *testing.T) {
 		t.Fatalf("punctuation-only search returned %#v", found)
 	}
 
-	total, err = store.Count(context.Background(), punctuation)
+	total, err = store.Count(access.SystemContext(context.Background()), punctuation)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -602,7 +603,7 @@ func TestStoreSearchesRecipeContentWithPlainTextTerms(t *testing.T) {
 func TestStoreClassificationFiltersQueryPortableMetadataWithoutAssigningFacets(t *testing.T) {
 	t.Parallel()
 	store := openStore(t)
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	now := time.Date(2026, time.August, 28, 0, 0, 0, 0, time.UTC)
 
 	facets := []library.Facet{
@@ -658,7 +659,7 @@ func TestStoreClassificationFiltersQueryPortableMetadataWithoutAssigningFacets(t
 func TestStoreFiltersCurrentIngredientReviewState(t *testing.T) {
 	t.Parallel()
 	store := openStore(t)
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	now := time.Date(2026, time.September, 3, 0, 0, 0, 0, time.UTC)
 	needsReview := testfixture.Document()
 	needsReview.ID = "needs-review"
@@ -734,20 +735,20 @@ func TestStoreMissingEntry(t *testing.T) {
 	t.Parallel()
 
 	store := openStore(t)
-	if _, err := store.Get(context.Background(), "rmissing", library.StateActive); !errors.Is(err, library.ErrNotFound) {
+	if _, err := store.Get(access.SystemContext(context.Background()), "rmissing", library.StateActive); !errors.Is(err, library.ErrNotFound) {
 		t.Fatalf("expected ErrNotFound, got %v", err)
 	}
 }
 
 func openStore(t *testing.T) *sqlite.Store {
 	t.Helper()
-	return sqlite.OpenTestStore(context.Background(), t)
+	return sqlite.OpenTestStore(access.SystemContext(context.Background()), t)
 }
 
 func TestPartialRecipesAndLocalStubs(t *testing.T) {
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
-	store, err := sqlite.Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	store, err := sqlite.OpenStores(ctx, filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -802,9 +803,9 @@ func TestPartialRecipesAndLocalStubs(t *testing.T) {
 func TestMicrowaveReanalysisPersistsThroughTheRealStore(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
-	store, err := sqlite.Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	store, err := sqlite.OpenStores(ctx, filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -859,7 +860,7 @@ func TestMicrowaveReanalysisPersistsThroughTheRealStore(t *testing.T) {
 func TestStoreListsTagAndFacetRecipeCounts(t *testing.T) {
 	t.Parallel()
 	store := openStore(t)
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	now := time.Date(2026, time.October, 28, 0, 0, 0, 0, time.UTC)
 
 	if err := store.CreateTag(ctx, library.Tag{ID: "tquick", Name: "Quick", Revision: 1, CreatedAt: now, UpdatedAt: now}); err != nil {

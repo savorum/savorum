@@ -11,7 +11,11 @@ import (
 )
 
 // LoadPreferences reads one application user's explicit preference overrides.
-func (s *Store) LoadPreferences(ctx context.Context, userID string) (preferences.Record, error) {
+func (s *AccountStore) LoadPreferences(ctx context.Context, userID string) (preferences.Record, error) {
+	if err := requireUser(ctx, userID); err != nil {
+		return preferences.Record{}, err
+	}
+
 	var (
 		record preferences.Record
 		data   []byte
@@ -34,7 +38,11 @@ func (s *Store) LoadPreferences(ctx context.Context, userID string) (preferences
 }
 
 // ReplacePreferences atomically checks and advances the personal revision.
-func (s *Store) ReplacePreferences(ctx context.Context, userID string, revision uint64, value preferences.Values) (preferences.Record, error) {
+func (s *AccountStore) ReplacePreferences(ctx context.Context, userID string, revision uint64, value preferences.Values) (preferences.Record, error) {
+	if err := requireUser(ctx, userID); err != nil {
+		return preferences.Record{}, err
+	}
+
 	data, err := json.Marshal(value)
 	if err != nil {
 		return preferences.Record{}, fmt.Errorf("encode preferences: %w", err)

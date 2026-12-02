@@ -8,6 +8,8 @@ import (
 	"runtime/debug"
 	"strings"
 	"time"
+
+	"github.com/savorum/savorum/internal/configuration"
 )
 
 // DefaultRequestTimeout includes first-use compiler initialization.
@@ -36,9 +38,6 @@ type WorkloadLimits struct {
 	CacheBytes int
 }
 
-// DefaultCollectionRecipes is the default most recipes one document holds.
-const DefaultCollectionRecipes = 250
-
 // unmeasuredMemory is the budget assumed when the Go runtime has no memory
 // limit.
 const unmeasuredMemory = 768 << 20
@@ -57,7 +56,7 @@ func MemoryBudget() int64 {
 // Printing is latency-tolerant, while a second simultaneous WASM compiler can
 // materially disrupt ordinary API and SQLite work on a small self-hosted box.
 func DefaultWorkloadLimits() WorkloadLimits {
-	return WorkloadLimitsFor(DefaultCollectionRecipes)
+	return WorkloadLimitsFor(configuration.DefaultPrintRecipeLimit)
 }
 
 // WorkloadLimitsFor sizes the limits for documents of up to recipes recipes,
@@ -65,7 +64,7 @@ func DefaultWorkloadLimits() WorkloadLimits {
 // budget.
 func WorkloadLimitsFor(recipes int) WorkloadLimits {
 	if recipes <= 0 {
-		recipes = DefaultCollectionRecipes
+		recipes = configuration.DefaultPrintRecipeLimit
 	}
 
 	return workloadLimits(MemoryBudget(), recipes)
@@ -99,7 +98,7 @@ func workloadLimits(memory int64, recipes int) WorkloadLimits {
 // perCollection scales a content budget set for the default collection to a
 // collection of recipes recipes.
 func perCollection(standard, recipes int) int {
-	return max(standard*recipes/DefaultCollectionRecipes, 1)
+	return max(standard*recipes/configuration.DefaultPrintRecipeLimit, 1)
 }
 
 func (limits WorkloadLimits) normalized() (WorkloadLimits, error) {

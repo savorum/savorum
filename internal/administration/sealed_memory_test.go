@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/memoryspace"
 )
 
@@ -30,7 +31,7 @@ func TestSealedMemoryRefusalLeavesFilesUntouched(t *testing.T) {
 	}
 
 	output := filepath.Join(root, "sealed.age")
-	if err := Seal(t.Context(), archive, "", output, "password", time.Now()); !errors.Is(err, ErrResourceMemory) {
+	if err := Seal(access.SystemContext(t.Context()), archive, "", output, "password", time.Now()); !errors.Is(err, ErrResourceMemory) {
 		t.Fatalf("seal refusal: %v", err)
 	}
 
@@ -58,7 +59,7 @@ func TestSealedMemoryRefusalLeavesFilesUntouched(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := OpenSealed(t.Context(), input, "password", DefaultLimits()); !errors.Is(err, ErrResourceMemory) {
+	if _, err := OpenSealed(access.SystemContext(t.Context()), input, "password", DefaultLimits()); !errors.Is(err, ErrResourceMemory) {
 		t.Fatalf("open refusal: %v", err)
 	}
 

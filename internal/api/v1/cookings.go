@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/savorum/savorum/internal/routecatalog"
+
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/library"
 )
@@ -66,7 +68,7 @@ type cookingHistoryOutput struct{ Body CookingHistory }
 
 // Cookings carry no revision ETag; entries are added, replaced, or deleted individually.
 func registerCookings(api huma.API, service OrganizationService) {
-	huma.Register(api, huma.Operation{OperationID: "list-recipe-cookings", Method: http.MethodGet, Path: "/api/v1/recipes/{id}/cookings", Summary: "List cookings", Description: "Returns the remembered cookings, most recent first, with the count and most recent date derived from them.", Tags: []string{"Cooking history"}, Errors: []int{404}}, func(ctx context.Context, input *listCookingsInput) (*cookingHistoryOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "list-recipe-cookings", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead), Method: http.MethodGet, Path: "/api/v1/recipes/{id}/cookings", Summary: "List cookings", Description: "Returns the remembered cookings, most recent first, with the count and most recent date derived from them.", Tags: []string{"Cooking history"}, Errors: []int{404}}, func(ctx context.Context, input *listCookingsInput) (*cookingHistoryOutput, error) {
 		history, err := service.ListCookings(ctx, input.ID, library.CookingListOptions{Limit: input.Limit, Offset: input.Offset})
 		if err != nil {
 			return nil, mapOrganizationError(err, "recipe")
@@ -74,7 +76,7 @@ func registerCookings(api huma.API, service OrganizationService) {
 
 		return &cookingHistoryOutput{Body: fromCookingHistory(history)}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "create-recipe-cooking", Method: http.MethodPost, Path: "/api/v1/recipes/{id}/cookings", Summary: "Record a cooking", Tags: []string{"Cooking history"}, DefaultStatus: 201, Errors: []int{404, 409, 422}}, func(ctx context.Context, input *recordCookingInput) (*cookingOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "create-recipe-cooking", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite, viewerWrite()), Method: http.MethodPost, Path: "/api/v1/recipes/{id}/cookings", Summary: "Record a cooking", Tags: []string{"Cooking history"}, DefaultStatus: 201, Errors: []int{404, 409, 422}}, func(ctx context.Context, input *recordCookingInput) (*cookingOutput, error) {
 		record, err := retryCreate(ctx, api, "create-recipe-cooking", input, func(work context.Context) (library.CookingRecord, error) {
 			return service.RecordCooking(work, input.ID, toCooking(input.Body))
 		}, func(work context.Context, id string) (library.CookingRecord, error) {
@@ -95,7 +97,7 @@ func registerCookings(api huma.API, service OrganizationService) {
 
 		return &cookingOutput{Location: "/api/v1/recipes/" + input.ID + "/cookings/" + record.ID, Body: fromCooking(record)}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "replace-recipe-cooking", Method: http.MethodPut, Path: "/api/v1/recipes/{id}/cookings/{cooking_id}", Summary: "Replace a cooking", Tags: []string{"Cooking history"}, Errors: []int{404, 422}}, func(ctx context.Context, input *replaceCookingInput) (*cookingOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "replace-recipe-cooking", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite, viewerWrite()), Method: http.MethodPut, Path: "/api/v1/recipes/{id}/cookings/{cooking_id}", Summary: "Replace a cooking", Tags: []string{"Cooking history"}, Errors: []int{404, 422}}, func(ctx context.Context, input *replaceCookingInput) (*cookingOutput, error) {
 		record, err := service.ReplaceCooking(ctx, input.ID, input.CookingID, toCooking(input.Body))
 		if err != nil {
 			return nil, mapCookingError(err, "cooking")
@@ -103,7 +105,7 @@ func registerCookings(api huma.API, service OrganizationService) {
 
 		return &cookingOutput{Location: "/api/v1/recipes/" + input.ID + "/cookings/" + record.ID, Body: fromCooking(record)}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "delete-recipe-cooking", Method: http.MethodDelete, Path: "/api/v1/recipes/{id}/cookings/{cooking_id}", Summary: "Delete a cooking", Tags: []string{"Cooking history"}, DefaultStatus: 204, Errors: []int{404}}, func(ctx context.Context, input *cookingPathInput) (*noContentOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "delete-recipe-cooking", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite, viewerWrite()), Method: http.MethodDelete, Path: "/api/v1/recipes/{id}/cookings/{cooking_id}", Summary: "Delete a cooking", Tags: []string{"Cooking history"}, DefaultStatus: 204, Errors: []int{404}}, func(ctx context.Context, input *cookingPathInput) (*noContentOutput, error) {
 		if err := service.DeleteCooking(ctx, input.ID, input.CookingID); err != nil {
 			return nil, mapOrganizationError(err, "cooking")
 		}

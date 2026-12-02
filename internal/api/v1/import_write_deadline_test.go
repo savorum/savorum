@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/library"
 )
@@ -27,7 +28,7 @@ func TestImportPreviewCommitAnswersAfterTheServerWriteTimeout(t *testing.T) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/v1/recipes/import-previews/{preview_id}/commit", streamImportPreviewCommit(slowPreviewCommit{hold: 300 * time.Millisecond}))
 
-	listener, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	listener, err := (&net.ListenConfig{}).Listen(access.SystemContext(t.Context()), "tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}

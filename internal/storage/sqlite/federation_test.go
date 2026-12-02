@@ -5,12 +5,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/federation"
 	"github.com/savorum/savorum/internal/identity"
 )
 
 func TestFederationPersistentTrustAndDisable(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	s := openStore(ctx, t)
 
 	providers := []federation.Provider{{ID: "sso", Kind: "saml", DisplayName: "SSO"}}
@@ -66,7 +67,7 @@ func TestFederationPersistentTrustAndDisable(t *testing.T) {
 }
 
 func TestFederationTransactionsAndAssertionReplay(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 
 	s := openStore(ctx, t)
 	if err := s.RegisterProviders(ctx, []federation.Provider{{ID: "sso", Kind: "saml", DisplayName: "SSO"}}); err != nil {
@@ -116,7 +117,7 @@ func TestFederationTransactionsAndAssertionReplay(t *testing.T) {
 }
 
 func TestProviderDisableAuditEmitsOncePerTransition(t *testing.T) {
-	ctx := identity.WithPrincipal(t.Context(), identity.Principal{UserID: "ignored-actor", CredentialID: "ignored-credential"})
+	ctx := identity.WithPrincipal(access.SystemContext(t.Context()), identity.Principal{UserID: "ignored-actor", CredentialID: "ignored-credential"})
 	s := openStore(ctx, t)
 
 	configured := []federation.Provider{{ID: "first", Kind: "proxy", DisplayName: "First"}, {ID: "second", Kind: "proxy", DisplayName: "Second"}}

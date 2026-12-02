@@ -4,6 +4,8 @@ import (
 	"context"
 	"strings"
 
+	"github.com/savorum/savorum/internal/routecatalog"
+
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/selection"
@@ -43,8 +45,8 @@ type (
 	}
 )
 
-func registerSuggestions[T any](api huma.API, resource string, maximum int, read func(context.Context, string, int, int) ([]T, error)) {
-	huma.Register(api, huma.Operation{OperationID: "list-" + resource + "-suggestions", Method: "GET", Path: "/api/v1/" + resource + "/suggestions", Summary: "Suggest " + strings.ReplaceAll(resource, "-", " "), Tags: []string{selectionTag(resource)}}, func(ctx context.Context, input *suggestionInput) (*suggestionOutput[T], error) {
+func registerSuggestions[T any](api huma.API, resource string, scope routecatalog.TokenScope, maximum int, read func(context.Context, string, int, int) ([]T, error)) {
+	huma.Register(api, huma.Operation{OperationID: "list-" + resource + "-suggestions", Metadata: routecatalog.ScopeOperation(scope), Method: "GET", Path: "/api/v1/" + resource + "/suggestions", Summary: "Suggest " + strings.ReplaceAll(resource, "-", " "), Tags: []string{selectionTag(resource)}}, func(ctx context.Context, input *suggestionInput) (*suggestionOutput[T], error) {
 		if input.Limit > maximum {
 			return nil, problem(422, "selection-limit", "The requested page exceeds the advertised limit")
 		}
@@ -63,8 +65,8 @@ func registerSuggestions[T any](api huma.API, resource string, maximum int, read
 	})
 }
 
-func registerLookup[T any](api huma.API, resource string, maximum int, read func(context.Context, []string) ([]T, error), identify func(T) string) {
-	huma.Register(api, huma.Operation{OperationID: "get-" + resource + "-summaries", Method: "POST", Path: "/api/v1/" + resource + "/lookup", Summary: "Resolve " + resource + " selections", Tags: []string{selectionTag(resource)}}, func(ctx context.Context, input *lookupInput) (*lookupOutput[T], error) {
+func registerLookup[T any](api huma.API, resource string, scope routecatalog.TokenScope, maximum int, read func(context.Context, []string) ([]T, error), identify func(T) string) {
+	huma.Register(api, huma.Operation{OperationID: "get-" + resource + "-summaries", Metadata: routecatalog.ScopeOperation(scope, viewerWrite()), Method: "POST", Path: "/api/v1/" + resource + "/lookup", Summary: "Resolve " + resource + " selections", Tags: []string{selectionTag(resource)}}, func(ctx context.Context, input *lookupInput) (*lookupOutput[T], error) {
 		if len(input.Body.IDs) > maximum {
 			return nil, problem(422, "selection-limit", "The selection exceeds the advertised lookup limit")
 		}
@@ -119,11 +121,11 @@ func registerSelections(api huma.API, service SelectionService, options Options)
 		return selectionRecipes(values), err
 	}
 
-	registerSuggestions(api, "recipes", options.SuggestionLimit, recipes)
-	registerSuggestions(api, "books", options.SuggestionLimit, service.SuggestBooks)
-	registerSuggestions(api, "saved-meals", options.SuggestionLimit, service.SuggestSavedMeals)
-	registerLookup(api, "recipes", options.LookupLimit, recipeLookup, func(v RecipeSummary) string { return v.ID })
-	registerLookup(api, "books", options.LookupLimit, service.LookupBooks, func(v selection.BookSelectionSummary) string { return v.ID })
+	registerSuggestions(api, "recipes", routecatalog.ScopeRecipesRead, options.SuggestionLimit, recipes)
+	registerSuggestions(api, "books", routecatalog.ScopeLibraryRead, options.SuggestionLimit, service.SuggestBooks)
+	registerSuggestions(api, "saved-meals", routecatalog.ScopeLibraryRead, options.SuggestionLimit, service.SuggestSavedMeals)
+	registerLookup(api, "recipes", routecatalog.ScopeRecipesRead, options.LookupLimit, recipeLookup, func(v RecipeSummary) string { return v.ID })
+	registerLookup(api, "books", routecatalog.ScopeLibraryRead, options.LookupLimit, service.LookupBooks, func(v selection.BookSelectionSummary) string { return v.ID })
 }
 
 func selectionRecipes(values []library.Summary) []RecipeSummary {

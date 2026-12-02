@@ -18,7 +18,7 @@ import (
 func TestMergeEntriesKeepsOrganizationHistorySourcesAndAudit(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 	now := time.Date(2026, time.September, 4, 12, 0, 0, 0, time.UTC)
 	left, right := testfixture.Document(), testfixture.Document()
@@ -127,7 +127,7 @@ func TestMergeEntriesKeepsOrganizationHistorySourcesAndAudit(t *testing.T) {
 func TestMergeEntriesStaleDuplicateLeavesBothEntriesUntouched(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 	document := testfixture.Document()
 	document.ID = recipe.RecipeID("merge-stale-doc")
@@ -158,7 +158,7 @@ func TestMergeEntriesStaleDuplicateLeavesBothEntriesUntouched(t *testing.T) {
 func TestMergeRollsBackWhenAuditWriteFails(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 	now := time.Now().UTC()
 	left, right := testfixture.Document(), testfixture.Document()
@@ -194,7 +194,7 @@ func TestMergeRollsBackWhenAuditWriteFails(t *testing.T) {
 }
 
 func TestMergeEntriesPreservesPersonalStateIsolation(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 	now := time.Now().UTC()
 
@@ -283,7 +283,7 @@ func TestMergeCopiesPreferredYieldSelectionWithAmount(t *testing.T) {
 		{"keep explicit selection", &library.UserState{PreferredYieldAssertion: new(0)}, amount, library.UserState{PreferredYieldAssertion: new(0)}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			ctx := t.Context()
+			ctx := access.SystemContext(t.Context())
 			store := openStore(ctx, t)
 			now := time.Now()
 			doc := testfixture.Document()

@@ -4,12 +4,13 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/hosting"
 	"github.com/savorum/savorum/internal/identity"
 )
 
 func TestAutomaticCloudMappingRequiresLocalOwnerAndNeverRestoresRevocation(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	db := openStore(ctx, t)
 	b := testBootstrap()
 

@@ -8,7 +8,7 @@ import (
 	"github.com/savorum/savorum/internal/identity"
 )
 
-func (s *Store) saveBrowserNativeGrant(ctx context.Context, code string, grant federation.NativeGrant, expires time.Time) error {
+func (s *AccountStore) saveBrowserNativeGrant(ctx context.Context, code string, grant federation.NativeGrant, expires time.Time) error {
 	if _, err := s.db.ExecContext(ctx, `DELETE FROM native_sign_in_grants WHERE expires_at<=unixepoch()`); err != nil {
 		return federationStorageError("expire native grants", err)
 	}

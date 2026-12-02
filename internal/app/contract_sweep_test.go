@@ -19,7 +19,7 @@ import (
 	"github.com/savorum/savorum/internal/contracttest"
 	"github.com/savorum/savorum/internal/importer/webrecipe"
 	"github.com/savorum/savorum/internal/storage/files"
-	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 	"github.com/savorum/savorum/internal/units"
 )
 
@@ -28,7 +28,7 @@ import (
 // that do not resolve to a registered route fail because the router's own
 // not-found body is not a documented response.
 func TestEveryOperationAnswersWithinTheContract(t *testing.T) {
-	store, err := sqlite.Open(context.Background(), filepath.Join(t.TempDir(), "library.db"))
+	store, err := sqlitetest.Open(context.Background(), filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +50,7 @@ func TestEveryOperationAnswersWithinTheContract(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	application, err := app.New(store, units.DefaultCatalog(), app.Options{
+	application, err := app.New(app.SQLite(store.DB), units.DefaultCatalog(), app.Options{
 		Assets:              assetService,
 		Configuration:       settings,
 		WebhookDirectory:    t.TempDir(),

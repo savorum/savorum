@@ -15,7 +15,7 @@ import (
 // Preflight belongs to the library service; the repository rechecks identities
 // and revisions under the write transaction so a concurrent change rolls the
 // entire import back instead of producing a partial batch.
-func (s *Store) ImportMany(ctx context.Context, mutations []library.ImportMutation) ([]library.Entry, error) {
+func (s *LibraryStore) ImportMany(ctx context.Context, mutations []library.ImportMutation) ([]library.Entry, error) {
 	if err := s.authorizeScope(ctx, access.Editor); err != nil {
 		return nil, err
 	}
@@ -181,7 +181,7 @@ func importReplace(ctx context.Context, transaction *sql.Tx, command library.Imp
 	return library.Entry{ID: command.ID, Recipe: command.Recipe, Revision: write.revision, CreatedAt: created, UpdatedAt: command.Timestamp}, nil
 }
 
-func (s *Store) checkImportScope(ctx context.Context, queryer accessQueryer, mutations []library.ImportMutation) error {
+func (s *LibraryStore) checkImportScope(ctx context.Context, queryer accessQueryer, mutations []library.ImportMutation) error {
 	if err := s.authorizeScopeWith(ctx, queryer, access.Editor); err != nil {
 		return fmt.Errorf("library access: %w", err)
 	}

@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/administration"
 )
 
@@ -42,22 +43,22 @@ func TestVolumeFetchResumesAndInstalls(t *testing.T) {
 
 	root := volumeRoot(t)
 
-	first, err := administration.VolumeFetch(t.Context(), root, request, fetchName, server.URL+"/object?X-Amz-Signature=secret")
+	first, err := administration.VolumeFetch(access.SystemContext(t.Context()), root, request, fetchName, server.URL+"/object?X-Amz-Signature=secret")
 	if err != nil || first.Offset != int64(len(data)/2) {
 		t.Fatalf("partial fetch = %+v, %v", first, err)
 	}
 
-	second, err := administration.VolumeFetch(t.Context(), root, request, fetchName, server.URL+"/object?X-Amz-Signature=secret")
+	second, err := administration.VolumeFetch(access.SystemContext(t.Context()), root, request, fetchName, server.URL+"/object?X-Amz-Signature=secret")
 	if err != nil || second.Offset != int64(len(data)) {
 		t.Fatalf("resumed fetch = %+v, %v", second, err)
 	}
 
-	again, err := administration.VolumeFetch(t.Context(), root, request, fetchName, server.URL+"/object?X-Amz-Signature=secret")
+	again, err := administration.VolumeFetch(access.SystemContext(t.Context()), root, request, fetchName, server.URL+"/object?X-Amz-Signature=secret")
 	if err != nil || again.Offset != int64(len(data)) || hits.Load() != 2 {
 		t.Fatalf("completed file fetched again: %+v, %v, %d requests", again, err, hits.Load())
 	}
 
-	if _, err := administration.VolumeRecovery(t.Context(), root, "restore", request, "", 0, nil); err != nil {
+	if _, err := administration.VolumeRecovery(access.SystemContext(t.Context()), root, "restore", request, "", 0, nil); err != nil {
 		t.Fatalf("restore from fetched bytes: %v", err)
 	}
 }
@@ -88,7 +89,7 @@ func TestVolumeFetchRefusesUnsafeSources(t *testing.T) {
 	for label, c := range cases {
 		root := volumeRoot(t)
 
-		_, err := administration.VolumeFetch(t.Context(), root, request, c.name, c.source)
+		_, err := administration.VolumeFetch(access.SystemContext(t.Context()), root, request, c.name, c.source)
 		if err == nil {
 			t.Fatalf("%s: accepted", label)
 		}
@@ -99,11 +100,11 @@ func TestVolumeFetchRefusesUnsafeSources(t *testing.T) {
 	}
 
 	root := volumeRoot(t)
-	if _, err := administration.VolumeFetch(t.Context(), root, request, fetchName, server.URL+"/corrupt"); err == nil {
+	if _, err := administration.VolumeFetch(access.SystemContext(t.Context()), root, request, fetchName, server.URL+"/corrupt"); err == nil {
 		t.Fatal("corrupt file accepted")
 	}
 
-	status, err := administration.VolumeRecovery(t.Context(), root, "status", request, fetchName, 0, nil)
+	status, err := administration.VolumeRecovery(access.SystemContext(t.Context()), root, "status", request, fetchName, 0, nil)
 	if err != nil || status.Offset != 0 {
 		t.Fatalf("corrupt file kept: %+v, %v", status, err)
 	}
@@ -138,26 +139,26 @@ func TestVolumeFetchRenewsAccessAfterExpiredResume(t *testing.T) {
 	}))
 	defer server.Close()
 
-	first, err := administration.VolumeFetch(t.Context(), root, request, fetchName, server.URL+"?first")
+	first, err := administration.VolumeFetch(access.SystemContext(t.Context()), root, request, fetchName, server.URL+"?first")
 	if err != nil || first.Offset != int64(len(data)/2) {
 		t.Fatalf("first: %+v %v", first, err)
 	}
 
-	if _, err := administration.VolumeFetch(t.Context(), root, request, fetchName, server.URL+"?expired"); err == nil || strings.Contains(err.Error(), "secret") {
+	if _, err := administration.VolumeFetch(access.SystemContext(t.Context()), root, request, fetchName, server.URL+"?expired"); err == nil || strings.Contains(err.Error(), "secret") {
 		t.Fatalf("expired access: %v", err)
 	}
 
-	observed, err := administration.VolumeRecovery(t.Context(), root, "status", request, fetchName, 0, nil)
+	observed, err := administration.VolumeRecovery(access.SystemContext(t.Context()), root, "status", request, fetchName, 0, nil)
 	if err != nil || observed.Offset != first.Offset {
 		t.Fatalf("lost offset: %+v %v", observed, err)
 	}
 
-	final, err := administration.VolumeFetch(t.Context(), root, request, fetchName, server.URL+"?renewed")
+	final, err := administration.VolumeFetch(access.SystemContext(t.Context()), root, request, fetchName, server.URL+"?renewed")
 	if err != nil || final.Offset != int64(len(data)) {
 		t.Fatalf("renewed: %+v %v", final, err)
 	}
 
-	if _, err := administration.VolumeRecovery(t.Context(), root, "restore", request, "", 0, nil); err != nil {
+	if _, err := administration.VolumeRecovery(access.SystemContext(t.Context()), root, "restore", request, "", 0, nil); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -180,11 +181,11 @@ func TestVolumeFetchRejectsInvalidRangeResponses(t *testing.T) {
 			}))
 			defer server.Close()
 
-			if _, err := administration.VolumeFetch(t.Context(), root, request, fetchName, server.URL); err == nil {
+			if _, err := administration.VolumeFetch(access.SystemContext(t.Context()), root, request, fetchName, server.URL); err == nil {
 				t.Fatal("invalid range accepted")
 			}
 
-			status, err := administration.VolumeRecovery(t.Context(), root, "status", request, fetchName, 0, nil)
+			status, err := administration.VolumeRecovery(access.SystemContext(t.Context()), root, "status", request, fetchName, 0, nil)
 			if err != nil || status.Offset != 0 {
 				t.Fatalf("invalid response committed: %+v %v", status, err)
 			}
@@ -218,12 +219,12 @@ func TestVolumeFetchTimeoutCommitsProgressAndResumes(t *testing.T) {
 	}))
 	defer server.Close()
 
-	first, err := administration.VolumeFetchWithTimeout(t.Context(), root, request, fetchName, server.URL, 100*time.Millisecond)
+	first, err := administration.VolumeFetchWithTimeout(access.SystemContext(t.Context()), root, request, fetchName, server.URL, 100*time.Millisecond)
 	if err != nil || first.Offset != int64(len(data)/2) {
 		t.Fatalf("deadline progress: %+v %v", first, err)
 	}
 
-	last, err := administration.VolumeFetch(t.Context(), root, request, fetchName, server.URL)
+	last, err := administration.VolumeFetch(access.SystemContext(t.Context()), root, request, fetchName, server.URL)
 	if err != nil || last.Offset != int64(len(data)) {
 		t.Fatalf("deadline resume: %+v %v", last, err)
 	}
@@ -235,7 +236,7 @@ func TestVolumeFetchCreatesEmptyManifestFiles(t *testing.T) {
 	request.Files["state.json"] = administration.VolumeFile{SHA256: hex.EncodeToString(sum[:])}
 	root := volumeRoot(t)
 
-	receipt, err := administration.VolumeFetch(t.Context(), root, request, "state.json", "https://objects.invalid/empty")
+	receipt, err := administration.VolumeFetch(access.SystemContext(t.Context()), root, request, "state.json", "https://objects.invalid/empty")
 	if err != nil || receipt.Offset != 0 {
 		t.Fatalf("empty file: %+v %v", receipt, err)
 	}

@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"net/url"
 
+	"github.com/savorum/savorum/internal/routecatalog"
+
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/idempotency"
 	"github.com/savorum/savorum/internal/identity"
@@ -67,7 +69,7 @@ type shoppingActivityOutput struct {
 }
 
 func registerShopping(api huma.API, service ShoppingService) {
-	huma.Register(api, huma.Operation{OperationID: "list-shopping-lists", Method: http.MethodGet, Path: "/api/v1/shopping/lists", Summary: "List household shopping lists", Tags: []string{"Shopping"}}, func(ctx context.Context, input *ShoppingScopeHeaders) (*shoppingListsOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "list-shopping-lists", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/shopping/lists", Summary: "List household shopping lists", Tags: []string{"Shopping"}}, func(ctx context.Context, input *ShoppingScopeHeaders) (*shoppingListsOutput, error) {
 		if err := input.validate(ctx); err != nil {
 			return nil, err
 		}
@@ -79,7 +81,7 @@ func registerShopping(api huma.API, service ShoppingService) {
 
 		return &shoppingListsOutput{Body: lists}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "create-shopping-list", Method: http.MethodPost, Path: "/api/v1/shopping/lists", Summary: "Create a named shopping list", Description: "The client chooses the list ID, so a retry with the same ID and name returns the same list.", Tags: []string{"Shopping"}, DefaultStatus: http.StatusCreated}, func(ctx context.Context, input *createShoppingListInput) (*createdShoppingListOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "create-shopping-list", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPost, Path: "/api/v1/shopping/lists", Summary: "Create a named shopping list", Description: "The client chooses the list ID, so a retry with the same ID and name returns the same list.", Tags: []string{"Shopping"}, DefaultStatus: http.StatusCreated}, func(ctx context.Context, input *createShoppingListInput) (*createdShoppingListOutput, error) {
 		if err := input.validate(ctx); err != nil {
 			return nil, err
 		}
@@ -93,7 +95,7 @@ func registerShopping(api huma.API, service ShoppingService) {
 
 		return &createdShoppingListOutput{Location: "/api/v1/shopping/lists/" + url.PathEscape(list.ID), Body: list}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "get-groceries", Method: http.MethodGet, Path: "/api/v1/shopping/lists/{list_id}", Summary: "Read the shared grocery list", Tags: []string{"Shopping"}}, func(ctx context.Context, input *ShoppingListHeaders) (*shoppingOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "get-groceries", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/shopping/lists/{list_id}", Summary: "Read the shared grocery list", Tags: []string{"Shopping"}}, func(ctx context.Context, input *ShoppingListHeaders) (*shoppingOutput, error) {
 		if err := input.validate(ctx); err != nil {
 			return nil, err
 		}
@@ -105,7 +107,7 @@ func registerShopping(api huma.API, service ShoppingService) {
 
 		return &shoppingOutput{Body: list}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "change-groceries", Method: http.MethodPost, Path: "/api/v1/shopping/lists/{list_id}/changes", Summary: "Apply a retryable grocery edit", Tags: []string{"Shopping"}}, func(ctx context.Context, input *struct {
+	huma.Register(api, huma.Operation{OperationID: "change-groceries", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite, viewerWrite()), Method: http.MethodPost, Path: "/api/v1/shopping/lists/{list_id}/changes", Summary: "Apply a retryable grocery edit", Tags: []string{"Shopping"}}, func(ctx context.Context, input *struct {
 		ShoppingListHeaders
 		IdempotencyKey string `header:"Idempotency-Key" maxLength:"100"`
 		Body           shopping.ShoppingChange
@@ -129,7 +131,7 @@ func registerShopping(api huma.API, service ShoppingService) {
 
 		return &shoppingOutput{Body: list}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "create-grocery-review", Method: http.MethodPost, Path: "/api/v1/shopping/lists/{list_id}/review", Summary: "Review grocery requirements", Tags: []string{"Shopping"}}, func(ctx context.Context, input *struct {
+	huma.Register(api, huma.Operation{OperationID: "create-grocery-review", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPost, Path: "/api/v1/shopping/lists/{list_id}/review", Summary: "Review grocery requirements", Tags: []string{"Shopping"}}, func(ctx context.Context, input *struct {
 		ShoppingListHeaders
 		Body shopping.ShoppingReviewInput
 	},
@@ -145,7 +147,7 @@ func registerShopping(api huma.API, service ShoppingService) {
 
 		return &struct{ Body shopping.ShoppingReview }{Body: result}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "apply-grocery-review", Method: http.MethodPost, Path: "/api/v1/shopping/lists/{list_id}/apply", Summary: "Apply grocery choices", Tags: []string{"Shopping"}}, func(ctx context.Context, input *struct {
+	huma.Register(api, huma.Operation{OperationID: "apply-grocery-review", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPost, Path: "/api/v1/shopping/lists/{list_id}/apply", Summary: "Apply grocery choices", Tags: []string{"Shopping"}}, func(ctx context.Context, input *struct {
 		ShoppingListHeaders
 		IdempotencyKey string `header:"Idempotency-Key" maxLength:"100"`
 		Body           shopping.ShoppingApplyInput
@@ -172,7 +174,7 @@ func registerShopping(api huma.API, service ShoppingService) {
 }
 
 func registerGroceryAdditions(api huma.API, service ShoppingService, maximum int) {
-	huma.Register(api, huma.Operation{OperationID: "create-grocery-items", Method: "POST", Path: "/api/v1/shopping/lists/{list_id}/items", Summary: "Add groceries atomically", Tags: []string{"Shopping"}, Errors: []int{404, 409, 422}}, func(ctx context.Context, input *struct {
+	huma.Register(api, huma.Operation{OperationID: "create-grocery-items", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: "POST", Path: "/api/v1/shopping/lists/{list_id}/items", Summary: "Add groceries atomically", Tags: []string{"Shopping"}, Errors: []int{404, 409, 422}}, func(ctx context.Context, input *struct {
 		ShoppingListHeaders
 		IdempotencyKey string `header:"Idempotency-Key" required:"true" maxLength:"200"`
 		Body           struct {
@@ -205,7 +207,7 @@ func registerGroceryAdditions(api huma.API, service ShoppingService, maximum int
 }
 
 func registerShoppingListManagement(api huma.API, service ShoppingService) {
-	huma.Register(api, huma.Operation{OperationID: "rename-shopping-list", Method: http.MethodPatch, Path: "/api/v1/shopping/lists/{list_id}", Summary: "Rename a shopping list", Tags: []string{"Shopping"}}, func(ctx context.Context, input *struct {
+	huma.Register(api, huma.Operation{OperationID: "rename-shopping-list", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPatch, Path: "/api/v1/shopping/lists/{list_id}", Summary: "Rename a shopping list", Tags: []string{"Shopping"}}, func(ctx context.Context, input *struct {
 		ShoppingListHeaders
 		IdempotencyKey string `header:"Idempotency-Key" maxLength:"100"`
 		Body           shopping.ShoppingListRename
@@ -229,7 +231,7 @@ func registerShoppingListManagement(api huma.API, service ShoppingService) {
 
 		return &shoppingOutput{Body: list}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "delete-shopping-list", Method: http.MethodDelete, Path: "/api/v1/shopping/lists/{list_id}", Summary: "Delete a named shopping list", Description: "Removes the list, its items and its history. The household's Groceries list cannot be deleted.", Tags: []string{"Shopping"}, DefaultStatus: http.StatusNoContent}, func(ctx context.Context, input *ShoppingListHeaders) (*noContentOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "delete-shopping-list", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodDelete, Path: "/api/v1/shopping/lists/{list_id}", Summary: "Delete a named shopping list", Description: "Removes the list, its items and its history. The household's Groceries list cannot be deleted.", Tags: []string{"Shopping"}, DefaultStatus: http.StatusNoContent}, func(ctx context.Context, input *ShoppingListHeaders) (*noContentOutput, error) {
 		if err := input.validate(ctx); err != nil {
 			return nil, err
 		}
@@ -240,7 +242,7 @@ func registerShoppingListManagement(api huma.API, service ShoppingService) {
 
 		return &noContentOutput{}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "list-shopping-activity", Method: http.MethodGet, Path: "/api/v1/shopping/lists/{list_id}/activity", Summary: "List shopping list activity", Tags: []string{"Shopping"}}, func(ctx context.Context, input *shoppingActivityInput) (*shoppingActivityOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "list-shopping-activity", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/shopping/lists/{list_id}/activity", Summary: "List shopping list activity", Tags: []string{"Shopping"}}, func(ctx context.Context, input *shoppingActivityInput) (*shoppingActivityOutput, error) {
 		if err := input.validate(ctx); err != nil {
 			return nil, err
 		}

@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/savorum/savorum/internal/routecatalog"
+
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
@@ -133,7 +135,7 @@ func registerOrganization(api huma.API, service OrganizationService, recipes Rec
 }
 
 func registerRecipeOrganization(api huma.API, service OrganizationService) {
-	huma.Register(api, huma.Operation{OperationID: "get-recipe-organization", Method: http.MethodGet, Path: "/api/v1/recipes/{id}/organization", Summary: "Get recipe organization", Tags: []string{"Organization"}, Errors: []int{404, 409}}, func(ctx context.Context, input *organizationPathInput) (*organizationOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "get-recipe-organization", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/recipes/{id}/organization", Summary: "Get recipe organization", Tags: []string{"Organization"}, Errors: []int{404, 409}}, func(ctx context.Context, input *organizationPathInput) (*organizationOutput, error) {
 		value, err := service.GetOrganization(ctx, input.ID)
 		if err != nil {
 			return nil, mapOrganizationError(err, "organization")
@@ -141,7 +143,7 @@ func registerRecipeOrganization(api huma.API, service OrganizationService) {
 
 		return &organizationOutput{ETag: revisionETag(value.Revision), Body: fromOrganization(value)}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "replace-recipe-organization", Method: http.MethodPut, Path: "/api/v1/recipes/{id}/organization", Summary: "Replace recipe organization", Description: "Replaces tags, categories, personal state, and provenance, and applies any named book membership changes in the same transaction.", Tags: []string{"Organization"}, Errors: []int{400, 404, 409, 412, 422, 428}}, func(ctx context.Context, input *replaceOrganizationInput) (*organizationOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "replace-recipe-organization", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite, viewerWrite()), Method: http.MethodPut, Path: "/api/v1/recipes/{id}/organization", Summary: "Replace recipe organization", Description: "Replaces tags, categories, personal state, and provenance, and applies any named book membership changes in the same transaction.", Tags: []string{"Organization"}, Errors: []int{400, 404, 409, 412, 422, 428}}, func(ctx context.Context, input *replaceOrganizationInput) (*organizationOutput, error) {
 		expected, err := parseRevisionPrecondition(input.IfMatch, "organization")
 		if err != nil {
 			return nil, err

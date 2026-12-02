@@ -72,7 +72,7 @@ type Report struct {
 }
 
 // Backup creates a verified archive of a consistent database snapshot and its assets.
-func Backup(ctx context.Context, store *sqlite.Store, assetRoot, output string, now time.Time, policies ...filepolicy.Policy) error {
+func Backup(ctx context.Context, store *sqlite.DB, assetRoot, output string, now time.Time, policies ...filepolicy.Policy) error {
 	policy := selectedPolicy(policies)
 
 	if store == nil {

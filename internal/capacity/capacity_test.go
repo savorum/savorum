@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 	"github.com/savorum/savorum/internal/storagebudget"
 )
 
@@ -24,7 +25,7 @@ func TestBackupReserveAndInventory(t *testing.T) {
 	dir := t.TempDir()
 	db := filepath.Join(dir, "library.db")
 
-	store, err := sqlite.Open(context.Background(), db)
+	store, err := sqlitetest.Open(context.Background(), db)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +43,7 @@ func TestBackupReserveAndInventory(t *testing.T) {
 		}
 	}
 
-	report, err := Inspect(context.Background(), store, db, assets, dir)
+	report, err := Inspect(context.Background(), store.DB, db, assets, dir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +73,7 @@ func TestBackupReserveAndInventory(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := Inspect(context.Background(), store, db, assets, dir); err == nil {
+	if _, err := Inspect(context.Background(), store.DB, db, assets, dir); err == nil {
 		t.Fatal("inventory followed symlink")
 	}
 }

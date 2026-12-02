@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/savorum/savorum/internal/routecatalog"
+
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/ingredientparser"
 	"github.com/savorum/savorum/internal/units"
@@ -32,7 +34,7 @@ var unitCatalog = units.DefaultCatalog()
 
 func registerIngredientLines(api huma.API) {
 	huma.Register(api, huma.Operation{
-		OperationID:     "preview-ingredient-line",
+		OperationID: "preview-ingredient-line", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead, viewerWrite()),
 		Method:          http.MethodPost,
 		Path:            "/api/v1/ingredient-lines/parse",
 		Summary:         "Read an ingredient line",

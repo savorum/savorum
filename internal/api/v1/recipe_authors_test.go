@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/testfixture"
@@ -24,7 +25,7 @@ func TestRecipeAuthorDiscoveryAndStrictFilteringAPI(t *testing.T) {
 	document := testfixture.Document()
 
 	document.Authors = []recipe.Author{{Name: `Julia "Child"`}}
-	if _, err := service.Create(t.Context(), document); err != nil {
+	if _, err := service.Create(access.SystemContext(t.Context()), document); err != nil {
 		t.Fatal(err)
 	}
 

@@ -6,6 +6,8 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/savorum/savorum/internal/routecatalog"
+
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/importer/webrecipe"
 	"github.com/savorum/savorum/internal/library"
@@ -74,7 +76,7 @@ type sourceRefreshURLInput struct {
 }
 
 func registerSourceRefresh(api huma.API, service SourceRefreshService) {
-	huma.Register(api, huma.Operation{OperationID: "preview-source-refresh", Method: http.MethodPost, Path: "/api/v1/recipes/{id}/source-refresh/preview", Summary: "Check a recipe source", Tags: []string{"Recipes"}, Errors: []int{404, 409, 412, 422}}, func(ctx context.Context, input *sourceRefreshPreviewInput) (*sourceRefreshPreviewOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "preview-source-refresh", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), Method: http.MethodPost, Path: "/api/v1/recipes/{id}/source-refresh/preview", Summary: "Check a recipe source", Tags: []string{"Recipes"}, Errors: []int{404, 409, 412, 422}}, func(ctx context.Context, input *sourceRefreshPreviewInput) (*sourceRefreshPreviewOutput, error) {
 		preview, err := service.CheckSourceUpdates(ctx, library.EntryID(input.ID), toDomain(input.Body.Remote), input.Body.ExpectedRevision)
 		if err != nil {
 			return nil, mapError(err)
@@ -82,7 +84,7 @@ func registerSourceRefresh(api huma.API, service SourceRefreshService) {
 
 		return &sourceRefreshPreviewOutput{Body: sourceRefreshWire(preview)}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "commit-source-refresh", Method: http.MethodPost, Path: "/api/v1/recipes/{id}/source-refresh", Summary: "Apply reviewed source updates", Tags: []string{"Recipes"}, Errors: []int{404, 409, 412, 422}}, func(ctx context.Context, input *sourceRefreshCommitInput) (*sourceRefreshCommitOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "commit-source-refresh", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), Method: http.MethodPost, Path: "/api/v1/recipes/{id}/source-refresh", Summary: "Apply reviewed source updates", Tags: []string{"Recipes"}, Errors: []int{404, 409, 412, 422}}, func(ctx context.Context, input *sourceRefreshCommitInput) (*sourceRefreshCommitOutput, error) {
 		preview, err := service.CheckSourceUpdates(ctx, library.EntryID(input.ID), toDomain(input.Body.Remote), input.Body.ExpectedRevision)
 		if err != nil {
 			return nil, mapError(err)
@@ -98,7 +100,7 @@ func registerSourceRefresh(api huma.API, service SourceRefreshService) {
 }
 
 func registerSourceRefreshURL(api huma.API, service SourceRefreshURLService) {
-	huma.Register(api, huma.Operation{OperationID: "preview-recipe-source-refresh", Method: http.MethodPost, Path: "/api/v1/recipes/{id}/source-refresh/preview-url", Summary: "Check a source URL", Tags: []string{"Recipes"}, Errors: []int{404, 409, 422, 502, 504}}, func(ctx context.Context, input *sourceRefreshURLInput) (*sourceRefreshPreviewOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "preview-recipe-source-refresh", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), Method: http.MethodPost, Path: "/api/v1/recipes/{id}/source-refresh/preview-url", Summary: "Check a source URL", Tags: []string{"Recipes"}, Errors: []int{404, 409, 422, 502, 504}}, func(ctx context.Context, input *sourceRefreshURLInput) (*sourceRefreshPreviewOutput, error) {
 		preview, err := service.PreviewSourceRefreshURL(ctx, library.EntryID(input.ID), input.Body.URL, input.Body.ExpectedRevision)
 		if err != nil {
 			if _, fetch := errors.AsType[*webrecipe.Failure](err); fetch {

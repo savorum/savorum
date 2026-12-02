@@ -30,16 +30,14 @@ import (
 	"github.com/savorum/savorum/internal/webhook"
 )
 
-func integrationAPI(t *testing.T) (http.Handler, huma.API, *automation.Service, context.Context) {
+func integrationAPI(t *testing.T) (http.Handler, huma.API, *automation.Service) {
 	t.Helper()
 	_, store, _ := testAPI(t)
 
-	principal, err := store.LocalPrincipal(t.Context())
+	principal, err := store.LocalPrincipal(access.SystemContext(t.Context()))
 	if err != nil {
 		t.Fatal(err)
 	}
-
-	ctx := access.WithLibrary(identity.WithPrincipal(t.Context(), principal), "default")
 
 	recipes, err := library.NewService(store, units.DefaultCatalog())
 	if err != nil {
@@ -91,11 +89,11 @@ func integrationAPI(t *testing.T) (http.Handler, huma.API, *automation.Service, 
 		raw.ServeHTTP(w, r.WithContext(scoped))
 	})
 
-	return handler, definition, jobs, ctx
+	return handler, definition, jobs
 }
 
 func TestIntegrationHTTPContractsAndCapabilityPrivacy(t *testing.T) {
-	handler, definition, _, _ := integrationAPI(t)
+	handler, definition, _ := integrationAPI(t)
 
 	schemas := definition.OpenAPI().Components.Schemas.Map()
 	if schemas["Capabilities"].AdditionalProperties != true || schemas["CapabilityAdapter"].AdditionalProperties != true {
@@ -183,7 +181,7 @@ func TestIntegrationHTTPContractsAndCapabilityPrivacy(t *testing.T) {
 }
 
 func TestAutomationImportUsesSharedPreviewAndExplicitCommit(t *testing.T) {
-	handler, _, jobs, ctx := integrationAPI(t)
+	handler, _, jobs := integrationAPI(t)
 
 	document := testfixture.Document()
 	document.Assets = nil
@@ -216,7 +214,7 @@ func TestAutomationImportUsesSharedPreviewAndExplicitCommit(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err = jobs.ProcessPending(ctx); err != nil {
+	if err = jobs.ProcessPending(access.SystemContext(t.Context())); err != nil {
 		t.Fatal(err)
 	}
 
@@ -266,7 +264,7 @@ func TestSSEFramingResumeAndAuthorizationLoss(t *testing.T) {
 	server := httptest.NewServer(mux)
 	defer server.Close()
 
-	ctx, cancel := context.WithTimeout(t.Context(), 4*time.Second)
+	ctx, cancel := context.WithTimeout(access.SystemContext(t.Context()), 4*time.Second)
 	defer cancel()
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, server.URL+"/api/v1/events", nil)
@@ -304,7 +302,7 @@ func TestSSEFramingResumeAndAuthorizationLoss(t *testing.T) {
 }
 
 func TestCancellingAFinishedJobKeepsItsOutcome(t *testing.T) {
-	handler, _, jobs, ctx := integrationAPI(t)
+	handler, _, jobs := integrationAPI(t)
 
 	queue := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/v1/bulk/recipes/trash", strings.NewReader(`{"items":[{"id":"missing","revision":1}]}`))
 	queue.Header.Set("Content-Type", "application/json")
@@ -326,7 +324,7 @@ func TestCancellingAFinishedJobKeepsItsOutcome(t *testing.T) {
 
 	job := accepted.Job
 
-	if err := jobs.ProcessPending(ctx); err != nil {
+	if err := jobs.ProcessPending(access.SystemContext(t.Context())); err != nil {
 		t.Fatal(err)
 	}
 

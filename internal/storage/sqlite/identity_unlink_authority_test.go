@@ -13,7 +13,7 @@ import (
 func TestUnlinkingAnIdentityRevokesWhatItsProviderGranted(t *testing.T) {
 	for _, force := range []bool{false, true} {
 		t.Run(map[bool]string{false: "self-service", true: "force"}[force], func(t *testing.T) {
-			ctx := t.Context()
+			ctx := access.SystemContext(t.Context())
 			s := openStore(ctx, t)
 
 			admin, err := s.BootstrapAdmin(ctx, "admin", "Admin", "long administrator password")
@@ -57,12 +57,12 @@ func TestUnlinkingAnIdentityRevokesWhatItsProviderGranted(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			actor := user.UserID
+			actor := user
 			if force {
-				actor = admin.UserID
+				actor = admin
 			}
 
-			if err = s.UnlinkIdentity(ctx, actor, user.UserID, identityID, force); err != nil {
+			if err = s.UnlinkIdentity(identity.WithPrincipal(ctx, actor), actor.UserID, user.UserID, identityID, force); err != nil {
 				t.Fatal(err)
 			}
 
@@ -88,7 +88,7 @@ func TestUnlinkingAnIdentityRevokesWhatItsProviderGranted(t *testing.T) {
 }
 
 func TestUnlinkingOneOfTwoIdentitiesAtAProviderKeepsItsGrants(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	s := openStore(ctx, t)
 
 	admin, err := s.BootstrapAdmin(ctx, "admin", "Admin", "long administrator password")
@@ -115,7 +115,7 @@ func TestUnlinkingOneOfTwoIdentitiesAtAProviderKeepsItsGrants(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err = s.UnlinkIdentity(ctx, user.UserID, user.UserID, identityID, false); err != nil {
+	if err = s.UnlinkIdentity(identity.WithPrincipal(ctx, user), user.UserID, user.UserID, identityID, false); err != nil {
 		t.Fatal(err)
 	}
 
@@ -123,13 +123,13 @@ func TestUnlinkingOneOfTwoIdentitiesAtAProviderKeepsItsGrants(t *testing.T) {
 		t.Fatalf("grant removed while another identity at the provider remains: %v", err)
 	}
 
-	if err = s.UnlinkIdentity(ctx, user.UserID, user.UserID, "999999", false); !errors.Is(err, identity.ErrConflict) {
+	if err = s.UnlinkIdentity(identity.WithPrincipal(ctx, user), user.UserID, user.UserID, "999999", false); !errors.Is(err, identity.ErrConflict) {
 		t.Fatalf("unknown identity: %v", err)
 	}
 }
 
 func TestUnlinkingAnIdentityInvalidatesItsNativeGrants(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	s := openStore(ctx, t)
 
 	user, err := s.LocalPrincipal(ctx)

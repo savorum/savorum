@@ -5,14 +5,15 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/preferences"
 )
 
 func TestPreferencesPersistPerUserAndRejectStaleWrites(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	path := filepath.Join(t.TempDir(), "preferences.db")
 
-	store, err := Open(ctx, path)
+	store, err := OpenStores(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,7 +47,7 @@ func TestPreferencesPersistPerUserAndRejectStaleWrites(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	store, err = Open(ctx, path)
+	store, err = OpenStores(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}

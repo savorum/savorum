@@ -12,18 +12,20 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/assets"
+	"github.com/savorum/savorum/internal/identity"
 	"github.com/savorum/savorum/internal/storage/files"
-	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 )
 
 func TestVerifiedIngestionAndGracePeriodGarbageCollection(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	root := t.TempDir()
 
-	repository, err := sqlite.Open(ctx, filepath.Join(root, "library.db"))
+	repository, err := sqlitetest.Open(ctx, filepath.Join(root, "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,10 +99,10 @@ func TestVerifiedIngestionAndGracePeriodGarbageCollection(t *testing.T) {
 }
 
 func TestCapacityPolicyBoundsSequentialOrphanVariationsAndPreservesDeduplication(t *testing.T) {
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	root := t.TempDir()
 
-	repository, err := sqlite.Open(ctx, filepath.Join(root, "library.db"))
+	repository, err := sqlitetest.Open(ctx, filepath.Join(root, "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,10 +169,10 @@ func (r *blockingReader) Read(p []byte) (int, error) {
 }
 
 func TestConcurrentStagingReservationRejectsBeforeStorage(t *testing.T) {
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	root := t.TempDir()
 
-	repository, err := sqlite.Open(ctx, filepath.Join(root, "library.db"))
+	repository, err := sqlitetest.Open(ctx, filepath.Join(root, "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -224,12 +226,12 @@ func TestConcurrentStagingReservationRejectsBeforeStorage(t *testing.T) {
 }
 
 func TestCanceledUploadReleasesAllAdmission(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(access.SystemContext(context.Background()))
 	cancel()
 
 	root := t.TempDir()
 
-	repository, err := sqlite.Open(context.Background(), filepath.Join(root, "library.db"))
+	repository, err := sqlitetest.Open(access.SystemContext(context.Background()), filepath.Join(root, "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -254,7 +256,7 @@ func TestCanceledUploadReleasesAllAdmission(t *testing.T) {
 		t.Fatalf("cancel error=%v", err)
 	}
 
-	usage, err := service.Usage(context.Background())
+	usage, err := service.Usage(access.SystemContext(context.Background()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -292,15 +294,22 @@ type lowCapacityStore struct {
 func (s lowCapacityStore) AvailableBytes(context.Context) (uint64, error) { return s.available, nil }
 
 func TestFreeSpaceWatermarkRejectsBeforePromotion(t *testing.T) {
-	ctx := context.Background()
+	system := access.SystemContext(t.Context())
 	root := t.TempDir()
 
-	repository, err := sqlite.Open(ctx, filepath.Join(root, "library.db"))
+	repository, err := sqlitetest.Open(system, filepath.Join(root, "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	t.Cleanup(func() { _ = repository.Close() })
+
+	owner, err := repository.BootstrapAdmin(system, "chef", "Chef", "long password for asset tests")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ctx := identity.WithPrincipal(access.WithLibrary(t.Context(), "default"), owner)
 
 	store, err := files.NewAssetStore(filepath.Join(root, "assets"), 16)
 	if err != nil {
@@ -325,7 +334,7 @@ func TestFreeSpaceWatermarkRejectsBeforePromotion(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	registered, err := repository.ListStoredAssets(ctx)
+	registered, err := repository.ListStoredAssets(system)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -336,10 +345,10 @@ func TestFreeSpaceWatermarkRejectsBeforePromotion(t *testing.T) {
 }
 
 func TestUploadRateLimitIsControlledAndRecoversNextWindow(t *testing.T) {
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	root := t.TempDir()
 
-	repository, err := sqlite.Open(ctx, filepath.Join(root, "library.db"))
+	repository, err := sqlitetest.Open(ctx, filepath.Join(root, "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -378,10 +387,10 @@ func TestUploadRateLimitIsControlledAndRecoversNextWindow(t *testing.T) {
 }
 
 func TestCapacityIsReconstructedFromInventoryAfterRestart(t *testing.T) {
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	root := t.TempDir()
 
-	repository, err := sqlite.Open(ctx, filepath.Join(root, "library.db"))
+	repository, err := sqlitetest.Open(ctx, filepath.Join(root, "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -420,10 +429,10 @@ func TestCapacityIsReconstructedFromInventoryAfterRestart(t *testing.T) {
 func TestIngestionRejectsUnverifiedMetadataBeforeRegistration(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	root := t.TempDir()
 
-	repository, err := sqlite.Open(ctx, filepath.Join(root, "library.db"))
+	repository, err := sqlitetest.Open(ctx, filepath.Join(root, "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -449,10 +458,10 @@ func TestIngestionRejectsUnverifiedMetadataBeforeRegistration(t *testing.T) {
 func TestCorruptContentIsNotServedAndVerifiedIngestionRepairsIt(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	root := t.TempDir()
 
-	repository, err := sqlite.Open(ctx, filepath.Join(root, "library.db"))
+	repository, err := sqlitetest.Open(ctx, filepath.Join(root, "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -518,10 +527,10 @@ func TestCorruptContentIsNotServedAndVerifiedIngestionRepairsIt(t *testing.T) {
 func TestScrubFindsMetadataOnlyAndUnregisteredAssets(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	root := t.TempDir()
 
-	repository, err := sqlite.Open(ctx, filepath.Join(root, "library.db"))
+	repository, err := sqlitetest.Open(ctx, filepath.Join(root, "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -592,10 +601,10 @@ func (r failingDeleteRepository) DeleteOrphanedAsset(ctx context.Context, id ass
 func TestGarbageCollectionRestoresBytesWhenMetadataCommitFails(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	root := t.TempDir()
 
-	repository, err := sqlite.Open(ctx, filepath.Join(root, "library.db"))
+	repository, err := sqlitetest.Open(ctx, filepath.Join(root, "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -643,10 +652,10 @@ func TestGarbageCollectionRestoresBytesWhenMetadataCommitFails(t *testing.T) {
 func TestScrubRecoversInterruptedQuarantineOnEitherSideOfCommit(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	root := t.TempDir()
 
-	repository, err := sqlite.Open(ctx, filepath.Join(root, "library.db"))
+	repository, err := sqlitetest.Open(ctx, filepath.Join(root, "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

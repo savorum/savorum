@@ -79,7 +79,7 @@ func migrationCheck(ctx context.Context, source, target, directory string, measu
 		return fmt.Errorf("close legacy fixture database: %w", err)
 	}
 
-	var upgraded *sqlite.Store
+	var upgraded *sqlite.DB
 
 	if err := measure("migrations", 1, func() error { var e error; upgraded, e = sqlite.Open(ctx, target); return e }); err != nil {
 		return err
@@ -100,12 +100,12 @@ func migrationCheck(ctx context.Context, source, target, directory string, measu
 		return fmt.Errorf("upgrade changed retained history counts")
 	}
 
-	service, err := library.NewService(upgraded, units.DefaultCatalog())
+	service, err := library.NewService(sqlite.NewLibraryStore(upgraded), units.DefaultCatalog())
 	if err != nil {
 		return fmt.Errorf("create library service for upgraded fixture: %w", err)
 	}
 
-	principal, err := upgraded.LocalPrincipal(ctx)
+	principal, err := sqlite.NewAccountStore(upgraded).LocalPrincipal(ctx)
 	if err != nil {
 		return fmt.Errorf("resolve upgraded local actor: %w", err)
 	}

@@ -15,7 +15,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 	"github.com/savorum/savorum/internal/testfixture"
 )
 
@@ -31,7 +33,7 @@ func TestVerifyAcceptsOlderSchemaAndRestoreMigratesBeforeInstall(t *testing.T) {
 		Assets:                []assetRecord{},
 	})
 
-	report, err := Verify(context.Background(), archive)
+	report, err := Verify(access.SystemContext(context.Background()), archive)
 	if err != nil {
 		t.Fatalf("verify older backup: %v", err)
 	}
@@ -55,7 +57,7 @@ func TestVerifyAcceptsOlderSchemaAndRestoreMigratesBeforeInstall(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := Restore(context.Background(), archive, restored, restoredAssets); err != nil {
+	if err := Restore(access.SystemContext(context.Background()), archive, restored, restoredAssets); err != nil {
 		t.Fatalf("restore older backup: %v", err)
 	}
 
@@ -63,13 +65,13 @@ func TestVerifyAcceptsOlderSchemaAndRestoreMigratesBeforeInstall(t *testing.T) {
 		t.Fatalf("replaced asset directory retained old content: %v", err)
 	}
 
-	store, err := sqlite.Open(context.Background(), restored)
+	store, err := sqlitetest.Open(access.SystemContext(context.Background()), restored)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer store.Close()
 
-	got, err := store.SchemaVersion(context.Background())
+	got, err := store.SchemaVersion(access.SystemContext(context.Background()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,7 +106,7 @@ func TestVerifyRejectsTraversalAndTampering(t *testing.T) {
 		return name, contents
 	})
 
-	if _, err := Verify(context.Background(), traversal); err == nil || !strings.Contains(err.Error(), "unsafe path") {
+	if _, err := Verify(access.SystemContext(context.Background()), traversal); err == nil || !strings.Contains(err.Error(), "unsafe path") {
 		t.Fatalf("traversal verification error = %v", err)
 	}
 
@@ -117,7 +119,7 @@ func TestVerifyRejectsTraversalAndTampering(t *testing.T) {
 		return name, contents
 	})
 
-	if _, err := Verify(context.Background(), tampered); err == nil || !strings.Contains(err.Error(), "integrity verification") {
+	if _, err := Verify(access.SystemContext(context.Background()), tampered); err == nil || !strings.Contains(err.Error(), "integrity verification") {
 		t.Fatalf("tampered verification error = %v", err)
 	}
 }
@@ -149,7 +151,7 @@ func TestUnsupportedBackupLeavesExistingInstanceUntouched(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := Restore(context.Background(), archive, targetDatabase, targetAssets); err == nil {
+	if err := Restore(access.SystemContext(context.Background()), archive, targetDatabase, targetAssets); err == nil {
 		t.Fatal("restore accepted a future backup format")
 	}
 
@@ -167,7 +169,7 @@ func TestUnsupportedBackupLeavesExistingInstanceUntouched(t *testing.T) {
 		CreatedAt: time.Now().UTC(), Assets: []assetRecord{},
 	})
 
-	if _, err := Verify(context.Background(), futureSchema); err == nil || !strings.Contains(err.Error(), "schema") {
+	if _, err := Verify(access.SystemContext(context.Background()), futureSchema); err == nil || !strings.Contains(err.Error(), "schema") {
 		t.Fatalf("future schema verification error = %v", err)
 	}
 }
@@ -309,7 +311,7 @@ func firstMigrationDatabase(t *testing.T) string {
 		fmt.Sprintf("INSERT INTO schema_migrations VALUES (1, 'library', '%s', '2026-08-01T00:00:00Z')", hex.EncodeToString(digest[:])),
 	}
 	for _, statement := range statements {
-		if _, err := database.ExecContext(t.Context(), statement); err != nil {
+		if _, err := database.ExecContext(access.SystemContext(t.Context()), statement); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -324,7 +326,7 @@ func TestEveryHistoricalSchemaVerifiesAndRestores(t *testing.T) {
 	}
 
 	// Register the real SQL functions before constructing historical fixtures.
-	currentStore, err := sqlite.Open(t.Context(), filepath.Join(t.TempDir(), "current.db"))
+	currentStore, err := sqlitetest.Open(access.SystemContext(t.Context()), filepath.Join(t.TempDir(), "current.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -355,12 +357,12 @@ func TestEveryHistoricalSchemaVerifiesAndRestores(t *testing.T) {
 					t.Fatal(err)
 				}
 
-				if _, err := db.ExecContext(t.Context(), string(body)); err != nil {
+				if _, err := db.ExecContext(access.SystemContext(t.Context()), string(body)); err != nil {
 					t.Fatal(err)
 				}
 
 				digest := sha256.Sum256(body)
-				if _, err := db.ExecContext(t.Context(), "INSERT INTO schema_migrations VALUES(?,?,?,?)", number, strings.TrimSuffix(filepath.Base(migrations[number-1])[5:], ".sql"), hex.EncodeToString(digest[:]), "2026-08-01T00:00:00Z"); err != nil {
+				if _, err := db.ExecContext(access.SystemContext(t.Context()), "INSERT INTO schema_migrations VALUES(?,?,?,?)", number, strings.TrimSuffix(filepath.Base(migrations[number-1])[5:], ".sql"), hex.EncodeToString(digest[:]), "2026-08-01T00:00:00Z"); err != nil {
 					t.Fatal(err)
 				}
 
@@ -386,12 +388,12 @@ func TestEveryHistoricalSchemaVerifiesAndRestores(t *testing.T) {
 			archive := filepath.Join(t.TempDir(), "historical.savorum-backup")
 			writeTestBackup(t, archive, database, manifest{Format: Format, Version: Version, SavorumVersion: "historical-fixture", DatabaseSchemaVersion: version, CreatedAt: time.Now(), Assets: []assetRecord{}})
 
-			if _, err := Verify(t.Context(), archive); err != nil {
+			if _, err := Verify(access.SystemContext(t.Context()), archive); err != nil {
 				t.Fatal(err)
 			}
 
 			target := t.TempDir()
-			if err := Restore(t.Context(), archive, filepath.Join(target, "savorum.db"), filepath.Join(target, "assets")); err != nil {
+			if err := Restore(access.SystemContext(t.Context()), archive, filepath.Join(target, "savorum.db"), filepath.Join(target, "assets")); err != nil {
 				t.Fatal(err)
 			}
 		})

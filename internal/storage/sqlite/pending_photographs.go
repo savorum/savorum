@@ -10,9 +10,9 @@ import (
 )
 
 // ListPendingPhotographs lists recipes with deferred photographs across every
-// library, so it refuses any request with a principal.
-func (s *Store) ListPendingPhotographs(ctx context.Context, after library.EntryID, limit int) ([]library.PendingPhotographs, error) {
-	if _, ok := identity.FromContext(ctx); ok {
+// library, so only system work without a principal may call it.
+func (s *LibraryStore) ListPendingPhotographs(ctx context.Context, after library.EntryID, limit int) ([]library.PendingPhotographs, error) {
+	if _, ok := identity.FromContext(ctx); ok || !access.IsSystem(ctx) {
 		return nil, access.ErrForbidden
 	}
 

@@ -12,7 +12,7 @@ import (
 	"github.com/savorum/savorum/internal/app"
 	"github.com/savorum/savorum/internal/configuration"
 	"github.com/savorum/savorum/internal/contracttest"
-	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 	"github.com/savorum/savorum/internal/units"
 )
 
@@ -21,7 +21,7 @@ func TestAStrangerCanFindTheGuide(t *testing.T) {
 
 	ctx := context.Background()
 
-	store, err := sqlite.Open(ctx, filepath.Join(t.TempDir(), "test.db"))
+	store, err := sqlitetest.Open(ctx, filepath.Join(t.TempDir(), "test.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -33,7 +33,7 @@ func TestAStrangerCanFindTheGuide(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	application, err := app.New(store, units.DefaultCatalog(), app.Options{Configuration: settings, AuthEnabled: true})
+	application, err := app.New(app.SQLite(store.DB), units.DefaultCatalog(), app.Options{Configuration: settings, AuthEnabled: true})
 	if err != nil {
 		t.Fatal(err)
 	}

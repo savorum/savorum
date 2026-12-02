@@ -9,6 +9,7 @@ Notable changes to Savorum Core. Each release publishes
 ### Added
 
 - Report a database change marker with each hosting backup collection and on request, so Cloud can skip capturing an unchanged household.
+- Add `--sqlite-readers` to serve reads, live updates, and backups from read-only database connections while one connection writes.
 
 ### Changed
 
@@ -17,6 +18,8 @@ Notable changes to Savorum Core. Each release publishes
 - Back off integration workers when storage capacity is exhausted.
 - Stop open live-update streams from keeping a Cloud household awake.
 - Keep edits made while a recipe save is in progress open in the web editor.
+- Keep writes running while a backup snapshot is taken; deleting an orphaned asset waits for the snapshot.
+- Answer personal API token requests for unknown API routes or methods with 403.
 
 ### Fixed
 

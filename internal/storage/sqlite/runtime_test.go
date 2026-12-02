@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/testfixture"
@@ -16,9 +17,9 @@ import (
 )
 
 func TestRuntimeConnectionReplacement(t *testing.T) {
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
-	store, err := Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	store, err := OpenStores(ctx, filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -29,24 +30,31 @@ func TestRuntimeConnectionReplacement(t *testing.T) {
 	for range 2 {
 		for name, want := range map[string]int{"foreign_keys": 1, "busy_timeout": 2000, "synchronous": 2, "wal_autocheckpoint": 1000} {
 			var got int
-			if err := store.db.QueryRowContext(ctx, "PRAGMA "+name).Scan(&got); err != nil || got != want {
+			if err := store.db.raw.QueryRowContext(ctx, "PRAGMA "+name).Scan(&got); err != nil || got != want {
 				t.Fatalf("%s=%d want %d: %v", name, got, want, err)
+			}
+		}
+
+		for name, want := range map[string]int{"busy_timeout": 2000, "query_only": 1} {
+			var got int
+			if err := store.db.read.QueryRowContext(ctx, "PRAGMA "+name).Scan(&got); err != nil || got != want {
+				t.Fatalf("reader %s=%d want %d: %v", name, got, want, err)
 			}
 		}
 	}
 }
 
 func TestRuntimeReadersAndBoundedExternalWriter(t *testing.T) {
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	path := filepath.Join(t.TempDir(), "library.db")
 
-	writer, err := Open(ctx, path)
+	writer, err := OpenStores(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer writer.Close()
 
-	reader, err := Open(ctx, path)
+	reader, err := OpenStores(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,10 +116,10 @@ func TestRuntimeReadersAndBoundedExternalWriter(t *testing.T) {
 }
 
 func TestRuntimeConcurrentRecipes(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	ctx, cancel := context.WithTimeout(access.SystemContext(context.Background()), 15*time.Second)
 	defer cancel()
 
-	store, err := Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	store, err := OpenStores(ctx, filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -151,9 +159,9 @@ func TestRuntimeConcurrentRecipes(t *testing.T) {
 }
 
 func TestRuntimeShutdownDrainsTransaction(t *testing.T) {
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
-	store, err := Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	store, err := OpenStores(ctx, filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

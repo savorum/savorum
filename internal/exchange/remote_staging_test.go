@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/library"
@@ -73,7 +74,7 @@ func imagePreview(t *testing.T, service *exchange.Service, count int) exchange.I
 		}
 	}
 
-	preview, err := service.PreviewFiles(context.Background(), uploads)
+	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), uploads)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +101,7 @@ func TestCommitDefersImagesBeyondImportByteAllowance(t *testing.T) {
 		exchange.WithRemoteAssetFetcher(fetcher), exchange.WithRemoteImportLimits(limits))
 	preview := imagePreview(t, service, 10)
 
-	result, err := service.CommitPreview(context.Background(), preview.ID, allItemIDs(preview), library.DuplicateSkip)
+	result, err := service.CommitPreview(access.SystemContext(context.Background()), preview.ID, allItemIDs(preview), library.DuplicateSkip)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -144,7 +145,7 @@ func TestLargeImportKeepsEveryRecipeWithinImageLimits(t *testing.T) {
 		t.Fatalf("previewed=%d deferred=%d", previewed, deferredAtPreview)
 	}
 
-	result, err := service.CommitPreview(context.Background(), preview.ID, allItemIDs(preview), library.DuplicateSkip)
+	result, err := service.CommitPreview(access.SystemContext(context.Background()), preview.ID, allItemIDs(preview), library.DuplicateSkip)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -170,7 +171,7 @@ func TestCommitDefersImagesBeyondImportRequestAllowance(t *testing.T) {
 		exchange.WithRemoteAssetFetcher(fetcher), exchange.WithRemoteImportLimits(limits))
 
 	preview := imagePreview(t, service, 9)
-	if _, err := service.CommitPreview(context.Background(), preview.ID, allItemIDs(preview), library.DuplicateSkip); err != nil {
+	if _, err := service.CommitPreview(access.SystemContext(context.Background()), preview.ID, allItemIDs(preview), library.DuplicateSkip); err != nil {
 		t.Fatal(err)
 	}
 
@@ -189,7 +190,7 @@ func TestStagingDeadlineDoesNotFailTheImport(t *testing.T) {
 		exchange.WithRemoteAssetFetcher(fetcher), exchange.WithRemoteImportLimits(limits))
 	preview := imagePreview(t, service, 12)
 
-	result, err := service.CommitPreview(context.Background(), preview.ID, allItemIDs(preview), library.DuplicateSkip)
+	result, err := service.CommitPreview(access.SystemContext(context.Background()), preview.ID, allItemIDs(preview), library.DuplicateSkip)
 	if err != nil {
 		t.Fatalf("commit of 12 valid recipes failed: %v", err)
 	}
@@ -256,14 +257,14 @@ func TestOneRecipeCannotExceedItsPerRecipeAssetAllowance(t *testing.T) {
 	body := fmt.Sprintf(`{"@type":"Recipe","name":"Greedy","image":[%s],"recipeIngredient":["water"],"recipeInstructions":["Cook."]}`,
 		strings.Join(urls, ","))
 
-	preview, err := service.PreviewFiles(context.Background(), []exchange.UploadedImport{{Filename: "greedy.jsonld", Data: []byte(body)}})
+	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{Filename: "greedy.jsonld", Data: []byte(body)}})
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	before := fetcher.fetches
 
-	if _, err := service.CommitPreview(context.Background(), preview.ID, []string{preview.Items[0].ID}, library.DuplicateSkip); err != nil {
+	if _, err := service.CommitPreview(access.SystemContext(context.Background()), preview.ID, []string{preview.Items[0].ID}, library.DuplicateSkip); err != nil {
 		t.Fatal(err)
 	}
 
@@ -284,7 +285,7 @@ func TestAggregateOutboundWorkIsProportionalToTheSelection(t *testing.T) {
 	selected := []string{preview.Items[0].ID, preview.Items[1].ID}
 	before := fetcher.fetches
 
-	if _, err := service.CommitPreview(context.Background(), preview.ID, selected, library.DuplicateSkip); err != nil {
+	if _, err := service.CommitPreview(access.SystemContext(context.Background()), preview.ID, selected, library.DuplicateSkip); err != nil {
 		t.Fatal(err)
 	}
 
@@ -379,7 +380,7 @@ func TestATransientFailureIsRetriedRatherThanReportedAsLoss(t *testing.T) {
 		fetcher.failures[fmt.Sprintf("https://images.example/%d.jpg", index+1)] = 1
 	}
 
-	result, err := service.CommitPreview(context.Background(), preview.ID, allItemIDs(preview), library.DuplicateSkip)
+	result, err := service.CommitPreview(access.SystemContext(context.Background()), preview.ID, allItemIDs(preview), library.DuplicateSkip)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -408,7 +409,7 @@ func TestAPhotographThatNeverAnswersBecomesOutstandingWorkNotLoss(t *testing.T) 
 	service := exchange.NewService(recipes, &countingAssets{}, exchange.WithRemoteAssetFetcher(fetcher))
 	preview := imagePreview(t, service, 2)
 
-	result, err := service.CommitPreview(context.Background(), preview.ID, allItemIDs(preview), library.DuplicateSkip)
+	result, err := service.CommitPreview(access.SystemContext(context.Background()), preview.ID, allItemIDs(preview), library.DuplicateSkip)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -481,7 +482,7 @@ func TestAnImportIsNotThrottledIntoLosingPhotographs(t *testing.T) {
 		exchange.WithRemoteAssetFetcher(fetcher), exchange.WithIngestRetry(0, 0))
 	preview := imagePreview(t, service, 10)
 
-	result, err := service.CommitPreview(context.Background(), preview.ID, allItemIDs(preview), library.DuplicateSkip)
+	result, err := service.CommitPreview(access.SystemContext(context.Background()), preview.ID, allItemIDs(preview), library.DuplicateSkip)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -514,7 +515,7 @@ func TestAnImportWaitsOutTheUploadMeterAndKeepsEveryPhotograph(t *testing.T) {
 		exchange.WithRemoteAssetFetcher(fetcher), exchange.WithIngestRetry(4, time.Millisecond))
 	preview := imagePreview(t, service, 10)
 
-	result, err := service.CommitPreview(context.Background(), preview.ID, allItemIDs(preview), library.DuplicateSkip)
+	result, err := service.CommitPreview(access.SystemContext(context.Background()), preview.ID, allItemIDs(preview), library.DuplicateSkip)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -550,7 +551,7 @@ func TestDeadLinkIsReportedAsUnavailableNotDeferred(t *testing.T) {
 	service := exchange.NewService(recipes, &countingAssets{}, exchange.WithRemoteAssetFetcher(fetcher))
 	preview := imagePreview(t, service, 2)
 
-	result, err := service.CommitPreview(context.Background(), preview.ID, allItemIDs(preview), library.DuplicateSkip)
+	result, err := service.CommitPreview(access.SystemContext(context.Background()), preview.ID, allItemIDs(preview), library.DuplicateSkip)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -586,7 +587,7 @@ func commitWithin(t *testing.T, service *exchange.Service, preview exchange.Impo
 	done := make(chan outcome, 1)
 
 	go func() {
-		result, err := service.CommitPreview(context.Background(), preview.ID, allItemIDs(preview), library.DuplicateSkip)
+		result, err := service.CommitPreview(access.SystemContext(context.Background()), preview.ID, allItemIDs(preview), library.DuplicateSkip)
 		done <- outcome{result, err}
 	}()
 

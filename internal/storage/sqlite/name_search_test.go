@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/testfixture"
@@ -14,7 +15,7 @@ import (
 
 func TestNameTyposKeepExactRankingAllWordsAndStructuredFilters(t *testing.T) {
 	t.Parallel()
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 	now := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
 
@@ -127,7 +128,7 @@ func TestNameTyposKeepExactRankingAllWordsAndStructuredFilters(t *testing.T) {
 
 func TestUnspacedAndMarkedTitleRunsUseRuneEdits(t *testing.T) {
 	t.Parallel()
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
 	service, err := library.NewService(store, units.DefaultCatalog())

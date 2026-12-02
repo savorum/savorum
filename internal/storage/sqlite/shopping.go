@@ -16,7 +16,7 @@ import (
 )
 
 // ListShoppingLists reads all lists within the selected household.
-func (s *Store) ListShoppingLists(ctx context.Context) ([]shopping.ShoppingList, error) {
+func (s *PlanningStore) ListShoppingLists(ctx context.Context) ([]shopping.ShoppingList, error) {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return nil, err
 	}
@@ -25,7 +25,7 @@ func (s *Store) ListShoppingLists(ctx context.Context) ([]shopping.ShoppingList,
 }
 
 // GetShoppingList returns an empty Groceries list before its first edit.
-func (s *Store) GetShoppingList(ctx context.Context, id string) (shopping.ShoppingList, error) {
+func (s *PlanningStore) GetShoppingList(ctx context.Context, id string) (shopping.ShoppingList, error) {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return shopping.ShoppingList{}, err
 	}
@@ -34,7 +34,7 @@ func (s *Store) GetShoppingList(ctx context.Context, id string) (shopping.Shoppi
 }
 
 // EditShoppingList commits an edit, its retry receipt and its activity atomically.
-func (s *Store) EditShoppingList(ctx context.Context, id string, edit shopping.Edit) (shopping.ShoppingList, error) {
+func (s *PlanningStore) EditShoppingList(ctx context.Context, id string, edit shopping.Edit) (shopping.ShoppingList, error) {
 	operationID, digest, mutate := shoppingOperationID(ctx, edit.OperationID), edit.Digest, edit.Mutate
 	if edit.Role == "" {
 		edit.Role = access.Editor
@@ -268,7 +268,7 @@ func recordShoppingActivity(ctx context.Context, tx *sql.Tx, libraryID, listID, 
 }
 
 // ShoppingActivity lists a list's changes, newest first.
-func (s *Store) ShoppingActivity(ctx context.Context, listID string, before int64, limit int) ([]shopping.ShoppingActivity, error) {
+func (s *PlanningStore) ShoppingActivity(ctx context.Context, listID string, before int64, limit int) ([]shopping.ShoppingActivity, error) {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return nil, err
 	}
@@ -309,7 +309,7 @@ func (s *Store) ShoppingActivity(ctx context.Context, listID string, before int6
 }
 
 // DeleteShoppingList removes a list with its receipts and activity.
-func (s *Store) DeleteShoppingList(ctx context.Context, id string) error {
+func (s *PlanningStore) DeleteShoppingList(ctx context.Context, id string) error {
 	if err := s.authorizeScope(ctx, access.Editor); err != nil {
 		return err
 	}

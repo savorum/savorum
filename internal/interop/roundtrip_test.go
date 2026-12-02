@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/export"
 	"github.com/savorum/savorum/internal/importer"
 	"github.com/savorum/savorum/internal/library"
@@ -140,7 +141,7 @@ func TestEditingOneFieldDoesNotDiscardWhatSavorumCannotInterpret(t *testing.T) {
 	edited := entry.Recipe
 
 	edited.Description = "A description somebody typed."
-	if _, err := instance.recipes.Update(context.Background(), entry.ID, entry.Revision, edited); err != nil {
+	if _, err := instance.recipes.Update(access.SystemContext(context.Background()), entry.ID, entry.Revision, edited); err != nil {
 		t.Fatal(err)
 	}
 
@@ -389,13 +390,13 @@ func TestABundleRoundTripKeepsEveryRecipeItCarries(t *testing.T) {
 	bundled := &bytes.Buffer{}
 
 	selection := export.NewSelectionSource(instance.recipes, entries)
-	if _, err := instance.outbound.Export(context.Background(), selection, export.FormatSREFBundle, bundled); err != nil {
+	if _, err := instance.outbound.Export(access.SystemContext(context.Background()), selection, export.FormatSREFBundle, bundled); err != nil {
 		t.Fatalf("export bundle: %v", err)
 	}
 
 	returned := newSavorum(t)
 
-	results, err := returned.inbound.ImportSources(context.Background(),
+	results, err := returned.inbound.ImportSources(access.SystemContext(context.Background()),
 		[]importer.Input{{Name: "library.srefbundle", Data: bundled.Bytes()}}, importer.Options{}, library.DuplicateReplace)
 	if err != nil {
 		t.Fatalf("import bundle: %v", err)

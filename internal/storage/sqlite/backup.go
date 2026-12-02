@@ -15,17 +15,16 @@ type onlineBackuper interface {
 	NewBackup(string) (*sqliteDriver.Backup, error)
 }
 
-// CreateSnapshot creates an online SQLite backup and invokes finishSnapshot
-// with its schema version and reachable assets while holding the writer slot.
-// Asset ingestion and garbage collection therefore cannot change database
-// reachability or remove bytes until the callback has copied every blob.
-func (s *Store) CreateSnapshot(ctx context.Context, databaseDestination string, finishSnapshot func(int, []assets.Blob) error) error {
+// CreateSnapshot creates an online SQLite backup from one read transaction and
+// invokes finishSnapshot with its schema version and listed assets. Writers
+// continue while it runs; orphaned asset deletion waits until finishSnapshot
+// has copied every listed blob.
+func (s *DB) CreateSnapshot(ctx context.Context, databaseDestination string, finishSnapshot func(int, []assets.Blob) error) error {
 	return s.createSnapshot(ctx, databaseDestination, 0, 0, finishSnapshot)
 }
 
 // CreateBoundedSnapshot bounds both database pages and asset rows before copying.
-// The callback and SQLite copy share the same writer fence as CreateSnapshot.
-func (s *Store) CreateBoundedSnapshot(ctx context.Context, databaseDestination string, maxBytes int64, maxAssets int, finishSnapshot func(int, []assets.Blob) error) error {
+func (s *DB) CreateBoundedSnapshot(ctx context.Context, databaseDestination string, maxBytes int64, maxAssets int, finishSnapshot func(int, []assets.Blob) error) error {
 	if maxBytes < 1 || maxAssets < 1 {
 		return errors.New("snapshot byte and asset bounds must be positive")
 	}
@@ -33,37 +32,34 @@ func (s *Store) CreateBoundedSnapshot(ctx context.Context, databaseDestination s
 	return s.createSnapshot(ctx, databaseDestination, maxBytes, maxAssets, finishSnapshot)
 }
 
-func (s *Store) createSnapshot(ctx context.Context, databaseDestination string, maxBytes int64, maxAssets int, finishSnapshot func(int, []assets.Blob) error) error {
-	ctx = capacityCleanup(ctx)
-
+func (s *core) createSnapshot(ctx context.Context, databaseDestination string, maxBytes int64, maxAssets int, finishSnapshot func(int, []assets.Blob) error) error {
 	if finishSnapshot == nil {
 		return errors.New("snapshot asset callback is required")
 	}
 
-	connection, err := s.db.Conn(ctx)
+	s.snapshots.RLock()
+	defer s.snapshots.RUnlock()
+
+	connection, err := s.db.reader().Conn(ctx)
 	if err != nil {
 		return fmt.Errorf("acquire snapshot connection: %w", err)
 	}
 	defer connection.Close()
 
-	if _, err := connection.ExecContext(ctx, "BEGIN IMMEDIATE"); err != nil {
+	if _, err := connection.ExecContext(ctx, "BEGIN"); err != nil {
 		return fmt.Errorf("begin coherent snapshot: %w", err)
 	}
 
-	committed := false
-	defer func() {
-		if !committed {
-			_, _ = connection.ExecContext(context.WithoutCancel(ctx), "ROLLBACK")
-		}
-	}()
+	defer func() { _, _ = connection.ExecContext(context.WithoutCancel(ctx), "ROLLBACK") }()
 
-	if err := snapshotPageBound(ctx, connection, maxBytes); err != nil {
-		return err
-	}
-
+	// BEGIN and this SELECT pin the WAL read snapshot for sqlite3_backup_step.
 	var schemaVersion int
 	if err := connection.QueryRowContext(ctx, "SELECT COALESCE(MAX(version), 0) FROM schema_migrations").Scan(&schemaVersion); err != nil {
 		return fmt.Errorf("read snapshot schema version: %w", err)
+	}
+
+	if err := snapshotPageBound(ctx, connection, maxBytes); err != nil {
+		return err
 	}
 
 	var inventoryBytes uint64
@@ -110,24 +106,14 @@ func (s *Store) createSnapshot(ctx context.Context, databaseDestination string, 
 		return fmt.Errorf("close snapshot assets: %w", err)
 	}
 
-	if err := s.copySnapshotDatabase(ctx, databaseDestination, maxBytes); err != nil {
+	if err := copySnapshotDatabase(ctx, connection, databaseDestination, maxBytes); err != nil {
 		return err
 	}
 
-	if err := finishSnapshot(schemaVersion, blobs); err != nil {
-		return err
-	}
-
-	if _, err := connection.ExecContext(ctx, "COMMIT"); err != nil {
-		return fmt.Errorf("finish coherent snapshot: %w", err)
-	}
-
-	committed = true
-
-	return nil
+	return finishSnapshot(schemaVersion, blobs)
 }
 
-func snapshotPageBound(ctx context.Context, connection *writerConn, maxBytes int64) error {
+func snapshotPageBound(ctx context.Context, connection *sql.Conn, maxBytes int64) error {
 	if maxBytes > 0 {
 		var pages, size int64
 		if err := connection.QueryRowContext(ctx, "PRAGMA page_count").Scan(&pages); err != nil {
@@ -146,19 +132,9 @@ func snapshotPageBound(ctx context.Context, connection *writerConn, maxBytes int
 	return nil
 }
 
-func (s *Store) copySnapshotDatabase(ctx context.Context, destination string, maxBytes int64) error {
-	backupDatabase, err := sql.Open("sqlite", s.dsn)
-	if err != nil {
-		return fmt.Errorf("open snapshot reader: %w", err)
-	}
-	defer backupDatabase.Close()
-
-	backupConnection, err := backupDatabase.Conn(ctx)
-	if err != nil {
-		return fmt.Errorf("acquire snapshot reader: %w", err)
-	}
-	defer backupConnection.Close()
-
+// copySnapshotDatabase copies the database as seen by connection's open read
+// transaction.
+func copySnapshotDatabase(ctx context.Context, backupConnection *sql.Conn, destination string, maxBytes int64) error {
 	if err := backupConnection.Raw(func(raw any) error {
 		backuper, ok := raw.(onlineBackuper)
 		if !ok {

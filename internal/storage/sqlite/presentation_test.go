@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/importjob"
 	"github.com/savorum/savorum/internal/library"
@@ -16,7 +17,7 @@ import (
 func TestImportProgressIdentifiesDuplicateFailuresWithoutDoubleCounting(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 	seedImportJob(ctx, t, store, "duplicates", []importjob.Item{pending("duplicate", []byte(`{"retained":true}`)), pending("invalid", []byte(`{"retained":true}`)), pending("skipped", nil)})
 
@@ -41,7 +42,7 @@ func TestImportProgressIdentifiesDuplicateFailuresWithoutDoubleCounting(t *testi
 func TestTimeSortUsesDurationAndPutsUnknownTimesLast(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 	now := time.Now().UTC()
 
@@ -89,7 +90,7 @@ func TestTimeSortUsesDurationAndPutsUnknownTimesLast(t *testing.T) {
 func TestBookPreviewUsesAnActiveRecipeWithAStoredPhoto(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 	now := time.Now().UTC()
 	doc := testfixture.Document()
@@ -148,7 +149,7 @@ func TestBookPreviewUsesAnActiveRecipeWithAStoredPhoto(t *testing.T) {
 func TestPublicationPreviewUsesACitedRecipe(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 	now := time.Now().UTC()
 	doc := testfixture.Document()

@@ -6,8 +6,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/storage/filepolicy"
-	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 )
 
 func TestIndependentAdministrationSnapshotAndMaintenance(t *testing.T) {
@@ -21,7 +22,7 @@ func TestIndependentAdministrationSnapshotAndMaintenance(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	store, err := sqlite.Open(t.Context(), database)
+	store, err := sqlitetest.Open(access.SystemContext(t.Context()), database)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -33,7 +34,7 @@ func TestIndependentAdministrationSnapshotAndMaintenance(t *testing.T) {
 	instance := Instance{Database: database, Assets: assets, Policy: filepolicy.OwnerPolicy()}
 
 	output := filepath.Join(root, "snapshot")
-	if _, err := instance.Snapshot(t.Context(), output, time.Now(), 8<<30); err != nil {
+	if _, err := instance.Snapshot(access.SystemContext(t.Context()), output, time.Now(), 8<<30); err != nil {
 		t.Fatal(err)
 	}
 
@@ -41,25 +42,25 @@ func TestIndependentAdministrationSnapshotAndMaintenance(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := instance.Snapshot(t.Context(), output, time.Now(), 8<<30); err == nil {
+	if _, err := instance.Snapshot(access.SystemContext(t.Context()), output, time.Now(), 8<<30); err == nil {
 		t.Fatal("existing snapshot replaced")
 	}
 
-	reopened, closeStore, err := instance.OpenExisting(t.Context())
+	reopened, closeStore, err := instance.OpenExisting(access.SystemContext(t.Context()))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer closeStore()
 
-	if err := reopened.IntegrityCheck(t.Context()); err != nil {
+	if err := reopened.IntegrityCheck(access.SystemContext(t.Context())); err != nil {
 		t.Fatal(err)
 	}
 
-	if _, _, err := instance.OpenExisting(t.Context()); err == nil {
+	if _, _, err := instance.OpenExisting(access.SystemContext(t.Context())); err == nil {
 		t.Fatal("concurrent offline writer admitted")
 	}
 
-	report, err := ReadDiskCapacity(t.Context(), "", root, func() (uint64, error) { return ProbeFilesystem(root, false) })
+	report, err := ReadDiskCapacity(access.SystemContext(t.Context()), "", root, func() (uint64, error) { return ProbeFilesystem(root, false) })
 	if err != nil || report.TotalBytes == 0 || report.MountPath != root || report.TenantID != "" {
 		t.Fatalf("local report: %+v %v", report, err)
 	}

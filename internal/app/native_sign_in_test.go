@@ -28,7 +28,7 @@ import (
 	"github.com/savorum/savorum/internal/contracttest"
 	"github.com/savorum/savorum/internal/federation"
 	"github.com/savorum/savorum/internal/httpsecurity"
-	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 	"github.com/savorum/savorum/internal/units"
 )
 
@@ -186,7 +186,7 @@ func newNativeFixture(t *testing.T) *nativeFixture {
 	directory := t.TempDir()
 	database := filepath.Join(directory, "library.db")
 
-	store, err := sqlite.Open(t.Context(), database)
+	store, err := sqlitetest.Open(t.Context(), database)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -207,7 +207,7 @@ func newNativeFixture(t *testing.T) *nativeFixture {
 
 	providers := federation.Config{Providers: []federation.Provider{{ID: "work", Kind: "oidc", DisplayName: "Work", AutoProvision: true, OIDC: &federation.OIDCConfig{Issuer: idp.server.URL, ClientID: "client", ClientSecretFile: secret}}}}
 
-	application, err := app.New(store, units.DefaultCatalog(), app.Options{AuthEnabled: true, Providers: providers, Configuration: settings})
+	application, err := app.New(app.SQLite(store.DB), units.DefaultCatalog(), app.Options{AuthEnabled: true, Providers: providers, Configuration: settings})
 	if err != nil {
 		t.Fatal(err)
 	}

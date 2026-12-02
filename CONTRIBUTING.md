@@ -59,6 +59,22 @@ CI rejects a commit whose sign-off does not name its author.
     shows an unverifiable file fails the export.
 11. Only `internal/configuration` reads `SAVORUM_*` environment variables. Other
     code receives typed deployment or instance values.
+12. Every package under `internal` belongs to one layer, and
+    [`internal/architecture/dependencies_test.go`](internal/architecture/dependencies_test.go)
+    lists what each layer may import. HTTP handlers live in `internal/api/v1`
+    and `internal/transport`; storage lives in `internal/storage`.
+13. Storage refuses a context without a signed-in principal unless it carries
+    `access.SystemContext`. Only the server's background work, the operator
+    socket, and command-line maintenance create one; request contexts never
+    derive from it. Worker, hosting, and maintenance methods also refuse a
+    principal. Methods that run before sign-in are listed in
+    [`internal/storage/sqlite/authorization_test.go`](internal/storage/sqlite/authorization_test.go),
+    which checks every other method.
+14. A route states whether it runs without sign-in, which library role its
+    writes need, and which personal API token scope it needs where it is
+    registered, as `routecatalog` metadata. The account boundary reads that
+    metadata for all three checks. A route without a token scope is closed to
+    tokens.
 
 ## Development setup
 

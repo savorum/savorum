@@ -25,8 +25,8 @@ func IsCapacity(err error) bool {
 	return isCapacityError(err) || errors.Is(err, ErrMemoryCapacity)
 }
 
-// runtimeDSN applies connection-scoped policy to every replacement connection,
-// including the independent online-backup reader. Preflight uses the bare DSN.
+// runtimeDSN applies connection-scoped policy to every replacement writer
+// connection. Preflight uses the bare DSN and readers use readerDSN.
 func runtimeDSN(base string) string {
 	values := url.Values{}
 	values.Set("_txlock", "immediate")
@@ -47,7 +47,7 @@ type CheckpointResult struct {
 
 // Checkpoint never waits for readers or removes history. SQLite retains any
 // WAL pages still needed by another reader; a later checkpoint can reclaim them.
-func (s *Store) Checkpoint(ctx context.Context) (CheckpointResult, error) {
+func (s *DB) Checkpoint(ctx context.Context) (CheckpointResult, error) {
 	var result CheckpointResult
 
 	err := s.db.QueryRowContext(ctx, "PRAGMA wal_checkpoint(PASSIVE)").Scan(&result.Busy, &result.WALPages, &result.CheckpointedPages)
@@ -60,7 +60,7 @@ func (s *Store) Checkpoint(ctx context.Context) (CheckpointResult, error) {
 
 // IntegrityCheck checks SQLite pages and foreign keys. It diagnoses damage;
 // recovery is a verified restore, never an automatic rewrite or history purge.
-func (s *Store) IntegrityCheck(ctx context.Context) error {
+func (s *DB) IntegrityCheck(ctx context.Context) error {
 	rows, err := s.db.QueryContext(ctx, "PRAGMA integrity_check")
 	if err != nil {
 		return fmt.Errorf("start SQLite integrity check: %w", err)
@@ -122,7 +122,7 @@ func (s *Store) IntegrityCheck(ctx context.Context) error {
 // work. Acquiring the sole connection drains the current transaction within
 // the caller's deadline. On timeout the pool still closes to new work; owners
 // must cancel their transaction contexts, which database/sql rolls back.
-func (s *Store) Shutdown(ctx context.Context) error {
+func (s *DB) Shutdown(ctx context.Context) error {
 	connection, err := s.db.Conn(ctx)
 	if err == nil {
 		var result CheckpointResult

@@ -5,6 +5,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/importer"
 	"github.com/savorum/savorum/internal/library"
@@ -65,7 +66,7 @@ func TestTheShippedMetricProfileSurvivesStorage(t *testing.T) {
 	t.Parallel()
 
 	instance := newSavorum(t)
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
 	preview, err := instance.inbound.PreviewFiles(ctx, []exchange.UploadedImport{{
 		Filename: "metric.yml",

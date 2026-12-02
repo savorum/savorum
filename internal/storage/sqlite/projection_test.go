@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/testfixture"
@@ -15,10 +16,10 @@ import (
 func TestReopeningRebuildsProjectionsAfterAPresentationPolicyChange(t *testing.T) {
 	t.Parallel()
 	// A changed presentation policy rebuilds the stored projection.
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	databasePath := filepath.Join(t.TempDir(), "library.db")
 
-	store, err := Open(ctx, databasePath)
+	store, err := OpenStores(ctx, databasePath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,7 +62,7 @@ func TestReopeningRebuildsProjectionsAfterAPresentationPolicyChange(t *testing.T
 		t.Fatal(err)
 	}
 
-	reopened, err := Open(ctx, databasePath)
+	reopened, err := OpenStores(ctx, databasePath)
 	if err != nil {
 		t.Fatal(err)
 	}

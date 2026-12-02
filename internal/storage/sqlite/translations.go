@@ -12,7 +12,7 @@ import (
 
 // TranslationMembers returns the active recipes that declare a translation by
 // recipe ID and the active recipes those declarations name.
-func (s *Store) TranslationMembers(ctx context.Context) ([]library.TranslationMember, error) {
+func (s *LibraryStore) TranslationMembers(ctx context.Context) ([]library.TranslationMember, error) {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return nil, fmt.Errorf("library access: %w", err)
 	}
@@ -66,4 +66,4 @@ func (s *Store) TranslationMembers(ctx context.Context) ([]library.TranslationMe
 	return members, nil
 }
 
-var _ library.TranslationRepository = (*Store)(nil)
+var _ library.TranslationRepository = (*LibraryStore)(nil)

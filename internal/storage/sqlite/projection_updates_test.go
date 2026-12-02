@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/testfixture"
@@ -12,7 +13,7 @@ import (
 
 func TestProjectionUpgradeOnlyWritesChangedValues(t *testing.T) {
 	t.Parallel()
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
 	service, err := library.NewService(store, units.DefaultCatalog())

@@ -13,7 +13,7 @@ import (
 )
 
 // CreateTag stores a new tag.
-func (s *Store) CreateTag(ctx context.Context, tag library.Tag) error {
+func (s *LibraryStore) CreateTag(ctx context.Context, tag library.Tag) error {
 	if err := s.authorizeScope(ctx, access.Editor); err != nil {
 		return err
 	}
@@ -49,7 +49,7 @@ func (s *Store) CreateTag(ctx context.Context, tag library.Tag) error {
 }
 
 // GetTag returns the tag identified by id.
-func (s *Store) GetTag(ctx context.Context, id string) (library.Tag, error) {
+func (s *LibraryStore) GetTag(ctx context.Context, id string) (library.Tag, error) {
 	if err := s.scopedObject(ctx, "tags", id, access.Viewer); err != nil {
 		return library.Tag{}, err
 	}
@@ -69,7 +69,7 @@ func (s *Store) GetTag(ctx context.Context, id string) (library.Tag, error) {
 }
 
 // ListTags returns tags in their display order.
-func (s *Store) ListTags(ctx context.Context) ([]library.Tag, error) {
+func (s *LibraryStore) ListTags(ctx context.Context) ([]library.Tag, error) {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return nil, err
 	}
@@ -110,7 +110,7 @@ func (s *Store) ListTags(ctx context.Context) ([]library.Tag, error) {
 }
 
 // ReplaceTag updates a tag when its revision matches expectedRevision.
-func (s *Store) ReplaceTag(ctx context.Context, expectedRevision uint64, tag library.Tag) (library.Tag, error) {
+func (s *LibraryStore) ReplaceTag(ctx context.Context, expectedRevision uint64, tag library.Tag) (library.Tag, error) {
 	if err := s.scopedObject(ctx, "tags", tag.ID, access.Editor); err != nil {
 		return library.Tag{}, err
 	}
@@ -150,12 +150,12 @@ func (s *Store) ReplaceTag(ctx context.Context, expectedRevision uint64, tag lib
 
 // DeleteTag removes a tag, and takes it off every recipe that carries it, when
 // its revision matches expectedRevision.
-func (s *Store) DeleteTag(ctx context.Context, id string, expectedRevision uint64, timestamp time.Time) error {
+func (s *LibraryStore) DeleteTag(ctx context.Context, id string, expectedRevision uint64, timestamp time.Time) error {
 	return s.deleteTaxonomy(ctx, taxonomyDeletion{"tags", "recipe_tags", "tag_id", "tag", "DELETE FROM recipe_tags WHERE tag_id = ?", "DELETE FROM tags WHERE id = ? AND revision = ?"}, id, expectedRevision, timestamp)
 }
 
 // MergeTag replaces a tag with targetID when the source revision matches.
-func (s *Store) MergeTag(ctx context.Context, id string, expectedRevision uint64, targetID string, timestamp time.Time) error {
+func (s *LibraryStore) MergeTag(ctx context.Context, id string, expectedRevision uint64, targetID string, timestamp time.Time) error {
 	if err := s.scopedObject(ctx, "tags", targetID, access.Editor); err != nil {
 		return err
 	}
@@ -204,7 +204,7 @@ func (s *Store) MergeTag(ctx context.Context, id string, expectedRevision uint64
 }
 
 // CreateFacet stores a new facet.
-func (s *Store) CreateFacet(ctx context.Context, facet library.Facet) error {
+func (s *LibraryStore) CreateFacet(ctx context.Context, facet library.Facet) error {
 	if err := s.authorizeScope(ctx, access.Editor); err != nil {
 		return err
 	}
@@ -240,7 +240,7 @@ func (s *Store) CreateFacet(ctx context.Context, facet library.Facet) error {
 }
 
 // GetFacet returns the facet identified by id.
-func (s *Store) GetFacet(ctx context.Context, id string) (library.Facet, error) {
+func (s *LibraryStore) GetFacet(ctx context.Context, id string) (library.Facet, error) {
 	if err := s.scopedObject(ctx, "facets", id, access.Viewer); err != nil {
 		return library.Facet{}, err
 	}
@@ -260,7 +260,7 @@ func (s *Store) GetFacet(ctx context.Context, id string) (library.Facet, error) 
 }
 
 // ListFacets returns facets of kind in their display order.
-func (s *Store) ListFacets(ctx context.Context, kind library.FacetKind) ([]library.Facet, error) {
+func (s *LibraryStore) ListFacets(ctx context.Context, kind library.FacetKind) ([]library.Facet, error) {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return nil, err
 	}
@@ -310,7 +310,7 @@ func (s *Store) ListFacets(ctx context.Context, kind library.FacetKind) ([]libra
 }
 
 // ReplaceFacet updates a facet when its revision matches expectedRevision.
-func (s *Store) ReplaceFacet(ctx context.Context, expectedRevision uint64, facet library.Facet) (library.Facet, error) {
+func (s *LibraryStore) ReplaceFacet(ctx context.Context, expectedRevision uint64, facet library.Facet) (library.Facet, error) {
 	if err := s.scopedObject(ctx, "facets", facet.ID, access.Editor); err != nil {
 		return library.Facet{}, err
 	}
@@ -350,13 +350,13 @@ func (s *Store) ReplaceFacet(ctx context.Context, expectedRevision uint64, facet
 
 // DeleteFacet removes a facet, and takes it off every recipe that carries it,
 // when its revision matches expectedRevision.
-func (s *Store) DeleteFacet(ctx context.Context, id string, expectedRevision uint64, timestamp time.Time) error {
+func (s *LibraryStore) DeleteFacet(ctx context.Context, id string, expectedRevision uint64, timestamp time.Time) error {
 	return s.deleteTaxonomy(ctx, taxonomyDeletion{"facets", "recipe_facets", "facet_id", "facet", "DELETE FROM recipe_facets WHERE facet_id = ?", "DELETE FROM facets WHERE id = ? AND revision = ?"}, id, expectedRevision, timestamp)
 }
 
 type taxonomyDeletion struct{ table, assignments, column, noun, deleteAssignments, deleteRow string }
 
-func (s *Store) deleteTaxonomy(ctx context.Context, kind taxonomyDeletion, id string, expectedRevision uint64, timestamp time.Time) error {
+func (s *LibraryStore) deleteTaxonomy(ctx context.Context, kind taxonomyDeletion, id string, expectedRevision uint64, timestamp time.Time) error {
 	if err := s.scopedObject(ctx, kind.table, id, access.Editor); err != nil {
 		return err
 	}
@@ -391,7 +391,7 @@ func (s *Store) deleteTaxonomy(ctx context.Context, kind taxonomyDeletion, id st
 }
 
 // MergeFacet replaces a facet with targetID when the source revision matches.
-func (s *Store) MergeFacet(ctx context.Context, id string, expectedRevision uint64, targetID string, timestamp time.Time) error {
+func (s *LibraryStore) MergeFacet(ctx context.Context, id string, expectedRevision uint64, targetID string, timestamp time.Time) error {
 	if err := s.scopedObject(ctx, "facets", targetID, access.Editor); err != nil {
 		return err
 	}
@@ -547,7 +547,7 @@ func scanFacet(source scanner) (library.Facet, error) {
 	return facet, nil
 }
 
-func (s *Store) labelCounts(ctx context.Context, table, column string) (map[string]uint64, error) {
+func (s *LibraryStore) labelCounts(ctx context.Context, table, column string) (map[string]uint64, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT assignment.`+column+`, COUNT(*)
 		FROM `+table+` AS assignment

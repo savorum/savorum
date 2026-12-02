@@ -16,7 +16,7 @@ import (
 func TestListPendingPhotographsFindsOnlyRecipesStillWaiting(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 	timestamp := time.Date(2026, time.October, 21, 12, 0, 0, 0, time.UTC)
 

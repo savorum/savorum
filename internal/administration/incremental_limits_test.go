@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/savorum/savorum/internal/access"
 )
 
 func TestIncrementalKeysEnforceRemainingCaptureFileBudget(t *testing.T) {
@@ -16,7 +18,7 @@ func TestIncrementalKeysEnforceRemainingCaptureFileBudget(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := db.ExecContext(t.Context(), `CREATE TABLE webhook_subscriptions(secret_ref TEXT, deleted_at INTEGER); INSERT INTO webhook_subscriptions VALUES('key_a',0),('key_a',0),('key_b',0),('key_deleted',1)`); err != nil {
+	if _, err := db.ExecContext(access.SystemContext(t.Context()), `CREATE TABLE webhook_subscriptions(secret_ref TEXT, deleted_at INTEGER); INSERT INTO webhook_subscriptions VALUES('key_a',0),('key_a',0),('key_b',0),('key_deleted',1)`); err != nil {
 		t.Fatal(err)
 	}
 
@@ -38,7 +40,7 @@ func TestIncrementalKeysEnforceRemainingCaptureFileBudget(t *testing.T) {
 	remaining := int64(4096)
 
 	target := filepath.Join(root, "bounded")
-	if err := captureIncrementalKeys(t.Context(), database, secrets, target, &remaining, 1); err == nil {
+	if err := captureIncrementalKeys(access.SystemContext(t.Context()), database, secrets, target, &remaining, 1); err == nil {
 		t.Fatal("extra distinct key accepted beyond remaining member budget")
 	}
 
@@ -49,7 +51,7 @@ func TestIncrementalKeysEnforceRemainingCaptureFileBudget(t *testing.T) {
 	remaining = 4096
 
 	target = filepath.Join(root, "exact")
-	if err := captureIncrementalKeys(t.Context(), database, secrets, target, &remaining, 2); err != nil {
+	if err := captureIncrementalKeys(access.SystemContext(t.Context()), database, secrets, target, &remaining, 2); err != nil {
 		t.Fatal("exact distinct active key bound rejected", err)
 	}
 

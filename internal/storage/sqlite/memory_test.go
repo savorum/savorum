@@ -16,6 +16,8 @@ import (
 	"modernc.org/libc"
 	sqliteDriver "modernc.org/sqlite"
 	sqlite3 "modernc.org/sqlite/lib"
+
+	"github.com/savorum/savorum/internal/access"
 )
 
 func TestSQLiteAllocatorSubprocess(t *testing.T) {
@@ -42,7 +44,7 @@ func TestSQLiteAllocatorChild(t *testing.T) {
 		t.Skip("fresh process helper")
 	}
 
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 
 	tls := libc.NewTLS()
 	defer tls.Close()
@@ -339,7 +341,7 @@ func consumeMemoryRows(rows *sql.Rows, err error) error {
 func memorySnapshot(t *testing.T, db *sql.DB) [32]byte {
 	t.Helper()
 
-	rows, err := db.QueryContext(t.Context(), "SELECT id,v FROM payload ORDER BY id")
+	rows, err := db.QueryContext(access.SystemContext(t.Context()), "SELECT id,v FROM payload ORDER BY id")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -397,7 +399,7 @@ func (r *memoryFailureRows) Close() error {
 func TestSQLiteCommitAccountingNoMemoryDiscardsUncertainConnection(t *testing.T) {
 	releases := 0
 	conn := &capacityConn{policy: &capacityConnector{}, queryer: memoryCheckFailure{}, release: func() { releases++ }}
-	tx := &capacityTx{Tx: memoryRollbackFailure{}, c: conn, ctx: context.Background()}
+	tx := &capacityTx{Tx: memoryRollbackFailure{}, c: conn, ctx: access.SystemContext(context.Background())}
 	err := tx.Commit()
 
 	var coded interface{ Code() int }
@@ -432,7 +434,7 @@ func TestSQLiteManualCommitAccountingNoMemoryIsRecoverable(t *testing.T) {
 		t.Run(command, func(t *testing.T) {
 			releases := 0
 			conn := &capacityConn{policy: &capacityConnector{}, queryer: memoryCheckFailure{}, execer: memoryRollbackExecer{}, release: func() { releases++ }}
-			_, handled, err := conn.controlExec(context.Background(), command, command, nil)
+			_, handled, err := conn.controlExec(access.SystemContext(context.Background()), command, command, nil)
 
 			var coded interface{ Code() int }
 			if !handled || !errors.Is(err, ErrMemoryCapacity) || !errors.As(err, &coded) || coded.Code() != 7 {

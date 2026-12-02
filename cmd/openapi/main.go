@@ -11,6 +11,8 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/savorum/savorum/internal/routecatalog"
+
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/savorum/savorum/internal/automation"
@@ -71,7 +73,14 @@ func run(arguments []string) error {
 // schemaDefinition registers every operation, including those whose services
 // are optional at run time, so the document describes the complete API.
 func schemaDefinition() (huma.API, error) {
-	_, definition, err := api.New(schemaService{}, schemaHealth{}, schemaPrinter{}, api.Options{
+	_, definition, err := schemaRoutes()
+
+	return definition, err
+}
+
+// schemaRoutes is schemaDefinition with the route catalog that serves it.
+func schemaRoutes() (*routecatalog.Mux, huma.API, error) {
+	routes, definition, err := api.New(schemaService{}, schemaHealth{}, schemaPrinter{}, api.Options{
 		Selection:         schemaSelections{},
 		Automation:        &automation.Service{},
 		Webhooks:          &webhook.Service{},
@@ -87,13 +96,14 @@ func schemaDefinition() (huma.API, error) {
 		MealCalendar:      schemaMealCalendarService{},
 	})
 	if err != nil {
-		return nil, fmt.Errorf("construct API schema: %w", err)
+		return nil, nil, fmt.Errorf("construct API schema: %w", err)
 	}
 
 	api.RegisterStorageStatus(definition, nil)
 	api.RegisterConnect(definition, nil, true)
+	routes.DescribeOperations(definition.OpenAPI())
 
-	return definition, nil
+	return routes, definition, nil
 }
 
 type schemaPantry struct{}

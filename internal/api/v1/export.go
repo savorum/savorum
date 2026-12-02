@@ -8,6 +8,8 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/savorum/savorum/internal/routecatalog"
+
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/export"
 	"github.com/savorum/savorum/internal/library"
@@ -48,7 +50,7 @@ func registerExport(api huma.API, exporter ExportService) {
 	registerUnsupportedExportHead[exportBookInput](api, "head-export-book-sref-bundle", "/api/v1/books/{id}/export/sref-bundle", http.MethodGet, "a book bundle export")
 
 	huma.Register(api, huma.Operation{
-		OperationID: "export-recipe-sref",
+		OperationID: "export-recipe-sref", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead),
 		Method:      http.MethodGet,
 		Path:        "/api/v1/recipes/{id}/export/sref",
 		Summary:     "Export a recipe",
@@ -64,7 +66,7 @@ func registerExport(api huma.API, exporter ExportService) {
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID: "export-recipe-revision-sref",
+		OperationID: "export-recipe-revision-sref", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead),
 		Method:      http.MethodGet,
 		Path:        "/api/v1/recipes/{id}/revisions/{revision}/export/sref",
 		Summary:     "Export a recipe revision",
@@ -80,7 +82,7 @@ func registerExport(api huma.API, exporter ExportService) {
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID: "export-recipes-sref-bundle",
+		OperationID: "export-recipes-sref-bundle", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead, viewerWrite()),
 		Method:      http.MethodPost,
 		Path:        "/api/v1/exports/sref-bundle",
 		Summary:     "Export a selection bundle",
@@ -113,7 +115,7 @@ func registerExport(api huma.API, exporter ExportService) {
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID: "export-book-sref-bundle",
+		OperationID: "export-book-sref-bundle", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead),
 		Method:      http.MethodGet,
 		Path:        "/api/v1/books/{id}/export/sref-bundle",
 		Summary:     "Export a book bundle",
@@ -133,7 +135,7 @@ type exportHeadOutput struct {
 
 func registerUnsupportedExportHead[Input any](api huma.API, operationID, path, allow, subject string) {
 	huma.Register(api, huma.Operation{
-		OperationID: operationID, Method: http.MethodHead, Path: path,
+		OperationID: operationID, Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead), Method: http.MethodHead, Path: path,
 		Summary: "Head " + subject, Tags: []string{"Export"},
 		Description:   "An export is generated on demand, so there is no response to describe without producing it. Use " + allow + " instead.",
 		DefaultStatus: http.StatusMethodNotAllowed,

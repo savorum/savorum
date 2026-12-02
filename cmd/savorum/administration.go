@@ -28,9 +28,9 @@ func newDiskCapacityCommand() *cobra.Command {
 			err    error
 		)
 		if geometry {
-			report, err = administration.ReadDiskGeometry(cmd.Context(), database, mount, func() (administration.Geometry, error) { return administration.ProbeGeometry(mount) })
+			report, err = administration.ReadDiskGeometry(maintenanceContext(cmd), database, mount, func() (administration.Geometry, error) { return administration.ProbeGeometry(mount) })
 		} else {
-			report, err = administration.ReadDiskCapacity(cmd.Context(), database, mount, func() (uint64, error) { return administration.ProbeFilesystem(mount, distinct) })
+			report, err = administration.ReadDiskCapacity(maintenanceContext(cmd), database, mount, func() (uint64, error) { return administration.ProbeFilesystem(mount, distinct) })
 		}
 
 		if err != nil {
@@ -85,7 +85,7 @@ func newSnapshotCommand(app *application) *cobra.Command {
 			return usageErrorf("snapshot requires positive byte and duration budgets")
 		}
 
-		ctx, cancel := context.WithTimeout(cmd.Context(), timeout)
+		ctx, cancel := context.WithTimeout(maintenanceContext(cmd), timeout)
 		defer cancel()
 
 		instance := administration.Instance{Database: database, Assets: resolveAssetPath(database, assets), WebhookSecrets: secrets, Policy: policy}

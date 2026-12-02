@@ -15,9 +15,7 @@ import (
 	"github.com/spf13/pflag"
 
 	"github.com/savorum/savorum/internal/federation"
-	"github.com/savorum/savorum/internal/httpsecurity"
 	"github.com/savorum/savorum/internal/identity"
-	"github.com/savorum/savorum/internal/print"
 	"github.com/savorum/savorum/internal/storage/filepolicy"
 )
 
@@ -56,6 +54,7 @@ var serveEnvironment = map[string]string{ //nolint:gosec // G101: these are envi
 	"maintenance-socket":       "SAVORUM_MAINTENANCE_SOCKET",
 	"durable-byte-limit":       "SAVORUM_DURABLE_BYTE_LIMIT",
 	"sqlite-memory-limit":      "SAVORUM_SQLITE_MEMORY_LIMIT",
+	"sqlite-readers":           "SAVORUM_SQLITE_READERS",
 	"backup-keys-file":         "SAVORUM_BACKUP_KEYS_FILE",
 	"backup-issuer":            "SAVORUM_BACKUP_ISSUER",
 }
@@ -87,6 +86,7 @@ const (
 type Deployment struct {
 	DurableByteLimit      int64
 	SQLiteMemoryLimit     int64
+	SQLiteReaders         int
 	BulkLimit             int
 	SuggestionLimit       int
 	LookupLimit           int
@@ -132,6 +132,7 @@ type BackupCollection struct {
 type ServeFlags struct {
 	durableByteLimit      int64
 	sqliteMemoryLimit     int64
+	sqliteReaders         int
 	bulkLimit             int
 	suggestionLimit       int
 	lookupLimit           int
@@ -176,7 +177,7 @@ func BindServeFlags(flags *pflag.FlagSet) *ServeFlags {
 	flags.IntVar(&options.lookupLimit, "lookup-limit", 200, "maximum explicit-ID lookup size")
 	flags.IntVar(&options.groceryAdditionLimit, "grocery-addition-limit", 200, "maximum atomic grocery additions")
 	flags.IntVar(&options.bulkLimit, "bulk-limit", 100, "maximum synchronous bulk items (1-500); larger work becomes a durable job")
-	flags.IntVar(&options.printRecipeLimit, "print-recipe-limit", print.DefaultCollectionRecipes, "most recipes one printed document holds (1-1000000); memory still bounds each document")
+	flags.IntVar(&options.printRecipeLimit, "print-recipe-limit", DefaultPrintRecipeLimit, "most recipes one printed document holds (1-1000000); memory still bounds each document")
 	flags.StringSliceVar(&options.webhookNetworks, "webhook-trusted-networks", nil, "explicit private destination CIDRs for HTTPS webhooks (empty permits public addresses only)")
 	flags.IntVar(&options.webhookFailureLimit, "webhook-failure-limit", 10, "consecutive failed deliveries before a webhook automatically pauses (1-100)")
 	flags.StringVar(&options.providerFile, "auth-providers-file", "", "JSON authentication provider configuration with secret-file references")
@@ -206,6 +207,7 @@ func BindServeFlags(flags *pflag.FlagSet) *ServeFlags {
 
 	flags.Int64Var(&options.durableByteLimit, "durable-byte-limit", 0, "Maximum expanded native backup bytes; zero disables durable admission")
 	flags.Int64Var(&options.sqliteMemoryLimit, "sqlite-memory-limit", 0, "Process SQLite allocation budget in bytes; zero derives it from available memory")
+	flags.IntVar(&options.sqliteReaders, "sqlite-readers", 0, "Read-only SQLite connections serving reads beside the writer; zero uses the CPU count, at least 2")
 	flags.StringVar(&options.backupKeysFile, "backup-keys-file", "", "Ed25519 JWKS trusted to sign hosting backup requests (requires hosting-bootstrap-file)")
 	flags.StringVar(&options.backupIssuer, "backup-issuer", "", "issuer required in hosting backup requests")
 
@@ -244,7 +246,7 @@ func (options *ServeFlags) Deployment(environment []string) (Deployment, error) 
 		return Deployment{}, err
 	}
 
-	trustedProxies, err := httpsecurity.ParseTrustedProxies(trustedProxyValues)
+	trustedProxies, err := parseNetworks(trustedProxyValues)
 	if err != nil {
 		return Deployment{}, fmt.Errorf("trusted proxy configuration: %w", err)
 	}
@@ -281,13 +283,13 @@ func (options *ServeFlags) Deployment(environment []string) (Deployment, error) 
 		return Deployment{}, err
 	}
 
-	webhookNetworks, err := httpsecurity.ParseTrustedProxies(options.webhookNetworks)
+	webhookNetworks, err := parseNetworks(options.webhookNetworks)
 	if err != nil {
 		return Deployment{}, fmt.Errorf("webhook trusted networks: %w", err)
 	}
 
 	return Deployment{
-		DurableByteLimit: options.durableByteLimit, SQLiteMemoryLimit: options.sqliteMemoryLimit, BulkLimit: options.bulkLimit, SuggestionLimit: options.suggestionLimit, LookupLimit: options.lookupLimit, GroceryAdditionLimit: options.groceryAdditionLimit, WebhookNetworks: webhookNetworks, WebhookFailureLimit: options.webhookFailureLimit,
+		DurableByteLimit: options.durableByteLimit, SQLiteMemoryLimit: options.sqliteMemoryLimit, SQLiteReaders: options.sqliteReaders, BulkLimit: options.bulkLimit, SuggestionLimit: options.suggestionLimit, LookupLimit: options.lookupLimit, GroceryAdditionLimit: options.groceryAdditionLimit, WebhookNetworks: webhookNetworks, WebhookFailureLimit: options.webhookFailureLimit,
 		Providers: providers,
 		TokenPolicy: identity.TokenPolicy{
 			DefaultDays: options.tokenDays, MaximumDays: options.tokenMaximum, AllowNonexpiring: options.tokenNonexpiring,
@@ -344,7 +346,7 @@ func (options *ServeFlags) validateLifetimes() error {
 		return errors.New("maintenance-socket requires an absolute path")
 	}
 
-	if options.durableByteLimit < 0 || options.durableByteLimit == 1<<63-1 || options.sqliteMemoryLimit < 0 {
+	if options.durableByteLimit < 0 || options.durableByteLimit == 1<<63-1 || options.sqliteMemoryLimit < 0 || options.sqliteReaders < 0 {
 		return errors.New("execution budgets must be nonnegative and durable-byte-limit must leave room for overflow checks")
 	}
 
@@ -380,6 +382,9 @@ func (options *ServeFlags) validateLimits() error {
 
 	return nil
 }
+
+// DefaultPrintRecipeLimit is the default most recipes one printed document holds.
+const DefaultPrintRecipeLimit = 250
 
 // maximumPrintRecipeLimit keeps per-document budgets, which grow with the
 // recipe limit, within integer range.
@@ -532,4 +537,30 @@ func splitCommaSeparated(value string) []string {
 	}
 
 	return result
+}
+
+// parseNetworks accepts IP addresses and CIDR prefixes. An address becomes a
+// one-address prefix.
+func parseNetworks(values []string) ([]netip.Prefix, error) {
+	networks := make([]netip.Prefix, 0, len(values))
+	for _, value := range values {
+		value = strings.TrimSpace(value)
+		if value == "" {
+			return nil, errors.New("network cannot be empty")
+		}
+
+		if prefix, err := netip.ParsePrefix(value); err == nil {
+			networks = append(networks, prefix.Masked())
+			continue
+		}
+
+		address, err := netip.ParseAddr(value)
+		if err != nil {
+			return nil, fmt.Errorf("invalid network %q: use an IP address or CIDR prefix", value)
+		}
+
+		networks = append(networks, netip.PrefixFrom(address, address.BitLen()))
+	}
+
+	return networks, nil
 }

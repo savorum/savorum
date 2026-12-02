@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/savorum/savorum/internal/routecatalog"
+
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/diskspace"
@@ -245,7 +247,7 @@ func registerAssets(api huma.API, references AssetReferenceService, service Asse
 	}
 
 	huma.Register(api, huma.Operation{
-		OperationID: "get-recipe-asset", Method: http.MethodGet, Path: "/api/v1/recipes/{recipe_id}/assets/{id}",
+		OperationID: "get-recipe-asset", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead), Method: http.MethodGet, Path: "/api/v1/recipes/{recipe_id}/assets/{id}",
 		Summary: "Get a recipe asset", Tags: []string{"Assets"},
 		Errors: []int{http.StatusForbidden, http.StatusNotFound}, Responses: binaryResponse("The stored bytes. A conservative raster image is served inline with its own media type; any other type is an application/octet-stream attachment.", "*/*"),
 	}, func(ctx context.Context, input *getAssetInput) (*huma.StreamResponse, error) {
@@ -269,7 +271,7 @@ func registerAssets(api huma.API, references AssetReferenceService, service Asse
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID: "head-recipe-asset", Method: http.MethodHead, Path: "/api/v1/recipes/{recipe_id}/assets/{id}",
+		OperationID: "head-recipe-asset", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead), Method: http.MethodHead, Path: "/api/v1/recipes/{recipe_id}/assets/{id}",
 		Summary: "Head a recipe asset", Tags: []string{"Assets"},
 		Errors: []int{http.StatusForbidden, http.StatusNotFound}, DefaultStatus: http.StatusOK,
 	}, func(ctx context.Context, input *getAssetInput) (*assetDownloadHeaders, error) {
@@ -293,7 +295,7 @@ func registerAssets(api huma.API, references AssetReferenceService, service Asse
 }
 
 func registerRecipeSources(api huma.API, sources SourceAttachmentService, service AssetService) {
-	huma.Register(api, huma.Operation{OperationID: "list-recipe-sources", Method: http.MethodGet, Path: "/api/v1/recipes/{recipe_id}/sources", Summary: "List retained recipe sources", Tags: []string{"Assets"}, Errors: []int{http.StatusNotFound}}, func(ctx context.Context, input *sourceAttachmentListInput) (*sourceAttachmentListOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "list-recipe-sources", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead), Method: http.MethodGet, Path: "/api/v1/recipes/{recipe_id}/sources", Summary: "List retained recipe sources", Tags: []string{"Assets"}, Errors: []int{http.StatusNotFound}}, func(ctx context.Context, input *sourceAttachmentListInput) (*sourceAttachmentListOutput, error) {
 		attachments, err := sources.ListSourceAttachments(ctx, library.EntryID(input.RecipeID), 0)
 		if err != nil {
 			return nil, problem(http.StatusNotFound, "source-not-found", "The requested recipe source does not exist")
@@ -301,7 +303,7 @@ func registerRecipeSources(api huma.API, sources SourceAttachmentService, servic
 
 		return &sourceAttachmentListOutput{Body: sourceAttachmentResources(attachments, input.RecipeID)}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "list-recipe-revision-sources", Method: http.MethodGet, Path: "/api/v1/recipes/{recipe_id}/revisions/{revision}/sources", Summary: "List retained revision sources", Tags: []string{"Assets"}, Errors: []int{http.StatusNotFound}}, func(ctx context.Context, input *sourceAttachmentRevisionListInput) (*sourceAttachmentListOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "list-recipe-revision-sources", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead), Method: http.MethodGet, Path: "/api/v1/recipes/{recipe_id}/revisions/{revision}/sources", Summary: "List retained revision sources", Tags: []string{"Assets"}, Errors: []int{http.StatusNotFound}}, func(ctx context.Context, input *sourceAttachmentRevisionListInput) (*sourceAttachmentListOutput, error) {
 		attachments, err := sources.ListSourceAttachments(ctx, library.EntryID(input.RecipeID), input.Revision)
 		if err != nil {
 			return nil, problem(http.StatusNotFound, "source-not-found", "The requested recipe revision source does not exist")
@@ -309,10 +311,10 @@ func registerRecipeSources(api huma.API, sources SourceAttachmentService, servic
 
 		return &sourceAttachmentListOutput{Body: sourceAttachmentResources(attachments, input.RecipeID)}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "get-recipe-source", Method: http.MethodGet, Path: "/api/v1/recipes/{recipe_id}/sources/{id}", Summary: "Download a recipe source", Tags: []string{"Assets"}, Errors: []int{http.StatusNotFound}, Responses: binaryResponse("The retained original bytes as an attachment with the source filename.", "*/*")}, func(ctx context.Context, input *sourceAttachmentPathInput) (*huma.StreamResponse, error) {
+	huma.Register(api, huma.Operation{OperationID: "get-recipe-source", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead), Method: http.MethodGet, Path: "/api/v1/recipes/{recipe_id}/sources/{id}", Summary: "Download a recipe source", Tags: []string{"Assets"}, Errors: []int{http.StatusNotFound}, Responses: binaryResponse("The retained original bytes as an attachment with the source filename.", "*/*")}, func(ctx context.Context, input *sourceAttachmentPathInput) (*huma.StreamResponse, error) {
 		return streamRecipeSource(ctx, sources, service, input.RecipeID, 0, input.ID)
 	})
-	huma.Register(api, huma.Operation{OperationID: "get-recipe-revision-source", Method: http.MethodGet, Path: "/api/v1/recipes/{recipe_id}/revisions/{revision}/sources/{id}", Summary: "Download a revision source", Tags: []string{"Assets"}, Errors: []int{http.StatusNotFound}, Responses: binaryResponse("The retained original bytes as an attachment with the source filename.", "*/*")}, func(ctx context.Context, input *sourceAttachmentRevisionPathInput) (*huma.StreamResponse, error) {
+	huma.Register(api, huma.Operation{OperationID: "get-recipe-revision-source", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead), Method: http.MethodGet, Path: "/api/v1/recipes/{recipe_id}/revisions/{revision}/sources/{id}", Summary: "Download a revision source", Tags: []string{"Assets"}, Errors: []int{http.StatusNotFound}, Responses: binaryResponse("The retained original bytes as an attachment with the source filename.", "*/*")}, func(ctx context.Context, input *sourceAttachmentRevisionPathInput) (*huma.StreamResponse, error) {
 		return streamRecipeSource(ctx, sources, service, input.RecipeID, input.Revision, input.ID)
 	})
 }
@@ -370,7 +372,7 @@ func safeDownloadFilename(value string) string {
 }
 
 func registerRecipeAssetDerivatives(api huma.API, references AssetReferenceService, service AssetService) {
-	huma.Register(api, huma.Operation{OperationID: "get-recipe-asset-derivative", Method: http.MethodGet, Path: "/api/v1/recipes/{recipe_id}/assets/{id}/derivatives/{preset}", Summary: "Get a recipe asset derivative", Tags: []string{"Assets"}, Errors: []int{http.StatusForbidden, http.StatusNotFound, http.StatusRequestEntityTooLarge, http.StatusUnsupportedMediaType}, Responses: derivativeResponses()}, func(ctx context.Context, input *getAssetDerivativeInput) (*huma.StreamResponse, error) {
+	huma.Register(api, huma.Operation{OperationID: "get-recipe-asset-derivative", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead), Method: http.MethodGet, Path: "/api/v1/recipes/{recipe_id}/assets/{id}/derivatives/{preset}", Summary: "Get a recipe asset derivative", Tags: []string{"Assets"}, Errors: []int{http.StatusForbidden, http.StatusNotFound, http.StatusRequestEntityTooLarge, http.StatusUnsupportedMediaType}, Responses: derivativeResponses()}, func(ctx context.Context, input *getAssetDerivativeInput) (*huma.StreamResponse, error) {
 		if err := authorizeRecipeAsset(ctx, references, input.RecipeID, input.ID); err != nil {
 			return nil, err
 		}
@@ -409,7 +411,7 @@ func authorizeRecipeAsset(ctx context.Context, service AssetReferenceService, re
 
 func registerBookAssets(api huma.API, books OrganizationService, service AssetService) {
 	huma.Register(api, huma.Operation{
-		OperationID: "get-book-asset", Method: http.MethodGet, Path: "/api/v1/books/{book_id}/assets/{id}",
+		OperationID: "get-book-asset", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/books/{book_id}/assets/{id}",
 		Summary: "Get a book asset", Tags: []string{"Assets"},
 		Errors: []int{http.StatusForbidden, http.StatusNotFound}, Responses: binaryResponse("The stored bytes. A conservative raster image is served inline with its own media type; any other type is an application/octet-stream attachment.", "*/*"),
 	}, func(ctx context.Context, input *getBookAssetInput) (*huma.StreamResponse, error) {
@@ -433,7 +435,7 @@ func registerBookAssets(api huma.API, books OrganizationService, service AssetSe
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID: "head-book-asset", Method: http.MethodHead, Path: "/api/v1/books/{book_id}/assets/{id}",
+		OperationID: "head-book-asset", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodHead, Path: "/api/v1/books/{book_id}/assets/{id}",
 		Summary: "Head a book asset", Tags: []string{"Assets"},
 		Errors: []int{http.StatusForbidden, http.StatusNotFound}, DefaultStatus: http.StatusOK,
 	}, func(ctx context.Context, input *getBookAssetInput) (*assetDownloadHeaders, error) {
@@ -450,7 +452,7 @@ func registerBookAssets(api huma.API, books OrganizationService, service AssetSe
 
 		return &headers, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "get-book-asset-derivative", Method: http.MethodGet, Path: "/api/v1/books/{book_id}/assets/{id}/derivatives/{preset}", Summary: "Get a book asset derivative", Tags: []string{"Assets"}, Errors: []int{http.StatusForbidden, http.StatusNotFound, http.StatusRequestEntityTooLarge, http.StatusUnsupportedMediaType}, Responses: derivativeResponses()}, func(ctx context.Context, input *getBookAssetDerivativeInput) (*huma.StreamResponse, error) {
+	huma.Register(api, huma.Operation{OperationID: "get-book-asset-derivative", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/books/{book_id}/assets/{id}/derivatives/{preset}", Summary: "Get a book asset derivative", Tags: []string{"Assets"}, Errors: []int{http.StatusForbidden, http.StatusNotFound, http.StatusRequestEntityTooLarge, http.StatusUnsupportedMediaType}, Responses: derivativeResponses()}, func(ctx context.Context, input *getBookAssetDerivativeInput) (*huma.StreamResponse, error) {
 		if err := authorizeBookAsset(ctx, books, input.BookID, input.ID); err != nil {
 			return nil, err
 		}

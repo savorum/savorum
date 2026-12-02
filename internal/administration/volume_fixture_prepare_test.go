@@ -17,9 +17,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/administration"
 	"github.com/savorum/savorum/internal/hosting"
-	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 )
 
 // TestVolumePrepareManagedPublicFixture bootstraps before importing any recipe through the actual CLI.
@@ -45,12 +46,12 @@ func TestVolumePrepareManagedPublicFixture(t *testing.T) {
 	database := filepath.Join(root, "synthetic.db")
 	assets := filepath.Join(root, "assets")
 
-	store, err := sqlite.Open(t.Context(), database)
+	store, err := sqlitetest.Open(access.SystemContext(t.Context()), database)
 	if err != nil {
 		t.Fatal("fresh managed database creation failed")
 	}
 
-	_, err = store.BootstrapHosting(t.Context(), hosting.Bootstrap{OperationID: "public-full-bootstrap", TenantID: "hh_full_public", PublicURL: "https://tenant.invalid", ProviderID: "cloud", Issuer: "https://cloud.invalid", Owner: hosting.Owner{Subject: "public-fixture-owner", DisplayName: "Public Fixture Owner"}, LibraryName: "Public Fixture Family"})
+	_, err = store.BootstrapHosting(access.SystemContext(t.Context()), hosting.Bootstrap{OperationID: "public-full-bootstrap", TenantID: "hh_full_public", PublicURL: "https://tenant.invalid", ProviderID: "cloud", Issuer: "https://cloud.invalid", Owner: hosting.Owner{Subject: "public-fixture-owner", DisplayName: "Public Fixture Owner"}, LibraryName: "Public Fixture Family"})
 
 	closeErr := store.Close()
 	if err != nil || closeErr != nil {
@@ -65,7 +66,7 @@ func TestVolumePrepareManagedPublicFixture(t *testing.T) {
 	sort.Strings(packages)
 
 	for index, path := range packages {
-		command := exec.CommandContext(t.Context(), binary, "import", "--quiet", "--database", database, "--assets", assets, "--input", path) //nolint:gosec // Explicit public opt-in fixture paths or test-owned TempDir; the binary is the selected local Core CLI.
+		command := exec.CommandContext(access.SystemContext(t.Context()), binary, "import", "--quiet", "--database", database, "--assets", assets, "--input", path) //nolint:gosec // Explicit public opt-in fixture paths or test-owned TempDir; the binary is the selected local Core CLI.
 		if output, err := command.CombinedOutput(); err != nil {
 			_ = output
 
@@ -86,19 +87,19 @@ func TestVolumePrepareManagedPublicFixture(t *testing.T) {
 
 	archive := filepath.Join(destination, "synthetic.savorum-backup")
 
-	store, err = sqlite.Open(t.Context(), database)
+	store, err = sqlitetest.Open(access.SystemContext(t.Context()), database)
 	if err != nil {
 		t.Fatal("managed backup database unavailable")
 	}
 
-	err = administration.Backup(t.Context(), store, assets, archive, time.Now())
+	err = administration.Backup(access.SystemContext(t.Context()), store.DB, assets, archive, time.Now())
 
 	closeErr = store.Close()
 	if err != nil || closeErr != nil {
 		t.Fatal("managed native backup failed")
 	}
 
-	report, err := administration.VerifyWithLimits(t.Context(), archive, administration.Limits{MaximumExpandedBytes: 4 << 30})
+	report, err := administration.VerifyWithLimits(access.SystemContext(t.Context()), archive, administration.Limits{MaximumExpandedBytes: 4 << 30})
 	if err != nil || report.State.TenantID == "" || report.State.InstanceID == "" || report.State.OwnerUserID == "" || report.State.LibraryID == "" || report.State.Tables["library_recipes"].Rows != 360 || report.State.Tables["assets"].Rows != 1440 {
 		t.Fatal("managed native reference inventory differed")
 	}

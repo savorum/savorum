@@ -7,7 +7,7 @@ import (
 
 // RebuildSearchIndex regenerates disposable search data from current documents
 // and canonical organization. It never rewrites a recipe or its history.
-func (s *Store) RebuildSearchIndex(ctx context.Context) error {
+func (s *DB) RebuildSearchIndex(ctx context.Context) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("start search index rebuild: %w", err)

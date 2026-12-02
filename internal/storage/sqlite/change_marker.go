@@ -8,7 +8,7 @@ import (
 )
 
 // ChangeMarker returns the token that every committed row change replaces.
-func (s *Store) ChangeMarker(ctx context.Context) (string, error) {
+func (s *DB) ChangeMarker(ctx context.Context) (string, error) {
 	var token string
 	if err := s.db.QueryRowContext(ctx, "SELECT token FROM change_marker WHERE id=1").Scan(&token); err != nil {
 		return "", fmt.Errorf("read change marker: %w", err)

@@ -8,20 +8,21 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/export"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/storage/files"
-	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 	"github.com/savorum/savorum/internal/testfixture"
 	"github.com/savorum/savorum/internal/units"
 )
 
 func TestSREFExportExcludesRetainedOriginalSource(t *testing.T) {
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	root := t.TempDir()
 
-	store, err := sqlite.Open(ctx, filepath.Join(root, "library.db"))
+	store, err := sqlitetest.Open(ctx, filepath.Join(root, "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

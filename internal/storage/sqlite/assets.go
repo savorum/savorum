@@ -15,16 +15,16 @@ import (
 	"github.com/savorum/savorum/internal/assets"
 )
 
-var _ assets.Repository = (*Store)(nil)
+var _ assets.Repository = (*AssetStore)(nil)
 
 // AuthorizeAssetIngest checks current editor authority before reading upload bytes.
-func (s *Store) AuthorizeAssetIngest(ctx context.Context) error {
+func (s *AssetStore) AuthorizeAssetIngest(ctx context.Context) error {
 	return s.authorizeScope(ctx, access.Editor)
 }
 
 // RegisterStoredAsset records blob in the current library. A re-upload of
 // unreferenced bytes restarts their garbage-collection grace period.
-func (s *Store) RegisterStoredAsset(ctx context.Context, blob assets.Blob, orphanedAt time.Time) (assets.Blob, error) {
+func (s *AssetStore) RegisterStoredAsset(ctx context.Context, blob assets.Blob, orphanedAt time.Time) (assets.Blob, error) {
 	if err := s.authorizeScope(ctx, access.Editor); err != nil {
 		return assets.Blob{}, err
 	}
@@ -91,7 +91,7 @@ func (s *Store) RegisterStoredAsset(ctx context.Context, blob assets.Blob, orpha
 
 // ReuseStoredAsset authorizes ingestion of bytes the current library already
 // registers. Unreferenced bytes restart their garbage-collection grace period.
-func (s *Store) ReuseStoredAsset(ctx context.Context, id assets.ID, orphanedAt time.Time) (assets.Blob, error) {
+func (s *AssetStore) ReuseStoredAsset(ctx context.Context, id assets.ID, orphanedAt time.Time) (assets.Blob, error) {
 	if err := s.authorizeScope(ctx, access.Editor); err != nil {
 		return assets.Blob{}, err
 	}
@@ -132,7 +132,7 @@ const storedAssetQuery = `
 	  AND EXISTS(SELECT 1 FROM library_assets WHERE asset_id = assets.id AND library_id = ?)`
 
 // GetStoredAsset returns the stored blob identified by id.
-func (s *Store) GetStoredAsset(ctx context.Context, id assets.ID) (assets.Blob, error) {
+func (s *AssetStore) GetStoredAsset(ctx context.Context, id assets.ID) (assets.Blob, error) {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return assets.Blob{}, err
 	}
@@ -151,7 +151,11 @@ func (s *Store) GetStoredAsset(ctx context.Context, id assets.ID) (assets.Blob, 
 
 // StoredAssetExists reports whether any library on the instance registers id
 // with stored bytes. It is a maintenance query and is not library-scoped.
-func (s *Store) StoredAssetExists(ctx context.Context, id assets.ID) (bool, error) {
+func (s *AssetStore) StoredAssetExists(ctx context.Context, id assets.ID) (bool, error) {
+	if err := requireSystem(ctx); err != nil {
+		return false, err
+	}
+
 	var exists bool
 	if err := s.db.QueryRowContext(ctx,
 		"SELECT EXISTS(SELECT 1 FROM assets WHERE id = ? AND storage_key IS NOT NULL)", id,
@@ -163,7 +167,11 @@ func (s *Store) StoredAssetExists(ctx context.Context, id assets.ID) (bool, erro
 }
 
 // ListStoredAssets returns every blob with filesystem storage.
-func (s *Store) ListStoredAssets(ctx context.Context) ([]assets.Blob, error) {
+func (s *AssetStore) ListStoredAssets(ctx context.Context) ([]assets.Blob, error) {
+	if err := requireSystem(ctx); err != nil {
+		return nil, err
+	}
+
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT id, content_hash, media_type, size, storage_key, created_at, orphaned_at, phash
 		FROM assets WHERE storage_key IS NOT NULL ORDER BY id`)
@@ -191,7 +199,11 @@ func (s *Store) ListStoredAssets(ctx context.Context) ([]assets.Blob, error) {
 }
 
 // ListOrphanedAssets returns unreferenced blobs orphaned no later than cutoff.
-func (s *Store) ListOrphanedAssets(ctx context.Context, cutoff time.Time, limit int) ([]assets.Blob, error) {
+func (s *AssetStore) ListOrphanedAssets(ctx context.Context, cutoff time.Time, limit int) ([]assets.Blob, error) {
+	if err := requireSystem(ctx); err != nil {
+		return nil, err
+	}
+
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT id, content_hash, media_type, size, storage_key, created_at, orphaned_at, phash
 		FROM assets
@@ -227,12 +239,19 @@ func (s *Store) ListOrphanedAssets(ctx context.Context, cutoff time.Time, limit 
 }
 
 // DeleteOrphanedAsset deletes eligible metadata after deleteBlob removes its bytes.
-func (s *Store) DeleteOrphanedAsset(ctx context.Context, id assets.ID, cutoff time.Time, deleteBlob func(assets.Blob) error) (bool, error) {
+func (s *AssetStore) DeleteOrphanedAsset(ctx context.Context, id assets.ID, cutoff time.Time, deleteBlob func(assets.Blob) error) (bool, error) {
+	if err := requireSystem(ctx); err != nil {
+		return false, err
+	}
+
 	ctx = capacityCleanup(ctx)
 
 	if deleteBlob == nil {
 		return false, errors.New("delete orphaned asset blob callback is required")
 	}
+
+	s.snapshots.Lock()
+	defer s.snapshots.Unlock()
 
 	connection, err := s.db.Conn(ctx)
 	if err != nil {

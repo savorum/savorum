@@ -30,7 +30,11 @@ func preserveAdministrator(ctx context.Context, tx *sql.Tx, userID string) error
 }
 
 // DisableUser revokes sessions immediately while retaining memberships and history.
-func (s *Store) DisableUser(ctx context.Context, actor, userID string, disabled bool) error {
+func (s *AccountStore) DisableUser(ctx context.Context, actor, userID string, disabled bool) error {
+	if err := requireUser(ctx, actor); err != nil {
+		return err
+	}
+
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("begin user disable: %w", err)
@@ -76,7 +80,11 @@ func (s *Store) DisableUser(ctx context.Context, actor, userID string, disabled 
 
 // DeleteUser leaves a tombstoned actor and shared history after ownership is resolved.
 // HTTP callers must additionally enforce recent authentication and destructive confirmation.
-func (s *Store) DeleteUser(ctx context.Context, actor, userID string) error {
+func (s *AccountStore) DeleteUser(ctx context.Context, actor, userID string) error {
+	if err := requireUser(ctx, actor); err != nil {
+		return err
+	}
+
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("begin user deletion: %w", err)

@@ -15,17 +15,17 @@ import (
 
 func TestShoppingRetriesAndConflicts(t *testing.T) {
 	t.Parallel()
-	store := openStore(t.Context(), t)
+	store := openStore(access.SystemContext(t.Context()), t)
 	service := shopping.NewService(store)
 	name := "Milk"
 	change := shopping.ShoppingChange{ID: "operation-a", Kind: "add", ItemID: "milk", Name: &name}
 
-	first, err := service.Change(t.Context(), change)
+	first, err := service.Change(access.SystemContext(t.Context()), change)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	retry, err := service.Change(t.Context(), change)
+	retry, err := service.Change(access.SystemContext(t.Context()), change)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,18 +37,18 @@ func TestShoppingRetriesAndConflicts(t *testing.T) {
 	other := "Oat milk"
 
 	change.Name = &other
-	if _, err := service.Change(t.Context(), change); !errors.Is(err, shopping.ErrConflict) {
+	if _, err := service.Change(access.SystemContext(t.Context()), change); !errors.Is(err, shopping.ErrConflict) {
 		t.Fatalf("reused receipt: %v", err)
 	}
 
 	bought := true
-	if _, err := service.Change(t.Context(), shopping.ShoppingChange{ID: "operation-b", Kind: "edit", ItemID: "milk", BaseRevision: 1, Bought: &bought}); err != nil {
+	if _, err := service.Change(access.SystemContext(t.Context()), shopping.ShoppingChange{ID: "operation-b", Kind: "edit", ItemID: "milk", BaseRevision: 1, Bought: &bought}); err != nil {
 		t.Fatal(err)
 	}
 
 	quantity := "2 cartons"
 
-	merged, err := service.Change(t.Context(), shopping.ShoppingChange{ID: "operation-c", Kind: "edit", ItemID: "milk", BaseRevision: 1, Buy: &quantity})
+	merged, err := service.Change(access.SystemContext(t.Context()), shopping.ShoppingChange{ID: "operation-c", Kind: "edit", ItemID: "milk", BaseRevision: 1, Buy: &quantity})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,11 +57,11 @@ func TestShoppingRetriesAndConflicts(t *testing.T) {
 		t.Fatal("disjoint edits were lost")
 	}
 
-	if _, err := service.Change(t.Context(), shopping.ShoppingChange{ID: "operation-d", Kind: "edit", ItemID: "milk", BaseRevision: 1, Buy: &quantity}); !errors.Is(err, shopping.ErrConflict) {
+	if _, err := service.Change(access.SystemContext(t.Context()), shopping.ShoppingChange{ID: "operation-d", Kind: "edit", ItemID: "milk", BaseRevision: 1, Buy: &quantity}); !errors.Is(err, shopping.ErrConflict) {
 		t.Fatalf("same field did not conflict: %v", err)
 	}
 
-	current, err := service.Get(t.Context())
+	current, err := service.Get(access.SystemContext(t.Context()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +72,7 @@ func TestShoppingRetriesAndConflicts(t *testing.T) {
 
 	change.Name = &name
 
-	recovered, err := service.Change(t.Context(), change)
+	recovered, err := service.Change(access.SystemContext(t.Context()), change)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +83,7 @@ func TestShoppingRetriesAndConflicts(t *testing.T) {
 }
 
 func TestShoppingViewersTickOffAndHistoryNamesWhoChangedWhat(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
 	ownerPrincipal, err := store.LocalPrincipal(ctx)
@@ -187,7 +187,7 @@ func (s *interleavedShoppingStore) EditShoppingList(ctx context.Context, id stri
 }
 
 func TestShoppingConfirmationRejectsMealChangedBeforeTransaction(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 	now := time.Now()
 

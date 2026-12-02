@@ -12,14 +12,14 @@ import (
 	"github.com/savorum/savorum/internal/library"
 )
 
-var _ library.CookingRepository = (*Store)(nil)
+var _ library.CookingRepository = (*LibraryStore)(nil)
 
 // ListCookings reads a recipe's remembered cookings most recent first. The
 // actual-record count is added to provenance-bearing imported baselines. The
 // most recent date always comes from actual records, so an aggregate import
 // never invents a cooking date.
-func (s *Store) ListCookings(ctx context.Context, recipeID, userID string, options library.CookingListOptions) (library.CookingHistory, error) {
-	if err := requirePersonalUser(ctx, userID); err != nil {
+func (s *LibraryStore) ListCookings(ctx context.Context, recipeID, userID string, options library.CookingListOptions) (library.CookingHistory, error) {
+	if err := requireUser(ctx, userID); err != nil {
 		return library.CookingHistory{}, err
 	}
 
@@ -107,8 +107,8 @@ func (s *Store) ListCookings(ctx context.Context, recipeID, userID string, optio
 }
 
 // SetImportedCookCountBaseline records an imported aggregate cooking count.
-func (s *Store) SetImportedCookCountBaseline(ctx context.Context, recipeID, userID string, baseline library.ImportedCookCountBaseline) error {
-	if err := requirePersonalUser(ctx, userID); err != nil {
+func (s *LibraryStore) SetImportedCookCountBaseline(ctx context.Context, recipeID, userID string, baseline library.ImportedCookCountBaseline) error {
+	if err := requireUser(ctx, userID); err != nil {
 		return err
 	}
 
@@ -129,8 +129,8 @@ func (s *Store) SetImportedCookCountBaseline(ctx context.Context, recipeID, user
 }
 
 // RecordCooking adds a cooking record, returning an existing session record when retried.
-func (s *Store) RecordCooking(ctx context.Context, recipeID, userID string, record library.CookingRecord) (library.CookingRecord, error) {
-	if err := requirePersonalUser(ctx, userID); err != nil {
+func (s *LibraryStore) RecordCooking(ctx context.Context, recipeID, userID string, record library.CookingRecord) (library.CookingRecord, error) {
+	if err := requireUser(ctx, userID); err != nil {
 		return library.CookingRecord{}, err
 	}
 
@@ -199,8 +199,8 @@ func (s *Store) RecordCooking(ctx context.Context, recipeID, userID string, reco
 }
 
 // ReplaceCooking updates a stored cooking record.
-func (s *Store) ReplaceCooking(ctx context.Context, recipeID, userID string, record library.CookingRecord) (library.CookingRecord, error) {
-	if err := requirePersonalUser(ctx, userID); err != nil {
+func (s *LibraryStore) ReplaceCooking(ctx context.Context, recipeID, userID string, record library.CookingRecord) (library.CookingRecord, error) {
+	if err := requireUser(ctx, userID); err != nil {
 		return library.CookingRecord{}, err
 	}
 
@@ -232,8 +232,8 @@ func (s *Store) ReplaceCooking(ctx context.Context, recipeID, userID string, rec
 }
 
 // DeleteCooking removes a cooking record belonging to the recipe and user.
-func (s *Store) DeleteCooking(ctx context.Context, recipeID, userID, cookingID string) error {
-	if err := requirePersonalUser(ctx, userID); err != nil {
+func (s *LibraryStore) DeleteCooking(ctx context.Context, recipeID, userID, cookingID string) error {
+	if err := requireUser(ctx, userID); err != nil {
 		return err
 	}
 

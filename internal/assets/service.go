@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/imaging"
 	"github.com/savorum/savorum/internal/storagebudget"
 )
@@ -308,8 +309,13 @@ func (s *Service) releaseStaging(bytes int64) {
 }
 func (s *Service) recordRejection() { s.admissionMu.Lock(); s.rejected++; s.admissionMu.Unlock() }
 
+// admissionContext carries upload cancellation and deadlines into system accounting.
+type admissionContext struct{ context.Context } //nolint:containedctx // The wrapper strips request values.
+
+func (admissionContext) Value(any) any { return nil }
+
 func (s *Service) admitDurable(ctx context.Context, id ID, size int64) error {
-	usage, stored, err := s.currentUsage(ctx)
+	usage, stored, err := s.currentUsage(access.SystemContext(admissionContext{ctx}))
 	if err != nil {
 		return err
 	}

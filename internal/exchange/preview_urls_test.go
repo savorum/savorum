@@ -5,6 +5,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/importer/webrecipe"
 )
@@ -29,7 +30,7 @@ func TestPreviewURLsCollectsRecipesAndReportsPerURLFailures(t *testing.T) {
 
 	svc := exchange.NewService(&importLibrary{}, &countingAssets{}, exchange.WithPageFetcher(fetcher))
 
-	preview, err := svc.PreviewURLs(t.Context(), []string{"https://example.com/good", "https://example.com/bad"})
+	preview, err := svc.PreviewURLs(access.SystemContext(t.Context()), []string{"https://example.com/good", "https://example.com/bad"})
 	if err != nil {
 		t.Fatalf("PreviewURLs: %v", err)
 	}

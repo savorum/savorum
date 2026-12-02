@@ -6,11 +6,12 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/identity"
 )
 
 func TestRecoveryCodesOneTimeHashRegenerationAndPolicy(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	s := openStore(ctx, t)
 
 	p, err := s.BootstrapAdmin(ctx, "chef", "Chef", "long password for recovery tests")
@@ -107,7 +108,7 @@ func TestRecoveryCodesOneTimeHashRegenerationAndPolicy(t *testing.T) {
 }
 
 func TestRecoveryConcurrentConsumptionAndBoundedRate(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	s := openStore(ctx, t)
 
 	p, err := s.BootstrapAdmin(ctx, "chef", "Chef", "long password for recovery tests")

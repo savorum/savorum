@@ -17,7 +17,7 @@ import (
 
 func TestIngredientFiltersUseLeafNamesBeforePaginationAndGrouping(t *testing.T) {
 	t.Parallel()
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
 	service, err := library.NewService(store, units.DefaultCatalog())
@@ -159,7 +159,7 @@ func TestIngredientFiltersUseLeafNamesBeforePaginationAndGrouping(t *testing.T) 
 func TestIngredientMigrationBackfillsRetainedNamesWithoutNewRevisions(t *testing.T) {
 	t.Parallel()
 
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	if err := registerSearchFunctions(); err != nil {
 		t.Fatal(err)
 	}
@@ -171,7 +171,7 @@ func TestIngredientMigrationBackfillsRetainedNamesWithoutNewRevisions(t *testing
 		t.Fatal(err)
 	}
 
-	partial := &Store{db: &writerDB{raw: database}, dsn: path, path: path}
+	partial := Stores(&DB{&core{db: &writerDB{raw: database}, dsn: path, path: path}})
 
 	t.Cleanup(func() { _ = partial.Close() })
 
@@ -200,7 +200,7 @@ func TestIngredientMigrationBackfillsRetainedNamesWithoutNewRevisions(t *testing
 		t.Fatal(err)
 	}
 
-	store, err := Open(ctx, path)
+	store, err := OpenStores(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}

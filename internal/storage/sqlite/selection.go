@@ -11,7 +11,7 @@ import (
 )
 
 // SuggestRecipes reads a bounded recipe projection using the supported search grammar.
-func (s *Store) SuggestRecipes(ctx context.Context, q string, limit, offset int) ([]library.Summary, error) {
+func (s *LibraryStore) SuggestRecipes(ctx context.Context, q string, limit, offset int) ([]library.Summary, error) {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return nil, err
 	}
@@ -27,7 +27,7 @@ func (s *Store) SuggestRecipes(ctx context.Context, q string, limit, offset int)
 }
 
 // LookupRecipes reads display projections for explicit library entry IDs.
-func (s *Store) LookupRecipes(ctx context.Context, ids []string) ([]library.Summary, error) {
+func (s *LibraryStore) LookupRecipes(ctx context.Context, ids []string) ([]library.Summary, error) {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return nil, err
 	}
@@ -52,12 +52,20 @@ func (s *Store) LookupRecipes(ctx context.Context, ids []string) ([]library.Summ
 }
 
 // SuggestBooks reads a bounded page without book memberships.
-func (s *Store) SuggestBooks(ctx context.Context, q string, limit, offset int) ([]selection.BookSelectionSummary, error) {
+func (s *LibraryStore) SuggestBooks(ctx context.Context, q string, limit, offset int) ([]selection.BookSelectionSummary, error) {
+	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
+		return nil, err
+	}
+
 	return s.selectBooks(ctx, nil, q, limit, offset)
 }
 
 // LookupBooks reads display metadata for explicit book IDs.
-func (s *Store) LookupBooks(ctx context.Context, ids []string) ([]selection.BookSelectionSummary, error) {
+func (s *LibraryStore) LookupBooks(ctx context.Context, ids []string) ([]selection.BookSelectionSummary, error) {
+	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
+		return nil, err
+	}
+
 	if len(ids) == 0 {
 		return []selection.BookSelectionSummary{}, nil
 	}
@@ -65,11 +73,8 @@ func (s *Store) LookupBooks(ctx context.Context, ids []string) ([]selection.Book
 	return s.selectBooks(ctx, ids, "", len(ids), 0)
 }
 
-func (s *Store) selectBooks(ctx context.Context, ids []string, q string, limit, offset int) ([]selection.BookSelectionSummary, error) {
-	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
-		return nil, err
-	}
-
+// selectBooks reads the selected library; callers authorize it.
+func (s *LibraryStore) selectBooks(ctx context.Context, ids []string, q string, limit, offset int) ([]selection.BookSelectionSummary, error) {
 	where := "library_id=? AND deleted_at IS NULL"
 	args := []any{scopeID(ctx)}
 
@@ -107,7 +112,7 @@ func (s *Store) selectBooks(ctx context.Context, ids []string, q string, limit, 
 }
 
 // SuggestSavedMeals reads names and dish counts without loading dishes.
-func (s *Store) SuggestSavedMeals(ctx context.Context, q string, limit, offset int) ([]selection.SavedMealSummary, error) {
+func (s *LibraryStore) SuggestSavedMeals(ctx context.Context, q string, limit, offset int) ([]selection.SavedMealSummary, error) {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return nil, err
 	}

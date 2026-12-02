@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/testfixture"
@@ -19,7 +20,7 @@ import (
 func TestCachedCookingStateFollowsTheRecords(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 	seedRecipe(ctx, t, store, "rcooked")
 
@@ -78,7 +79,7 @@ func TestCachedCookingStateFollowsTheRecords(t *testing.T) {
 func TestImportedCookCountBaselineAddsToActualCookingRecords(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 	seedRecipe(ctx, t, store, "legacy-cooks")
 
@@ -105,7 +106,7 @@ func TestImportedCookCountBaselineAddsToActualCookingRecords(t *testing.T) {
 func TestImportedCookCountsCountInLibraryLists(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 	seedRecipe(ctx, t, store, "imported")
 	seedRecipe(ctx, t, store, "untried")
@@ -152,7 +153,7 @@ func TestImportedCookCountsCountInLibraryLists(t *testing.T) {
 func TestCookingSessionRetryReturnsTheOriginalRecord(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 	seedRecipe(ctx, t, store, "retry-cooking")
 
@@ -187,7 +188,7 @@ func TestCookingSessionRetryReturnsTheOriginalRecord(t *testing.T) {
 func TestRememberedBatchIsOneAnswer(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 	seedRecipe(ctx, t, store, "rbatch")
 
@@ -219,7 +220,7 @@ func seedRecipe(ctx context.Context, t *testing.T, store *Store, id library.Entr
 }
 
 func TestCookingLocalTimeSurvivesAndOrdersWithinDay(t *testing.T) {
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 	seedRecipe(ctx, t, store, "clock-cooking")
 

@@ -14,7 +14,7 @@ import (
 )
 
 // Passkeys returns only public credential material for the specified account.
-func (s *Store) Passkeys(ctx context.Context, userID string) ([]identity.Passkey, error) {
+func (s *AccountStore) Passkeys(ctx context.Context, userID string) ([]identity.Passkey, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT id,user_id,credential_json,name,created_at,last_used_at,rp_id FROM passkeys WHERE user_id=? ORDER BY created_at,id`, userID)
 	if err != nil {
 		return nil, fmt.Errorf("list passkeys: %w", err)
@@ -51,7 +51,11 @@ func (s *Store) Passkeys(ctx context.Context, userID string) ([]identity.Passkey
 }
 
 // StorePasskey persists a verified credential and audits enrollment atomically.
-func (s *Store) StorePasskey(ctx context.Context, userID, name, rp string, c webauthn.Credential) error {
+func (s *AccountStore) StorePasskey(ctx context.Context, userID, name, rp string, c webauthn.Credential) error {
+	if err := requireUser(ctx, userID); err != nil {
+		return err
+	}
+
 	name = strings.TrimSpace(name)
 	if name == "" || len(name) > 100 {
 		return identity.ErrConflict
@@ -96,7 +100,7 @@ func (s *Store) StorePasskey(ctx context.Context, userID, name, rp string, c web
 }
 
 // UpdatePasskeyCredential records verifier-approved counter and backup state with optimistic concurrency.
-func (s *Store) UpdatePasskeyCredential(ctx context.Context, userID string, old, next webauthn.Credential) error {
+func (s *AccountStore) UpdatePasskeyCredential(ctx context.Context, userID string, old, next webauthn.Credential) error {
 	before, err := json.Marshal(old)
 	if err != nil {
 		return fmt.Errorf("UpdatePasskeyCredential: %w", err)
@@ -125,7 +129,11 @@ func (s *Store) UpdatePasskeyCredential(ctx context.Context, userID string, old,
 }
 
 // ChangePasskey renames or revokes an owned passkey; revocation preserves a usable recovery path.
-func (s *Store) ChangePasskey(ctx context.Context, userID, id, name string, remove bool) error {
+func (s *AccountStore) ChangePasskey(ctx context.Context, userID, id, name string, remove bool) error {
+	if err := requireUser(ctx, userID); err != nil {
+		return err
+	}
+
 	name = strings.TrimSpace(name)
 	if !remove && (name == "" || len(name) > 100) {
 		return identity.ErrConflict
@@ -174,7 +182,7 @@ func (s *Store) ChangePasskey(ctx context.Context, userID, id, name string, remo
 }
 
 // SaveWebAuthnCeremony stores a short-lived challenge bound to the initiating browser and session.
-func (s *Store) SaveWebAuthnCeremony(ctx context.Context, token, userID, sessionID, purpose, rp string, data webauthn.SessionData) error {
+func (s *AccountStore) SaveWebAuthnCeremony(ctx context.Context, token, userID, sessionID, purpose, rp string, data webauthn.SessionData) error {
 	if (purpose != "register" && purpose != "login") || (purpose == "register" && (userID == "" || sessionID == "")) {
 		return identity.ErrConflict
 	}
@@ -229,7 +237,7 @@ func (s *Store) SaveWebAuthnCeremony(ctx context.Context, token, userID, session
 }
 
 // TakeWebAuthnCeremony consumes a challenge exactly once, even on failed verification.
-func (s *Store) TakeWebAuthnCeremony(ctx context.Context, token, userID, sessionID, purpose, rp string) (webauthn.SessionData, error) {
+func (s *AccountStore) TakeWebAuthnCeremony(ctx context.Context, token, userID, sessionID, purpose, rp string) (webauthn.SessionData, error) {
 	var (
 		data webauthn.SessionData
 		raw  string
@@ -246,7 +254,7 @@ func (s *Store) TakeWebAuthnCeremony(ctx context.Context, token, userID, session
 }
 
 // CredentialRateLimit reserves a bounded attempt before any credential verification.
-func (s *Store) CredentialRateLimit(ctx context.Context, scope, key string, limit int) error {
+func (s *AccountStore) CredentialRateLimit(ctx context.Context, scope, key string, limit int) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("CredentialRateLimit: %w", err)

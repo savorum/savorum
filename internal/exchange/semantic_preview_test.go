@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/exchange"
 )
 
@@ -15,7 +16,7 @@ func TestSemanticArticleDraftRetainsAttributionAfterTextReview(t *testing.T) {
 <p>Ingredients:</p><ul><li>2 carrots</li><li>1 cup water</li><li>3 g salt</li></ul></article></main></body></html>`
 	service := exchange.NewService(&importLibrary{}, &sourceAssets{})
 
-	preview, err := service.PreviewFiles(context.Background(), []exchange.UploadedImport{{Filename: "broth.html", Data: []byte(body)}})
+	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{Filename: "broth.html", Data: []byte(body)}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -24,7 +25,7 @@ func TestSemanticArticleDraftRetainsAttributionAfterTextReview(t *testing.T) {
 		t.Fatalf("draft preview = %+v", preview)
 	}
 
-	updated, err := service.EditPreviewText(context.Background(), preview.ID, preview.Items[0].ID,
+	updated, err := service.EditPreviewText(access.SystemContext(context.Background()), preview.ID, preview.Items[0].ID,
 		"Reviewed broth\nIngredients\n2 carrots\n1 cup water\n3 g salt\nInstructions\nCombine the ingredients.\nServe the broth warm.")
 	if err != nil {
 		t.Fatal(err)

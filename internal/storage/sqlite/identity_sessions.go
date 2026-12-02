@@ -12,7 +12,7 @@ import (
 )
 
 // CreateSession issues independent random bearer and CSRF secrets, storing only hashes.
-func (s *Store) CreateSession(ctx context.Context, userID, provider string, idle, absolute time.Duration) (identity.SessionCredentials, error) {
+func (s *AccountStore) CreateSession(ctx context.Context, userID, provider string, idle, absolute time.Duration) (identity.SessionCredentials, error) {
 	if idle == 0 {
 		idle = 30 * 24 * time.Hour
 	}
@@ -114,7 +114,7 @@ func (s *Store) CreateSession(ctx context.Context, userID, provider string, idle
 const sessionRefreshInterval = 60
 
 // ResolveSession checks both deadlines and revocation before refreshing idle expiration.
-func (s *Store) ResolveSession(ctx context.Context, token string) (identity.Principal, identity.Session, error) {
+func (s *AccountStore) ResolveSession(ctx context.Context, token string) (identity.Principal, identity.Session, error) {
 	var p identity.Principal
 
 	var session identity.Session
@@ -148,7 +148,7 @@ func (s *Store) ResolveSession(ctx context.Context, token string) (identity.Prin
 }
 
 // CheckCSRF compares the session-bound secret in constant time.
-func (s *Store) CheckCSRF(ctx context.Context, token, csrf string) bool {
+func (s *AccountStore) CheckCSRF(ctx context.Context, token, csrf string) bool {
 	if token == "" || csrf == "" {
 		return false
 	}
@@ -161,7 +161,11 @@ func (s *Store) CheckCSRF(ctx context.Context, token, csrf string) bool {
 }
 
 // Sessions lists active sessions without any authentication secrets.
-func (s *Store) Sessions(ctx context.Context, userID string) ([]identity.Session, error) {
+func (s *AccountStore) Sessions(ctx context.Context, userID string) ([]identity.Session, error) {
+	if err := requireUser(ctx, userID); err != nil {
+		return nil, err
+	}
+
 	rows, err := s.db.QueryContext(ctx, `SELECT b.id,b.created_at,b.last_seen,b.idle_expires,b.absolute_expires,b.provider,b.browser_handoff FROM browser_sessions b WHERE b.user_id=? AND `+liveBrowserSession+` ORDER BY b.created_at DESC,b.id`, userID)
 	if err != nil {
 		return nil, fmt.Errorf("list sessions: %w", err)
@@ -194,16 +198,20 @@ func (s *Store) Sessions(ctx context.Context, userID string) ([]identity.Session
 }
 
 // RevokeSession revokes only a session belonging to the supplied user.
-func (s *Store) RevokeSession(ctx context.Context, userID, sessionID string) error {
+func (s *AccountStore) RevokeSession(ctx context.Context, userID, sessionID string) error {
 	return s.revokeSessions(ctx, userID, sessionID, false)
 }
 
 // RevokeOtherSessions retains only the caller's current session.
-func (s *Store) RevokeOtherSessions(ctx context.Context, userID, keepID string) error {
+func (s *AccountStore) RevokeOtherSessions(ctx context.Context, userID, keepID string) error {
+	if err := requireUser(ctx, userID); err != nil {
+		return err
+	}
+
 	return s.revokeSessions(ctx, userID, keepID, true)
 }
 
-func (s *Store) revokeSessions(ctx context.Context, userID, id string, others bool) error {
+func (s *AccountStore) revokeSessions(ctx context.Context, userID, id string, others bool) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("begin session revocation: %w", err)

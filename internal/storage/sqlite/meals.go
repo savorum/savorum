@@ -16,7 +16,7 @@ import (
 	"github.com/savorum/savorum/internal/recipe"
 )
 
-var _ meal.Persistence = (*Store)(nil)
+var _ meal.Persistence = (*PlanningStore)(nil)
 
 var mealColumns = `id, library_id, name, date, meal_type, notes, revision, created_at, updated_at, skipped,
 	created_by, ` + actorDisplayFor("meals.created_by") + `, updated_by, ` + actorDisplayFor("meals.updated_by")
@@ -31,7 +31,7 @@ const dishRecipeImageSQL = `COALESCE((SELECT assets.id FROM library_recipes JOIN
 	WHERE library_recipes.id = entry_id AND library_recipes.deleted_at IS NULL AND assets.storage_key IS NOT NULL), '')`
 
 // CreateMeal persists a new meal and its dishes in one transaction.
-func (s *Store) CreateMeal(ctx context.Context, _ string, m meal.Meal) error {
+func (s *PlanningStore) CreateMeal(ctx context.Context, _ string, m meal.Meal) error {
 	if err := s.authorizeScope(ctx, access.Editor); err != nil {
 		return operationError("CreateMeal", err)
 	}
@@ -81,7 +81,7 @@ func (s *Store) CreateMeal(ctx context.Context, _ string, m meal.Meal) error {
 }
 
 // GetMeal retrieves a meal with its dishes.
-func (s *Store) GetMeal(ctx context.Context, libraryID, id string) (meal.Meal, error) {
+func (s *PlanningStore) GetMeal(ctx context.Context, libraryID, id string) (meal.Meal, error) {
 	if err := s.scopedObject(ctx, "meals", id, access.Viewer); err != nil {
 		return meal.Meal{}, operationError("GetMeal", err)
 	}
@@ -107,7 +107,7 @@ func (s *Store) GetMeal(ctx context.Context, libraryID, id string) (meal.Meal, e
 }
 
 // ListMeals returns meals matching the given options.
-func (s *Store) ListMeals(ctx context.Context, libraryID string, options meal.ListOptions) ([]meal.Meal, int, error) {
+func (s *PlanningStore) ListMeals(ctx context.Context, libraryID string, options meal.ListOptions) ([]meal.Meal, int, error) {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return nil, 0, operationError("ListMeals", err)
 	}
@@ -217,7 +217,7 @@ func (s *Store) ListMeals(ctx context.Context, libraryID string, options meal.Li
 }
 
 // UpdateMeal atomically replaces a meal aggregate with optimistic concurrency.
-func (s *Store) UpdateMeal(ctx context.Context, libraryID string, m meal.Meal, expectedRevision uint64) error {
+func (s *PlanningStore) UpdateMeal(ctx context.Context, libraryID string, m meal.Meal, expectedRevision uint64) error {
 	if err := s.scopedObject(ctx, "meals", m.ID, access.Editor); err != nil {
 		return operationError("UpdateMeal", err)
 	}
@@ -269,7 +269,7 @@ func (s *Store) UpdateMeal(ctx context.Context, libraryID string, m meal.Meal, e
 }
 
 // DeleteMeal removes a meal and its dishes (cascaded by FK).
-func (s *Store) DeleteMeal(ctx context.Context, libraryID, id string, expectedRevision uint64) error {
+func (s *PlanningStore) DeleteMeal(ctx context.Context, libraryID, id string, expectedRevision uint64) error {
 	if err := s.scopedObject(ctx, "meals", id, access.Editor); err != nil {
 		return operationError("DeleteMeal", err)
 	}
@@ -303,7 +303,7 @@ func (s *Store) DeleteMeal(ctx context.Context, libraryID, id string, expectedRe
 }
 
 // AddDish inserts a dish into an existing meal.
-func (s *Store) AddDish(ctx context.Context, libraryID, mealID string, d meal.Dish) error {
+func (s *PlanningStore) AddDish(ctx context.Context, libraryID, mealID string, d meal.Dish) error {
 	if err := s.scopedObject(ctx, "meals", mealID, access.Editor); err != nil {
 		return operationError("AddDish", err)
 	}
@@ -346,7 +346,7 @@ func (s *Store) AddDish(ctx context.Context, libraryID, mealID string, d meal.Di
 }
 
 // UpdateDish replaces a dish's metadata.
-func (s *Store) UpdateDish(ctx context.Context, libraryID, mealID string, d meal.Dish) error {
+func (s *PlanningStore) UpdateDish(ctx context.Context, libraryID, mealID string, d meal.Dish) error {
 	if err := s.scopedObject(ctx, "meals", mealID, access.Editor); err != nil {
 		return operationError("UpdateDish", err)
 	}
@@ -423,7 +423,7 @@ func (s *Store) UpdateDish(ctx context.Context, libraryID, mealID string, d meal
 }
 
 // RemoveDish deletes a dish from a meal.
-func (s *Store) RemoveDish(ctx context.Context, libraryID, mealID, dishID string) error {
+func (s *PlanningStore) RemoveDish(ctx context.Context, libraryID, mealID, dishID string) error {
 	if err := s.scopedObject(ctx, "meals", mealID, access.Editor); err != nil {
 		return operationError("RemoveDish", err)
 	}
@@ -457,7 +457,7 @@ func (s *Store) RemoveDish(ctx context.Context, libraryID, mealID, dishID string
 }
 
 // ReorderDishes updates dish positions within a meal.
-func (s *Store) ReorderDishes(ctx context.Context, libraryID, mealID string, dishIDs []string) error {
+func (s *PlanningStore) ReorderDishes(ctx context.Context, libraryID, mealID string, dishIDs []string) error {
 	if err := s.scopedObject(ctx, "meals", mealID, access.Editor); err != nil {
 		return operationError("ReorderDishes", err)
 	}

@@ -12,7 +12,7 @@ import (
 )
 
 func TestBrowserSessionEndsAtItsIdleLimit(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
 	admin, err := store.BootstrapAdmin(ctx, "admin", "Admin", "long passphrase for admin")
@@ -40,7 +40,7 @@ func TestBrowserSessionEndsAtItsIdleLimit(t *testing.T) {
 
 // Set status directly to verify credential checks independently of session revocation.
 func TestCredentialsOfAnInactiveUserStopWorking(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
 	admin, err := store.BootstrapAdmin(ctx, "admin", "Admin", "long passphrase for admin")
@@ -76,7 +76,7 @@ func TestCredentialsOfAnInactiveUserStopWorking(t *testing.T) {
 }
 
 func TestPersonalTokenNeedsItsIssuingProvider(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
 	admin, err := store.BootstrapAdmin(ctx, "admin", "Admin", "long passphrase for admin")
@@ -99,7 +99,7 @@ func TestPersonalTokenNeedsItsIssuingProvider(t *testing.T) {
 }
 
 func TestRefusedAutomationJobIsRecordedAsFailedOnce(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
 	admin, err := store.BootstrapAdmin(ctx, "admin", "Admin", "long passphrase for admin")
@@ -129,7 +129,7 @@ func TestRefusedAutomationJobIsRecordedAsFailedOnce(t *testing.T) {
 }
 
 func TestBrowserSessionActivityWritesAreThrottled(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
 	admin, err := store.BootstrapAdmin(ctx, "admin", "Admin", "long passphrase for admin")
@@ -174,7 +174,7 @@ func TestBrowserSessionActivityWritesAreThrottled(t *testing.T) {
 }
 
 func TestIdleWebhookDispatchDoesNotTakeTheWriter(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
 	if err := store.EnqueueWebhookEvents(ctx); err != nil {

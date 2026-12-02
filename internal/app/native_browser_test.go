@@ -9,8 +9,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
+	"github.com/savorum/savorum/internal/httpsecurity"
 	"github.com/savorum/savorum/internal/identity"
-	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 )
 
 func TestBrowserPasskeyHandoff(t *testing.T) {
@@ -18,13 +20,13 @@ func TestBrowserPasskeyHandoff(t *testing.T) {
 		t.Run(scenario, func(t *testing.T) {
 			f := newNativeFixture(t)
 
-			store, err := sqlite.Open(t.Context(), f.database)
+			store, err := sqlitetest.Open(t.Context(), f.database)
 			if err != nil {
 				t.Fatal(err)
 			}
 			defer store.Close()
 
-			user, err := store.BootstrapAdmin(t.Context(), "owner", "Owner", "a long enough owner passphrase")
+			user, err := store.BootstrapAdmin(access.SystemContext(t.Context()), "owner", "Owner", "a long enough owner passphrase")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -46,7 +48,7 @@ func TestBrowserPasskeyHandoff(t *testing.T) {
 					t.Fatal(e)
 				}
 
-				browser.Jar.SetCookies(origin, []*http.Cookie{{Name: identity.SessionCookie, Value: source.Token, Path: "/", Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode}})
+				browser.Jar.SetCookies(origin, []*http.Cookie{{Name: httpsecurity.SessionCookie, Value: source.Token, Path: "/", Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode}})
 			}
 
 			browser.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
@@ -85,7 +87,7 @@ func TestBrowserPasskeyHandoff(t *testing.T) {
 			}
 
 			origin, _ := url.Parse(f.server.URL)
-			browser.Jar.SetCookies(origin, []*http.Cookie{{Name: identity.SessionCookie, Value: source.Token, Path: "/", Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode}})
+			browser.Jar.SetCookies(origin, []*http.Cookie{{Name: httpsecurity.SessionCookie, Value: source.Token, Path: "/", Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode}})
 
 			if scenario == "missing-browser-cookie" {
 				browser = f.browser()
@@ -190,7 +192,7 @@ func TestBrowserPasskeyHandoff(t *testing.T) {
 				var token string
 
 				for _, cookie := range result.Cookies() {
-					if cookie.Name == identity.SessionCookie {
+					if cookie.Name == httpsecurity.SessionCookie {
 						token = cookie.Value
 					}
 				}

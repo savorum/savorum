@@ -39,7 +39,7 @@ func (a *application) openAssets(ctx context.Context, databasePath, assetPath st
 		_ = store.Close()
 	}
 
-	service, err := assets.NewService(store, blobStore)
+	service, err := assets.NewService(sqlite.NewAssetStore(store), blobStore)
 	if err != nil {
 		closeStore()
 		return nil, nil, err
@@ -63,13 +63,13 @@ func newCollectAssetsCommand(savorum *application) *cobra.Command {
 		Example: "  savorum gc-assets --database /data/library.db --grace 48h",
 		Args:    usageArgs(cobra.NoArgs),
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			service, closeStore, err := savorum.openAssets(cmd.Context(), databasePath, assetPath)
+			service, closeStore, err := savorum.openAssets(maintenanceContext(cmd), databasePath, assetPath)
 			if err != nil {
 				return err
 			}
 			defer closeStore()
 
-			removed, err := service.CollectGarbage(cmd.Context(), grace)
+			removed, err := service.CollectGarbage(maintenanceContext(cmd), grace)
 			if err != nil {
 				return err
 			}
@@ -104,13 +104,13 @@ func newScrubAssetsCommand(savorum *application) *cobra.Command {
 		Example: "  savorum scrub-assets --database /data/library.db --assets /data/assets",
 		Args:    usageArgs(cobra.NoArgs),
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			service, closeStore, err := savorum.openAssets(cmd.Context(), databasePath, assetPath)
+			service, closeStore, err := savorum.openAssets(maintenanceContext(cmd), databasePath, assetPath)
 			if err != nil {
 				return err
 			}
 			defer closeStore()
 
-			report, err := service.Scrub(cmd.Context())
+			report, err := service.Scrub(maintenanceContext(cmd))
 			if err != nil {
 				return err
 			}

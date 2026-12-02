@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/testfixture"
@@ -13,9 +14,9 @@ import (
 )
 
 func TestTranslationsAreSeparateRecipesGroupedBySearch(t *testing.T) {
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
-	store, err := Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	store, err := OpenStores(ctx, filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -141,9 +142,9 @@ func TestTranslationsAreSeparateRecipesGroupedBySearch(t *testing.T) {
 }
 
 func TestANewTranslationStartsFromAnUnboundCopy(t *testing.T) {
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
-	store, err := Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	store, err := OpenStores(ctx, filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -17,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/capacity"
 	"github.com/savorum/savorum/internal/storage/filepolicy"
 )
@@ -65,11 +66,11 @@ func smallBudgetArchive(t *testing.T) (string, int64) {
 
 func TestBackupExpansionBudgetPreflightsAggregateAndAllowsOverride(t *testing.T) {
 	archive, expanded := smallBudgetArchive(t)
-	if _, err := inspectBackup(t.Context(), archive, Limits{MaximumExpandedBytes: expanded - 1}); err == nil || !strings.Contains(err.Error(), "expansion budget") {
+	if _, err := inspectBackup(access.SystemContext(t.Context()), archive, Limits{MaximumExpandedBytes: expanded - 1}); err == nil || !strings.Contains(err.Error(), "expansion budget") {
 		t.Fatalf("aggregate budget: %v", err)
 	}
 
-	backup, err := inspectBackup(t.Context(), archive, Limits{MaximumExpandedBytes: expanded})
+	backup, err := inspectBackup(access.SystemContext(t.Context()), archive, Limits{MaximumExpandedBytes: expanded})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +81,7 @@ func TestBackupExpansionBudgetPreflightsAggregateAndAllowsOverride(t *testing.T)
 	}
 
 	target := filepath.Join(t.TempDir(), "untouched", "instance.db")
-	if err := RestoreWithLimits(t.Context(), archive, target, target+"-assets", Limits{MaximumExpandedBytes: expanded - 1}); err == nil {
+	if err := RestoreWithLimits(access.SystemContext(t.Context()), archive, target, target+"-assets", Limits{MaximumExpandedBytes: expanded - 1}); err == nil {
 		t.Fatal("restore accepted oversized archive")
 	}
 
@@ -89,7 +90,7 @@ func TestBackupExpansionBudgetPreflightsAggregateAndAllowsOverride(t *testing.T)
 	}
 
 	for _, limit := range []int64{0, -1, math.MaxInt64} {
-		if _, err := VerifyWithLimits(t.Context(), archive, Limits{MaximumExpandedBytes: limit}); err == nil {
+		if _, err := VerifyWithLimits(access.SystemContext(t.Context()), archive, Limits{MaximumExpandedBytes: limit}); err == nil {
 			t.Fatalf("invalid budget %d accepted", limit)
 		}
 	}
@@ -118,7 +119,7 @@ func TestBackupManifestSizeMismatchRejectsBeforeExtraction(t *testing.T) {
 		return name, data
 	})
 
-	if _, err := inspectBackup(t.Context(), target, Limits{MaximumExpandedBytes: expanded + 100}); err == nil || !strings.Contains(err.Error(), "wrong size") {
+	if _, err := inspectBackup(access.SystemContext(t.Context()), target, Limits{MaximumExpandedBytes: expanded + 100}); err == nil || !strings.Contains(err.Error(), "wrong size") {
 		t.Fatalf("mismatched asset metadata: %v", err)
 	}
 }
@@ -149,7 +150,7 @@ func TestBackupDirectoryPreflightBoundsAllocationIncludingZIP64(t *testing.T) {
 				}
 			}
 
-			if err := preflightArchiveDirectory(t.Context(), bytes.NewReader(data), int64(len(data)), Limits{MaximumExpandedBytes: 4096, MaximumFiles: 8, MaximumDirectoryBytes: 1024}); (err != nil) != over {
+			if err := preflightArchiveDirectory(access.SystemContext(t.Context()), bytes.NewReader(data), int64(len(data)), Limits{MaximumExpandedBytes: 4096, MaximumFiles: 8, MaximumDirectoryBytes: 1024}); (err != nil) != over {
 				t.Fatalf("zip64=%v over=%v: %v", zip64, over, err)
 			}
 		}
@@ -159,13 +160,13 @@ func TestBackupDirectoryPreflightBoundsAllocationIncludingZIP64(t *testing.T) {
 func TestBackupExtractionObservesCancellationDuringRead(t *testing.T) {
 	archive, expanded := smallBudgetArchive(t)
 
-	backup, err := inspectBackup(t.Context(), archive, Limits{MaximumExpandedBytes: expanded})
+	backup, err := inspectBackup(access.SystemContext(t.Context()), archive, Limits{MaximumExpandedBytes: expanded})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer backup.Close()
 
-	ctx, cancel := context.WithCancel(t.Context())
+	ctx, cancel := context.WithCancel(access.SystemContext(t.Context()))
 	defer cancel()
 
 	file := backup.files["savorum.db"]
@@ -198,7 +199,7 @@ func (r cancelReader) Read(p []byte) (int, error) {
 }
 
 func TestBackupCancelledBeforeInspectionAndInstall(t *testing.T) {
-	ctx, cancel := context.WithCancel(t.Context())
+	ctx, cancel := context.WithCancel(access.SystemContext(t.Context()))
 	cancel()
 
 	archive, _ := smallBudgetArchive(t)
@@ -225,7 +226,7 @@ func TestBackupStagingCapacityAndArithmetic(t *testing.T) {
 
 	archive, expanded := smallBudgetArchive(t)
 
-	backup, err := inspectBackup(t.Context(), archive, Limits{MaximumExpandedBytes: expanded})
+	backup, err := inspectBackup(access.SystemContext(t.Context()), archive, Limits{MaximumExpandedBytes: expanded})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -247,11 +248,11 @@ func TestBackupDirectoryCountsActualRecordsBeforeAllocation(t *testing.T) {
 	binary.LittleEndian.PutUint32(header[:4], 0x02014b50)
 
 	data := bytes.Repeat(header[:], 9)
-	if err := countArchiveDirectory(t.Context(), bytes.NewReader(data), 0, int64(len(data)), 0, 8); err == nil || !strings.Contains(err.Error(), "metadata budget") {
+	if err := countArchiveDirectory(access.SystemContext(t.Context()), bytes.NewReader(data), 0, int64(len(data)), 0, 8); err == nil || !strings.Contains(err.Error(), "metadata budget") {
 		t.Fatalf("forged entry count: %v", err)
 	}
 
-	if err := countArchiveDirectory(t.Context(), bytes.NewReader(header[:]), 0, int64(len(header)), 0); err == nil || !strings.Contains(err.Error(), "count does not match") {
+	if err := countArchiveDirectory(access.SystemContext(t.Context()), bytes.NewReader(header[:]), 0, int64(len(header)), 0); err == nil || !strings.Contains(err.Error(), "count does not match") {
 		t.Fatalf("incorrect entry count: %v", err)
 	}
 }
@@ -267,7 +268,7 @@ func TestBackupDirectoryRejectsUncountedTrailingRecords(t *testing.T) {
 	binary.LittleEndian.PutUint32(end[12:16], 46)
 
 	data = append(data, end[:]...)
-	if err := preflightArchiveDirectory(t.Context(), bytes.NewReader(data), int64(len(data))); err == nil {
+	if err := preflightArchiveDirectory(access.SystemContext(t.Context()), bytes.NewReader(data), int64(len(data))); err == nil {
 		t.Fatal("ZIP directory hid trailing member allocations beyond its declared size")
 	}
 }
@@ -294,7 +295,7 @@ func TestBackupCompressedStreamCancellationWithoutDecodedOutput(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	ctx, cancel := context.WithCancel(t.Context())
+	ctx, cancel := context.WithCancel(access.SystemContext(t.Context()))
 	defer cancel()
 
 	source := &cancelArchiveReaderAt{reader: bytes.NewReader(archive.Bytes()), cancel: cancel}
@@ -362,7 +363,7 @@ func TestBackupZIP64LargeMemberAndOffsetPreflight(t *testing.T) {
 		}
 
 		reader := prefixedArchiveReaderAt{data: data.Bytes(), prefix: offset}
-		if err := preflightArchiveDirectory(t.Context(), reader, offset+int64(data.Len())); err != nil {
+		if err := preflightArchiveDirectory(access.SystemContext(t.Context()), reader, offset+int64(data.Len())); err != nil {
 			t.Fatalf("ZIP64 member with offset %d: %v", offset, err)
 		}
 	}

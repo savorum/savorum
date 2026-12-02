@@ -27,7 +27,7 @@ type storedAssistantRequest struct {
 }
 
 // RegisterAssistantClient stores validated public OAuth client metadata.
-func (s *Store) RegisterAssistantClient(ctx context.Context, c identity.OAuthClient) (identity.OAuthClient, error) {
+func (s *AccountStore) RegisterAssistantClient(ctx context.Context, c identity.OAuthClient) (identity.OAuthClient, error) {
 	id, err := opaqueToken()
 	if err != nil {
 		return c, operationError("assistant connection", err)
@@ -46,7 +46,7 @@ func (s *Store) RegisterAssistantClient(ctx context.Context, c identity.OAuthCli
 }
 
 // AssistantClient resolves client metadata.
-func (s *Store) AssistantClient(ctx context.Context, id string) (identity.OAuthClient, error) {
+func (s *AccountStore) AssistantClient(ctx context.Context, id string) (identity.OAuthClient, error) {
 	var c identity.OAuthClient
 
 	if id == "savorum-device" {
@@ -64,7 +64,7 @@ func (s *Store) AssistantClient(ctx context.Context, id string) (identity.OAuthC
 }
 
 // CreateAssistantRequest retains only the hash of the exchange secret.
-func (s *Store) CreateAssistantRequest(ctx context.Context, in identity.AuthorizationRequest) (identity.AuthorizationRequest, string, error) {
+func (s *AccountStore) CreateAssistantRequest(ctx context.Context, in identity.AuthorizationRequest) (identity.AuthorizationRequest, string, error) {
 	secret, err := opaqueToken()
 	if err != nil {
 		return in, "", operationError("assistant connection", err)
@@ -103,7 +103,7 @@ func (s *Store) CreateAssistantRequest(ctx context.Context, in identity.Authoriz
 }
 
 // AssistantRequest returns an unexpired approval request.
-func (s *Store) AssistantRequest(ctx context.Context, code string) (identity.AuthorizationRequest, error) {
+func (s *AccountStore) AssistantRequest(ctx context.Context, code string) (identity.AuthorizationRequest, error) {
 	return assistantRequest(ctx, s.db, strings.ToUpper(strings.ReplaceAll(code, "-", "")), false)
 }
 
@@ -149,15 +149,15 @@ func assistantRequestExpiry(exchange bool) string {
 }
 
 // ApproveAssistantRequest requires the same recent browser authority as token creation.
-func (s *Store) ApproveAssistantRequest(ctx context.Context, code, library string, write, remember, deny bool, policy identity.TokenPolicy) (identity.AuthorizationRequest, string, error) {
+func (s *AccountStore) ApproveAssistantRequest(ctx context.Context, code, library string, write, remember, deny bool, policy identity.TokenPolicy) (identity.AuthorizationRequest, string, error) {
+	p, ok := identity.FromContext(ctx)
+	if !ok || strings.HasPrefix(p.CredentialID, "pat:") {
+		return identity.AuthorizationRequest{}, "", access.ErrForbidden
+	}
+
 	in, err := s.AssistantRequest(ctx, code)
 	if err != nil || in.Status != "pending" {
 		return in, "", identity.ErrConflict
-	}
-
-	p, ok := identity.FromContext(ctx)
-	if !ok || strings.HasPrefix(p.CredentialID, "pat:") {
-		return in, "", access.ErrForbidden
 	}
 
 	if deny {
@@ -245,7 +245,7 @@ func bindAssistantApproval(ctx context.Context, tx *sql.Tx, in identity.Authoriz
 }
 
 // ExchangeAssistantCredential consumes codes and rotates refresh tokens atomically.
-func (s *Store) ExchangeAssistantCredential(ctx context.Context, kind, secret, client, resource, redirect, verifier string) (identity.ConnectionCredentials, string, error) {
+func (s *AccountStore) ExchangeAssistantCredential(ctx context.Context, kind, secret, client, resource, redirect, verifier string) (identity.ConnectionCredentials, string, error) {
 	var out identity.ConnectionCredentials
 
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -452,7 +452,7 @@ func consumeAssistantCode(ctx context.Context, tx *sql.Tx, kind, secret, client,
 }
 
 // AssistantConnections lists current grants for the signed-in account.
-func (s *Store) AssistantConnections(ctx context.Context) ([]identity.Connection, error) {
+func (s *AccountStore) AssistantConnections(ctx context.Context) ([]identity.Connection, error) {
 	p, ok := identity.FromContext(ctx)
 	if !ok || strings.HasPrefix(p.CredentialID, "pat:") {
 		return nil, access.ErrForbidden

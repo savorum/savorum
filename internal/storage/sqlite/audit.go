@@ -37,7 +37,7 @@ func appendAudit(ctx context.Context, tx *sql.Tx, event identity.AuditEvent) err
 }
 
 // AuditEvents enforces current administrator or library-owner access before querying.
-func (s *Store) AuditEvents(ctx context.Context, f identity.AuditFilter) ([]identity.AuditEvent, error) {
+func (s *AccountStore) AuditEvents(ctx context.Context, f identity.AuditFilter) ([]identity.AuditEvent, error) {
 	p, ok := identity.FromContext(ctx)
 	if !ok {
 		return nil, access.ErrForbidden
@@ -123,7 +123,7 @@ func identityAuditEvent(actor, target, action string) identity.AuditEvent {
 }
 
 // One global persisted bucket bounds audit amplification even when attackers rotate addresses/accounts.
-func (s *Store) auditLoginFailure(ctx context.Context) error {
+func (s *core) auditLoginFailure(ctx context.Context) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("begin failed login audit: %w", err)
@@ -154,7 +154,7 @@ func (s *Store) auditLoginFailure(ctx context.Context) error {
 }
 
 // RecordAuthenticationFailure applies the same global audit bound to every provider.
-func (s *Store) RecordAuthenticationFailure(ctx context.Context) error {
+func (s *AccountStore) RecordAuthenticationFailure(ctx context.Context) error {
 	return s.auditLoginFailure(ctx)
 }
 

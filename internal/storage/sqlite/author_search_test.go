@@ -18,7 +18,7 @@ import (
 
 func TestAuthorFilterUsesCreditsBeforePaginationAndGrouping(t *testing.T) {
 	t.Parallel()
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
 	service, err := library.NewService(store, units.DefaultCatalog())
@@ -131,7 +131,7 @@ func TestAuthorFilterUsesCreditsBeforePaginationAndGrouping(t *testing.T) {
 
 func TestRecipeAuthorMigrationBackfillsAndRevisionsRefreshNames(t *testing.T) {
 	t.Parallel()
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 
 	path := filepath.Join(t.TempDir(), "upgrade.db")
 	if err := registerSearchFunctions(); err != nil {
@@ -143,7 +143,7 @@ func TestRecipeAuthorMigrationBackfillsAndRevisionsRefreshNames(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	partial := &Store{db: &writerDB{raw: database}, dsn: path, path: path}
+	partial := Stores(&DB{&core{db: &writerDB{raw: database}, dsn: path, path: path}})
 
 	t.Cleanup(func() { _ = partial.Close() })
 
@@ -171,7 +171,7 @@ func TestRecipeAuthorMigrationBackfillsAndRevisionsRefreshNames(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	store, err := Open(ctx, path)
+	store, err := OpenStores(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}

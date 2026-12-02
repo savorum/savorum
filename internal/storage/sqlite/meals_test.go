@@ -13,7 +13,7 @@ import (
 )
 
 func TestMealAttributionAndPlannedRecipeLifecycle(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
 	principal, err := store.LocalPrincipal(ctx)
@@ -103,7 +103,7 @@ func TestMealAttributionAndPlannedRecipeLifecycle(t *testing.T) {
 }
 
 func TestRecipeRenameRenamesDishesStillNamedAfterIt(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
 	principal, err := store.LocalPrincipal(ctx)

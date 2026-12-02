@@ -10,6 +10,8 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/savorum/savorum/internal/routecatalog"
+
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 	"github.com/savorum/savorum/internal/identity"
@@ -141,7 +143,7 @@ func registerPrint(api huma.API, printer PrintService) {
 
 func registerPrintWithSources(api huma.API, printer PrintService, shoppingSvc ShoppingService, mealSvc MealService) {
 	huma.Register(api, huma.Operation{
-		OperationID:   "create-print-document",
+		OperationID: "create-print-document", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead, viewerWrite()),
 		Method:        http.MethodPost,
 		Path:          "/api/v1/print/documents",
 		Summary:       "Create a print document",
@@ -179,7 +181,7 @@ func registerPrintWithSources(api huma.API, printer PrintService, shoppingSvc Sh
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID: "get-print-document",
+		OperationID: "get-print-document", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead),
 		Method:      http.MethodGet,
 		Path:        "/api/v1/print/documents/{id}",
 		Summary:     "Get a print document",
@@ -207,7 +209,7 @@ func registerPrintWithSources(api huma.API, printer PrintService, shoppingSvc Sh
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID: "head-print-document", Method: http.MethodHead, Path: "/api/v1/print/documents/{id}",
+		OperationID: "head-print-document", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead), Method: http.MethodHead, Path: "/api/v1/print/documents/{id}",
 		Summary: "Head a print document", Tags: []string{"Print"},
 		Errors: []int{http.StatusNotFound}, DefaultStatus: http.StatusOK,
 	}, func(ctx context.Context, input *readPrintInput) (*printDocumentHeaders, error) {

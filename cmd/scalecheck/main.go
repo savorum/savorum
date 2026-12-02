@@ -93,7 +93,7 @@ func run() error {
 
 	defer func() { _ = store.Close() }()
 
-	principal, err := store.LocalPrincipal(ctx)
+	principal, err := sqlite.NewAccountStore(store).LocalPrincipal(ctx)
 	if err != nil {
 		return fmt.Errorf("resolve scale fixture user: %w", err)
 	}
@@ -142,12 +142,12 @@ func run() error {
 			return e
 		}
 
-		blobs, e = assets.NewService(store, fileStore)
+		blobs, e = assets.NewService(sqlite.NewAssetStore(store), fileStore)
 		if e != nil {
 			return e
 		}
 
-		application, e = app.New(store, units.DefaultCatalog(), app.Options{Assets: blobs})
+		application, e = app.New(app.SQLite(store), units.DefaultCatalog(), app.Options{Assets: blobs})
 
 		return e
 	}); err != nil {
@@ -157,7 +157,7 @@ func run() error {
 	defer application.Renderer.Close()
 	defer application.ImportJobs.Close()
 
-	service, err := library.NewService(store, units.DefaultCatalog())
+	service, err := library.NewService(sqlite.NewLibraryStore(store), units.DefaultCatalog())
 	if err != nil {
 		return fmt.Errorf("create scale fixture library service: %w", err)
 	}
@@ -259,7 +259,7 @@ func newMeasure(report *result, budgets map[string]float64) measureFunc {
 	}
 }
 
-func verifyFixture(ctx context.Context, store *sqlite.Store, count int, contract scalefixture.Contract) error {
+func verifyFixture(ctx context.Context, store *sqlite.DB, count int, contract scalefixture.Contract) error {
 	usage, err := store.StorageUsage(ctx)
 	if err != nil {
 		return err
@@ -274,12 +274,12 @@ func verifyFixture(ctx context.Context, store *sqlite.Store, count int, contract
 		return fmt.Errorf("input does not match the shared fixture contract: %+v", usage)
 	}
 
-	tags, err := store.ListTags(ctx)
+	tags, err := sqlite.NewLibraryStore(store).ListTags(ctx)
 	if err != nil {
 		return err
 	}
 
-	facets, err := store.ListFacets(ctx, "")
+	facets, err := sqlite.NewLibraryStore(store).ListFacets(ctx, "")
 	if err != nil {
 		return err
 	}
@@ -521,7 +521,7 @@ func verifyRestore(ctx context.Context, backup, directory string, before capacit
 	return restored.IntegrityCheck(ctx)
 }
 
-func benchmarkWrites(ctx context.Context, store *sqlite.Store, service *library.Service, entry library.Entry, count, samples int, measure measureFunc) error {
+func benchmarkWrites(ctx context.Context, store *sqlite.DB, service *library.Service, entry library.Entry, count, samples int, measure measureFunc) error {
 	if err := measure("save", samples, func() error {
 		entry.Recipe.Description += " A tested adjustment."
 

@@ -97,7 +97,7 @@ func newCreateAdminCommand(savorum *application) *cobra.Command {
 			"  savorum user create-admin --database /data/savorum.db --login chef --password-file -",
 		Args: usageArgs(cobra.NoArgs),
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			return runAccountCommand(cmd, savorum, &account, func(ctx context.Context, store *sqlite.Store, login, password string) error {
+			return runAccountCommand(cmd, savorum, &account, func(ctx context.Context, store *sqlite.AccountStore, login, password string) error {
 				principal, err := store.BootstrapAdmin(ctx, login, account.display, password)
 				if err != nil {
 					return err
@@ -129,7 +129,7 @@ func newCreateUserCommand(savorum *application) *cobra.Command {
 		Example: "  savorum user create --database /data/savorum.db --actor ADMIN_USER_ID --login sam",
 		Args:    usageArgs(cobra.NoArgs),
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			return runAccountCommand(cmd, savorum, &account, func(ctx context.Context, store *sqlite.Store, login, password string) error {
+			return runAccountCommand(cmd, savorum, &account, func(ctx context.Context, store *sqlite.AccountStore, login, password string) error {
 				principal, err := store.CreateLocalUser(ctx, actor, login, account.display, password)
 				if err != nil {
 					return err
@@ -170,7 +170,7 @@ func newResetPasswordCommand(savorum *application) *cobra.Command {
 				return err
 			}
 
-			store, closeStore, err := savorum.openAccounts(cmd.Context(), account.database)
+			store, closeStore, err := savorum.openAccounts(maintenanceContext(cmd), account.database)
 			if err != nil {
 				return err
 			}
@@ -182,12 +182,12 @@ func newResetPasswordCommand(savorum *application) *cobra.Command {
 			}
 
 			if login := strings.TrimSpace(account.login); login != "" {
-				if err := store.EstablishLocalPassword(cmd.Context(), userID, login, password); errors.Is(err, identity.ErrConflict) {
+				if err := store.EstablishLocalPassword(maintenanceContext(cmd), userID, login, password); errors.Is(err, identity.ErrConflict) {
 					return errors.New("the account already has a local login; omit --login to reset its password")
 				} else if err != nil {
 					return err
 				}
-			} else if err := store.RecoverPassword(cmd.Context(), userID, password); errors.Is(err, identity.ErrConflict) {
+			} else if err := store.RecoverPassword(maintenanceContext(cmd), userID, password); errors.Is(err, identity.ErrConflict) {
 				return errors.New("the account has no local login; add --login to give it one")
 			} else if err != nil {
 				return err
@@ -214,13 +214,13 @@ func runAccountCommand(
 	cmd *cobra.Command,
 	savorum *application,
 	account *accountFlags,
-	act func(ctx context.Context, store *sqlite.Store, login, password string) error,
+	act func(ctx context.Context, store *sqlite.AccountStore, login, password string) error,
 ) error {
 	if err := account.requireAnswerable(savorum, true); err != nil {
 		return err
 	}
 
-	store, closeStore, err := savorum.openAccounts(cmd.Context(), account.database)
+	store, closeStore, err := savorum.openAccounts(maintenanceContext(cmd), account.database)
 	if err != nil {
 		return err
 	}
@@ -238,21 +238,39 @@ func runAccountCommand(
 		return err
 	}
 
-	return act(cmd.Context(), store, login, password)
+	return act(maintenanceContext(cmd), store, login, password)
 }
 
-func (a *application) openAccounts(ctx context.Context, databasePath string) (*sqlite.Store, func(), error) {
+func (a *application) openAccounts(ctx context.Context, databasePath string) (*sqlite.AccountStore, func(), error) {
+	db, closeDB, err := a.openDatabase(ctx, databasePath)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return sqlite.NewAccountStore(db), closeDB, nil
+}
+
+func (a *application) openInstance(ctx context.Context, databasePath string) (*sqlite.InstanceStore, func(), error) {
+	db, closeDB, err := a.openDatabase(ctx, databasePath)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return sqlite.NewInstanceStore(db), closeDB, nil
+}
+
+func (a *application) openDatabase(ctx context.Context, databasePath string) (*sqlite.DB, func(), error) {
 	policy, err := a.storagePolicy()
 	if err != nil {
 		return nil, nil, err
 	}
 
-	store, err := sqlite.Open(ctx, databasePath, sqlite.WithFilePolicy(policy))
+	db, err := sqlite.Open(ctx, databasePath, sqlite.WithFilePolicy(policy))
 	if err != nil {
 		return nil, nil, fmt.Errorf("open account database: %w", err)
 	}
 
-	return store, func() { _ = store.Close() }, nil
+	return db, func() { _ = db.Close() }, nil
 }
 
 // readAccountPassword reads the password from the named file, from standard

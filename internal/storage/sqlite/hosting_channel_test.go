@@ -8,6 +8,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/diskspace"
 	"github.com/savorum/savorum/internal/hosting"
 	"github.com/savorum/savorum/internal/identity"
@@ -21,7 +22,7 @@ func TestLiveCompensationCapacityAndReplay(t *testing.T) {
 			for _, committed := range []bool{false, true} {
 				t.Run(operation+"/"+pressure+"/"+map[bool]string{false: "new", true: "replay"}[committed], func(t *testing.T) {
 					store, _, owner, member := hostedMember(t)
-					ctx := t.Context()
+					ctx := access.SystemContext(t.Context())
 					erasure := hosting.Erasure{TenantID: member.TenantID, BootstrapID: member.BootstrapID, Subject: member.Subject, UserID: member.UserID}
 
 					if committed {
@@ -59,7 +60,7 @@ func TestLiveCompensationCapacityAndReplay(t *testing.T) {
 						options = []OpenOption{WithSQLiteHeadroom(), func(o *openOptions) { o.reserve = reserve }}
 					}
 
-					store, err := Open(ctx, path, options...)
+					store, err := OpenStores(ctx, path, options...)
 					if err != nil {
 						t.Fatal(err)
 					}
@@ -142,7 +143,7 @@ func TestLiveCompensationCapacityAndReplay(t *testing.T) {
 func TestRevocationReceiptSurvivesSubsequentErasure(t *testing.T) {
 	store, _, _, member := hostedMember(t)
 
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	if err := store.RevokeHostedMember(ctx, member); err != nil {
 		t.Fatal(err)
 	}

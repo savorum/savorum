@@ -8,6 +8,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/identity"
 )
 
@@ -15,12 +16,12 @@ func TestIngredientFilterCapabilityAndInvalidQueryHTTPContract(t *testing.T) {
 	t.Parallel()
 	handler, store, _ := testAPI(t)
 
-	principal, err := store.LocalPrincipal(t.Context())
+	principal, err := store.LocalPrincipal(access.SystemContext(t.Context()))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	ctx := identity.WithPrincipal(t.Context(), principal)
+	ctx := identity.WithPrincipal(access.SystemContext(t.Context()), principal)
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/v1/capabilities", nil))
 

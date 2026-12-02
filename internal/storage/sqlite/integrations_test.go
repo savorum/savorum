@@ -27,14 +27,14 @@ import (
 
 func integrationFixture(t *testing.T) (*Store, context.Context, *library.Service) {
 	t.Helper()
-	s := openStore(t.Context(), t)
+	s := openStore(access.SystemContext(t.Context()), t)
 
-	owner, err := s.BootstrapAdmin(t.Context(), "integration-owner", "Owner", "a long integration password")
+	owner, err := s.BootstrapAdmin(access.SystemContext(t.Context()), "integration-owner", "Owner", "a long integration password")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	ctx := access.WithLibrary(identity.WithPrincipal(t.Context(), owner), "default")
+	ctx := access.WithLibrary(identity.WithPrincipal(access.SystemContext(t.Context()), owner), "default")
 
 	recipes, err := library.NewService(s, units.DefaultCatalog())
 	if err != nil {
@@ -99,7 +99,7 @@ func TestDomainEventsCommitRollbackFilteringAndRevocation(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	tokenCtx := access.WithLibrary(identity.WithPrincipal(t.Context(), principal), "default")
+	tokenCtx := access.WithLibrary(identity.WithPrincipal(access.SystemContext(t.Context()), principal), "default")
 	if _, err = s.SavePantryEntry(ctx, pantry.Entry{ID: "salt", Name: "Salt", Amount: "about half"}, 0); err != nil {
 		t.Fatal(err)
 	}
@@ -177,7 +177,7 @@ func TestPantryRemainsApproximateScopedAndRevisionProtected(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	readerCtx := access.WithLibrary(identity.WithPrincipal(t.Context(), viewer), "default")
+	readerCtx := access.WithLibrary(identity.WithPrincipal(access.SystemContext(t.Context()), viewer), "default")
 	if _, err = s.SavePantryEntry(readerCtx, input, 2); !errors.Is(err, access.ErrForbidden) {
 		t.Fatalf("viewer wrote pantry: %v", err)
 	}
@@ -304,7 +304,7 @@ func TestAutomationRetryReceiptRecoveryAndPrivateArtifact(t *testing.T) {
 		t.Fatalf("key collision accepted: %v", err)
 	}
 
-	if err = jobs.ProcessPending(ctx); err != nil {
+	if err = jobs.ProcessPending(access.SystemContext(t.Context())); err != nil {
 		t.Fatal(err)
 	}
 
@@ -353,7 +353,7 @@ func TestAutomationRetryReceiptRecoveryAndPrivateArtifact(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err = s.RecoverAutomationJobs(ctx); err != nil {
+	if err = s.RecoverAutomationJobs(access.SystemContext(t.Context())); err != nil {
 		t.Fatal(err)
 	}
 
@@ -372,7 +372,7 @@ func TestAutomationRetryReceiptRecoveryAndPrivateArtifact(t *testing.T) {
 		t.Fatalf("uncertain item result: %+v %v", results, err)
 	}
 
-	if err = jobs.ProcessPending(ctx); err != nil {
+	if err = jobs.ProcessPending(access.SystemContext(t.Context())); err != nil {
 		t.Fatal(err)
 	}
 
@@ -388,7 +388,7 @@ func TestAutomationRetryReceiptRecoveryAndPrivateArtifact(t *testing.T) {
 		t.Fatalf("expired artifact served: %v", err)
 	}
 
-	if err = jobs.ProcessPending(ctx); err != nil {
+	if err = jobs.ProcessPending(access.SystemContext(t.Context())); err != nil {
 		t.Fatal(err)
 	}
 
@@ -410,7 +410,7 @@ func TestWebhookOutboxHistoryRedeliveryAndFailureControl(t *testing.T) {
 	}
 
 	for range 2 {
-		if err = s.EnqueueWebhookEvents(ctx); err != nil {
+		if err = s.EnqueueWebhookEvents(access.SystemContext(t.Context())); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -424,7 +424,7 @@ func TestWebhookOutboxHistoryRedeliveryAndFailureControl(t *testing.T) {
 	original := bytes.Clone(delivery.Body)
 
 	attempt := webhook.Attempt{ID: "attempt-1", At: time.Now(), Status: 400, Code: "receiver-rejected", Excerpt: "bounded"}
-	if err = s.FinishWebhookAttempt(ctx, delivery, attempt, "failed", nil, 1); err != nil {
+	if err = s.FinishWebhookAttempt(access.SystemContext(t.Context()), delivery, attempt, "failed", nil, 1); err != nil {
 		t.Fatal(err)
 	}
 
@@ -464,7 +464,7 @@ func TestWebhookOutboxHistoryRedeliveryAndFailureControl(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	due, err := s.DueWebhookDeliveries(ctx)
+	due, err := s.DueWebhookDeliveries(access.SystemContext(t.Context()))
 	if err != nil || len(due) != 0 {
 		t.Fatalf("deleted subscription delivered: %+v %v", due, err)
 	}
@@ -490,7 +490,7 @@ func TestBulkReadSnapshotsAreSeparateFromProgress(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err = jobs.ProcessPending(ctx); err != nil {
+	if err = jobs.ProcessPending(access.SystemContext(t.Context())); err != nil {
 		t.Fatal(err)
 	}
 
@@ -515,7 +515,7 @@ func TestBulkReadSnapshotsAreSeparateFromProgress(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err = jobs.ProcessPending(ctx); err != nil {
+	if err = jobs.ProcessPending(access.SystemContext(t.Context())); err != nil {
 		t.Fatal(err)
 	}
 
@@ -543,7 +543,7 @@ func TestWebhookEventsReachOnlyTheLibraryOwner(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	viewerCtx := access.WithLibrary(identity.WithPrincipal(t.Context(), viewer), "default")
+	viewerCtx := access.WithLibrary(identity.WithPrincipal(access.SystemContext(t.Context()), viewer), "default")
 
 	grant, err := s.CreatePersonalToken(ctx, identity.TokenRequest{Name: "Read library", Scopes: []string{"library:read"}, Libraries: []string{"default"}}, identity.TokenPolicy{})
 	if err != nil {
@@ -555,7 +555,7 @@ func TestWebhookEventsReachOnlyTheLibraryOwner(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	tokenCtx := access.WithLibrary(identity.WithPrincipal(t.Context(), token), "default")
+	tokenCtx := access.WithLibrary(identity.WithPrincipal(access.SystemContext(t.Context()), token), "default")
 
 	start, err := s.ReadEvents(ctx, "", 100)
 	if err != nil {
@@ -605,7 +605,7 @@ func TestEventCursorResyncsOnlyForMissedHistory(t *testing.T) {
 	expire := func(t *testing.T, s *Store) {
 		t.Helper()
 
-		if _, err := s.db.ExecContext(t.Context(), `UPDATE domain_events SET occurred_at=unixepoch()-700000 WHERE library_id='default'`); err != nil {
+		if _, err := s.db.ExecContext(access.SystemContext(t.Context()), `UPDATE domain_events SET occurred_at=unixepoch()-700000 WHERE library_id='default'`); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -649,12 +649,12 @@ func TestEventCursorResyncsOnlyForMissedHistory(t *testing.T) {
 		appendEvent(t, s, ctx, "default")
 		expire(t, s)
 
-		if err := s.EnqueueWebhookEvents(ctx); err != nil {
+		if err := s.EnqueueWebhookEvents(access.SystemContext(t.Context())); err != nil {
 			t.Fatal(err)
 		}
 
 		var remaining, horizon int
-		if err := s.db.QueryRowContext(t.Context(), `SELECT (SELECT count(*) FROM domain_events WHERE library_id='default'), (SELECT COALESCE(MAX(sequence),0) FROM event_horizons WHERE library_id='default')`).Scan(&remaining, &horizon); err != nil {
+		if err := s.db.QueryRowContext(access.SystemContext(t.Context()), `SELECT (SELECT count(*) FROM domain_events WHERE library_id='default'), (SELECT COALESCE(MAX(sequence),0) FROM event_horizons WHERE library_id='default')`).Scan(&remaining, &horizon); err != nil {
 			t.Fatal(err)
 		}
 
@@ -669,11 +669,11 @@ func TestEventCursorResyncsOnlyForMissedHistory(t *testing.T) {
 		s, ctx, _ := integrationFixture(t)
 		appendEvent(t, s, ctx, "default")
 
-		if _, err := s.db.ExecContext(t.Context(), `INSERT INTO event_horizons(library_id,sequence) SELECT library_id,MAX(sequence) FROM domain_events GROUP BY library_id`); err != nil {
+		if _, err := s.db.ExecContext(access.SystemContext(t.Context()), `INSERT INTO event_horizons(library_id,sequence) SELECT library_id,MAX(sequence) FROM domain_events GROUP BY library_id`); err != nil {
 			t.Fatal(err)
 		}
 
-		if _, err := s.db.ExecContext(t.Context(), `DELETE FROM domain_events`); err != nil {
+		if _, err := s.db.ExecContext(access.SystemContext(t.Context()), `DELETE FROM domain_events`); err != nil {
 			t.Fatal(err)
 		}
 
@@ -697,7 +697,7 @@ func TestAutomationWorkerRechecksTheJobRoleAfterDemotion(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	ctx := access.WithLibrary(identity.WithPrincipal(t.Context(), editor), "default")
+	ctx := access.WithLibrary(identity.WithPrincipal(access.SystemContext(t.Context()), editor), "default")
 
 	var records []automation.Record
 

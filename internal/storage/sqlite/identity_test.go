@@ -5,11 +5,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/identity"
 )
 
 func TestIdentityBootstrapClaimAndSessionSecurity(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
 	local, err := store.LocalPrincipal(ctx)
@@ -80,7 +81,7 @@ func TestIdentityBootstrapClaimAndSessionSecurity(t *testing.T) {
 }
 
 func TestIdentityUserDisableAndExpiry(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
 	admin, err := store.BootstrapAdmin(ctx, "admin", "Admin", "long passphrase for admin")
@@ -133,7 +134,7 @@ func TestIdentityUserDisableAndExpiry(t *testing.T) {
 }
 
 func TestIdentityDeletionPreservesHistoricalActorAndRequiresOwnershipTransfer(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
 	admin, err := store.BootstrapAdmin(ctx, "admin", "Admin", "long passphrase for admin")
@@ -186,7 +187,7 @@ func TestIdentityDeletionPreservesHistoricalActorAndRequiresOwnershipTransfer(t 
 }
 
 func TestIdentityRenameUser(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
 	admin, err := store.BootstrapAdmin(ctx, "chef", "Chef", "long passphrase for admin")

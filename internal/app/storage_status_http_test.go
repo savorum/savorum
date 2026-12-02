@@ -12,13 +12,13 @@ import (
 	"github.com/savorum/savorum/internal/app"
 	"github.com/savorum/savorum/internal/contracttest"
 	"github.com/savorum/savorum/internal/diskspace"
-	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 	"github.com/savorum/savorum/internal/storagebudget"
 	"github.com/savorum/savorum/internal/units"
 )
 
 func TestStorageStatusIsAuthenticatedAndDoesNotPublishBootstrapUsage(t *testing.T) {
-	store, err := sqlite.Open(t.Context(), filepath.Join(t.TempDir(), "library.db"))
+	store, err := sqlitetest.Open(t.Context(), filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -28,7 +28,7 @@ func TestStorageStatusIsAuthenticatedAndDoesNotPublishBootstrapUsage(t *testing.
 	budget.SetDatabaseUsage(func(context.Context) (int64, error) { return testDurableLimit * 3 / 4, nil })
 
 	for _, enabled := range []bool{false, true} {
-		application, err := app.New(store, units.DefaultCatalog(), app.Options{AuthEnabled: enabled, DurableBudget: budget})
+		application, err := app.New(app.SQLite(store.DB), units.DefaultCatalog(), app.Options{AuthEnabled: enabled, DurableBudget: budget})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -74,7 +74,7 @@ func TestStorageStatusIsAuthenticatedAndDoesNotPublishBootstrapUsage(t *testing.
 	}
 }
 
-type unavailableFootprintStore struct{ app.Store }
+type unavailableFootprintStore struct{ app.Database }
 
 func (unavailableFootprintStore) StorageFootprint(context.Context) (diskspace.Footprint, error) {
 	return diskspace.Footprint{}, errors.New("storage metadata unavailable")
@@ -83,13 +83,16 @@ func (unavailableFootprintStore) StorageFootprint(context.Context) (diskspace.Fo
 func TestStorageStatusFootprintFailureDoesNotReportEmptyLibrary(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "library.db")
 
-	store, err := sqlite.Open(t.Context(), path)
+	store, err := sqlitetest.Open(t.Context(), path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer store.Close()
 
-	application, err := app.New(unavailableFootprintStore{store}, units.DefaultCatalog(), app.Options{StoragePath: path})
+	stores := app.SQLite(store.DB)
+	stores.DB = unavailableFootprintStore{store.DB}
+
+	application, err := app.New(stores, units.DefaultCatalog(), app.Options{StoragePath: path})
 	if err != nil {
 		t.Fatal(err)
 	}

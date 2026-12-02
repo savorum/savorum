@@ -10,26 +10,27 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/configuration"
 	"github.com/savorum/savorum/internal/identity"
 	"github.com/savorum/savorum/internal/preferences"
-	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 )
 
 func TestCurrentUserPreferencesAPIIsolationAndConcurrency(t *testing.T) {
-	store, err := sqlite.Open(t.Context(), filepath.Join(t.TempDir(), "preferences.db"))
+	store, err := sqlitetest.Open(access.SystemContext(t.Context()), filepath.Join(t.TempDir(), "preferences.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	t.Cleanup(func() { _ = store.Close() })
 
-	local, err := store.LocalPrincipal(t.Context())
+	local, err := store.LocalPrincipal(access.SystemContext(t.Context()))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	other, err := store.CreateLocalUser(t.Context(), local.UserID, "preference-other", "Other reader", "a-long-test-passphrase")
+	other, err := store.CreateLocalUser(access.SystemContext(t.Context()), local.UserID, "preference-other", "Other reader", "a-long-test-passphrase")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,7 +46,7 @@ func TestCurrentUserPreferencesAPIIsolationAndConcurrency(t *testing.T) {
 	perform := func(p identity.Principal, method, body string) *httptest.ResponseRecorder {
 		t.Helper()
 
-		ctx := t.Context()
+		ctx := access.SystemContext(t.Context())
 		if p.UserID != "" {
 			ctx = identity.WithPrincipal(ctx, p)
 		}

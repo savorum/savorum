@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/savorum/savorum/internal/routecatalog"
+
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
@@ -78,7 +80,7 @@ type createTranslationInput struct {
 
 func registerTranslations(api huma.API, service TranslationService) {
 	huma.Register(api, huma.Operation{
-		OperationID: "list-recipe-translations",
+		OperationID: "list-recipe-translations", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead),
 		Method:      http.MethodGet,
 		Path:        "/api/v1/recipes/{id}/translations",
 		Summary:     "List a recipe's translations",
@@ -111,7 +113,7 @@ func registerTranslations(api huma.API, service TranslationService) {
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID: "create-recipe-translation-link",
+		OperationID: "create-recipe-translation-link", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite),
 		Method:      http.MethodPost,
 		Path:        "/api/v1/recipes/{id}/translations",
 		Summary:     "Link a recipe as a translation",
@@ -128,7 +130,7 @@ func registerTranslations(api huma.API, service TranslationService) {
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID: "unlink-recipe-translation",
+		OperationID: "unlink-recipe-translation", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite),
 		Method:      http.MethodDelete,
 		Path:        "/api/v1/recipes/{id}/translations/{counterpart}",
 		Summary:     "Unlink a translation",
@@ -145,7 +147,7 @@ func registerTranslations(api huma.API, service TranslationService) {
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID: "start-recipe-translation",
+		OperationID: "start-recipe-translation", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite),
 		Method:      http.MethodPost,
 		Path:        "/api/v1/recipes/{id}/translations/draft",
 		Summary:     "Start a translation",
@@ -164,7 +166,7 @@ func registerTranslations(api huma.API, service TranslationService) {
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID:     "create-recipe-translation",
+		OperationID: "create-recipe-translation", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite),
 		Method:          http.MethodPost,
 		Path:            "/api/v1/recipes/{id}/translations/new",
 		Summary:         "Save a new translation",

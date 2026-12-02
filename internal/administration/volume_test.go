@@ -14,24 +14,25 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/administration"
 	assetapi "github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/hosting"
 	"github.com/savorum/savorum/internal/storage/files"
-	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 )
 
 func volumeFixture(t *testing.T) (administration.VolumeRequest, []byte) {
 	t.Helper()
 	root := volumeRoot(t)
 
-	db, err := sqlite.Open(t.Context(), filepath.Join(root, "source.db"))
+	db, err := sqlitetest.Open(access.SystemContext(t.Context()), filepath.Join(root, "source.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer db.Close()
 
-	if _, err := db.BootstrapHosting(t.Context(), hosting.Bootstrap{OperationID: "volume-bootstrap", TenantID: "hh_volume", PublicURL: "https://tenant.invalid", ProviderID: "cloud", Issuer: "https://cloud.invalid", Owner: hosting.Owner{Subject: "owner", DisplayName: "Owner"}, LibraryName: "Family"}); err != nil {
+	if _, err := db.BootstrapHosting(access.SystemContext(t.Context()), hosting.Bootstrap{OperationID: "volume-bootstrap", TenantID: "hh_volume", PublicURL: "https://tenant.invalid", ProviderID: "cloud", Issuer: "https://cloud.invalid", Owner: hosting.Owner{Subject: "owner", DisplayName: "Owner"}, LibraryName: "Family"}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -47,16 +48,16 @@ func volumeFixture(t *testing.T) (administration.VolumeRequest, []byte) {
 		t.Fatal(err)
 	}
 
-	if _, err := service.Ingest(t.Context(), bytes.NewReader([]byte("public synthetic volume asset")), assetapi.IngestOptions{MediaType: "text/plain"}); err != nil {
+	if _, err := service.Ingest(access.SystemContext(t.Context()), bytes.NewReader([]byte("public synthetic volume asset")), assetapi.IngestOptions{MediaType: "text/plain"}); err != nil {
 		t.Fatal(err)
 	}
 
 	archive := filepath.Join(root, "backup.savorum-backup")
-	if err := administration.Backup(t.Context(), db, assets, archive, time.Now()); err != nil {
+	if err := administration.Backup(access.SystemContext(t.Context()), db.DB, assets, archive, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 
-	report, err := administration.Verify(t.Context(), archive)
+	report, err := administration.Verify(access.SystemContext(t.Context()), archive)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +78,7 @@ func TestVolumeRecoveryRepeatsOfflineRestore(t *testing.T) {
 
 	stageVolume(t, root, request, data)
 
-	receipt, err := administration.VolumeRecovery(t.Context(), root, "restore", request, "", 0, nil)
+	receipt, err := administration.VolumeRecovery(access.SystemContext(t.Context()), root, "restore", request, "", 0, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +87,7 @@ func TestVolumeRecoveryRepeatsOfflineRestore(t *testing.T) {
 		t.Fatal("restored semantic identity differs")
 	}
 
-	replay, err := administration.VolumeRecovery(t.Context(), root, "restore", request, "", 0, nil)
+	replay, err := administration.VolumeRecovery(access.SystemContext(t.Context()), root, "restore", request, "", 0, nil)
 	if err != nil || !reflect.DeepEqual(receipt, replay) {
 		t.Fatalf("restore replay: %v", err)
 	}
@@ -94,7 +95,7 @@ func TestVolumeRecoveryRepeatsOfflineRestore(t *testing.T) {
 	changed := request
 
 	changed.Operation = "other"
-	if _, err := administration.VolumeRecovery(t.Context(), root, "status", changed, "", 0, nil); err == nil {
+	if _, err := administration.VolumeRecovery(access.SystemContext(t.Context()), root, "status", changed, "", 0, nil); err == nil {
 		t.Fatal("adopted different operation")
 	}
 }
@@ -114,7 +115,7 @@ func TestVolumeRecoveryRejectsHashesAndSymlinks(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		if _, err := administration.VolumeRecovery(t.Context(), root, "restore", request, "", 0, nil); err == nil {
+		if _, err := administration.VolumeRecovery(access.SystemContext(t.Context()), root, "restore", request, "", 0, nil); err == nil {
 			t.Fatal("bad hash restored")
 		}
 
@@ -122,14 +123,14 @@ func TestVolumeRecoveryRejectsHashesAndSymlinks(t *testing.T) {
 			t.Fatal("hash failure mutated target")
 		}
 
-		status, err := administration.VolumeRecovery(t.Context(), root, "status", request, "instance.savorum-backup", 0, nil)
+		status, err := administration.VolumeRecovery(access.SystemContext(t.Context()), root, "status", request, "instance.savorum-backup", 0, nil)
 		if err != nil || status.Offset != 0 {
 			t.Fatalf("corrupt full file blocks resume: %+v %v", status, err)
 		}
 
 		stageVolume(t, root, request, data)
 
-		if _, err := administration.VolumeRecovery(t.Context(), root, "restore", request, "", 0, nil); err != nil {
+		if _, err := administration.VolumeRecovery(access.SystemContext(t.Context()), root, "restore", request, "", 0, nil); err != nil {
 			t.Fatal("verified retry failed", err)
 		}
 	})
@@ -141,7 +142,7 @@ func TestVolumeRecoveryRejectsHashesAndSymlinks(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		if _, err := administration.VolumeRecovery(t.Context(), link, "status", request, "", 0, nil); err == nil {
+		if _, err := administration.VolumeRecovery(access.SystemContext(t.Context()), link, "status", request, "", 0, nil); err == nil {
 			t.Fatal("symlink volume accepted")
 		}
 	})
@@ -166,7 +167,7 @@ func TestVolumeInstalledVerificationRejectsAssetDamage(t *testing.T) {
 
 			stageVolume(t, root, request, data)
 
-			if _, err := administration.VolumeRecovery(t.Context(), root, "restore", request, "", 0, nil); err != nil {
+			if _, err := administration.VolumeRecovery(access.SystemContext(t.Context()), root, "restore", request, "", 0, nil); err != nil {
 				t.Fatal(err)
 			}
 
@@ -224,7 +225,7 @@ func TestVolumeInstalledVerificationRejectsAssetDamage(t *testing.T) {
 					t.Fatal(err)
 				}
 
-				_, err = db.ExecContext(t.Context(), `DROP TRIGGER assets_reject_identity_update; UPDATE assets SET media_type='application/equivocated'`)
+				_, err = db.ExecContext(access.SystemContext(t.Context()), `DROP TRIGGER assets_reject_identity_update; UPDATE assets SET media_type='application/equivocated'`)
 
 				closeErr := db.Close()
 				if err != nil || closeErr != nil {
@@ -232,7 +233,7 @@ func TestVolumeInstalledVerificationRejectsAssetDamage(t *testing.T) {
 				}
 			}
 
-			if _, err := administration.VolumeRecovery(t.Context(), root, "verify", request, "", 0, nil); err == nil {
+			if _, err := administration.VolumeRecovery(access.SystemContext(t.Context()), root, "verify", request, "", 0, nil); err == nil {
 				t.Fatal("damaged installed state verified")
 			}
 		})
@@ -247,7 +248,7 @@ func stageVolume(t *testing.T, root string, request administration.VolumeRequest
 	}))
 	defer server.Close()
 
-	receipt, err := administration.VolumeFetch(t.Context(), root, request, "instance.savorum-backup", server.URL)
+	receipt, err := administration.VolumeFetch(access.SystemContext(t.Context()), root, request, "instance.savorum-backup", server.URL)
 	if err != nil || receipt.Offset != int64(len(data)) {
 		t.Fatalf("stage volume: %+v %v", receipt, err)
 	}

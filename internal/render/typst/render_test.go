@@ -20,6 +20,7 @@ import (
 	"unicode"
 
 	"github.com/savorum/savorum/internal/assets"
+	"github.com/savorum/savorum/internal/configuration"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/preferences"
 	"github.com/savorum/savorum/internal/print"
@@ -592,7 +593,7 @@ func TestARecipeEditedAfterResolutionDoesNotChangeTheDocumentBeingGenerated(t *t
 	ids := []library.EntryID{library.EntryID(documents[0].ID), library.EntryID(documents[1].ID)}
 	source := print.NewSelectionSource(stub, ids)
 
-	snapshots, err := source.Resolve(context.Background(), print.DefaultCollectionRecipes)
+	snapshots, err := source.Resolve(context.Background(), configuration.DefaultPrintRecipeLimit)
 	if err != nil {
 		t.Fatalf("resolve the collection: %v", err)
 	}

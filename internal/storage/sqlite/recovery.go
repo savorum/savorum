@@ -32,7 +32,11 @@ func localRecoveryAllowed(ctx context.Context, tx *sql.Tx, userID string) (bool,
 }
 
 // RecoveryStatus exposes only remaining count and policy, never plaintext or hashes.
-func (s *Store) RecoveryStatus(ctx context.Context, userID string) (int, bool, error) {
+func (s *AccountStore) RecoveryStatus(ctx context.Context, userID string) (int, bool, error) {
+	if err := requireUser(ctx, userID); err != nil {
+		return 0, false, err
+	}
+
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, false, fmt.Errorf("RecoveryStatus: %w", err)
@@ -53,7 +57,11 @@ func (s *Store) RecoveryStatus(ctx context.Context, userID string) (int, bool, e
 
 // GenerateRecoveryCodes replaces the entire set atomically. 160 independent random bits per
 // code make SHA-256 one-way storage resistant to offline guessing without password stretching.
-func (s *Store) GenerateRecoveryCodes(ctx context.Context, userID string) ([]string, error) {
+func (s *AccountStore) GenerateRecoveryCodes(ctx context.Context, userID string) ([]string, error) {
+	if err := requireUser(ctx, userID); err != nil {
+		return nil, err
+	}
+
 	codes := make([]string, 10)
 
 	hashes := make([]string, 10)
@@ -125,7 +133,7 @@ func recoveryHash(code string) string {
 
 // AuthenticateRecovery consumes a matching code before session creation. Every failure is
 // indistinguishable, bounded per network client and account identifier, and audited.
-func (s *Store) AuthenticateRecovery(ctx context.Context, login, code, client string) (identity.Principal, error) {
+func (s *AccountStore) AuthenticateRecovery(ctx context.Context, login, code, client string) (identity.Principal, error) {
 	login = strings.ToLower(strings.TrimSpace(login))
 	if len(login) > 128 || len(code) > 100 {
 		return identity.Principal{}, identity.ErrCredentials

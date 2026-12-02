@@ -13,7 +13,7 @@ import (
 // rebuildProjections brings every stored projection up to the presentation
 // policy this build applies. Documents are read, not written: no revision is
 // recorded and no edit time changes.
-func (s *Store) rebuildProjections(ctx context.Context) error {
+func (s *core) rebuildProjections(ctx context.Context) error {
 	version, err := s.projectionVersion(ctx)
 	if err != nil {
 		return err
@@ -132,7 +132,7 @@ func (s *Store) rebuildProjections(ctx context.Context) error {
 // projectionVersion reads the policy version the stored projection was built
 // with, from SQLite's user_version slot, which nothing else uses; the schema
 // is tracked by the migration ledger.
-func (s *Store) projectionVersion(ctx context.Context) (int, error) {
+func (s *core) projectionVersion(ctx context.Context) (int, error) {
 	var version int
 	if err := s.db.QueryRowContext(ctx, "PRAGMA user_version").Scan(&version); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {

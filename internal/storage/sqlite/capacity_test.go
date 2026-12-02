@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/recipe"
 
@@ -18,9 +19,9 @@ import (
 )
 
 func TestFullDiskSavePreservesCurrentAndHistory(t *testing.T) {
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
-	store, err := Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	store, err := OpenStores(ctx, filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,11 +40,11 @@ func TestFullDiskSavePreservesCurrentAndHistory(t *testing.T) {
 	}
 
 	var pages int
-	if err := store.db.QueryRowContext(t.Context(), `PRAGMA page_count`).Scan(&pages); err != nil {
+	if err := store.db.QueryRowContext(access.SystemContext(t.Context()), `PRAGMA page_count`).Scan(&pages); err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err := store.db.ExecContext(t.Context(), `PRAGMA max_page_count = `+strconv.Itoa(pages)); err != nil {
+	if _, err := store.db.ExecContext(access.SystemContext(t.Context()), `PRAGMA max_page_count = `+strconv.Itoa(pages)); err != nil {
 		t.Fatal(err)
 	}
 
@@ -76,9 +77,9 @@ func TestFullDiskSavePreservesCurrentAndHistory(t *testing.T) {
 }
 
 func TestStorageUsageSeparatesSharedCurrentHistoricalAndOrphanOriginals(t *testing.T) {
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
-	store, err := Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	store, err := OpenStores(ctx, filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

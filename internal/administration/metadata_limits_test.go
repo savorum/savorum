@@ -3,6 +3,8 @@ package administration
 import (
 	"strings"
 	"testing"
+
+	"github.com/savorum/savorum/internal/access"
 )
 
 func TestNativeMetadataBudgetsAreIndependentOfExpandedBytes(t *testing.T) {
@@ -18,7 +20,7 @@ func TestNativeMetadataBudgetsAreIndependentOfExpandedBytes(t *testing.T) {
 		{"directory", Limits{MaximumExpandedBytes: expanded, MaximumFiles: 3, MaximumDirectoryBytes: 1}, false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			backup, err := inspectBackup(t.Context(), archive, test.limit)
+			backup, err := inspectBackup(access.SystemContext(t.Context()), archive, test.limit)
 			if backup != nil {
 				_ = backup.Close()
 			}

@@ -27,7 +27,7 @@ func newVolumeRecoveryCommand() *cobra.Command {
 		}
 
 		if action == "hold" {
-			return holdVolumeRecovery(cmd.Context())
+			return holdVolumeRecovery(maintenanceContext(cmd))
 		}
 
 		if len(encoded) > 8<<20 {
@@ -59,7 +59,7 @@ func newVolumeRecoveryCommand() *cobra.Command {
 			return fetchVolumeFile(cmd, volume, action, request, name, source, fetchTimeout)
 		}
 
-		receipt, err := administration.VolumeRecovery(cmd.Context(), volume, action, request, name, 0, nil)
+		receipt, err := administration.VolumeRecovery(maintenanceContext(cmd), volume, action, request, name, 0, nil)
 		if err != nil {
 			return err
 		}
@@ -130,7 +130,7 @@ func fetchVolumeFile(cmd *cobra.Command, volume, action string, request administ
 		return usageErrorf("fetch-timeout must be positive")
 	}
 
-	receipt, err := administration.VolumeFetchWithTimeout(cmd.Context(), volume, request, name, source, timeout)
+	receipt, err := administration.VolumeFetchWithTimeout(maintenanceContext(cmd), volume, request, name, source, timeout)
 	if err != nil {
 		return err
 	}

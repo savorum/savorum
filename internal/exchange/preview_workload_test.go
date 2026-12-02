@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
@@ -21,7 +22,7 @@ func TestPreviewAdmissionBoundsSessionsAndRetainedBytes(t *testing.T) {
 	upload := validPreviewUpload("bounded")
 	calibration := exchange.NewService(&importLibrary{}, &countingAssets{})
 
-	preview, err := calibration.PreviewFiles(context.Background(), []exchange.UploadedImport{upload})
+	preview, err := calibration.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{upload})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +39,7 @@ func TestPreviewAdmissionBoundsSessionsAndRetainedBytes(t *testing.T) {
 	var accepted []string
 
 	for index := range 20 {
-		preview, previewErr := service.PreviewFiles(context.Background(), []exchange.UploadedImport{validPreviewUpload(fmt.Sprintf("bounded-%d", index))})
+		preview, previewErr := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{validPreviewUpload(fmt.Sprintf("bounded-%d", index))})
 		if previewErr == nil {
 			accepted = append(accepted, preview.ID)
 			continue
@@ -68,7 +69,7 @@ func TestPreviewRejectsOversizedSessionBeforeParsing(t *testing.T) {
 	limits.RetainedBytesPerSession = 8
 	service := exchange.NewService(&importLibrary{}, &countingAssets{}, exchange.WithPreviewLimits(limits))
 
-	_, err := service.PreviewFiles(context.Background(), []exchange.UploadedImport{{Filename: "large.json", Data: make([]byte, 9)}})
+	_, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{Filename: "large.json", Data: make([]byte, 9)}})
 	if !errors.Is(err, exchange.ErrPreviewTooLarge) {
 		t.Fatalf("oversized preview error = %v", err)
 	}
@@ -83,12 +84,12 @@ func TestPreviewAdmissionBoundsLiveSessionCount(t *testing.T) {
 	limits.Sessions = 1
 	service := exchange.NewService(&importLibrary{}, &countingAssets{}, exchange.WithPreviewLimits(limits))
 
-	first, err := service.PreviewFiles(context.Background(), []exchange.UploadedImport{validPreviewUpload("first")})
+	first, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{validPreviewUpload("first")})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err := service.PreviewFiles(context.Background(), []exchange.UploadedImport{validPreviewUpload("second")}); !errors.Is(err, exchange.ErrPreviewBusy) {
+	if _, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{validPreviewUpload("second")}); !errors.Is(err, exchange.ErrPreviewBusy) {
 		t.Fatalf("second session error = %v", err)
 	}
 
@@ -107,8 +108,8 @@ func TestPreviewCommitRequiresTheSameAuthorizationScope(t *testing.T) {
 		return value
 	}
 	service := exchange.NewService(&importLibrary{}, &countingAssets{}, exchange.WithPreviewScopeResolver(resolver))
-	owner := context.WithValue(context.Background(), previewScopeKey{}, "library-a/principal-a")
-	other := context.WithValue(context.Background(), previewScopeKey{}, "library-a/principal-b")
+	owner := context.WithValue(access.SystemContext(context.Background()), previewScopeKey{}, "library-a/principal-a")
+	other := context.WithValue(access.SystemContext(context.Background()), previewScopeKey{}, "library-a/principal-b")
 
 	preview, err := service.PreviewFiles(owner, []exchange.UploadedImport{validPreviewUpload("scoped")})
 	if err != nil {
@@ -165,7 +166,7 @@ func TestPreviewParsingConcurrencyRejectsExcessWork(t *testing.T) {
 	first := make(chan result, 1)
 
 	go func() {
-		preview, err := service.PreviewFiles(context.Background(), []exchange.UploadedImport{validPreviewUpload("first")})
+		preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{validPreviewUpload("first")})
 		first <- result{preview, err}
 	}()
 
@@ -175,7 +176,7 @@ func TestPreviewParsingConcurrencyRejectsExcessWork(t *testing.T) {
 		t.Fatalf("active preview stats = %+v", stats)
 	}
 
-	if _, err := service.PreviewFiles(context.Background(), []exchange.UploadedImport{validPreviewUpload("second")}); !errors.Is(err, exchange.ErrPreviewBusy) {
+	if _, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{validPreviewUpload("second")}); !errors.Is(err, exchange.ErrPreviewBusy) {
 		t.Fatalf("concurrent preview error = %v", err)
 	}
 
@@ -198,7 +199,7 @@ func TestPreviewExpiresProactivelyWithoutAnotherRequest(t *testing.T) {
 	limits.Lifetime = 20 * time.Millisecond
 
 	service := exchange.NewService(&importLibrary{}, &countingAssets{}, exchange.WithPreviewLimits(limits))
-	if _, err := service.PreviewFiles(context.Background(), []exchange.UploadedImport{validPreviewUpload("expires")}); err != nil {
+	if _, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{validPreviewUpload("expires")}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -246,7 +247,7 @@ func TestPreviewExpiryKeepsBusySessionAccountedUntilCommitEnds(t *testing.T) {
 	recipes := &blockingCommitLibrary{entered: make(chan struct{}), release: make(chan struct{})}
 	service := exchange.NewService(recipes, &countingAssets{}, exchange.WithPreviewLimits(limits))
 
-	preview, err := service.PreviewFiles(context.Background(), []exchange.UploadedImport{validPreviewUpload("busy")})
+	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{validPreviewUpload("busy")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -254,7 +255,7 @@ func TestPreviewExpiryKeepsBusySessionAccountedUntilCommitEnds(t *testing.T) {
 	committed := make(chan error, 1)
 
 	go func() {
-		_, commitErr := service.CommitPreview(context.Background(), preview.ID, []string{preview.Items[0].ID}, library.DuplicateSkip)
+		_, commitErr := service.CommitPreview(access.SystemContext(context.Background()), preview.ID, []string{preview.Items[0].ID}, library.DuplicateSkip)
 		committed <- commitErr
 	}()
 
@@ -266,7 +267,7 @@ func TestPreviewExpiryKeepsBusySessionAccountedUntilCommitEnds(t *testing.T) {
 	deadline := time.Now().Add(5 * time.Second)
 
 	for {
-		_, err := service.Preview(context.Background(), preview.ID)
+		_, err := service.Preview(access.SystemContext(context.Background()), preview.ID)
 		if errors.Is(err, exchange.ErrPreviewNotFound) {
 			break
 		}
@@ -300,14 +301,14 @@ func TestPreviewExpiryKeepsBusySessionAccountedUntilCommitEnds(t *testing.T) {
 func TestPreviewAccountingShrinksOnCommitAndReleasesOnCancel(t *testing.T) {
 	service := exchange.NewService(&importLibrary{}, &countingAssets{})
 
-	preview, err := service.PreviewFiles(context.Background(), []exchange.UploadedImport{validPreviewUpload("one"), validPreviewUpload("two")})
+	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{validPreviewUpload("one"), validPreviewUpload("two")})
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	before := service.PreviewStats().RetainedBytes
 
-	committed, err := service.CommitPreview(context.Background(), preview.ID, []string{preview.Items[0].ID}, library.DuplicateSkip)
+	committed, err := service.CommitPreview(access.SystemContext(context.Background()), preview.ID, []string{preview.Items[0].ID}, library.DuplicateSkip)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -366,7 +367,7 @@ func TestPreviewAccountsJSONAndPackagePayloads(t *testing.T) {
 	for _, upload := range []exchange.UploadedImport{{Filename: "payload.json", Data: encoded}, {Filename: "payload.sref", Data: packaged}, {Filename: "payload.srefbundle", Data: bundled.Bytes()}} {
 		service := exchange.NewService(&importLibrary{}, &countingAssets{})
 
-		preview, previewErr := service.PreviewFiles(context.Background(), []exchange.UploadedImport{upload})
+		preview, previewErr := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{upload})
 		if previewErr != nil {
 			t.Fatalf("%s: %v", upload.Filename, previewErr)
 		}
@@ -387,8 +388,8 @@ func validPreviewUpload(name string) exchange.UploadedImport {
 func TestPreviewCancellationCannotCrossAuthorizationScope(t *testing.T) {
 	resolver := func(ctx context.Context) string { value, _ := ctx.Value(previewScopeKey{}).(string); return value }
 	service := exchange.NewService(&importLibrary{}, &countingAssets{}, exchange.WithPreviewScopeResolver(resolver))
-	owner := context.WithValue(t.Context(), previewScopeKey{}, "library-a/principal-a")
-	other := context.WithValue(t.Context(), previewScopeKey{}, "library-b/principal-a")
+	owner := context.WithValue(access.SystemContext(t.Context()), previewScopeKey{}, "library-a/principal-a")
+	other := context.WithValue(access.SystemContext(t.Context()), previewScopeKey{}, "library-b/principal-a")
 
 	preview, err := service.PreviewFiles(owner, []exchange.UploadedImport{validPreviewUpload("cancel-scope")})
 	if err != nil {
@@ -413,17 +414,17 @@ func TestRejectedJobLeavesPreviewSelectionAvailable(t *testing.T) {
 	preview := imagePreview(t, service, 1)
 	rejected := errors.New("queue full")
 
-	_, err := service.PlanPreviewImportWithOptions(t.Context(), preview.ID, []exchange.PreviewResolution{{ItemID: preview.Items[0].ID}}, false, exchange.PreviewCommitOptions{AcceptPlan: func(exchange.ImportPlan) error { return rejected }})
+	_, err := service.PlanPreviewImportWithOptions(access.SystemContext(t.Context()), preview.ID, []exchange.PreviewResolution{{ItemID: preview.Items[0].ID}}, false, exchange.PreviewCommitOptions{AcceptPlan: func(exchange.ImportPlan) error { return rejected }})
 	if !errors.Is(err, rejected) {
 		t.Fatalf("admission=%v", err)
 	}
 
-	remaining, err := service.Preview(t.Context(), preview.ID)
+	remaining, err := service.Preview(access.SystemContext(t.Context()), preview.ID)
 	if err != nil || len(remaining.Items) != 1 {
 		t.Fatalf("selection lost after rejection: %+v %v", remaining, err)
 	}
 
-	plan, err := service.PlanPreviewImport(t.Context(), preview.ID, []exchange.PreviewResolution{{ItemID: preview.Items[0].ID}}, false)
+	plan, err := service.PlanPreviewImport(access.SystemContext(t.Context()), preview.ID, []exchange.PreviewResolution{{ItemID: preview.Items[0].ID}}, false)
 	if err != nil || len(plan.Items) != 1 {
 		t.Fatalf("retry=%+v %v", plan, err)
 	}

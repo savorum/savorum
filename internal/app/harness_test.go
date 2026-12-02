@@ -11,18 +11,19 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/app"
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/configuration"
 	"github.com/savorum/savorum/internal/contracttest"
 	"github.com/savorum/savorum/internal/storage/files"
-	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 	"github.com/savorum/savorum/internal/testfixture"
 	"github.com/savorum/savorum/internal/units"
 )
 
 var appTestDatabase = testfixture.DatabaseTemplate(func(path string) error {
-	store, err := sqlite.Open(context.Background(), path)
+	store, err := sqlitetest.Open(context.Background(), path)
 	if err != nil {
 		return err
 	}
@@ -36,7 +37,7 @@ var appTestDatabase = testfixture.DatabaseTemplate(func(path string) error {
 type harness struct {
 	t           *testing.T
 	handler     http.Handler
-	store       *sqlite.Store
+	store       *sqlitetest.Stores
 	application *app.Application
 }
 
@@ -55,7 +56,7 @@ func newHarnessWith(t *testing.T, adjust func(*app.Options)) *harness {
 		t.Fatal(err)
 	}
 
-	store, err := sqlite.Open(context.Background(), databasePath)
+	store, err := sqlitetest.Open(context.Background(), databasePath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,14 +89,14 @@ func newHarnessWith(t *testing.T, adjust func(*app.Options)) *harness {
 		adjust(&options)
 	}
 
-	application, err := app.New(store, units.DefaultCatalog(), options)
+	application, err := app.New(app.SQLite(store.DB), units.DefaultCatalog(), options)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	closeServices(t, application)
 
-	worker, stop := context.WithCancel(context.Background())
+	worker, stop := context.WithCancel(access.SystemContext(context.Background()))
 	done := make(chan struct{})
 
 	go func() {

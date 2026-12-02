@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	sqliteDriver "modernc.org/sqlite"
+
+	"github.com/savorum/savorum/internal/access"
 )
 
 // pragmaFailure models cancellation reported after SQLite applies a pragma.
@@ -55,11 +57,11 @@ func TestReadOnlyPragmaCleanup(t *testing.T) {
 					db.SetMaxOpenConns(1)
 					defer db.Close()
 
-					if _, err := db.ExecContext(t.Context(), "CREATE TABLE probe (value INTEGER)"); err != nil {
+					if _, err := db.ExecContext(access.SystemContext(t.Context()), "CREATE TABLE probe (value INTEGER)"); err != nil {
 						t.Fatal(err)
 					}
 
-					conn, err := db.Conn(t.Context())
+					conn, err := db.Conn(access.SystemContext(t.Context()))
 					if err != nil {
 						t.Fatal(err)
 					}
@@ -88,9 +90,9 @@ func TestReadOnlyPragmaCleanup(t *testing.T) {
 					if operation == "query" {
 						var value int
 
-						err = db.QueryRowContext(t.Context(), "SELECT 1").Scan(&value)
+						err = db.QueryRowContext(access.SystemContext(t.Context()), "SELECT 1").Scan(&value)
 					} else {
-						_, err = db.ExecContext(t.Context(), "SELECT 1")
+						_, err = db.ExecContext(access.SystemContext(t.Context()), "SELECT 1")
 					}
 
 					if failEnable && !errors.Is(err, context.Canceled) {
@@ -105,7 +107,7 @@ func TestReadOnlyPragmaCleanup(t *testing.T) {
 						t.Fatal("connection with failed cleanup remains reusable")
 					}
 
-					if _, err = db.ExecContext(t.Context(), "INSERT INTO probe VALUES (1)"); err != nil {
+					if _, err = db.ExecContext(access.SystemContext(t.Context()), "INSERT INTO probe VALUES (1)"); err != nil {
 						t.Fatalf("write after read: %v", err)
 					}
 				})
