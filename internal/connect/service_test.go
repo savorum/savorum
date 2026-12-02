@@ -315,3 +315,40 @@ func TestEnrollmentRejectsInsecurePersistedState(t *testing.T) {
 		})
 	}
 }
+
+func TestStatusIsReadableDuringRelayCredentialCalls(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "connect")
+	s := New(dir, true)
+	entered, release := make(chan struct{}), make(chan struct{})
+	s.claimCredential = func(context.Context, Setup) (string, error) {
+		close(entered)
+		<-release
+
+		return strings.Repeat("b", 43), nil
+	}
+
+	done := make(chan error, 1)
+
+	go func() { done <- s.Configure(testSetup()) }()
+
+	<-entered
+
+	read := make(chan Status, 1)
+
+	go func() { read <- s.Status() }()
+
+	select {
+	case status := <-read:
+		if status.Configured {
+			t.Fatal("enrollment visible before it was saved")
+		}
+	case <-time.After(time.Second):
+		t.Fatal("status blocked behind the relay call")
+	}
+
+	close(release)
+
+	if err := <-done; err != nil || !s.Status().Configured {
+		t.Fatal("enrollment not saved", err)
+	}
+}

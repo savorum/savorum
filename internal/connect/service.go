@@ -55,6 +55,9 @@ type Status struct {
 
 // Service manages saved enrollment and the Connect client.
 type Service struct {
+	// changing serializes Configure and Disconnect, which call the relay
+	// without holding mu. Only they replace setup.
+	changing         sync.Mutex
 	mu               sync.Mutex
 	directory        string
 	enabled          bool
@@ -127,14 +130,18 @@ func (s *Service) Configure(setup Setup) error {
 		return err
 	}
 
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	s.changing.Lock()
+	defer s.changing.Unlock()
 
-	if !s.enabled {
+	s.mu.Lock()
+	enabled, current := s.enabled, s.setup
+	s.mu.Unlock()
+
+	if !enabled {
 		return errors.New("authentication is required")
 	}
 
-	if s.setup != nil && s.setup.Instance != setup.Instance {
+	if current != nil && current.Instance != setup.Instance {
 		return errors.New("disconnect the current Connect instance before enrolling another")
 	}
 
@@ -158,10 +165,13 @@ func (s *Service) Configure(setup Setup) error {
 	defer func() {
 		if !committed {
 			_ = s.revokeCredential(context.Background(), setup)
+
+			s.mu.Lock()
 			if s.setup != nil {
 				s.status.State = "unavailable"
 				s.signal()
 			}
+			s.mu.Unlock()
 		}
 	}()
 
@@ -190,20 +200,26 @@ func (s *Service) Configure(setup Setup) error {
 
 	committed = true
 
+	s.mu.Lock()
 	s.setup = &setup
 	s.status = Status{Configured: true, State: "connecting", RemoteOrigin: setup.RemoteOrigin}
 	s.signal()
+	s.mu.Unlock()
 
 	return nil
 }
 
 // Disconnect revokes remote access and removes enrollment while retaining certificates.
 func (s *Service) Disconnect() error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	s.changing.Lock()
+	defer s.changing.Unlock()
 
-	if s.setup != nil {
-		if err := s.revokeCredential(context.Background(), *s.setup); err != nil {
+	s.mu.Lock()
+	current := s.setup
+	s.mu.Unlock()
+
+	if current != nil {
+		if err := s.revokeCredential(context.Background(), *current); err != nil {
 			return fmt.Errorf("revoke Connect credential: %w", err)
 		}
 	}
@@ -212,9 +228,11 @@ func (s *Service) Disconnect() error {
 		return fmt.Errorf("remove Connect setup: %w", err)
 	}
 
+	s.mu.Lock()
 	s.setup = nil
 	s.status = Status{State: "disabled"}
 	s.signal()
+	s.mu.Unlock()
 
 	return nil
 }

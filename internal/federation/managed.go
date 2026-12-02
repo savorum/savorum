@@ -38,7 +38,7 @@ type ManagedConfig struct {
 const ManagedGrantType = "savorum-session-grant+jwt"
 
 const (
-	managedLeeway      = time.Duration(0)
+	managedLeeway      = 30 * time.Second
 	managedMaxLifetime = 5 * time.Minute
 	managedMaxGrant    = 8192
 )
@@ -147,7 +147,7 @@ func VerifyManagedGrant(raw string, p Provider, keys map[string]ed25519.PublicKe
 		return grant, identity.ErrCredentials
 	}
 
-	if lifetime := grant.Expiry.Time().Sub(grant.IssuedAt.Time()); !now.Before(grant.Expiry.Time()) || grant.IssuedAt.Time().After(now) || lifetime <= 0 || lifetime > managedMaxLifetime {
+	if lifetime := grant.Expiry.Time().Sub(grant.IssuedAt.Time()); !now.Before(grant.Expiry.Time().Add(managedLeeway)) || grant.IssuedAt.Time().After(now.Add(managedLeeway)) || lifetime <= 0 || lifetime > managedMaxLifetime {
 		return grant, identity.ErrCredentials
 	}
 
