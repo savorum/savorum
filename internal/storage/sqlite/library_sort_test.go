@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/units"
@@ -13,7 +14,7 @@ import (
 
 func TestLibrarySortsKeepTheirOrderAcrossFilteredPages(t *testing.T) {
 	t.Parallel()
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 	base := time.Date(2026, time.September, 1, 0, 0, 0, 0, time.UTC)
 
@@ -112,7 +113,7 @@ func TestLibrarySortsKeepTheirOrderAcrossFilteredPages(t *testing.T) {
 
 func TestShuffleIsStableAcrossPagesAndChangesWithItsSeed(t *testing.T) {
 	t.Parallel()
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 
 	store := openStore(ctx, t)
 	for index := range 12 {

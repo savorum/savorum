@@ -12,21 +12,21 @@ import (
 
 	"github.com/savorum/savorum/internal/app"
 	"github.com/savorum/savorum/internal/contracttest"
-	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 	"github.com/savorum/savorum/internal/units"
 )
 
 func TestCalendarFeedsPublishRotateAndRevoke(t *testing.T) {
 	t.Parallel()
 
-	store, err := sqlite.Open(t.Context(), filepath.Join(t.TempDir(), "test.db"))
+	store, err := sqlitetest.Open(t.Context(), filepath.Join(t.TempDir(), "test.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	t.Cleanup(func() { _ = store.Close() })
 
-	application, err := app.New(store, units.DefaultCatalog(), app.Options{})
+	application, err := app.New(app.SQLite(store.DB), units.DefaultCatalog(), app.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}

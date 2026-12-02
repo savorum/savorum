@@ -92,7 +92,7 @@ func importJobAPI(t *testing.T, fetcher exchange.RemoteAssetFetcher) http.Handle
 	handler, _, err := New(service, store, printer, Options{
 		Assets: assetService, Configuration: configurationService, Exchange: exchanger, ImportJobs: jobs,
 		Automation: automationJobs, Idempotency: receipts,
-		Wrap: func(next http.Handler) http.Handler { return contracttest.Handler(t, next) },
+		Wrap: func(next http.Handler) http.Handler { return contracttest.Handler(t, localMember(t, store, next)) },
 	})
 	if err != nil {
 		t.Fatal(err)

@@ -20,9 +20,9 @@ import (
 func TestDeleteOrphanedAssetRechecksReachabilityBeforeDeletingBlob(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
-	store, err := Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	store, err := OpenStores(ctx, filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,17 +69,17 @@ func TestDeleteOrphanedAssetRechecksReachabilityBeforeDeletingBlob(t *testing.T)
 func TestDeleteOrphanedAssetSerializesConcurrentAttachment(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	databasePath := filepath.Join(t.TempDir(), "library.db")
 
-	collector, err := Open(ctx, databasePath)
+	collector, err := OpenStores(ctx, databasePath)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	t.Cleanup(func() { _ = collector.Close() })
 
-	server, err := Open(ctx, databasePath)
+	server, err := OpenStores(ctx, databasePath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,9 +167,9 @@ func TestDeleteOrphanedAssetSerializesConcurrentAttachment(t *testing.T) {
 func TestDeleteOrphanedAssetRollsBackWhenContextIsCancelledAfterByteMovement(t *testing.T) {
 	t.Parallel()
 
-	base := context.Background()
+	base := access.SystemContext(context.Background())
 
-	store, err := Open(base, filepath.Join(t.TempDir(), "library.db"))
+	store, err := OpenStores(base, filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -207,7 +207,7 @@ func TestDeleteOrphanedAssetRollsBackWhenContextIsCancelledAfterByteMovement(t *
 }
 
 func TestAssetIngestRejectsViewerBeforeReadingOrStoring(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
 	owner, err := store.LocalPrincipal(ctx)
@@ -255,7 +255,7 @@ func TestAssetIngestRejectsViewerBeforeReadingOrStoring(t *testing.T) {
 }
 
 func TestQuarantineRecoveryRestoresAssetsOfOtherLibraries(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	root := t.TempDir()
 	store := openStore(ctx, t)
 
@@ -300,7 +300,7 @@ func TestQuarantineRecoveryRestoresAssetsOfOtherLibraries(t *testing.T) {
 }
 
 func TestReuploadRestartsOrphanGracePeriod(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
 	uploaded := time.Date(2026, time.August, 25, 12, 0, 0, 0, time.UTC)

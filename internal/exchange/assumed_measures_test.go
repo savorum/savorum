@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/exchange"
 )
 
@@ -11,7 +12,7 @@ func TestAPageAddressSuppliesAConventionThatCanBeWithdrawn(t *testing.T) {
 	t.Parallel()
 
 	service := exchange.NewService(&importLibrary{}, &countingAssets{})
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
 	preview, err := service.PreviewFiles(ctx, []exchange.UploadedImport{{
 		Filename: "loaf.yml",
@@ -56,7 +57,7 @@ func TestAStepPhotographStillToBeFetchedDoesNotRefuseAnAnswer(t *testing.T) {
 	t.Parallel()
 
 	service := exchange.NewService(&importLibrary{}, &countingAssets{})
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
 	preview, err := service.PreviewFiles(ctx, []exchange.UploadedImport{{
 		Filename: "loaf.json",
@@ -79,7 +80,7 @@ func TestAFormWithOneMeaningInTheRegistryIsNotAsked(t *testing.T) {
 
 	service := exchange.NewService(&importLibrary{}, &countingAssets{})
 
-	preview, err := service.PreviewFiles(context.Background(), []exchange.UploadedImport{{
+	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{
 		Filename: "suppe.json",
 		Data: []byte(`{"@context":"https://schema.org","@type":"Recipe","name":"Ertesuppe","inLanguage":"no",
 			"recipeIngredient":["500 g tørre gule erter","1 ts timian"],"recipeInstructions":["Kok."]}`),
@@ -103,7 +104,7 @@ func TestSoleReadingsSettleALineThatNeedsTwoAnswers(t *testing.T) {
 
 	service := exchange.NewService(&importLibrary{}, &countingAssets{})
 
-	preview, err := service.PreviewFiles(context.Background(), []exchange.UploadedImport{{
+	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{
 		Filename: "burger.json",
 		Data: []byte(`{"@context":"https://schema.org","@type":"Recipe","name":"Burger","inLanguage":"no",
 			"recipeIngredient":["2 stk. egg","2 stk. løk"],"recipeInstructions":["Stek."]}`),
@@ -127,7 +128,7 @@ func TestAnAddressSaysNothingAboutAPageInAnotherLanguage(t *testing.T) {
 	t.Parallel()
 
 	service := exchange.NewService(&importLibrary{}, &countingAssets{})
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
 	preview, err := service.PreviewFiles(ctx, []exchange.UploadedImport{{
 		Filename: "pita.html",

@@ -358,7 +358,7 @@ func TestImportLeavesOutImagesThisLibraryDoesNotHold(t *testing.T) {
 func TestImportParserLimitsOfferTextFallback(t *testing.T) {
 	body := `<script type="application/ld+json">` + strings.Repeat("[", 150) + "0" + strings.Repeat("]", 150) + `</script>`
 
-	_, err := webrecipe.ExtractContext(t.Context(), webrecipe.Load([]byte(body), "text/html", "https://example.com/recipe"))
+	_, err := webrecipe.ExtractContext(access.SystemContext(t.Context()), webrecipe.Load([]byte(body), "text/html", "https://example.com/recipe"))
 	if webrecipe.CodeOf(err) != webrecipe.ExtractionLimited {
 		t.Fatalf("extraction error: %v", err)
 	}

@@ -35,10 +35,10 @@ func TestRuntimeDatabaseWritersUseFence(t *testing.T) {
 		})
 	}
 
-	var store Store
+	var store core
 	if store.db != nil {
-		t.Fatal("unexpected initialized test store")
+		t.Fatal("unexpected initialized test database")
 	}
-	// This assignment fails to compile if Store's database field becomes *sql.DB.
+	// This assignment fails to compile if the database field becomes *sql.DB.
 	store.db = &writerDB{}
 }

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/export"
 	"github.com/savorum/savorum/internal/library"
@@ -161,7 +162,7 @@ func exportOne(t *testing.T, exporter *export.Service, source export.Source, for
 
 	buffer := &bytes.Buffer{}
 
-	plan, err := exporter.Export(context.Background(), source, format, buffer)
+	plan, err := exporter.Export(access.SystemContext(context.Background()), source, format, buffer)
 	if err != nil {
 		t.Fatalf("export: %v", err)
 	}
@@ -562,7 +563,7 @@ func TestAnUnavailableFileFailsTheExportRatherThanShrinkingIt(t *testing.T) {
 
 			buffer := &bytes.Buffer{}
 
-			_, err := exporter.Export(context.Background(),
+			_, err := exporter.Export(access.SystemContext(context.Background()),
 				export.NewRecipeSource(recipes, "entry-a"), export.FormatSREF, buffer)
 			if err == nil {
 				t.Fatal("an incomplete export succeeded")
@@ -604,7 +605,7 @@ func TestASizeThatDisagreesWithTheBytesFailsTheExport(t *testing.T) {
 	recipes := newLibrary()
 	recipes.put("entry-a", 1, document)
 
-	_, err := service(t, recipes, blobs).Export(context.Background(),
+	_, err := service(t, recipes, blobs).Export(access.SystemContext(context.Background()),
 		export.NewRecipeSource(recipes, "entry-a"), export.FormatSREF, &bytes.Buffer{})
 	if !errors.Is(err, export.ErrAssetUnavailable) {
 		t.Fatalf("error = %v, want the size disagreement to fail the export", err)
@@ -665,19 +666,19 @@ func TestAFormatThatCannotCarryTheRequestIsRefused(t *testing.T) {
 	recipes.put("entry-a", 1, plainDocument())
 	exporter := service(t, recipes, newAssets())
 
-	_, err := exporter.Prepare(context.Background(),
+	_, err := exporter.Prepare(access.SystemContext(context.Background()),
 		export.NewSelectionSource(recipes, []library.EntryID{"entry-a"}), export.FormatSREF)
 	if !errors.Is(err, export.ErrUnsupportedFormat) {
 		t.Fatalf("a collection asked for as a single recipe: %v", err)
 	}
 
-	_, err = exporter.Prepare(context.Background(),
+	_, err = exporter.Prepare(access.SystemContext(context.Background()),
 		export.NewRecipeSource(recipes, "entry-a"), export.FormatSREFBundle)
 	if !errors.Is(err, export.ErrUnsupportedFormat) {
 		t.Fatalf("one recipe asked for as a bundle: %v", err)
 	}
 
-	_, err = exporter.Prepare(context.Background(),
+	_, err = exporter.Prepare(access.SystemContext(context.Background()),
 		export.NewRecipeSource(recipes, "entry-a"), export.Format("paprika"))
 	if !errors.Is(err, export.ErrUnsupportedFormat) {
 		t.Fatalf("an unknown format: %v", err)

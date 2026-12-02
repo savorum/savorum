@@ -16,6 +16,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 
 	"github.com/savorum/savorum/internal/storage/filepolicy"
@@ -42,17 +43,25 @@ const createMigrationLedger = `
 		applied_at TEXT NOT NULL
 	)`
 
-// Store persists Savorum's library data in one SQLite database.
-type Store struct {
+// core is the connection state and shared helpers behind DB and every
+// domain store.
+type core struct {
 	db     *writerDB
 	dsn    string
 	path   string
 	policy filepolicy.Policy
+	// snapshots is held shared by each snapshot and exclusively while orphaned
+	// asset bytes are removed, so a snapshot never lists a deleted blob.
+	snapshots sync.RWMutex
 	// webhookPruned is when webhook retention last ran, in Unix nanoseconds.
 	webhookPruned atomic.Int64
 }
 
-// OpenOption configures a Store while it is opened.
+// DB is one open Savorum database: its lifecycle, health, backups, and
+// storage accounting. Domain stores built from it share its connections.
+type DB struct{ *core }
+
+// OpenOption configures a DB while it is opened.
 type OpenOption func(*openOptions)
 
 type openOptions struct {
@@ -60,6 +69,7 @@ type openOptions struct {
 	headroom bool
 	reserve  func(string, uint64, uint64, uint64) (func(), error)
 	policy   filepolicy.Policy
+	readers  int
 }
 
 // WithFilePolicy applies policy to the database and its SQLite sidecar files.
@@ -78,7 +88,7 @@ func WithSQLiteHeadroom() OpenOption {
 }
 
 // Open secures, migrates, and opens the SQLite database at path.
-func Open(ctx context.Context, path string, options ...OpenOption) (*Store, error) {
+func Open(ctx context.Context, path string, options ...OpenOption) (*DB, error) {
 	if strings.TrimSpace(path) == "" {
 		return nil, errors.New("database path is required")
 	}
@@ -118,13 +128,12 @@ func Open(ctx context.Context, path string, options ...OpenOption) (*Store, erro
 	if err != nil {
 		return nil, fmt.Errorf("open SQLite database: %w", err)
 	}
-	// A single connection makes connection-scoped pragmas deterministic and is
-	// sufficient for the expected write profile. WAL still permits readers in
-	// other processes while this connection is writing.
+	// A single writer connection makes connection-scoped pragmas deterministic.
+	// WAL lets the read-only pool read while it writes.
 	database.SetMaxOpenConns(1)
 	database.SetMaxIdleConns(1)
 
-	store := &Store{db: &writerDB{raw: database}, dsn: dsn, path: absolute, policy: settings.policy}
+	store := &core{db: &writerDB{raw: database}, dsn: dsn, path: absolute, policy: settings.policy}
 	if err := store.configureConnection(ctx); err != nil {
 		_ = database.Close()
 		return nil, err
@@ -171,10 +180,18 @@ func Open(ctx context.Context, path string, options ...OpenOption) (*Store, erro
 		}
 	}
 
-	return store, nil
+	readers, err := openReaders(ctx, database.Driver(), dsn, settings.readers)
+	if err != nil {
+		_ = store.db.Close()
+		return nil, err
+	}
+
+	store.db.read = readers
+
+	return &DB{store}, nil
 }
 
-func (s *Store) installCapacityFence(settings openOptions) error {
+func (s *core) installCapacityFence(settings openOptions) error {
 	if settings.budget != nil || settings.headroom {
 		if err := s.db.raw.Close(); err != nil {
 			return operationError("install SQLite capacity fence", err)
@@ -204,7 +221,7 @@ func (s *Store) installCapacityFence(settings openOptions) error {
 	return nil
 }
 
-func (s *Store) secureDatabaseFiles() error {
+func (s *core) secureDatabaseFiles() error {
 	for _, path := range []string{s.path, s.path + "-wal", s.path + "-shm", s.path + "-journal"} {
 		if err := s.policy.SecureFile(path); errors.Is(err, os.ErrNotExist) {
 			continue
@@ -217,7 +234,7 @@ func (s *Store) secureDatabaseFiles() error {
 }
 
 // Close releases the database and its connections.
-func (s *Store) Close() error {
+func (s *DB) Close() error {
 	if err := s.db.Close(); err != nil {
 		return fmt.Errorf("close SQLite store: %w", err)
 	}
@@ -226,7 +243,7 @@ func (s *Store) Close() error {
 }
 
 // Ping verifies that the database can serve a request with ctx.
-func (s *Store) Ping(ctx context.Context) error {
+func (s *DB) Ping(ctx context.Context) error {
 	if err := s.db.PingContext(ctx); err != nil {
 		return fmt.Errorf("ping SQLite database: %w", err)
 	}
@@ -235,7 +252,7 @@ func (s *Store) Ping(ctx context.Context) error {
 }
 
 // SchemaVersion reports the newest migration recorded in this database.
-func (s *Store) SchemaVersion(ctx context.Context) (int, error) {
+func (s *DB) SchemaVersion(ctx context.Context) (int, error) {
 	var version int
 	if err := s.db.QueryRowContext(ctx, "SELECT COALESCE(MAX(version), 0) FROM schema_migrations").Scan(&version); err != nil {
 		return 0, fmt.Errorf("read database schema version: %w", err)
@@ -255,7 +272,7 @@ func CurrentSchemaVersion() (int, error) {
 	return migrations[len(migrations)-1].version, nil
 }
 
-func (s *Store) configureConnection(ctx context.Context) error {
+func (s *core) configureConnection(ctx context.Context) error {
 	pragmas := []string{
 		"PRAGMA foreign_keys = ON",
 		"PRAGMA busy_timeout = 2000",
@@ -269,7 +286,7 @@ func (s *Store) configureConnection(ctx context.Context) error {
 	return nil
 }
 
-func (s *Store) configureDurability(ctx context.Context) error {
+func (s *core) configureDurability(ctx context.Context) error {
 	pragmas := []string{
 		"PRAGMA journal_mode = WAL",
 		"PRAGMA synchronous = FULL",
@@ -290,7 +307,7 @@ type migration struct {
 	checksum string
 }
 
-func (s *Store) migrate(ctx context.Context, migrations []migration) error {
+func (s *core) migrate(ctx context.Context, migrations []migration) error {
 	ledgerExists, err := migrationLedgerExists(ctx, s.db)
 	if err != nil {
 		return err
@@ -462,7 +479,7 @@ type appliedMigration struct {
 	checksum string
 }
 
-func (s *Store) appliedMigrations(ctx context.Context) (map[int]appliedMigration, error) {
+func (s *core) appliedMigrations(ctx context.Context) (map[int]appliedMigration, error) {
 	rows, err := s.db.QueryContext(ctx, "SELECT version, name, checksum FROM schema_migrations ORDER BY version")
 	if err != nil {
 		return nil, fmt.Errorf("read migration ledger: %w", err)
@@ -491,7 +508,7 @@ func (s *Store) appliedMigrations(ctx context.Context) (map[int]appliedMigration
 	return applied, nil
 }
 
-func (s *Store) applyMigration(ctx context.Context, migration migration, createLedger bool) error {
+func (s *core) applyMigration(ctx context.Context, migration migration, createLedger bool) error {
 	// SQLite's documented table-rebuild procedure requires foreign keys disabled
 	// before the transaction. The rebuilt schema is checked before committing.
 	if migration.name == "libraries" {
@@ -596,7 +613,7 @@ func preflightDatabase(ctx context.Context, path, dsn string, migrations []migra
 		return errors.New("database contains schema objects but no migration ledger")
 	}
 
-	store := &Store{db: &writerDB{raw: database}, dsn: readonlyURL.String()}
+	store := &core{db: &writerDB{raw: database}, dsn: readonlyURL.String()}
 
 	applied, err := store.appliedMigrations(ctx)
 	if err != nil {

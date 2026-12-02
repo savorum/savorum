@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/importer"
 	"github.com/savorum/savorum/internal/library"
@@ -53,12 +54,12 @@ func TestNativeFileSelectionSharesWorkingBudgetBeforePersistence(t *testing.T) {
 
 			var err error
 			if preview {
-				_, err = service.PreviewFiles(t.Context(), []exchange.UploadedImport{{Filename: "first.zip", Data: data}, {Filename: "second.zip", Data: data}})
+				_, err = service.PreviewFiles(access.SystemContext(t.Context()), []exchange.UploadedImport{{Filename: "first.zip", Data: data}, {Filename: "second.zip", Data: data}})
 				if !errors.Is(err, exchange.ErrPreviewTooLarge) {
 					t.Fatalf("preview limit: %v", err)
 				}
 			} else {
-				_, err = service.ImportSources(t.Context(), []importer.Input{{Name: "first.zip", Data: data}, {Name: "second.zip", Data: data}}, importer.Options{}, library.DuplicateSkip)
+				_, err = service.ImportSources(access.SystemContext(t.Context()), []importer.Input{{Name: "first.zip", Data: data}, {Name: "second.zip", Data: data}}, importer.Options{}, library.DuplicateSkip)
 				if !errors.Is(err, archivepolicy.ErrLimit) {
 					t.Fatalf("import limit: %v", err)
 				}

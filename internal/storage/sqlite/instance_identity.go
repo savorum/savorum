@@ -64,7 +64,7 @@ func generateULID(now time.Time) (string, error) {
 
 // InstanceID returns the persistent random instance ID for this installation.
 // If not yet set, it generates a new ULID and saves it.
-func (s *Store) InstanceID(ctx context.Context) (string, error) {
+func (s *InstanceStore) InstanceID(ctx context.Context) (string, error) {
 	var id string
 
 	err := s.db.QueryRowContext(ctx, "SELECT instance_id FROM instance_identity WHERE singleton = 1").Scan(&id)

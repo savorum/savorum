@@ -8,7 +8,7 @@ import (
 )
 
 // GetCooking reads one record belonging to the current reader.
-func (s *Store) GetCooking(ctx context.Context, entryID, id string) (library.CookingRecord, error) {
+func (s *LibraryStore) GetCooking(ctx context.Context, entryID, id string) (library.CookingRecord, error) {
 	if err := s.scopedObject(ctx, "library_recipes", entryID, access.Viewer); err != nil {
 		return library.CookingRecord{}, err
 	}

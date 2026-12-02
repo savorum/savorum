@@ -11,11 +11,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/administration"
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/storage/files"
-	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 	"github.com/savorum/savorum/internal/testfixture"
 )
 
@@ -23,12 +24,12 @@ func TestBackupAndRestoreUseOwnerOnlyModesUnderPermissiveUmask(t *testing.T) {
 	previous := syscall.Umask(0o022)
 	defer syscall.Umask(previous)
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	root := t.TempDir()
 	databasePath := filepath.Join(root, "source", "savorum.db")
 	assetRoot := filepath.Join(root, "source", "assets")
 
-	store, err := sqlite.Open(ctx, databasePath)
+	store, err := sqlitetest.Open(ctx, databasePath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +40,7 @@ func TestBackupAndRestoreUseOwnerOnlyModesUnderPermissiveUmask(t *testing.T) {
 	}
 
 	archive := filepath.Join(root, "backup", "snapshot.savorum-backup")
-	if err := administration.Backup(ctx, store, assetRoot, archive, time.Now()); err != nil {
+	if err := administration.Backup(ctx, store.DB, assetRoot, archive, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 
@@ -69,7 +70,7 @@ func TestBackupAndRestoreUseOwnerOnlyModesUnderPermissiveUmask(t *testing.T) {
 func TestCIRecoveryDrillBacksUpDestroysRestoresAndVerifiesSemantics(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	root := t.TempDir()
 	databasePath := filepath.Join(root, "source", "savorum.db")
 	assetRoot := filepath.Join(root, "source", "assets")
@@ -78,7 +79,7 @@ func TestCIRecoveryDrillBacksUpDestroysRestoresAndVerifiesSemantics(t *testing.T
 		t.Fatal(err)
 	}
 
-	store, err := sqlite.Open(ctx, databasePath)
+	store, err := sqlitetest.Open(ctx, databasePath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,7 +124,7 @@ func TestCIRecoveryDrillBacksUpDestroysRestoresAndVerifiesSemantics(t *testing.T
 	}
 
 	archive := filepath.Join(root, "snapshot.savorum-backup")
-	if err := administration.Backup(ctx, store, assetRoot, archive, now.Add(2*time.Minute)); err != nil {
+	if err := administration.Backup(ctx, store.DB, assetRoot, archive, now.Add(2*time.Minute)); err != nil {
 		t.Fatal(err)
 	}
 
@@ -152,7 +153,7 @@ func TestCIRecoveryDrillBacksUpDestroysRestoresAndVerifiesSemantics(t *testing.T
 		t.Fatal(err)
 	}
 
-	restored, err := sqlite.Open(ctx, restoredDatabase)
+	restored, err := sqlitetest.Open(ctx, restoredDatabase)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -189,7 +190,7 @@ func TestFailedRestoreDoesNotChangeExistingTargets(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := administration.Restore(context.Background(), filepath.Join(root, "missing"), database, filepath.Join(root, "assets")); err == nil {
+	if err := administration.Restore(access.SystemContext(context.Background()), filepath.Join(root, "missing"), database, filepath.Join(root, "assets")); err == nil {
 		t.Fatal("restore unexpectedly overwrote an existing target")
 	}
 }
@@ -197,12 +198,12 @@ func TestFailedRestoreDoesNotChangeExistingTargets(t *testing.T) {
 func TestBackupFailsClosedOnCorruptRegisteredAssetBytes(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	root := t.TempDir()
 	databasePath := filepath.Join(root, "savorum.db")
 	assetRoot := filepath.Join(root, "assets")
 
-	store, err := sqlite.Open(ctx, databasePath)
+	store, err := sqlitetest.Open(ctx, databasePath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -235,7 +236,7 @@ func TestBackupFailsClosedOnCorruptRegisteredAssetBytes(t *testing.T) {
 	}
 
 	archive := filepath.Join(root, "corrupt.savorum-backup")
-	if err := administration.Backup(ctx, store, assetRoot, archive, time.Now()); err == nil {
+	if err := administration.Backup(ctx, store.DB, assetRoot, archive, time.Now()); err == nil {
 		t.Fatal("backup accepted corrupt bytes under an immutable asset identity")
 	}
 

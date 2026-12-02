@@ -14,7 +14,7 @@ import (
 // content, organization, cooking history, provenance, and trash transition
 // happen in one transaction, so an asset or revision failure cannot leave a
 // half-merged library.
-func (s *Store) MergeEntries(ctx context.Context, command library.MergeMutation) (library.Entry, error) {
+func (s *LibraryStore) MergeEntries(ctx context.Context, command library.MergeMutation) (library.Entry, error) {
 	if err := s.checkMergeScope(ctx, command); err != nil {
 		return library.Entry{}, err
 	}
@@ -181,7 +181,7 @@ func (s *Store) MergeEntries(ctx context.Context, command library.MergeMutation)
 	return s.Get(ctx, command.Survivor, library.StateActive)
 }
 
-func (s *Store) checkMergeScope(ctx context.Context, command library.MergeMutation) error {
+func (s *LibraryStore) checkMergeScope(ctx context.Context, command library.MergeMutation) error {
 	for _, id := range []library.EntryID{command.Survivor, command.Duplicate} {
 		if err := s.scopedObject(ctx, "library_recipes", string(id), access.Editor); err != nil {
 			return err

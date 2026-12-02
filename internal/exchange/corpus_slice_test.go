@@ -15,12 +15,13 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/importer"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
-	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 	"github.com/savorum/savorum/internal/units"
 	"gopkg.in/yaml.v3"
 )
@@ -382,9 +383,9 @@ func TestPinnedRecipeCorpusSavorumSlice(t *testing.T) {
 		inputs = append(inputs, corpusInput(t, root, fixture, source))
 	}
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
-	store, err := sqlite.Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	store, err := sqlitetest.Open(ctx, filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -595,7 +596,7 @@ func readCorpusCase(t *testing.T, root, id string) corpusCaseMetadata {
 func corpusGitRevision(t *testing.T, root string) string {
 	t.Helper()
 
-	result, err := exec.CommandContext(t.Context(), "git", "-C", root, "rev-parse", "HEAD").Output() //nolint:gosec // a sibling checkout path chosen by the test, not request input
+	result, err := exec.CommandContext(access.SystemContext(t.Context()), "git", "-C", root, "rev-parse", "HEAD").Output() //nolint:gosec // a sibling checkout path chosen by the test, not request input
 	if err != nil {
 		t.Fatalf("read recipe-corpus revision: %v", err)
 	}

@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
@@ -31,7 +32,7 @@ func newReachabilityFixture(t *testing.T) *reachabilityFixture {
 
 	root := t.TempDir()
 
-	store, err := sqlite.Open(context.Background(), filepath.Join(root, "library.db"))
+	store, err := sqlite.OpenStores(access.SystemContext(context.Background()), filepath.Join(root, "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +63,7 @@ func (f *reachabilityFixture) ingest(t *testing.T, content string) assets.Blob {
 
 	size := int64(len(content))
 
-	blob, err := f.assets.Ingest(context.Background(), bytes.NewReader([]byte(content)), assets.IngestOptions{Size: &size, MediaType: "text/plain"})
+	blob, err := f.assets.Ingest(access.SystemContext(context.Background()), bytes.NewReader([]byte(content)), assets.IngestOptions{Size: &size, MediaType: "text/plain"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +76,7 @@ func (f *reachabilityFixture) ingest(t *testing.T, content string) assets.Blob {
 func (f *reachabilityFixture) assertOrphanedAt(t *testing.T, id assets.ID, want *time.Time) {
 	t.Helper()
 
-	metadata, err := f.assets.Metadata(context.Background(), id)
+	metadata, err := f.assets.Metadata(access.SystemContext(context.Background()), id)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +94,7 @@ func (f *reachabilityFixture) assertOrphanedAt(t *testing.T, id assets.ID, want 
 func (f *reachabilityFixture) assertCollectedAfterGracePeriod(t *testing.T, id assets.ID) {
 	t.Helper()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
 	removed, err := f.assets.CollectGarbage(ctx, reachabilityGracePeriod)
 	if err != nil || removed != 0 {
@@ -112,7 +113,7 @@ func (f *reachabilityFixture) assertCollectedAfterGracePeriod(t *testing.T, id a
 }
 
 func TestAssetGracePeriodStartsWhenLastReferenceIsPurged(t *testing.T) {
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	fixture := newReachabilityFixture(t)
 	blob := fixture.ingest(t, "shared cover and source image")
 
@@ -170,7 +171,7 @@ func TestAssetGracePeriodStartsWhenLastReferenceIsPurged(t *testing.T) {
 }
 
 func TestAssetGracePeriodStartsWhenARefreshDropsItFromTheSourceBaseline(t *testing.T) {
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	fixture := newReachabilityFixture(t)
 
 	// An uploaded source image starts pending, with its own orphan timestamp.

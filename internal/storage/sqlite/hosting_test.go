@@ -26,7 +26,7 @@ func testBootstrap() hosting.Bootstrap {
 }
 
 func TestHostingBootstrapIsIdempotentAndStopsOnMismatch(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
 	first, err := store.BootstrapHosting(ctx, testBootstrap())
@@ -54,7 +54,7 @@ func TestHostingBootstrapIsIdempotentAndStopsOnMismatch(t *testing.T) {
 }
 
 func TestHostingBootstrapRefusesAnInstanceInUse(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
 	if _, err := store.BootstrapAdmin(ctx, "chef", "Chef", "long passphrase for admin"); err != nil {
@@ -68,7 +68,7 @@ func TestHostingBootstrapRefusesAnInstanceInUse(t *testing.T) {
 }
 
 func TestHostingReleaseRequiresALocalAdministrator(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
 	result, err := store.BootstrapHosting(ctx, testBootstrap())
@@ -111,7 +111,7 @@ func TestHostingReleaseRequiresALocalAdministrator(t *testing.T) {
 }
 
 func TestHostingMemberUsesInvitationAndPreservesLocalRevocation(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
 	owner, err := store.BootstrapHosting(ctx, testBootstrap())
@@ -188,7 +188,7 @@ func TestHostingMemberUsesInvitationAndPreservesLocalRevocation(t *testing.T) {
 }
 
 func TestCopiedHostedInstanceExitsWithoutCloud(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	original := openStore(ctx, t)
 
 	owner, err := original.BootstrapHosting(ctx, testBootstrap())
@@ -206,7 +206,7 @@ func TestCopiedHostedInstanceExitsWithoutCloud(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	copied, err := Open(ctx, path)
+	copied, err := OpenStores(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -243,10 +243,10 @@ func TestCopiedHostedInstanceExitsWithoutCloud(t *testing.T) {
 }
 
 func TestManagedReplayConsumptionSurvivesRestart(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	path := filepath.Join(t.TempDir(), "replay.db")
 
-	db, err := Open(ctx, path)
+	db, err := OpenStores(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -264,7 +264,7 @@ func TestManagedReplayConsumptionSurvivesRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	reopened, err := Open(ctx, path)
+	reopened, err := OpenStores(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -285,7 +285,7 @@ func TestBootstrapRejectsAmbiguousOriginsAndPreservesLibrary(t *testing.T) {
 		}
 	}
 
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 
 	db := openStore(ctx, t)
 	if _, err := db.BootstrapHosting(ctx, testBootstrap()); err != nil {
@@ -309,11 +309,11 @@ func TestBootstrapRejectsAmbiguousOriginsAndPreservesLibrary(t *testing.T) {
 func TestHostingMemberLiveCapacityAndReceiptReplay(t *testing.T) {
 	for _, mode := range []string{"logical", "physical"} {
 		t.Run(mode, func(t *testing.T) {
-			ctx := t.Context()
+			ctx := access.SystemContext(t.Context())
 			root := t.TempDir()
 			path := filepath.Join(root, "data.db")
 
-			store, err := Open(ctx, path)
+			store, err := OpenStores(ctx, path)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -363,7 +363,7 @@ func TestHostingMemberLiveCapacityAndReceiptReplay(t *testing.T) {
 				options = []OpenOption{WithSQLiteHeadroom(), func(o *openOptions) { o.reserve = reserve }}
 			}
 
-			store, err = Open(ctx, path, options...)
+			store, err = OpenStores(ctx, path, options...)
 			if err != nil {
 				t.Fatal(err)
 			}

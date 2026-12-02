@@ -13,17 +13,16 @@ import (
 	"strings"
 	"time"
 
+	"github.com/savorum/savorum/internal/storage/sqlite"
 	"github.com/savorum/savorum/internal/storagebudget"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/access"
-	"github.com/savorum/savorum/internal/account"
 	api "github.com/savorum/savorum/internal/api/v1"
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/automation"
 	"github.com/savorum/savorum/internal/buildinfo"
 	"github.com/savorum/savorum/internal/connect"
-	"github.com/savorum/savorum/internal/discovery"
 	"github.com/savorum/savorum/internal/diskspace"
 	"github.com/savorum/savorum/internal/event"
 	"github.com/savorum/savorum/internal/exchange"
@@ -44,36 +43,84 @@ import (
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/render/typst"
 	"github.com/savorum/savorum/internal/shopping"
+	"github.com/savorum/savorum/internal/transport/accounthttp"
+	"github.com/savorum/savorum/internal/transport/discoveryhttp"
+	"github.com/savorum/savorum/internal/transport/federationhttp"
 	"github.com/savorum/savorum/internal/units"
 	"github.com/savorum/savorum/internal/webhook"
 	"github.com/savorum/savorum/internal/webui"
 )
 
-// Store is the complete persistence contract required by the application and
-// every API route it registers. Implementations must provide organization
-// persistence as well as recipe and asset persistence so route availability
-// cannot depend on a runtime repository type assertion.
-type Store interface {
-	webhook.Repository
+// Stores is the persistence the application and every API route it
+// registers require. Each field is one storage domain, so route availability
+// never depends on a runtime type assertion against storage.
+type Stores struct {
+	DB           Database
+	Library      LibraryStore
+	Assets       assets.Repository
+	Accounts     AccountStore
+	Instance     InstanceStore
+	Planning     PlanningStore
+	Integrations IntegrationStore
+}
+
+// Database reports health and storage use of the whole database.
+type Database interface {
+	api.HealthChecker
+	StorageFootprint(ctx context.Context) (diskspace.Footprint, error)
+}
+
+// LibraryStore persists recipes, books, organization, and cooking records.
+type LibraryStore interface {
 	library.Persistence
 	library.SourceAttachmentStore
-	assets.Repository
-	account.Repository
-	federation.Repository
-	importjob.Repository
+	api.SelectionService
+	api.CookingReader
+}
+
+// AccountStore persists accounts, sessions, federation, and preferences.
+type AccountStore interface {
+	accounthttp.Repository
+	federationhttp.Repository
 	preferences.Repository
-	automation.Repository
-	idempotency.Repository
-	event.Reader
+}
+
+// InstanceStore reads instance identity and hosting tenancy.
+type InstanceStore interface {
+	InstanceID(ctx context.Context) (string, error)
+	HostingTenant(ctx context.Context) (hosting.Tenant, error)
+}
+
+// PlanningStore persists meals, shopping, calendar feeds, and the pantry.
+type PlanningStore interface {
 	pantry.Repository
 	meal.Persistence
 	meal.SavedMealPersistence
 	shopping.Persistence
 	mealcalendar.Persistence
-	api.HealthChecker
-	StorageFootprint(ctx context.Context) (diskspace.Footprint, error)
-	InstanceID(ctx context.Context) (string, error)
-	HostingTenant(ctx context.Context) (hosting.Tenant, error)
+}
+
+// IntegrationStore persists events, webhooks, jobs, and retry receipts.
+type IntegrationStore interface {
+	webhook.Repository
+	importjob.Repository
+	automation.Repository
+	idempotency.Repository
+	event.Reader
+	api.CreationAuthority
+}
+
+// SQLite returns every storage domain of db.
+func SQLite(db *sqlite.DB) Stores {
+	return Stores{
+		DB: db, Library: sqlite.NewLibraryStore(db), Assets: sqlite.NewAssetStore(db),
+		Accounts: sqlite.NewAccountStore(db), Instance: sqlite.NewInstanceStore(db),
+		Planning: sqlite.NewPlanningStore(db), Integrations: sqlite.NewIntegrationStore(db),
+	}
+}
+
+func (s Stores) complete() bool {
+	return s.DB != nil && s.Library != nil && s.Assets != nil && s.Accounts != nil && s.Instance != nil && s.Planning != nil && s.Integrations != nil
 }
 
 // Application groups the services required to run Savorum.
@@ -130,12 +177,12 @@ type Options struct {
 }
 
 // New constructs an application from its store, unit catalog, and options.
-func New(store Store, catalog recipe.UnitCatalog, options Options) (*Application, error) {
-	if store == nil {
-		return nil, errors.New("application store is required")
+func New(stores Stores, catalog recipe.UnitCatalog, options Options) (*Application, error) {
+	if !stores.complete() {
+		return nil, errors.New("every application store is required")
 	}
 
-	service, err := library.NewService(store, catalog)
+	service, err := library.NewService(stores.Library, catalog)
 	if err != nil {
 		return nil, err
 	}
@@ -155,27 +202,30 @@ func New(store Store, catalog recipe.UnitCatalog, options Options) (*Application
 		return nil, err
 	}
 
-	mealService, err := meal.NewService(store, store)
+	mealService, err := meal.NewService(stores.Planning, stores.Planning)
 	if err != nil {
 		return nil, err
 	}
 
-	calendar := mealcalendar.NewService(store, mealService, store.InstanceID, publicURLFor(options.Configuration))
+	calendar := mealcalendar.NewService(stores.Planning, mealService, stores.Instance.InstanceID, publicURLFor(options.Configuration))
 
 	apiOptions := api.Options{
 		EventStreamShutdown: options.EventStreamShutdown,
-		Pantry:              store,
-		Events:              store,
-		Idempotency:         idempotency.New(store),
+		Pantry:              stores.Planning,
+		Events:              stores.Integrations,
+		Idempotency:         idempotency.New(stores.Integrations),
+		Selection:           stores.Library,
+		CreationAuthority:   stores.Integrations,
+		Cookings:            stores.Library,
 		BulkLimit:           options.BulkLimit,
 		SuggestionLimit:     options.SuggestionLimit, LookupLimit: options.LookupLimit, GroceryAdditionLimit: options.GroceryAdditionLimit,
 		AuthEnabled:       options.AuthEnabled,
 		Assets:            options.Assets,
-		SourceAttachments: store,
+		SourceAttachments: stores.Library,
 		Configuration:     options.Configuration,
-		Preferences:       preferences.NewService(store, options.Configuration),
+		Preferences:       preferences.NewService(stores.Accounts, options.Configuration),
 		Meals:             mealService,
-		Shopping:          shopping.NewService(store).WithSources(service, mealService),
+		Shopping:          shopping.NewService(stores.Planning).WithSources(service, mealService),
 		MealCalendar:      calendar,
 	}
 
@@ -196,7 +246,7 @@ func New(store Store, catalog recipe.UnitCatalog, options Options) (*Application
 
 	// The job service shares the exchange service that holds staged previews.
 	if options.Assets != nil {
-		exchanger = exchange.NewService(service, options.Assets, exchange.WithSourceAttachments(store), exchange.WithPageFetcher(options.PageFetcher), exchange.WithPreviewScopeResolver(func(ctx context.Context) string {
+		exchanger = exchange.NewService(service, options.Assets, exchange.WithSourceAttachments(stores.Library), exchange.WithPageFetcher(options.PageFetcher), exchange.WithPreviewScopeResolver(func(ctx context.Context) string {
 			p, ok := identity.FromContext(ctx)
 			if !ok {
 				return "offline"
@@ -206,7 +256,7 @@ func New(store Store, catalog recipe.UnitCatalog, options Options) (*Application
 		}))
 		apiOptions.Exchange = exchanger
 
-		jobs, err = importjob.NewService(store, exchanger)
+		jobs, err = importjob.NewService(stores.Integrations, exchanger)
 		if err != nil {
 			return nil, err
 		}
@@ -214,7 +264,7 @@ func New(store Store, catalog recipe.UnitCatalog, options Options) (*Application
 		apiOptions.ImportJobs = jobs
 	}
 
-	automationService, webhooks, err := integrationServices(store, service, exchanger, jobs, apiOptions.Idempotency, options)
+	automationService, webhooks, err := integrationServices(stores.Integrations, service, exchanger, jobs, apiOptions.Idempotency, options)
 	if err != nil {
 		return nil, err
 	}
@@ -229,14 +279,15 @@ func New(store Store, catalog recipe.UnitCatalog, options Options) (*Application
 	apiOptions.Automation = automationService
 	apiOptions.Webhooks = webhooks
 
-	mux, openAPI, err := api.New(service, store, printer, apiOptions)
+	mux, openAPI, err := api.New(service, stores.DB, printer, apiOptions)
 	if err != nil {
 		return nil, err
 	}
 
-	registerBootstrap(mux, store, options)
-	registerStorageStatus(openAPI, store, options)
+	registerBootstrap(mux, stores.Instance, options)
+	registerStorageStatus(openAPI, stores, options)
 	api.RegisterConnect(openAPI, options.Connect, options.AuthEnabled)
+	mux.DescribeOperations(openAPI.OpenAPI())
 
 	// Calendar clients cannot sign in; the feed secret is the credential.
 	mux.HandleFunc("GET /calendar/{file}", calendarFeedHandler(calendar))
@@ -254,15 +305,15 @@ func New(store Store, catalog recipe.UnitCatalog, options Options) (*Application
 		publicURL = settings.PublicURL
 	}
 
-	hosted, err := checkHosting(context.Background(), store, options, publicURL)
+	hosted, err := checkHosting(context.Background(), stores.Instance, options, publicURL)
 	if err != nil {
 		return nil, err
 	}
 
-	cookies := identity.BrowserCookies{HostPrefix: hosted}
-	openAPI.OpenAPI().Components.SecuritySchemes["browserSession"].Name = cookies.Name(identity.SessionCookie)
+	cookies := httpsecurity.BrowserCookies{HostPrefix: hosted}
+	openAPI.OpenAPI().Components.SecuritySchemes["browserSession"].Name = cookies.Name(httpsecurity.SessionCookie)
 
-	var handler http.Handler = account.New(store, account.Options{Schema: func() any { return openAPI.OpenAPI() }, Cookies: cookies, TokenPolicy: options.TokenPolicy, Enabled: options.AuthEnabled, AllowLANHTTP: options.AssistantAllowLANHTTP, IdleLifetime: options.SessionIdle, AbsoluteLifetime: options.SessionAbsolute, ConnectOrigin: options.ConnectOrigin, ResolveConnectOrigin: options.ResolveConnectOrigin, PublicURL: func(ctx context.Context) (string, error) {
+	var handler http.Handler = accounthttp.New(stores.Accounts, accounthttp.Options{Routes: mux, Schema: func() any { return openAPI.OpenAPI() }, Cookies: cookies, TokenPolicy: options.TokenPolicy, Enabled: options.AuthEnabled, AllowLANHTTP: options.AssistantAllowLANHTTP, IdleLifetime: options.SessionIdle, AbsoluteLifetime: options.SessionAbsolute, ConnectOrigin: options.ConnectOrigin, ResolveConnectOrigin: options.ResolveConnectOrigin, PublicURL: func(ctx context.Context) (string, error) {
 		if options.Configuration == nil {
 			return "", nil
 		}
@@ -273,13 +324,13 @@ func New(store Store, catalog recipe.UnitCatalog, options Options) (*Application
 	}}, mux)
 
 	if options.AuthEnabled {
-		handler, err = federation.New(store, options.Providers, federation.Options{Cookies: cookies, PublicURL: publicURL, AllowConnect: options.Connect != nil, IdleLifetime: options.SessionIdle, AbsoluteLifetime: options.SessionAbsolute}, handler)
+		handler, err = federationhttp.New(stores.Accounts, options.Providers, federationhttp.Options{Cookies: cookies, PublicURL: publicURL, AllowConnect: options.Connect != nil, IdleLifetime: options.SessionIdle, AbsoluteLifetime: options.SessionAbsolute}, handler)
 		if err != nil {
 			return nil, err
 		}
 	}
 
-	handler = discovery.Handler(handler, discovery.Options{Spec: openAPI.OpenAPI, PublicURL: publicURLFor(options.Configuration)})
+	handler = discoveryhttp.Handler(handler, discoveryhttp.Options{Spec: openAPI.OpenAPI, PublicURL: publicURLFor(options.Configuration)})
 
 	ready = true
 
@@ -353,7 +404,7 @@ func calendarFeedHandler(calendar *mealcalendar.Service) http.HandlerFunc {
 
 func registerBootstrap(mux interface {
 	HandleFunc(string, http.HandlerFunc)
-}, store Store, options Options,
+}, store InstanceStore, options Options,
 ) {
 	mux.HandleFunc("GET /.well-known/savorum", func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
@@ -391,7 +442,7 @@ func registerBootstrap(mux interface {
 	})
 }
 
-func integrationServices(store Store, service *library.Service, exchanger *exchange.Service, jobs *importjob.Service, receipts *idempotency.Coordinator, options Options) (*automation.Service, *webhook.Service, error) {
+func integrationServices(store IntegrationStore, service *library.Service, exchanger *exchange.Service, jobs *importjob.Service, receipts *idempotency.Coordinator, options Options) (*automation.Service, *webhook.Service, error) {
 	var (
 		err               error
 		automationService *automation.Service

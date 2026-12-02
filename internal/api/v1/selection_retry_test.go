@@ -194,7 +194,7 @@ func TestAtomicAdditionsAndBoundedSelections(t *testing.T) {
 }
 
 func TestWebhookCreationRetryOmitsSecret(t *testing.T) {
-	h, _, _, _ := integrationAPI(t)
+	h, _, _ := integrationAPI(t)
 
 	for _, tc := range []struct{ path, event string }{
 		{"/api/v1/webhooks", "recipe.created"},
@@ -218,7 +218,7 @@ func TestWebhookCreationRetryOmitsSecret(t *testing.T) {
 func TestCalendarCreationRetryOmitsCredential(t *testing.T) {
 	_, store, _ := testAPI(t)
 
-	principal, err := store.LocalPrincipal(t.Context())
+	principal, err := store.LocalPrincipal(access.SystemContext(t.Context()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -230,7 +230,7 @@ func TestCalendarCreationRetryOmitsCredential(t *testing.T) {
 
 	calendar := mealcalendar.NewService(store, nil, func(context.Context) (string, error) { return "test", nil }, func(context.Context) string { return "" })
 
-	raw, _, err := New(recipes, store, nil, Options{Idempotency: idempotency.New(store), MealCalendar: calendar, Wrap: func(next http.Handler) http.Handler { return contracttest.Handler(t, next) }})
+	raw, _, err := New(recipes, store, nil, Options{Idempotency: idempotency.New(store), Selection: store, CreationAuthority: store, Cookings: store, MealCalendar: calendar, Wrap: func(next http.Handler) http.Handler { return contracttest.Handler(t, localMember(t, store, next)) }})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -263,14 +263,14 @@ func TestCalendarCreationRetryOmitsCredential(t *testing.T) {
 func TestCreationReplayRechecksAuthority(t *testing.T) {
 	raw, store, _ := testAPI(t)
 
-	owner, err := store.LocalPrincipal(t.Context())
+	owner, err := store.LocalPrincipal(access.SystemContext(t.Context()))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	ownerContext := access.WithLibrary(identity.WithPrincipal(t.Context(), owner), "default")
+	ownerContext := access.WithLibrary(identity.WithPrincipal(access.SystemContext(t.Context()), owner), "default")
 
-	editor, err := store.CreateLocalUser(t.Context(), owner.UserID, "retry-editor", "Editor", "retry editor password phrase")
+	editor, err := store.CreateLocalUser(access.SystemContext(t.Context()), owner.UserID, "retry-editor", "Editor", "retry editor password phrase")
 	if err != nil {
 		t.Fatal(err)
 	}

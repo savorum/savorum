@@ -5,12 +5,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
+	"github.com/savorum/savorum/internal/identity"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/testfixture"
 )
 
 var emptyTestDatabase = testfixture.DatabaseTemplate(func(path string) error {
-	store, err := Open(context.Background(), path)
+	store, err := OpenStores(access.SystemContext(context.Background()), path)
 	if err != nil {
 		return err
 	}
@@ -20,6 +22,41 @@ var emptyTestDatabase = testfixture.DatabaseTemplate(func(path string) error {
 
 // OpenTestStore opens an isolated copy of a migrated empty database.
 // Migration and file-policy tests use Open directly.
+// Store joins every domain of one database for tests that cross domains.
+type Store struct {
+	*core
+	*DB
+	*LibraryStore
+	*AssetStore
+	*AccountStore
+	*InstanceStore
+	*PlanningStore
+	*IntegrationStore
+}
+
+// Stores joins every domain of db.
+func Stores(db *DB) *Store {
+	return &Store{
+		core: db.core, DB: db, LibraryStore: NewLibraryStore(db), AssetStore: NewAssetStore(db), AccountStore: NewAccountStore(db),
+		InstanceStore: NewInstanceStore(db), PlanningStore: NewPlanningStore(db), IntegrationStore: NewIntegrationStore(db),
+	}
+}
+
+// LocalPrincipal resolves the local account.
+func (s *Store) LocalPrincipal(ctx context.Context) (identity.Principal, error) {
+	return s.AccountStore.LocalPrincipal(ctx)
+}
+
+// OpenStores opens path and joins every domain of the database.
+func OpenStores(ctx context.Context, path string, options ...OpenOption) (*Store, error) {
+	db, err := Open(ctx, path, options...)
+	if err != nil {
+		return nil, err
+	}
+
+	return Stores(db), nil
+}
+
 func OpenTestStore(ctx context.Context, t testing.TB) *Store {
 	t.Helper()
 
@@ -28,7 +65,7 @@ func OpenTestStore(ctx context.Context, t testing.TB) *Store {
 		t.Fatal(err)
 	}
 
-	store, err := Open(ctx, path)
+	store, err := OpenStores(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,7 +78,7 @@ func OpenTestStore(ctx context.Context, t testing.TB) *Store {
 func TestStoreFixturesKeepIndependentState(t *testing.T) {
 	t.Parallel()
 
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	first := OpenTestStore(ctx, t)
 	second := OpenTestStore(ctx, t)
 

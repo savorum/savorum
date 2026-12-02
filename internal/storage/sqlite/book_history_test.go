@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/bookcodec"
 	"github.com/savorum/savorum/internal/library"
 )
@@ -17,7 +18,7 @@ import (
 func TestBookHistoryInvariantsHoldInTheDatabase(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 	book := seedBook(ctx, t, store, "bhistory")
 
@@ -77,7 +78,7 @@ func TestBookHistoryInvariantsHoldInTheDatabase(t *testing.T) {
 func TestBookRevisionRefusesAFutureSchema(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 	book := seedBook(ctx, t, store, "bfuture")
 

@@ -25,11 +25,11 @@ type accessQueryer interface {
 }
 
 // AuthorizeLibrary re-reads current authority; a session never caches roles.
-func (s *Store) AuthorizeLibrary(ctx context.Context, id string, required access.Role) error {
+func (s *AccountStore) AuthorizeLibrary(ctx context.Context, id string, required access.Role) error {
 	return s.authorizeLibrary(ctx, s.db, id, required)
 }
 
-func (s *Store) authorizeLibrary(ctx context.Context, queryer accessQueryer, id string, required access.Role) error {
+func (s *core) authorizeLibrary(ctx context.Context, queryer accessQueryer, id string, required access.Role) error {
 	p, ok := identity.FromContext(ctx)
 	if !ok {
 		return access.ErrForbidden
@@ -56,18 +56,59 @@ func (s *Store) authorizeLibrary(ctx context.Context, queryer accessQueryer, id 
 	return nil
 }
 
-func (s *Store) authorizeScope(ctx context.Context, required access.Role) error {
+func (s *core) authorizeScope(ctx context.Context, required access.Role) error {
 	return s.authorizeScopeWith(ctx, s.db, required)
 }
 
-func (s *Store) authorizeScopeWith(ctx context.Context, queryer accessQueryer, required access.Role) error {
-	// Context-free calls are the existing offline maintenance interface. HTTP
-	// composition always supplies a principal and a selected library.
-	if _, ok := identity.FromContext(ctx); !ok {
+// authorizeScopeWith authorizes the selected library for the request's
+// principal. Work without a principal needs access.SystemContext.
+func (s *core) authorizeScopeWith(ctx context.Context, queryer accessQueryer, required access.Role) error {
+	if _, ok := identity.FromContext(ctx); ok {
+		return s.authorizeLibrary(ctx, queryer, access.LibraryID(ctx), required)
+	}
+
+	if access.IsSystem(ctx) {
 		return nil
 	}
 
-	return s.authorizeLibrary(ctx, queryer, access.LibraryID(ctx), required)
+	return access.ErrForbidden
+}
+
+// requireUser allows the named user's principal, or system work acting for them.
+func requireUser(ctx context.Context, user string) error {
+	if p, ok := identity.FromContext(ctx); ok {
+		if p.UserID != user {
+			return access.ErrForbidden
+		}
+
+		return nil
+	}
+
+	if access.IsSystem(ctx) {
+		return nil
+	}
+
+	return access.ErrForbidden
+}
+
+// requireSystem allows only in-process maintenance and background work. A
+// request principal never acts with system authority.
+func requireSystem(ctx context.Context) error {
+	if _, ok := identity.FromContext(ctx); ok || !access.IsSystem(ctx) {
+		return access.ErrForbidden
+	}
+
+	return nil
+}
+
+// requireAdministrator allows an active instance administrator or system work.
+func requireAdministrator(ctx context.Context, queryer accessQueryer) error {
+	p, ok := identity.FromContext(ctx)
+	if !ok {
+		return requireSystem(ctx)
+	}
+
+	return requireLibraryAdministrator(ctx, queryer, p.UserID)
 }
 
 func scopeID(ctx context.Context) string {
@@ -86,11 +127,11 @@ func currentUserID(ctx context.Context) string {
 	return library.DefaultUserID
 }
 
-func (s *Store) scopedObject(ctx context.Context, table, id string, role access.Role) error {
+func (s *core) scopedObject(ctx context.Context, table, id string, role access.Role) error {
 	return s.scopedObjectWith(ctx, s.db, table, id, role)
 }
 
-func (s *Store) scopedObjectWith(ctx context.Context, queryer accessQueryer, table, id string, role access.Role) error {
+func (s *core) scopedObjectWith(ctx context.Context, queryer accessQueryer, table, id string, role access.Role) error {
 	if err := s.authorizeScopeWith(ctx, queryer, role); err != nil {
 		return fmt.Errorf("library access: %w", err)
 	}
@@ -110,7 +151,7 @@ func (s *Store) scopedObjectWith(ctx context.Context, queryer accessQueryer, tab
 
 // scopedObjectsWith checks presence without authorizing; callers authorize
 // once before batching.
-func (*Store) scopedObjectsWith(ctx context.Context, queryer accessQueryer, table string, ids []string) error {
+func (*core) scopedObjectsWith(ctx context.Context, queryer accessQueryer, table string, ids []string) error {
 	if len(ids) == 0 {
 		return nil
 	}
@@ -143,7 +184,7 @@ func (*Store) scopedObjectsWith(ctx context.Context, queryer accessQueryer, tabl
 }
 
 // Libraries lists active libraries accessible to the current principal.
-func (s *Store) Libraries(ctx context.Context) ([]Library, error) {
+func (s *AccountStore) Libraries(ctx context.Context) ([]Library, error) {
 	p, ok := identity.FromContext(ctx)
 	if !ok {
 		return nil, access.ErrForbidden
@@ -166,7 +207,7 @@ func (s *Store) Libraries(ctx context.Context) ([]Library, error) {
 }
 
 // LibraryMembers lists effective membership roles for an owner.
-func (s *Store) LibraryMembers(ctx context.Context, id string) ([]Member, error) {
+func (s *AccountStore) LibraryMembers(ctx context.Context, id string) ([]Member, error) {
 	if err := s.AuthorizeLibrary(ctx, id, access.Owner); err != nil {
 		return nil, fmt.Errorf("read library access: %w", err)
 	}
@@ -187,7 +228,7 @@ func (s *Store) LibraryMembers(ctx context.Context, id string) ([]Member, error)
 }
 
 // CreateLibrary explicitly grants the creating administrator ownership.
-func (s *Store) CreateLibrary(ctx context.Context, name string) (Library, error) {
+func (s *AccountStore) CreateLibrary(ctx context.Context, name string) (Library, error) {
 	p, ok := identity.FromContext(ctx)
 	if !ok || !p.InstanceAdmin {
 		return Library{}, access.ErrForbidden
@@ -234,7 +275,7 @@ func (s *Store) CreateLibrary(ctx context.Context, name string) (Library, error)
 }
 
 // SetLibraryMember manages manual grants independently of provider-managed membership.
-func (s *Store) SetLibraryMember(ctx context.Context, id, user string, role access.Role, recoverOwnership bool) error {
+func (s *AccountStore) SetLibraryMember(ctx context.Context, id, user string, role access.Role, recoverOwnership bool) error {
 	p, ok := identity.FromContext(ctx)
 	if !ok {
 		return access.ErrForbidden
@@ -318,7 +359,7 @@ func (s *Store) SetLibraryMember(ctx context.Context, id, user string, role acce
 	return nil
 }
 
-func (s *Store) requireSavedViewOwner(ctx context.Context, id string) error {
+func (s *core) requireSavedViewOwner(ctx context.Context, id string) error {
 	var found bool
 
 	err := s.db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM saved_views WHERE id=? AND user_id=?)", id, currentUserID(ctx)).Scan(&found)
@@ -333,9 +374,9 @@ func (s *Store) requireSavedViewOwner(ctx context.Context, id string) error {
 	return nil
 }
 
-func (s *Store) checkOrganizationWrite(ctx context.Context, queryer organizationQueryer, id, user string, replacement library.Organization, changes []library.BookMembershipChange) error {
-	if p, ok := identity.FromContext(ctx); ok && p.UserID != user {
-		return access.ErrForbidden
+func (s *core) checkOrganizationWrite(ctx context.Context, queryer organizationQueryer, id, user string, replacement library.Organization, changes []library.BookMembershipChange) error {
+	if err := requireUser(ctx, user); err != nil {
+		return err
 	}
 
 	if err := s.authorizeScopeWith(ctx, queryer, access.Viewer); err != nil {
@@ -438,7 +479,7 @@ func sameSources(a, b []library.RecipeSource) bool {
 // DeleteLibrary deliberately retires the whole content boundary. Content and
 // history are retained for owner-controlled backup/recovery, but inaccessible
 // through ordinary APIs. This never deletes a user's identity or other library.
-func (s *Store) DeleteLibrary(ctx context.Context, id, confirmation string) error {
+func (s *AccountStore) DeleteLibrary(ctx context.Context, id, confirmation string) error {
 	if err := s.AuthorizeLibrary(ctx, id, access.Owner); err != nil {
 		return fmt.Errorf("library access: %w", err)
 	}
@@ -488,14 +529,6 @@ func (s *Store) DeleteLibrary(ctx context.Context, id, confirmation string) erro
 	return nil
 }
 
-func requirePersonalUser(ctx context.Context, user string) error {
-	if p, ok := identity.FromContext(ctx); ok && p.UserID != user {
-		return access.ErrForbidden
-	}
-
-	return nil
-}
-
 func requireAssetScope(ctx context.Context, q migrationQueryer, id string) error {
 	var inaccessible bool
 
@@ -511,8 +544,8 @@ func requireAssetScope(ctx context.Context, q migrationQueryer, id string) error
 	return nil
 }
 
-func requireLibraryAdministrator(ctx context.Context, tx *sql.Tx, user string) error {
-	if err := requireAdmin(ctx, tx, user); err != nil {
+func requireLibraryAdministrator(ctx context.Context, queryer accessQueryer, user string) error {
+	if err := requireAdmin(ctx, queryer, user); err != nil {
 		if errors.Is(err, identity.ErrCredentials) {
 			return access.ErrForbidden
 		}

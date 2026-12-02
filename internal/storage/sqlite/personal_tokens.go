@@ -15,11 +15,11 @@ import (
 )
 
 // CreatePersonalToken creates a secret once, retaining only its SHA-256 digest.
-func (s *Store) CreatePersonalToken(ctx context.Context, in identity.TokenRequest, policy identity.TokenPolicy) (identity.TokenGrant, error) {
+func (s *AccountStore) CreatePersonalToken(ctx context.Context, in identity.TokenRequest, policy identity.TokenPolicy) (identity.TokenGrant, error) {
 	return s.createPersonalToken(ctx, in, policy, nil)
 }
 
-func (s *Store) createPersonalToken(ctx context.Context, in identity.TokenRequest, policy identity.TokenPolicy, bind func(*sql.Tx, string) error) (identity.TokenGrant, error) {
+func (s *AccountStore) createPersonalToken(ctx context.Context, in identity.TokenRequest, policy identity.TokenPolicy, bind func(*sql.Tx, string) error) (identity.TokenGrant, error) {
 	p, ok := identity.FromContext(ctx)
 	if !ok || strings.HasPrefix(p.CredentialID, "pat:") {
 		return identity.TokenGrant{}, access.ErrForbidden
@@ -127,7 +127,7 @@ func (s *Store) createPersonalToken(ctx context.Context, in identity.TokenReques
 }
 
 // PersonalTokens lists safe token metadata for the current user only.
-func (s *Store) PersonalTokens(ctx context.Context) ([]identity.PersonalToken, error) {
+func (s *AccountStore) PersonalTokens(ctx context.Context) ([]identity.PersonalToken, error) {
 	p, ok := identity.FromContext(ctx)
 	if !ok || strings.HasPrefix(p.CredentialID, "pat:") {
 		return nil, access.ErrForbidden
@@ -177,7 +177,7 @@ func decodeTokenRestrictions(t *identity.PersonalToken, scopes, libraries string
 }
 
 // ResolvePersonalToken authenticates a bearer credential without creating a session.
-func (s *Store) ResolvePersonalToken(ctx context.Context, secret string) (identity.Principal, identity.PersonalToken, error) {
+func (s *AccountStore) ResolvePersonalToken(ctx context.Context, secret string) (identity.Principal, identity.PersonalToken, error) {
 	var (
 		p identity.Principal
 		t identity.PersonalToken
@@ -212,7 +212,7 @@ func (s *Store) ResolvePersonalToken(ctx context.Context, secret string) (identi
 }
 
 // RevokePersonalToken invalidates a credential immediately and transactionally audits it.
-func (s *Store) RevokePersonalToken(ctx context.Context, id string) error {
+func (s *AccountStore) RevokePersonalToken(ctx context.Context, id string) error {
 	p, ok := identity.FromContext(ctx)
 	if !ok || strings.HasPrefix(p.CredentialID, "pat:") {
 		return access.ErrForbidden
@@ -248,7 +248,7 @@ func (s *Store) RevokePersonalToken(ctx context.Context, id string) error {
 }
 
 // Recheck persisted token authority for delayed work as well as immediate requests.
-func (*Store) authorizeTokenLibrary(ctx context.Context, queryer accessQueryer, p identity.Principal, id string, required access.Role) error {
+func (*core) authorizeTokenLibrary(ctx context.Context, queryer accessQueryer, p identity.Principal, id string, required access.Role) error {
 	if !strings.HasPrefix(p.CredentialID, "pat:") {
 		return nil
 	}
@@ -284,7 +284,7 @@ func (*Store) authorizeTokenLibrary(ctx context.Context, queryer accessQueryer, 
 	return nil
 }
 
-func (s *Store) validateTokenRequest(ctx context.Context, in identity.TokenRequest, policy identity.TokenPolicy) (identity.TokenRequest, error) {
+func (s *AccountStore) validateTokenRequest(ctx context.Context, in identity.TokenRequest, policy identity.TokenPolicy) (identity.TokenRequest, error) {
 	if policy.DefaultDays == 0 {
 		policy.DefaultDays = 90
 	}

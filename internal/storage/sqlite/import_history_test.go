@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/testfixture"
@@ -14,7 +15,7 @@ import (
 func TestImportEventsAreAtomicImmutableAndSanitized(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 	now := time.Date(2026, time.September, 4, 12, 0, 0, 0, time.UTC)
 	document := testfixture.Document()
@@ -46,7 +47,7 @@ func TestImportEventsAreAtomicImmutableAndSanitized(t *testing.T) {
 		t.Fatalf("event persisted sensitive input: %#v", events[0])
 	}
 
-	if _, err := store.db.ExecContext(t.Context(), "UPDATE import_events SET event_json = '{}' WHERE id = ?", events[0].ID); err == nil {
+	if _, err := store.db.ExecContext(access.SystemContext(t.Context()), "UPDATE import_events SET event_json = '{}' WHERE id = ?", events[0].ID); err == nil {
 		t.Fatal("import event unexpectedly changed")
 	}
 
@@ -72,7 +73,7 @@ func TestImportEventsAreAtomicImmutableAndSanitized(t *testing.T) {
 func TestFailedImportDoesNotLeaveAnEvent(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 	now := time.Date(2026, time.September, 4, 12, 0, 0, 0, time.UTC)
 	first, second := testfixture.Document(), testfixture.Document()
@@ -87,7 +88,7 @@ func TestFailedImportDoesNotLeaveAnEvent(t *testing.T) {
 	}
 
 	var events int
-	if err := store.db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM import_events").Scan(&events); err != nil {
+	if err := store.db.QueryRowContext(access.SystemContext(t.Context()), "SELECT COUNT(*) FROM import_events").Scan(&events); err != nil {
 		t.Fatal(err)
 	}
 
@@ -99,7 +100,7 @@ func TestFailedImportDoesNotLeaveAnEvent(t *testing.T) {
 func TestSourceBaselineIsReadFromDedicatedStoreAndKeepsAssetsReachable(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 	document := testfixture.Document()
 	document.ID = "baseline-reader"
@@ -124,7 +125,7 @@ func TestSourceBaselineIsReadFromDedicatedStoreAndKeepsAssetsReachable(t *testin
 	}
 
 	var references int
-	if err := store.db.QueryRowContext(t.Context(), "SELECT COUNT(*) FROM recipe_source_import_baseline_assets WHERE entry_id = ?", "baseline-entry").Scan(&references); err != nil {
+	if err := store.db.QueryRowContext(access.SystemContext(t.Context()), "SELECT COUNT(*) FROM recipe_source_import_baseline_assets WHERE entry_id = ?", "baseline-entry").Scan(&references); err != nil {
 		t.Fatal(err)
 	}
 

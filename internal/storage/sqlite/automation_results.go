@@ -32,13 +32,13 @@ func insertAutomationResult(ctx context.Context, tx *sql.Tx, id string, position
 // AutomationResults rechecks creator, library and token authority before reading
 // immutable item snapshots. A page has at most 200 results and normally 16 MiB;
 // one larger individual recipe can always make progress without being omitted.
-func (s *Store) AutomationResults(ctx context.Context, id string, offset, limit int) ([]automation.Result, error) {
-	if offset < 0 || limit < 1 || limit > 200 {
-		return nil, automation.ErrInvalid
-	}
-
+func (s *IntegrationStore) AutomationResults(ctx context.Context, id string, offset, limit int) ([]automation.Result, error) {
 	if _, err := s.AutomationJob(ctx, id); err != nil {
 		return nil, err
+	}
+
+	if offset < 0 || limit < 1 || limit > 200 {
+		return nil, automation.ErrInvalid
 	}
 
 	rows, err := s.db.QueryContext(ctx, `SELECT result_json FROM automation_results WHERE job_id=? AND position>=? ORDER BY position LIMIT ?`, id, offset, limit)

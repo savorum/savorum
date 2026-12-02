@@ -130,6 +130,16 @@ func parseServeDeployment(arguments, environment []string) (Deployment, error) {
 	return options.Deployment(environment)
 }
 
+func TestNetworkSettingsRejectHostnames(t *testing.T) {
+	t.Parallel()
+
+	for _, flag := range []string{"--trusted-proxy", "--webhook-trusted-networks"} {
+		if _, err := parseServeDeployment([]string{flag, "proxy.internal"}, []string{"PATH=/bin"}); err == nil {
+			t.Errorf("%s accepted a hostname", flag)
+		}
+	}
+}
+
 func TestParseServeDeploymentAppliesCLIEnvironmentAndDefaults(t *testing.T) {
 	t.Parallel()
 

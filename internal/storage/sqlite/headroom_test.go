@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	sqliteDriver "modernc.org/sqlite"
+
+	"github.com/savorum/savorum/internal/access"
 )
 
 func TestSQLiteHeadroomIncludesExistingDirtyPagesAndCheckpointGrowth(t *testing.T) {
@@ -37,7 +39,7 @@ func TestSQLiteHeadroomRejectsInvalidAndOverflowBounds(t *testing.T) {
 }
 
 func TestSQLiteHeadroomFullTransactionRollsBack(t *testing.T) {
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
 	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "bounded.db"))
 	if err != nil {

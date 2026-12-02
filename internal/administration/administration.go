@@ -25,7 +25,7 @@ type Instance struct {
 
 // OpenExisting excludes serving writers, recovers interrupted installation,
 // and applies the canonical database migrations before returning the store.
-func (i Instance) OpenExisting(ctx context.Context) (*sqlite.Store, func(), error) {
+func (i Instance) OpenExisting(ctx context.Context) (*sqlite.DB, func(), error) {
 	lock, err := AcquireInstanceLock(i.Database, i.Assets, i.Policy)
 	if err != nil {
 		return nil, nil, err
@@ -42,7 +42,7 @@ func (i Instance) OpenExisting(ctx context.Context) (*sqlite.Store, func(), erro
 
 // OpenOnline opens an existing database for maintenance beside a serving process.
 // Database transactions coordinate writers; this does not exclude instance replacement.
-func (i Instance) OpenOnline(ctx context.Context) (*sqlite.Store, func(), error) {
+func (i Instance) OpenOnline(ctx context.Context) (*sqlite.DB, func(), error) {
 	info, err := os.Lstat(i.Database)
 	if err != nil {
 		return nil, nil, fmt.Errorf("inspect existing database: %w", err)

@@ -11,7 +11,7 @@ import (
 )
 
 // LoadInstanceSettings reads the one ordinary instance-settings record.
-func (s *Store) LoadInstanceSettings(ctx context.Context) (configuration.InstanceSettings, error) {
+func (s *InstanceStore) LoadInstanceSettings(ctx context.Context) (configuration.InstanceSettings, error) {
 	var (
 		settings                         configuration.InstanceSettings
 		allowExternalFetch, allowUploads bool
@@ -57,7 +57,11 @@ func (s *Store) LoadInstanceSettings(ctx context.Context) (configuration.Instanc
 
 // ReplaceInstanceSettings inserts revision one or atomically replaces the
 // expected revision. Deployment overrides never call this method.
-func (s *Store) ReplaceInstanceSettings(ctx context.Context, expectedRevision uint64, settings configuration.InstanceSettings) (configuration.InstanceSettings, error) {
+func (s *InstanceStore) ReplaceInstanceSettings(ctx context.Context, expectedRevision uint64, settings configuration.InstanceSettings) (configuration.InstanceSettings, error) {
+	if err := requireAdministrator(ctx, s.db); err != nil {
+		return configuration.InstanceSettings{}, err
+	}
+
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return configuration.InstanceSettings{}, fmt.Errorf("begin settings update: %w", err)

@@ -12,7 +12,7 @@ func queryScope(ctx context.Context) recipequery.Scope {
 	return recipequery.Scope{LibraryID: scopeID(ctx), UserID: currentUserID(ctx)}
 }
 
-func (s *Store) listRecipePage(ctx context.Context, options library.ListOptions, withTotal bool) ([]library.Summary, int, error) {
+func (s *LibraryStore) listRecipePage(ctx context.Context, options library.ListOptions, withTotal bool) ([]library.Summary, int, error) {
 	var err error
 
 	options.Search, err = s.expandNameSearch(ctx, options.Search)
@@ -98,7 +98,7 @@ func (s *Store) listRecipePage(ctx context.Context, options library.ListOptions,
 	return entries, count, nil
 }
 
-func (s *Store) countSummaries(ctx context.Context, options library.ListOptions) (int, error) {
+func (s *LibraryStore) countSummaries(ctx context.Context, options library.ListOptions) (int, error) {
 	var err error
 
 	options.Search, err = s.expandNameSearch(ctx, options.Search)
@@ -114,7 +114,7 @@ func (s *Store) countSummaries(ctx context.Context, options library.ListOptions)
 	return s.count(ctx, plan)
 }
 
-func (s *Store) count(ctx context.Context, plan recipequery.Plan) (int, error) {
+func (s *LibraryStore) count(ctx context.Context, plan recipequery.Plan) (int, error) {
 	query := plan.Count()
 
 	var total int

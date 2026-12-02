@@ -6,31 +6,32 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/assets"
 )
 
 func TestSnapshotRejectsDatabaseGrowthAfterCapacityMeasurement(t *testing.T) {
 	root := t.TempDir()
 
-	store, err := Open(t.Context(), filepath.Join(root, "source.db"))
+	store, err := OpenStores(access.SystemContext(t.Context()), filepath.Join(root, "source.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer store.Close()
 
-	usage, err := store.StorageUsage(t.Context())
+	usage, err := store.StorageUsage(access.SystemContext(t.Context()))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err := store.db.ExecContext(t.Context(), "CREATE TABLE snapshot_growth(payload BLOB); INSERT INTO snapshot_growth VALUES(zeroblob(1048576))"); err != nil {
+	if _, err := store.db.ExecContext(access.SystemContext(t.Context()), "CREATE TABLE snapshot_growth(payload BLOB); INSERT INTO snapshot_growth VALUES(zeroblob(1048576))"); err != nil {
 		t.Fatal(err)
 	}
 
 	destination := filepath.Join(root, "snapshot.db")
 	called := false
 
-	err = store.CreateBoundedSnapshot(t.Context(), destination, usage.DatabaseBytes, 1, func(int, []assets.Blob) error { called = true; return nil })
+	err = store.CreateBoundedSnapshot(access.SystemContext(t.Context()), destination, usage.DatabaseBytes, 1, func(int, []assets.Blob) error { called = true; return nil })
 	if err == nil || called {
 		t.Fatalf("growth reached copy or callback: %v, %v", err, called)
 	}

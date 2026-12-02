@@ -10,7 +10,7 @@ import (
 	"github.com/savorum/savorum/internal/storage/sqlite/recipequery"
 )
 
-func (s *Store) translationSets(ctx context.Context) ([][]library.TranslationMember, error) {
+func (s *LibraryStore) translationSets(ctx context.Context) ([][]library.TranslationMember, error) {
 	var present bool
 	if err := s.db.QueryRowContext(ctx, `SELECT EXISTS(
 		SELECT 1 FROM library_recipes
@@ -33,7 +33,7 @@ func (s *Store) translationSets(ctx context.Context) ([][]library.TranslationMem
 // listGroupedRecipePage orders every match, replaces each translation set by
 // the rendition preferred among its matching members at the position of its
 // best-ranked match, and then pages the result.
-func (s *Store) listGroupedRecipePage(ctx context.Context, options library.ListOptions, sets [][]library.TranslationMember) ([]library.Summary, int, error) {
+func (s *LibraryStore) listGroupedRecipePage(ctx context.Context, options library.ListOptions, sets [][]library.TranslationMember) ([]library.Summary, int, error) {
 	ordered, err := s.matchingRecipeIDs(ctx, options)
 	if err != nil {
 		return nil, 0, err
@@ -112,7 +112,7 @@ func (s *Store) listGroupedRecipePage(ctx context.Context, options library.ListO
 }
 
 // matchingRecipeIDs returns the identity of every match in list order.
-func (s *Store) matchingRecipeIDs(ctx context.Context, options library.ListOptions) ([]library.EntryID, error) {
+func (s *LibraryStore) matchingRecipeIDs(ctx context.Context, options library.ListOptions) ([]library.EntryID, error) {
 	plan, ok, err := recipequery.New(queryScope(ctx), options)
 	if err != nil || !ok {
 		return nil, err

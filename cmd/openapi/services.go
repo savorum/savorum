@@ -304,7 +304,7 @@ func (schemaPrinter) Library() print.RecipeLibrary { return nil }
 
 func (schemaPrinter) Books() print.BookLibrary { return nil }
 
-func (schemaPrinter) RecipeLimit() int { return print.DefaultCollectionRecipes }
+func (schemaPrinter) RecipeLimit() int { return configuration.DefaultPrintRecipeLimit }
 
 type schemaConfiguration struct{}
 

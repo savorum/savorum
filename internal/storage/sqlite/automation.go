@@ -16,7 +16,7 @@ import (
 )
 
 // CreateAutomationJob atomically creates a job and its 24-hour retry receipt.
-func (s *Store) CreateAutomationJob(ctx context.Context, record automation.Record) error {
+func (s *IntegrationStore) CreateAutomationJob(ctx context.Context, record automation.Record) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return operationError("CreateAutomationJob", err)
@@ -85,7 +85,7 @@ func (s *Store) CreateAutomationJob(ctx context.Context, record automation.Recor
 }
 
 // AutomationTargets returns remaining bulk targets at position >= offset in order.
-func (s *Store) AutomationTargets(ctx context.Context, id string, offset int) ([]automation.Target, error) {
+func (s *IntegrationStore) AutomationTargets(ctx context.Context, id string, offset int) ([]automation.Target, error) {
 	if offset < 0 {
 		return nil, automation.ErrInvalid
 	}
@@ -130,7 +130,7 @@ func (s *Store) AutomationTargets(ctx context.Context, id string, offset int) ([
 }
 
 // AutomationJob rechecks current authority and creator scope, including downloads.
-func (s *Store) AutomationJob(ctx context.Context, id string) (automation.Record, error) {
+func (s *IntegrationStore) AutomationJob(ctx context.Context, id string) (automation.Record, error) {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return automation.Record{}, operationError("AutomationJob", err)
 	}
@@ -160,7 +160,7 @@ func (s *Store) AutomationJob(ctx context.Context, id string) (automation.Record
 }
 
 // BeginAutomationItem records the in-flight item before executing its mutation.
-func (s *Store) BeginAutomationItem(ctx context.Context, record *automation.Record, id string) error {
+func (s *IntegrationStore) BeginAutomationItem(ctx context.Context, record *automation.Record, id string) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return operationError("BeginAutomationItem", err)
@@ -200,7 +200,7 @@ func (s *Store) BeginAutomationItem(ctx context.Context, record *automation.Reco
 }
 
 // FinishAutomationItem clears the in-flight item, advances progress, and inserts the new result.
-func (s *Store) FinishAutomationItem(ctx context.Context, record *automation.Record, result automation.Result, bookRevision uint64) error {
+func (s *IntegrationStore) FinishAutomationItem(ctx context.Context, record *automation.Record, result automation.Result, bookRevision uint64) error {
 	if record.InFlightID != result.ID {
 		return automation.ErrState
 	}
@@ -271,7 +271,7 @@ func (s *Store) FinishAutomationItem(ctx context.Context, record *automation.Rec
 }
 
 // SaveAutomationJob prevents a worker from overwriting cancellation or a commit.
-func (s *Store) SaveAutomationJob(ctx context.Context, record *automation.Record, results ...automation.Result) error {
+func (s *IntegrationStore) SaveAutomationJob(ctx context.Context, record *automation.Record, results ...automation.Result) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return operationError("SaveAutomationJob", err)
@@ -341,7 +341,11 @@ func (s *Store) SaveAutomationJob(ctx context.Context, record *automation.Record
 }
 
 // PendingAutomationJobs is a bounded worker-only read, never an HTTP operation.
-func (s *Store) PendingAutomationJobs(ctx context.Context) ([]automation.Record, error) {
+func (s *IntegrationStore) PendingAutomationJobs(ctx context.Context) ([]automation.Record, error) {
+	if err := requireSystem(ctx); err != nil {
+		return nil, err
+	}
+
 	rows, err := s.db.QueryContext(ctx, `SELECT record_json,credential_id FROM automation_jobs WHERE state='pending' AND expires_at>unixepoch() ORDER BY created_at,id LIMIT 2`)
 	if err != nil {
 		return nil, operationError("PendingAutomationJobs", err)
@@ -370,13 +374,22 @@ func (s *Store) PendingAutomationJobs(ctx context.Context) ([]automation.Record,
 
 // RecoverAutomationJobs leaves interrupted mutations explicit. Repeating them
 // with guessed revisions would turn an uncertain result into a lost update.
-func (s *Store) RecoverAutomationJobs(ctx context.Context) error {
+func (s *IntegrationStore) RecoverAutomationJobs(ctx context.Context) error {
+	if err := requireSystem(ctx); err != nil {
+		return err
+	}
+
 	_, err := s.db.ExecContext(ctx, `UPDATE automation_jobs SET state='interrupted',revision=revision+1,record_json=json_set(record_json,'$.job.state','interrupted','$.job.code','process-interrupted','$.job.revision',revision+1) WHERE state IN ('running','committing')`)
+
 	return operationError("RecoverAutomationJobs", err)
 }
 
 // ExpireAutomationJobs removes private payloads and returns opaque artifact IDs.
-func (s *Store) ExpireAutomationJobs(ctx context.Context) ([]string, error) {
+func (s *IntegrationStore) ExpireAutomationJobs(ctx context.Context) ([]string, error) {
+	if err := requireSystem(ctx); err != nil {
+		return nil, err
+	}
+
 	now := time.Now().Unix()
 
 	var expired bool
@@ -425,7 +438,11 @@ func automationCapability(kind string) string {
 
 // FailAutomationJob records a delayed authorization refusal without granting the
 // worker permission to read or mutate the protected resource.
-func (s *Store) FailAutomationJob(ctx context.Context, id string, revision uint64, code string) error {
+func (s *IntegrationStore) FailAutomationJob(ctx context.Context, id string, revision uint64, code string) error {
+	if err := requireSystem(ctx); err != nil {
+		return err
+	}
+
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return operationError("begin refused job", err)

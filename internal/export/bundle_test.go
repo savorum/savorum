@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/export"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
@@ -280,7 +281,7 @@ func TestOneFailingRecipeFailsTheWholeBundle(t *testing.T) {
 
 	buffer := &bytes.Buffer{}
 
-	_, err := exporter.Export(context.Background(), export.NewSelectionSource(recipes,
+	_, err := exporter.Export(access.SystemContext(context.Background()), export.NewSelectionSource(recipes,
 		[]library.EntryID{"entry-apple-pie", "entry-chicken-tikka", "entry-sourdough"}),
 		export.FormatSREFBundle, buffer)
 	if !errors.Is(err, export.ErrAssetUnavailable) {
@@ -302,7 +303,7 @@ func TestAnEmptySelectionIsRefused(t *testing.T) {
 	recipes, blobs := threeRecipes(t)
 	exporter := service(t, recipes, blobs)
 
-	_, err := exporter.Prepare(context.Background(),
+	_, err := exporter.Prepare(access.SystemContext(context.Background()),
 		export.NewSelectionSource(recipes, nil), export.FormatSREFBundle)
 	if !errors.Is(err, export.ErrNoRecipes) {
 		t.Fatalf("error = %v, want an empty bundle to be refused", err)
@@ -326,7 +327,7 @@ func TestASelectionBeyondTheLimitIsRefusedRatherThanTruncated(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err = exporter.Prepare(context.Background(),
+	_, err = exporter.Prepare(access.SystemContext(context.Background()),
 		export.NewSelectionSource(recipes, ids), export.FormatSREFBundle)
 	if !errors.Is(err, export.ErrTooLarge) {
 		t.Fatalf("error = %v, want the selection to be refused", err)
@@ -350,7 +351,7 @@ func TestSelectionSourceRejectsRawInvalidInputsBeforeLookupOrAllocation(t *testi
 		t.Run(testCase.name, func(t *testing.T) {
 			recipes := newLibrary()
 
-			_, err := export.NewSelectionSource(recipes, testCase.ids).Resolve(context.Background())
+			_, err := export.NewSelectionSource(recipes, testCase.ids).Resolve(access.SystemContext(context.Background()))
 			if !errors.Is(err, testCase.want) {
 				t.Fatalf("error=%v want=%v", err, testCase.want)
 			}
@@ -368,7 +369,7 @@ func TestOversizedSelectionFailureHasBoundedAllocations(t *testing.T) {
 	source := export.NewSelectionSource(recipes, ids)
 
 	allocations := testing.AllocsPerRun(100, func() {
-		_, err := source.Resolve(context.Background())
+		_, err := source.Resolve(access.SystemContext(context.Background()))
 		if !errors.Is(err, export.ErrTooLarge) {
 			panic(err)
 		}
@@ -422,7 +423,7 @@ func TestPrepareCountsLogicalAssetOccurrencesButVerifiesEachDigestOnce(t *testin
 	}
 
 	exporter := service(t, recipes, blobs)
-	if _, err := exporter.Prepare(context.Background(), export.NewSelectionSource(recipes, ids), export.FormatSREFBundle); err != nil {
+	if _, err := exporter.Prepare(access.SystemContext(context.Background()), export.NewSelectionSource(recipes, ids), export.FormatSREFBundle); err != nil {
 		t.Fatal(err)
 	}
 
@@ -450,7 +451,7 @@ func TestPrepareRefusesRepeatedLogicalBytesBeforeOpeningAssets(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err = exporter.Prepare(context.Background(), export.NewRecipeSource(recipes, "entry"), export.FormatSREF)
+	_, err = exporter.Prepare(access.SystemContext(context.Background()), export.NewRecipeSource(recipes, "entry"), export.FormatSREF)
 	if !errors.Is(err, export.ErrTooLarge) {
 		t.Fatalf("error = %v, want logical byte limit", err)
 	}
@@ -468,12 +469,12 @@ func TestWriteHonorsCancellationBeforeEmittingBytes(t *testing.T) {
 	recipes.put("entry", 1, document)
 	exporter := service(t, recipes, newAssets())
 
-	plan, err := exporter.Prepare(context.Background(), export.NewRecipeSource(recipes, "entry"), export.FormatSREF)
+	plan, err := exporter.Prepare(access.SystemContext(context.Background()), export.NewRecipeSource(recipes, "entry"), export.FormatSREF)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(access.SystemContext(context.Background()))
 	cancel()
 
 	buffer := &bytes.Buffer{}
@@ -548,7 +549,7 @@ func TestAnEmptyBookIsRefusedRatherThanExportedEmpty(t *testing.T) {
 	recipes, blobs := threeRecipes(t)
 	recipes.books["book-empty"] = library.Book{ID: "book-empty", Title: "Nothing yet"}
 
-	_, err := service(t, recipes, blobs).Prepare(context.Background(),
+	_, err := service(t, recipes, blobs).Prepare(access.SystemContext(context.Background()),
 		export.NewBookSource(recipes, "book-empty"), export.FormatSREFBundle)
 	if !errors.Is(err, export.ErrNoRecipes) {
 		t.Fatalf("error = %v, want an empty book to be refused", err)
@@ -561,7 +562,7 @@ func TestABundleFreezesRevisionsBeforeItIsWritten(t *testing.T) {
 	exporter := service(t, recipes, blobs)
 	selected := []library.EntryID{"entry-apple-pie", "entry-sourdough"}
 
-	plan, err := exporter.Prepare(context.Background(),
+	plan, err := exporter.Prepare(access.SystemContext(context.Background()),
 		export.NewSelectionSource(recipes, selected), export.FormatSREFBundle)
 	if err != nil {
 		t.Fatal(err)
@@ -575,7 +576,7 @@ func TestABundleFreezesRevisionsBeforeItIsWritten(t *testing.T) {
 	readsBefore := recipes.reads
 
 	buffer := &bytes.Buffer{}
-	if err := exporter.Write(context.Background(), plan, buffer); err != nil {
+	if err := exporter.Write(access.SystemContext(context.Background()), plan, buffer); err != nil {
 		t.Fatal(err)
 	}
 

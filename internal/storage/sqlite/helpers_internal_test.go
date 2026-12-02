@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"testing"
+
+	"github.com/savorum/savorum/internal/access"
 )
 
 func TestConstraintClassificationUsesDriverCode(t *testing.T) {
@@ -15,12 +17,12 @@ func TestConstraintClassificationUsesDriverCode(t *testing.T) {
 	defer db.Close()
 
 	for _, query := range []string{`CREATE TABLE checks (id INTEGER PRIMARY KEY)`, `INSERT INTO checks VALUES (1)`} {
-		if _, err := db.ExecContext(t.Context(), query); err != nil {
+		if _, err := db.ExecContext(access.SystemContext(t.Context()), query); err != nil {
 			t.Fatal(err)
 		}
 	}
 
-	_, err = db.ExecContext(t.Context(), `INSERT INTO checks VALUES (1)`)
+	_, err = db.ExecContext(access.SystemContext(t.Context()), `INSERT INTO checks VALUES (1)`)
 	if !isConstraint(fmt.Errorf("保存に失敗: %w", err)) {
 		t.Fatalf("constraint not classified: %v", err)
 	}

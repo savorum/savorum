@@ -4,6 +4,7 @@ package sqlite
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"strings"
 	"sync"
 	"time"
@@ -12,10 +13,22 @@ import (
 )
 
 // writerDB is the sole runtime database entry point. Writers acquire the shared
-// lease before acquiring a pooled connection; readers do not need that lease.
+// lease before acquiring the writer connection. Statements that cannot write
+// and read-only transactions use the read-only pool without that lease.
 type writerDB struct {
 	raw    *sql.DB
+	read   *sql.DB
 	budget *storagebudget.Coordinator
+}
+
+// reader serves statements that cannot write. It is the writer connection
+// until Open installs the read-only pool.
+func (d *writerDB) reader() *sql.DB {
+	if d.read != nil {
+		return d.read
+	}
+
+	return d.raw
 }
 
 func (d *writerDB) lease(ctx context.Context) (context.Context, func(), error) {
@@ -33,6 +46,10 @@ func (d *writerDB) ExecContext(ctx context.Context, q string, args ...any) (sql.
 }
 
 func (d *writerDB) BeginTx(ctx context.Context, o *sql.TxOptions) (*sql.Tx, error) {
+	if o != nil && o.ReadOnly {
+		return d.reader().BeginTx(ctx, o)
+	}
+
 	ctx, release, err := d.lease(ctx)
 	if err != nil {
 		return nil, err
@@ -44,7 +61,7 @@ func (d *writerDB) BeginTx(ctx context.Context, o *sql.TxOptions) (*sql.Tx, erro
 
 func (d *writerDB) QueryContext(ctx context.Context, q string, args ...any) (*sql.Rows, error) {
 	if readSQL(q) {
-		return d.raw.QueryContext(ctx, q, args...)
+		return d.reader().QueryContext(ctx, q, args...)
 	}
 
 	ctx, release, err := d.lease(ctx)
@@ -58,7 +75,7 @@ func (d *writerDB) QueryContext(ctx context.Context, q string, args ...any) (*sq
 
 func (d *writerDB) QueryRowContext(ctx context.Context, q string, args ...any) *sql.Row {
 	if readSQL(q) {
-		return d.raw.QueryRowContext(ctx, q, args...)
+		return d.reader().QueryRowContext(ctx, q, args...)
 	}
 
 	held, release, err := d.lease(ctx)
@@ -105,11 +122,26 @@ func (c *writerConn) QueryRowContext(ctx context.Context, q string, args ...any)
 	return c.Conn.QueryRowContext(storagebudget.WithLease(ctx, c.ctx), q, args...)
 }
 
-func (c *writerConn) Close() error                        { err := c.Conn.Close(); c.releaseOnce.Do(c.release); return err }
-func (d *writerDB) Close() error                          { return d.raw.Close() }
+func (c *writerConn) Close() error { err := c.Conn.Close(); c.releaseOnce.Do(c.release); return err }
+
+func (d *writerDB) Close() error {
+	var readErr error
+	if d.read != nil {
+		readErr = d.read.Close()
+	}
+
+	return errors.Join(d.raw.Close(), readErr)
+}
+
 func (d *writerDB) PingContext(ctx context.Context) error { return d.raw.PingContext(ctx) }
-func (d *writerDB) SetConnMaxLifetime(t time.Duration)    { d.raw.SetConnMaxLifetime(t) }
-func (d *writerDB) Stats() sql.DBStats                    { return d.raw.Stats() }
+func (d *writerDB) SetConnMaxLifetime(t time.Duration) {
+	d.raw.SetConnMaxLifetime(t)
+
+	if d.read != nil {
+		d.read.SetConnMaxLifetime(t)
+	}
+}
+func (d *writerDB) Stats() sql.DBStats { return d.raw.Stats() }
 func readSQL(q string) bool {
 	q = controlSQL(q)
 	if strings.Contains(q, ";") {

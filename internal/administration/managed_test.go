@@ -9,15 +9,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/administration"
 	"github.com/savorum/savorum/internal/hosting"
 	"github.com/savorum/savorum/internal/scalefixture"
 	"github.com/savorum/savorum/internal/storage/files"
-	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 )
 
 func TestRichManagedRecoveryAndIndependentLocalExit(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	root := t.TempDir()
 	// A caller-selected disposable directory lets the operator drill consume this fixture with the real CLI.
 	if target := os.Getenv("SAVORUM_RECOVERY_DRILL_DIR"); target != "" {
@@ -27,7 +28,7 @@ func TestRichManagedRecoveryAndIndependentLocalExit(t *testing.T) {
 	database := filepath.Join(root, "source.db")
 	assets := filepath.Join(root, "assets")
 
-	store, err := sqlite.Open(ctx, database)
+	store, err := sqlitetest.Open(ctx, database)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,7 +46,7 @@ func TestRichManagedRecoveryAndIndependentLocalExit(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := scalefixture.Seed(ctx, store, blobs, 10); err != nil {
+	if err := scalefixture.Seed(ctx, store.DB, blobs, 10); err != nil {
 		t.Fatal(err)
 	}
 
@@ -61,7 +62,7 @@ func TestRichManagedRecoveryAndIndependentLocalExit(t *testing.T) {
 	}
 
 	archive := filepath.Join(root, "instance.savorum-backup")
-	if err := administration.Backup(ctx, store, assets, archive, time.Now()); err != nil {
+	if err := administration.Backup(ctx, store.DB, assets, archive, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 
@@ -95,14 +96,14 @@ func TestRichManagedRecoveryAndIndependentLocalExit(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	recovered, err := sqlite.Open(ctx, restored)
+	recovered, err := sqlitetest.Open(ctx, restored)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer recovered.Close()
 
 	roundtrip := filepath.Join(t.TempDir(), "roundtrip.savorum-backup")
-	if err := administration.Backup(ctx, recovered, restoredAssets, roundtrip, time.Now()); err != nil {
+	if err := administration.Backup(ctx, recovered.DB, restoredAssets, roundtrip, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 
@@ -154,7 +155,7 @@ func seedRecoveryExtras(t *testing.T, path string) {
 		`INSERT INTO shopping_lists VALUES('default','shopping-fixture','{"id":"shopping-fixture","name":"Groceries","revision":1,"items":[]}')`,
 		`INSERT INTO webhook_subscriptions(id,library_id,name,url,event_types,enabled,revision,created_at,updated_at,updated_by,rotated_at,secret_ref,created_sequence) VALUES('webhook-fixture','default','Fixture','https://integration.invalid/hook','["recipe.created"]',0,1,1,1,'',1,'key_fixture',0)`,
 	} {
-		if _, err := db.ExecContext(t.Context(), statement); err != nil {
+		if _, err := db.ExecContext(access.SystemContext(t.Context()), statement); err != nil {
 			t.Fatal(err)
 		}
 	}

@@ -20,15 +20,21 @@ import (
 	"github.com/savorum/savorum/internal/library"
 )
 
-var _ importjob.Repository = (*Store)(nil)
+var _ importjob.Repository = (*IntegrationStore)(nil)
 
 const importJobColumns = `id, importer, source, state, duplicate_policy, total_items, batch_size,
 	error, created_at, started_at, finished_at, cancellation_requested_at, resolution_decisions_json, library_id, actor_id, credential_id`
 
+// LocalPrincipal resolves the local account that owns jobs started without a
+// principal.
+func (s *IntegrationStore) LocalPrincipal(ctx context.Context) (identity.Principal, error) {
+	return s.localPrincipal(ctx)
+}
+
 // CreateImportJob records a job and its pending items atomically.
-func (s *Store) CreateImportJob(ctx context.Context, job importjob.Job, items []importjob.Item) error {
+func (s *IntegrationStore) CreateImportJob(ctx context.Context, job importjob.Job, items []importjob.Item) error {
 	if job.Actor.UserID == "" {
-		actor, err := s.LocalPrincipal(ctx)
+		actor, err := s.localPrincipal(ctx)
 		if err != nil {
 			return operationError("CreateImportJob", err)
 		}
@@ -96,7 +102,7 @@ func (s *Store) CreateImportJob(ctx context.Context, job importjob.Job, items []
 }
 
 // GetImportJob returns a job and its derived item progress.
-func (s *Store) GetImportJob(ctx context.Context, id string) (importjob.Job, error) {
+func (s *IntegrationStore) GetImportJob(ctx context.Context, id string) (importjob.Job, error) {
 	if err := s.scopedImportJob(ctx, id, access.Viewer); err != nil {
 		return importjob.Job{}, operationError("GetImportJob", err)
 	}
@@ -124,7 +130,7 @@ func (s *Store) GetImportJob(ctx context.Context, id string) (importjob.Job, err
 }
 
 // ListImportJobs returns a page of jobs and the matching total.
-func (s *Store) ListImportJobs(ctx context.Context, options importjob.ListOptions) ([]importjob.Job, int, error) {
+func (s *IntegrationStore) ListImportJobs(ctx context.Context, options importjob.ListOptions) ([]importjob.Job, int, error) {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return nil, 0, operationError("ListImportJobs", err)
 	}
@@ -188,7 +194,7 @@ type importJobSummary struct {
 }
 
 // importJobSummaries reads every listed job's items in one pass.
-func (s *Store) importJobSummaries(ctx context.Context, identifiers []string) (map[string]importJobSummary, error) {
+func (s *IntegrationStore) importJobSummaries(ctx context.Context, identifiers []string) (map[string]importJobSummary, error) {
 	details := map[string]importJobSummary{}
 	progress := map[string]importjob.Progress{}
 	summaries := map[string]map[string]importjob.DiagnosticSummary{}
@@ -368,7 +374,7 @@ const importJobItemColumns = `job_id, position, source_item_id, title, filename,
  COALESCE((SELECT id FROM import_events WHERE import_events.entry_id = import_job_items.entry_id AND import_events.revision = import_job_items.revision AND import_job_items.state = 'imported'), '')`
 
 // ListImportJobItems returns a filtered page of a job's items and its total.
-func (s *Store) ListImportJobItems(ctx context.Context, jobID string, options importjob.ItemListOptions) ([]importjob.Item, int, error) {
+func (s *IntegrationStore) ListImportJobItems(ctx context.Context, jobID string, options importjob.ItemListOptions) ([]importjob.Item, int, error) {
 	if err := s.scopedImportJob(ctx, jobID, access.Viewer); err != nil {
 		return nil, 0, operationError("ListImportJobItems", err)
 	}
@@ -432,7 +438,7 @@ func importJobItemFilter(jobID string, filter importjob.ItemFilter) (string, []a
 	}
 }
 
-func (s *Store) requireImportJob(ctx context.Context, jobID string) error {
+func (s *IntegrationStore) requireImportJob(ctx context.Context, jobID string) error {
 	var exists int
 	if err := s.db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM import_jobs WHERE id = ?)", jobID).Scan(&exists); err != nil {
 		return fmt.Errorf("check import job: %w", err)
@@ -446,7 +452,7 @@ func (s *Store) requireImportJob(ctx context.Context, jobID string) error {
 }
 
 // UpdateImportJobState records a job state transition.
-func (s *Store) UpdateImportJobState(ctx context.Context, id string, update importjob.JobStateUpdate) error {
+func (s *IntegrationStore) UpdateImportJobState(ctx context.Context, id string, update importjob.JobStateUpdate) error {
 	if err := s.authorizeJobOutcome(ctx, id); err != nil {
 		return operationError("UpdateImportJobState", err)
 	}
@@ -510,7 +516,7 @@ func (s *Store) UpdateImportJobState(ctx context.Context, id string, update impo
 }
 
 // RequestImportJobCancellation records the first requested cancellation time.
-func (s *Store) RequestImportJobCancellation(ctx context.Context, id string, at time.Time) error {
+func (s *IntegrationStore) RequestImportJobCancellation(ctx context.Context, id string, at time.Time) error {
 	if err := s.scopedImportJob(ctx, id, access.Editor); err != nil {
 		return operationError("RequestImportJobCancellation", err)
 	}
@@ -528,7 +534,7 @@ func (s *Store) RequestImportJobCancellation(ctx context.Context, id string, at 
 // SaveImportJobItems records what became of recipes the job has reached. It
 // writes outcome and progress only: identity, source, and the stored payload
 // belong to the item's creation and are never rewritten by a run.
-func (s *Store) SaveImportJobItems(ctx context.Context, jobID string, items []importjob.Item) error {
+func (s *IntegrationStore) SaveImportJobItems(ctx context.Context, jobID string, items []importjob.Item) error {
 	if err := s.authorizeJobOutcome(ctx, jobID); err != nil {
 		return operationError("SaveImportJobItems", err)
 	}
@@ -590,7 +596,11 @@ func (s *Store) SaveImportJobItems(ctx context.Context, jobID string, items []im
 // Items are normalized for already-interrupted jobs too, since a process that
 // noticed its shutdown may not have finished tidying them. Recovery runs
 // before the listener opens.
-func (s *Store) InterruptImportJobs(ctx context.Context, at time.Time) (int, error) {
+func (s *IntegrationStore) InterruptImportJobs(ctx context.Context, at time.Time) (int, error) {
+	if err := requireSystem(ctx); err != nil {
+		return 0, err
+	}
+
 	transaction, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, fmt.Errorf("begin import job recovery: %w", err)
@@ -626,7 +636,7 @@ func (s *Store) InterruptImportJobs(ctx context.Context, at time.Time) (int, err
 
 // LoadImportJobItems returns items in the named states with their stored
 // payloads, the only read that does.
-func (s *Store) LoadImportJobItems(ctx context.Context, jobID string, states []importjob.ItemState) ([]importjob.Item, error) {
+func (s *IntegrationStore) LoadImportJobItems(ctx context.Context, jobID string, states []importjob.ItemState) ([]importjob.Item, error) {
 	if err := s.scopedImportJob(ctx, jobID, access.Viewer); err != nil {
 		return nil, operationError("LoadImportJobItems", err)
 	}
@@ -879,8 +889,8 @@ func parseNullableInstant(value sql.NullString) (*time.Time, error) {
 	return &parsed, nil
 }
 
-func (s *Store) authorizeJobOutcome(ctx context.Context, id string) error {
-	if importjob.WorkerJobID(ctx) == id {
+func (s *IntegrationStore) authorizeJobOutcome(ctx context.Context, id string) error {
+	if access.IsSystem(ctx) && importjob.WorkerJobID(ctx) == id {
 		var found bool
 		if err := s.db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM import_jobs WHERE id=? AND library_id=?)", id, scopeID(ctx)).Scan(&found); err != nil {
 			return fmt.Errorf("check worker job: %w", err)
@@ -896,7 +906,7 @@ func (s *Store) authorizeJobOutcome(ctx context.Context, id string) error {
 	return s.scopedImportJob(ctx, id, access.Editor)
 }
 
-func (s *Store) scopedImportJob(ctx context.Context, id string, role access.Role) error {
+func (s *IntegrationStore) scopedImportJob(ctx context.Context, id string, role access.Role) error {
 	if err := authorizeTokenCapability(ctx, s.db, "imports:write"); err != nil {
 		return operationError("scopedImportJob", err)
 	}

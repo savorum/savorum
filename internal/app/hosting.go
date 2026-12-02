@@ -12,7 +12,7 @@ import (
 // checkHosting keeps a hosted instance authenticated at its bootstrapped
 // origin, and lets a managed provider serve only the tenant it was
 // bootstrapped for.
-func checkHosting(ctx context.Context, store Store, options Options, publicURL string) (bool, error) {
+func checkHosting(ctx context.Context, store InstanceStore, options Options, publicURL string) (bool, error) {
 	tenant, err := store.HostingTenant(ctx)
 
 	hosted := err == nil

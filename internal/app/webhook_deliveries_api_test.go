@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/webhook"
 )
 
@@ -28,7 +29,7 @@ func TestFinishedWebhookDeliveriesAreRetried(t *testing.T) {
 		// The receiver is unreachable from a test, so the attempt that would
 		// finish this delivery is recorded directly.
 		attempt := webhook.Attempt{ID: "attempt-" + delivery.ID, At: time.Now().UTC(), Status: http.StatusNoContent, Code: "delivered"}
-		if err := h.store.FinishWebhookAttempt(t.Context(), delivery, attempt, "delivered", nil, 5); err != nil {
+		if err := h.store.FinishWebhookAttempt(access.SystemContext(t.Context()), delivery, attempt, "delivered", nil, 5); err != nil {
 			t.Fatal(err)
 		}
 

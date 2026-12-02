@@ -13,19 +13,20 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
-	"github.com/savorum/savorum/internal/account"
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/automation"
 	"github.com/savorum/savorum/internal/configuration"
 	"github.com/savorum/savorum/internal/event"
 	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/export"
-	"github.com/savorum/savorum/internal/federation"
 	"github.com/savorum/savorum/internal/idempotency"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/pantry"
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/routecatalog"
+	"github.com/savorum/savorum/internal/transport/accounthttp"
+	"github.com/savorum/savorum/internal/transport/federationhttp"
 	"github.com/savorum/savorum/internal/webhook"
 )
 
@@ -83,7 +84,12 @@ type ConfigurationService interface {
 // Options are application capabilities supplied by the composition root.
 // Their presence determines which optional routes exist.
 type Options struct {
-	Selection         SelectionService
+	Selection SelectionService
+	// CreationAuthority authorizes a retried creation before its receipt is
+	// read.
+	CreationAuthority CreationAuthority
+	// Cookings reads a recorded cooking when a retried creation resolves to it.
+	Cookings          CookingReader
 	Preferences       PreferencesService
 	Assets            AssetService
 	SourceAttachments SourceAttachmentService
@@ -131,18 +137,18 @@ func registerImportRoutes(api huma.API, mux *routecatalog.Mux, service RecipeSer
 	importGate := newImportBodyGate()
 
 	registerExchange(api, exchanger)
-	mux.HandleFunc("POST /api/v1/recipes/import-package", importGate.limit(streamPackageImport(exchanger)))
-	mux.HandleFunc("POST /api/v1/recipes/import-external", importGate.limit(streamExternalRecipeImport(exchanger)))
-	mux.HandleFunc("POST /api/v1/recipes/import-preview", importGate.limit(streamImportPreview(exchanger)))
-	mux.HandleFunc("POST /api/v1/recipes/import-previews/{preview_id}/commit", streamImportPreviewCommit(exchanger))
-	mux.HandleFunc("POST /api/v1/recipes/import-previews/{preview_id}/items/{item_id}/text", streamImportPreviewText(exchanger))
-	mux.HandleFunc("GET /api/v1/recipes/import-previews/{preview_id}", streamStagedImportPreview(exchanger))
-	mux.HandleFunc("GET /api/v1/recipes/import-previews/{preview_id}/items/{item_id}/image", streamImportPreviewImage(exchanger))
-	mux.HandleFunc("GET /api/v1/recipes/import-previews/{preview_id}/measurement-resolution-groups/{group_id}", streamMeasurementResolutionGroup(exchanger))
-	mux.HandleFunc("POST /api/v1/recipes/import-previews/{preview_id}/measurement-resolution-plans", streamMeasurementResolutionPlan(exchanger))
-	mux.HandleFunc("POST /api/v1/recipes/import-previews/{preview_id}/measurement-resolution-plans/{plan_id}/apply", streamMeasurementResolutionPlanApply(exchanger))
-	mux.HandleFunc("DELETE /api/v1/recipes/import-previews/{preview_id}/measurement-resolution-plans/{plan_id}", streamMeasurementResolutionPlanRevert(exchanger))
-	mux.HandleFunc("DELETE /api/v1/recipes/import-previews/{preview_id}", streamImportPreviewCancel(exchanger))
+	mux.Register(importRoute(http.MethodPost, "/api/v1/recipes/import-package"), importGate.limit(streamPackageImport(exchanger)))
+	mux.Register(importRoute(http.MethodPost, "/api/v1/recipes/import-external"), importGate.limit(streamExternalRecipeImport(exchanger)))
+	mux.Register(importRoute(http.MethodPost, "/api/v1/recipes/import-preview"), importGate.limit(streamImportPreview(exchanger)))
+	mux.Register(importRoute(http.MethodPost, "/api/v1/recipes/import-previews/{preview_id}/commit"), streamImportPreviewCommit(exchanger))
+	mux.Register(importRoute(http.MethodPost, "/api/v1/recipes/import-previews/{preview_id}/items/{item_id}/text"), streamImportPreviewText(exchanger))
+	mux.Register(importRoute(http.MethodGet, "/api/v1/recipes/import-previews/{preview_id}"), streamStagedImportPreview(exchanger))
+	mux.Register(importRoute(http.MethodGet, "/api/v1/recipes/import-previews/{preview_id}/items/{item_id}/image"), streamImportPreviewImage(exchanger))
+	mux.Register(importRoute(http.MethodGet, "/api/v1/recipes/import-previews/{preview_id}/measurement-resolution-groups/{group_id}"), streamMeasurementResolutionGroup(exchanger))
+	mux.Register(importRoute(http.MethodPost, "/api/v1/recipes/import-previews/{preview_id}/measurement-resolution-plans"), streamMeasurementResolutionPlan(exchanger))
+	mux.Register(importRoute(http.MethodPost, "/api/v1/recipes/import-previews/{preview_id}/measurement-resolution-plans/{plan_id}/apply"), streamMeasurementResolutionPlanApply(exchanger))
+	mux.Register(importRoute(http.MethodDelete, "/api/v1/recipes/import-previews/{preview_id}/measurement-resolution-plans/{plan_id}"), streamMeasurementResolutionPlanRevert(exchanger))
+	mux.Register(importRoute(http.MethodDelete, "/api/v1/recipes/import-previews/{preview_id}"), streamImportPreviewCancel(exchanger))
 	// Routed above, described here. Handling these bodies outside huma is
 	// no reason for the generated contract to omit them.
 	documentDirectImports(api)
@@ -152,6 +158,12 @@ func registerImportRoutes(api huma.API, mux *routecatalog.Mux, service RecipeSer
 	}
 
 	return exchanger
+}
+
+// importRoute is a directly registered import route, which a token with
+// imports:write may call.
+func importRoute(method, path string) routecatalog.Route {
+	return routecatalog.Route{Method: method, Path: path, Scope: routecatalog.ScopeImportsWrite}
 }
 
 // New registers every supported route. Printing is registered whenever a print
@@ -178,10 +190,6 @@ func New(service RecipeService, health HealthChecker, printer PrintService, opti
 		options.GroceryAdditionLimit = 200
 	}
 
-	if options.Selection == nil {
-		options.Selection, _ = health.(SelectionService)
-	}
-
 	if options.BulkLimit <= 0 {
 		options.BulkLimit = 100
 	}
@@ -191,7 +199,7 @@ func New(service RecipeService, health HealthChecker, printer PrintService, opti
 
 	humaMux := http.NewServeMux()
 	config := huma.DefaultConfig("Savorum API", Version)
-	config.OpenAPIPath = "/openapi"
+	config.OpenAPIPath = ""
 	config.DocsPath = ""
 	config.SchemasPath = ""
 	config.RejectUnknownQueryParameters = true
@@ -200,22 +208,16 @@ func New(service RecipeService, health HealthChecker, printer PrintService, opti
 	config.CreateHooks = nil
 	config.Transformers = append(config.Transformers, contractErrors)
 	baseAPI := humago.New(humaMux, config)
-	api := &retryAPI{API: baseAPI, receipts: options.Idempotency, recipes: service}
+	api := &retryAPI{API: baseAPI, receipts: options.Idempotency, recipes: service, authority: options.CreationAuthority, cooking: options.Cookings}
 	api.UseMiddleware(func(ctx huma.Context, next func(huma.Context)) {
 		next(huma.WithContext(ctx, context.WithValue(ctx.Context(), retryKeyContext{}, ctx.Header("Idempotency-Key"))))
-	})
-	api.authority, _ = health.(interface {
-		AuthorizeCreation(context.Context, string) error
-	})
-	api.cooking, _ = health.(interface {
-		GetCooking(context.Context, string, string) (library.CookingRecord, error)
 	})
 	describeAPI(api.OpenAPI())
 	describeTags(api.OpenAPI())
 
 	registerHealth(api, health)
-	account.RegisterOpenAPI(api)
-	federation.RegisterOpenAPI(api)
+	accounthttp.RegisterOpenAPI(api)
+	federationhttp.RegisterOpenAPI(api)
 
 	if options.Preferences != nil {
 		registerPreferences(api, options.Preferences)
@@ -269,7 +271,7 @@ func New(service RecipeService, health HealthChecker, printer PrintService, opti
 
 	if options.Assets != nil {
 		registerAssets(api, service, options.Assets, options.SourceAttachments)
-		mux.HandleFunc("POST /api/v1/assets", streamAssetUpload(options.Assets))
+		mux.Register(routecatalog.Route{Method: http.MethodPost, Path: "/api/v1/assets", Scope: routecatalog.ScopeRecipesWrite}, streamAssetUpload(options.Assets))
 	}
 
 	if organization, ok := service.(OrganizationService); ok {
@@ -321,7 +323,7 @@ func New(service RecipeService, health HealthChecker, printer PrintService, opti
 	operations := wrapped(humaMux, options.Wrap)
 
 	mux.Handle("/api/", operations)
-	mux.Handle("/openapi.json", operations)
+	mux.Describe(humaMux, api.OpenAPI())
 
 	describeRetry(api)
 
@@ -428,4 +430,23 @@ func wrapped(handler http.Handler, wrap func(http.Handler) http.Handler) http.Ha
 	}
 
 	return wrap(handler)
+}
+
+// viewerWrite is metadata for an unsafe operation a library viewer may call:
+// a personal record, a read sent as POST, or a change the service authorizes
+// at its own role.
+func viewerWrite() map[string]any { return routecatalog.RoleOperation(access.Viewer) }
+
+// bulkOperation lets a viewer run a bulk read; every other bulk action needs
+// an editor. Trash and restore change recipes, and the other actions change
+// library organization.
+func bulkOperation(action string) map[string]any {
+	switch action {
+	case "read":
+		return routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead, viewerWrite())
+	case "trash", "restore":
+		return routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite)
+	default:
+		return routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite)
+	}
 }

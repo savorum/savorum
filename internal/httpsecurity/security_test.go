@@ -421,10 +421,7 @@ func TestUntrustedPeerCannotSupplyForwardedMetadata(t *testing.T) {
 }
 
 func TestTrustedPeerSuppliesValidatedForwardedMetadata(t *testing.T) {
-	trusted, err := ParseTrustedProxies([]string{"10.0.0.0/8", "192.0.2.10"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	trusted := []netip.Prefix{netip.MustParsePrefix("10.0.0.0/8"), netip.MustParsePrefix("192.0.2.10/32")}
 
 	var observed *http.Request
 
@@ -480,12 +477,6 @@ func TestTrustedPeerWithMalformedForwardedMetadataIsRejected(t *testing.T) {
 
 	if called {
 		t.Fatal("malformed forwarded request reached the route")
-	}
-}
-
-func TestParseTrustedProxiesRejectsNames(t *testing.T) {
-	if _, err := ParseTrustedProxies([]string{"proxy.internal"}); err == nil {
-		t.Fatal("hostname trusted proxy was accepted")
 	}
 }
 

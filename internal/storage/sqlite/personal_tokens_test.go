@@ -10,14 +10,14 @@ import (
 )
 
 func TestPersonalTokenAuthorityRevocationAndSecretStorage(t *testing.T) {
-	s := openStore(t.Context(), t)
+	s := openStore(access.SystemContext(t.Context()), t)
 
-	admin, err := s.BootstrapAdmin(t.Context(), "admin", "Admin", "a sufficiently long password")
+	admin, err := s.BootstrapAdmin(access.SystemContext(t.Context()), "admin", "Admin", "a sufficiently long password")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	ctx := identity.WithPrincipal(t.Context(), admin)
+	ctx := identity.WithPrincipal(access.SystemContext(t.Context()), admin)
 
 	grant, err := s.CreatePersonalToken(ctx, identity.TokenRequest{Name: "Kitchen integration", Scopes: []string{"recipes:read"}, Libraries: []string{"default"}}, identity.TokenPolicy{})
 	if err != nil {
@@ -46,7 +46,7 @@ func TestPersonalTokenAuthorityRevocationAndSecretStorage(t *testing.T) {
 		t.Fatal("token principal elevated")
 	}
 
-	tokenCtx := identity.WithPrincipal(t.Context(), p)
+	tokenCtx := identity.WithPrincipal(access.SystemContext(t.Context()), p)
 	if err := s.AuthorizeLibrary(tokenCtx, "default", access.Viewer); err != nil {
 		t.Fatal(err)
 	}
@@ -82,16 +82,16 @@ func TestPersonalTokenAuthorityRevocationAndSecretStorage(t *testing.T) {
 }
 
 func TestPersonalTokenImmediatelyLosesMembershipAndEnforcesPolicy(t *testing.T) {
-	s := openStore(t.Context(), t)
+	s := openStore(access.SystemContext(t.Context()), t)
 
-	admin, err := s.BootstrapAdmin(t.Context(), "admin", "Admin", "a sufficiently long password")
+	admin, err := s.BootstrapAdmin(access.SystemContext(t.Context()), "admin", "Admin", "a sufficiently long password")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	adminCtx := identity.WithPrincipal(t.Context(), admin)
+	adminCtx := identity.WithPrincipal(access.SystemContext(t.Context()), admin)
 
-	user, err := s.CreateLocalUser(t.Context(), admin.UserID, "user", "User", "a sufficiently long user password")
+	user, err := s.CreateLocalUser(access.SystemContext(t.Context()), admin.UserID, "user", "User", "a sufficiently long user password")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +100,7 @@ func TestPersonalTokenImmediatelyLosesMembershipAndEnforcesPolicy(t *testing.T) 
 		t.Fatal(err)
 	}
 
-	ctx := identity.WithPrincipal(t.Context(), user)
+	ctx := identity.WithPrincipal(access.SystemContext(t.Context()), user)
 	request := identity.TokenRequest{Name: "CLI", Scopes: []string{"recipes:write"}}
 
 	grant, err := s.CreatePersonalToken(ctx, request, identity.TokenPolicy{})
@@ -143,23 +143,23 @@ func TestPersonalTokenImmediatelyLosesMembershipAndEnforcesPolicy(t *testing.T) 
 }
 
 func TestAccountDeletionErasesNewAuthenticationMaterial(t *testing.T) {
-	s := openStore(t.Context(), t)
+	s := openStore(access.SystemContext(t.Context()), t)
 
-	admin, err := s.BootstrapAdmin(t.Context(), "admin", "Admin", "a sufficiently long password")
+	admin, err := s.BootstrapAdmin(access.SystemContext(t.Context()), "admin", "Admin", "a sufficiently long password")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	user, err := s.CreateLocalUser(t.Context(), admin.UserID, "user", "User", "a sufficiently long user password")
+	user, err := s.CreateLocalUser(access.SystemContext(t.Context()), admin.UserID, "user", "User", "a sufficiently long user password")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if err := s.SetLibraryMember(identity.WithPrincipal(t.Context(), admin), "default", user.UserID, access.Editor, false); err != nil {
+	if err := s.SetLibraryMember(identity.WithPrincipal(access.SystemContext(t.Context()), admin), "default", user.UserID, access.Editor, false); err != nil {
 		t.Fatal(err)
 	}
 
-	ctx := identity.WithPrincipal(t.Context(), user)
+	ctx := identity.WithPrincipal(access.SystemContext(t.Context()), user)
 	if _, err := s.CreatePersonalToken(ctx, identity.TokenRequest{Name: "CLI", Scopes: []string{"recipes:read"}}, identity.TokenPolicy{}); err != nil {
 		t.Fatal(err)
 	}

@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/savorum/savorum/internal/routecatalog"
+
 	"github.com/savorum/savorum/internal/idempotency"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -208,7 +210,7 @@ func registerImportJobs(api huma.API, exchanger ExchangeService, jobs ImportJobS
 	registerImportJobStart(api, exchanger, jobs, receipts)
 
 	huma.Register(api, huma.Operation{
-		OperationID: "list-import-jobs", Method: http.MethodGet, Path: "/api/v1/import-jobs",
+		OperationID: "list-import-jobs", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), Method: http.MethodGet, Path: "/api/v1/import-jobs",
 		Summary:     "List import jobs",
 		Description: "Newest first. Progress is counted from the recipes themselves on every read, so it cannot drift from what actually happened.",
 		Tags:        []string{"Import jobs"},
@@ -233,7 +235,7 @@ func registerImportJobs(api huma.API, exchanger ExchangeService, jobs ImportJobS
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID: "get-import-job", Method: http.MethodGet, Path: "/api/v1/import-jobs/{job_id}",
+		OperationID: "get-import-job", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), Method: http.MethodGet, Path: "/api/v1/import-jobs/{job_id}",
 		Summary: "Get an import job", Tags: []string{"Import jobs"}, Errors: []int{404},
 	}, func(ctx context.Context, input *importJobIDInput) (*importJobOutput, error) {
 		job, err := jobs.Get(ctx, input.JobID)
@@ -245,7 +247,7 @@ func registerImportJobs(api huma.API, exchanger ExchangeService, jobs ImportJobS
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID: "list-import-job-items", Method: http.MethodGet,
+		OperationID: "list-import-job-items", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), Method: http.MethodGet,
 		Path:    "/api/v1/import-jobs/{job_id}/items",
 		Summary: "List import job items",
 		Description: "One row per recipe the import was asked to bring in, in the order they were selected. " +
@@ -272,7 +274,7 @@ func registerImportJobs(api huma.API, exchanger ExchangeService, jobs ImportJobS
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID: "cancel-import-job", Method: http.MethodPost,
+		OperationID: "cancel-import-job", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), Method: http.MethodPost,
 		Path:    "/api/v1/import-jobs/{job_id}/cancel",
 		Summary: "Cancel an import job",
 		Description: "Cancellation is cooperative and is not a rollback. Nothing further is scheduled, the batch " +
@@ -288,7 +290,7 @@ func registerImportJobs(api huma.API, exchanger ExchangeService, jobs ImportJobS
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID: "resume-import-job", Method: http.MethodPost,
+		OperationID: "resume-import-job", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), Method: http.MethodPost,
 		Path:    "/api/v1/import-jobs/{job_id}/resume",
 		Summary: "Resume an import job",
 		Description: "Runs the recipes an interrupted, cancelled, or partly failed import never finished, from what " +
@@ -482,7 +484,7 @@ func unwrapJobState(err error) string {
 
 func registerImportJobStart(api huma.API, exchanger ExchangeService, jobs ImportJobService, receipts *idempotency.Coordinator) {
 	huma.Register(api, huma.Operation{
-		OperationID: "start-import-job", Method: http.MethodPost,
+		OperationID: "start-import-job", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), Method: http.MethodPost,
 		Path:          "/api/v1/recipes/import-previews/{preview_id}/jobs",
 		Summary:       "Start an import job",
 		DefaultStatus: http.StatusAccepted,

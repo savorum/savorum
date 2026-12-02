@@ -127,8 +127,10 @@ func ImageBytes(seed int) []byte {
 }
 
 // Seed writes the deterministic recipe, history, organization, and asset corpus.
-func Seed(ctx context.Context, store *sqlite.Store, files assets.BlobStore, count int) error {
-	principal, err := store.LocalPrincipal(ctx)
+func Seed(ctx context.Context, db *sqlite.DB, files assets.BlobStore, count int) error {
+	store, blobs := sqlite.NewLibraryStore(db), sqlite.NewAssetStore(db)
+
+	principal, err := sqlite.NewAccountStore(db).LocalPrincipal(ctx)
 	if err != nil {
 		return fmt.Errorf("resolve scale fixture user: %w", err)
 	}
@@ -145,7 +147,7 @@ func Seed(ctx context.Context, store *sqlite.Store, files assets.BlobStore, coun
 
 		blob.CreatedAt = time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
 
-		return store.RegisterStoredAsset(ctx, blob, blob.CreatedAt)
+		return blobs.RegisterStoredAsset(ctx, blob, blob.CreatedAt)
 	}
 	c := Policy()
 	stamp := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
@@ -239,7 +241,7 @@ func seedDocuments(count int, contract Contract, ingest blobIngest) ([]recipe.Do
 	return documents, nil
 }
 
-func seedRecipeHistory(ctx context.Context, store *sqlite.Store, documents []recipe.Document, count int, contract Contract, stamp time.Time, ingest blobIngest) error {
+func seedRecipeHistory(ctx context.Context, store *sqlite.LibraryStore, documents []recipe.Document, count int, contract Contract, stamp time.Time, ingest blobIngest) error {
 	for revision := 1; revision <= contract.History.Hundredth; revision++ {
 		var batch []library.ImportMutation
 

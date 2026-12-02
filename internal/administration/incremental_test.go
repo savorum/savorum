@@ -20,20 +20,21 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/administration"
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/storage/files"
-	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 	"github.com/savorum/savorum/internal/testfixture"
 )
 
-func incrementalSource(t *testing.T) (*sqlite.Store, *files.AssetStore, *assets.Service, string, string, library.Entry, assets.Blob) {
+func incrementalSource(t *testing.T) (*sqlitetest.Stores, *files.AssetStore, *assets.Service, string, string, library.Entry, assets.Blob) {
 	t.Helper()
 	root := t.TempDir()
 	assetRoot := filepath.Join(root, "assets")
 
-	store, err := sqlite.Open(t.Context(), filepath.Join(root, "source.db"))
+	store, err := sqlitetest.Open(access.SystemContext(t.Context()), filepath.Join(root, "source.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +55,7 @@ func incrementalSource(t *testing.T) (*sqlite.Store, *files.AssetStore, *assets.
 
 	image := append([]byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'}, []byte("immutable synthetic backup image")...)
 
-	blob, err := service.Ingest(t.Context(), bytes.NewReader(image), assets.IngestOptions{MediaType: "image/png"})
+	blob, err := service.Ingest(access.SystemContext(t.Context()), bytes.NewReader(image), assets.IngestOptions{MediaType: "image/png"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +64,7 @@ func incrementalSource(t *testing.T) (*sqlite.Store, *files.AssetStore, *assets.
 	document.Assets[0].SHA256, document.Assets[0].Size, document.Assets[0].MediaType = blob.ContentHash, blob.Size, blob.MediaType
 
 	entry := library.Entry{ID: "incremental_recipe", Recipe: document, Revision: 1, CreatedAt: now, UpdatedAt: now}
-	if err := store.Create(t.Context(), entry, library.RevisionMetadata{Cause: library.RevisionCauseAPI}); err != nil {
+	if err := store.Create(access.SystemContext(t.Context()), entry, library.RevisionMetadata{Cause: library.RevisionCauseAPI}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -90,7 +91,7 @@ func TestIncrementalSnapshotCopiesOnlyReferencedKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := administration.PrepareIncremental(t.Context(), store, assetRoot, secrets, stage, time.Now(), 16<<20); err != nil {
+	if _, err := administration.PrepareIncremental(access.SystemContext(t.Context()), store.DB, assetRoot, secrets, stage, time.Now(), 16<<20); err != nil {
 		t.Fatal(err)
 	}
 
@@ -159,7 +160,7 @@ func TestIncrementalPreparationResourceBound(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		if _, err := db.ExecContext(t.Context(), `INSERT INTO assets(id,content_hash,media_type,size,storage_key,created_at) VALUES(?,?,?,?,?,?)`, "sha256:"+digest, digest, "image/png", size, key, time.Now().Format(time.RFC3339Nano)); err != nil {
+		if _, err := db.ExecContext(access.SystemContext(t.Context()), `INSERT INTO assets(id,content_hash,media_type,size,storage_key,created_at) VALUES(?,?,?,?,?,?)`, "sha256:"+digest, digest, "image/png", size, key, time.Now().Format(time.RFC3339Nano)); err != nil {
 			t.Fatal(err)
 		}
 
@@ -196,7 +197,7 @@ func TestIncrementalPreparationResourceBound(t *testing.T) {
 	}()
 
 	started := time.Now()
-	pinned, err := administration.PrepareIncremental(t.Context(), store, assetRoot, "", stage, time.Now(), 1<<30)
+	pinned, err := administration.PrepareIncremental(access.SystemContext(t.Context()), store.DB, assetRoot, "", stage, time.Now(), 1<<30)
 	duration := time.Since(started)
 
 	close(stop)
@@ -290,10 +291,10 @@ func zipIncrementalTree(t *testing.T, directory, archive string) {
 
 func TestIncrementalSnapshotSurvivesConcurrentEditPurgeAndGarbageCollection(t *testing.T) {
 	store, blobs, service, assetRoot, root, entry, blob := incrementalSource(t)
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 
 	full := filepath.Join(root, "full.savorum-backup")
-	if err := administration.Backup(ctx, store, assetRoot, full, time.Now()); err != nil {
+	if err := administration.Backup(ctx, store.DB, assetRoot, full, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 
@@ -309,7 +310,7 @@ func TestIncrementalSnapshotSurvivesConcurrentEditPurgeAndGarbageCollection(t *t
 
 	start := time.Now()
 
-	pinned, err := administration.PrepareIncremental(ctx, store, assetRoot, "", stage, time.Now(), 16<<20)
+	pinned, err := administration.PrepareIncremental(ctx, store.DB, assetRoot, "", stage, time.Now(), 16<<20)
 	if err != nil || len(pinned) != 1 {
 		t.Fatalf("prepare: %v %v", pinned, err)
 	}
@@ -376,7 +377,7 @@ func TestIncrementalPreparationRejectsMissingUnsafeOversizedAndCancelledSources(
 		t.Run(scenario, func(t *testing.T) {
 			store, _, _, assetRoot, root, _, blob := incrementalSource(t)
 			path := filepath.Join(assetRoot, filepath.FromSlash(blob.StorageKey))
-			ctx := t.Context()
+			ctx := access.SystemContext(t.Context())
 			bound := int64(16 << 20)
 
 			switch scenario {
@@ -417,7 +418,7 @@ func TestIncrementalPreparationRejectsMissingUnsafeOversizedAndCancelledSources(
 				t.Fatal(err)
 			}
 
-			if _, err := administration.PrepareIncremental(ctx, store, assetRoot, "", stage, time.Now(), bound); err == nil {
+			if _, err := administration.PrepareIncremental(ctx, store.DB, assetRoot, "", stage, time.Now(), bound); err == nil {
 				t.Fatal("invalid source accepted")
 			}
 

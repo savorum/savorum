@@ -12,7 +12,7 @@ import (
 )
 
 // CreateSavedView stores a new saved view.
-func (s *Store) CreateSavedView(ctx context.Context, view library.SavedView) error {
+func (s *LibraryStore) CreateSavedView(ctx context.Context, view library.SavedView) error {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return err
 	}
@@ -44,7 +44,7 @@ func (s *Store) CreateSavedView(ctx context.Context, view library.SavedView) err
 }
 
 // GetSavedView returns the saved view identified by id.
-func (s *Store) GetSavedView(ctx context.Context, id string) (library.SavedView, error) {
+func (s *LibraryStore) GetSavedView(ctx context.Context, id string) (library.SavedView, error) {
 	if err := s.scopedObject(ctx, "saved_views", id, access.Viewer); err != nil {
 		return library.SavedView{}, err
 	}
@@ -57,7 +57,7 @@ func (s *Store) GetSavedView(ctx context.Context, id string) (library.SavedView,
 }
 
 // ListSavedViews returns all saved views in display order.
-func (s *Store) ListSavedViews(ctx context.Context) ([]library.SavedView, error) {
+func (s *LibraryStore) ListSavedViews(ctx context.Context) ([]library.SavedView, error) {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return nil, err
 	}
@@ -87,7 +87,7 @@ func (s *Store) ListSavedViews(ctx context.Context) ([]library.SavedView, error)
 }
 
 // ReplaceSavedView updates a view when its revision matches expected.
-func (s *Store) ReplaceSavedView(ctx context.Context, expected uint64, view library.SavedView) (library.SavedView, error) {
+func (s *LibraryStore) ReplaceSavedView(ctx context.Context, expected uint64, view library.SavedView) (library.SavedView, error) {
 	if err := s.scopedObject(ctx, "saved_views", view.ID, access.Viewer); err != nil {
 		return library.SavedView{}, err
 	}
@@ -120,7 +120,7 @@ func (s *Store) ReplaceSavedView(ctx context.Context, expected uint64, view libr
 }
 
 // DeleteSavedView removes a view when its revision matches expected.
-func (s *Store) DeleteSavedView(ctx context.Context, id string, expected uint64) error {
+func (s *LibraryStore) DeleteSavedView(ctx context.Context, id string, expected uint64) error {
 	if err := s.scopedObject(ctx, "saved_views", id, access.Viewer); err != nil {
 		return err
 	}

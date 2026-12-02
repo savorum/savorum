@@ -15,7 +15,7 @@ import (
 const initialLibraryID = "default"
 
 // HostingTenant returns the bootstrap record, or hosting.ErrNotHosted.
-func (s *Store) HostingTenant(ctx context.Context) (hosting.Tenant, error) {
+func (s *InstanceStore) HostingTenant(ctx context.Context) (hosting.Tenant, error) {
 	return hostingTenant(ctx, s.db)
 }
 
@@ -50,7 +50,11 @@ func hostingResult(outcome string, t hosting.Tenant) hosting.Result {
 // service's owner subject, and the empty initial library is named. Repeating
 // the recorded request changes nothing. Any other request, or an instance that
 // is already in use, returns a hosting.MismatchError and changes nothing.
-func (s *Store) BootstrapHosting(ctx context.Context, b hosting.Bootstrap) (hosting.Result, error) {
+func (s *InstanceStore) BootstrapHosting(ctx context.Context, b hosting.Bootstrap) (hosting.Result, error) {
+	if err := requireSystem(ctx); err != nil {
+		return hosting.Result{}, err
+	}
+
 	if err := b.Validate(); err != nil {
 		return hosting.Result{}, err
 	}
@@ -177,7 +181,11 @@ func unusedInstance(ctx context.Context, tx *sql.Tx) ([]string, error) {
 // ReleaseHosting removes the bootstrap record and the hosting provider's
 // trust, and revokes that provider's sessions and personal tokens. It refuses
 // while no active administrator owns the initial library and can sign in with a local password.
-func (s *Store) ReleaseHosting(ctx context.Context) (hosting.Tenant, error) {
+func (s *InstanceStore) ReleaseHosting(ctx context.Context) (hosting.Tenant, error) {
+	if err := requireSystem(ctx); err != nil {
+		return hosting.Tenant{}, err
+	}
+
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return hosting.Tenant{}, fmt.Errorf("begin hosting release: %w", err)
@@ -224,7 +232,11 @@ func (s *Store) ReleaseHosting(ctx context.Context) (hosting.Tenant, error) {
 // EstablishLocalPassword gives an account with no local sign-in a login and
 // password. It is the instance-owner recovery path for an account that signs
 // in only through an external provider, and it revokes the account's sessions.
-func (s *Store) EstablishLocalPassword(ctx context.Context, userID, login, password string) error {
+func (s *AccountStore) EstablishLocalPassword(ctx context.Context, userID, login, password string) error {
+	if err := requireSystem(ctx); err != nil {
+		return err
+	}
+
 	login, err := normalizeLogin(login)
 	if err != nil {
 		return err
@@ -276,7 +288,7 @@ func (s *Store) EstablishLocalPassword(ctx context.Context, userID, login, passw
 
 // ResolveManagedIdentity verifies a mapping and current membership.
 // An empty library permits any active library for a signed account-sign-in fallback.
-func (s *Store) ResolveManagedIdentity(ctx context.Context, provider, subject, user, library string) (identity.Principal, error) {
+func (s *AccountStore) ResolveManagedIdentity(ctx context.Context, provider, subject, user, library string) (identity.Principal, error) {
 	var p identity.Principal
 
 	err := s.db.QueryRowContext(ctx, `SELECT u.id,u.display_name,u.instance_admin FROM users u JOIN identities i ON i.user_id=u.id JOIN auth_providers a ON a.id=i.provider JOIN hosting_tenant h ON h.provider_id=a.id WHERE a.id=? AND a.kind='managed' AND a.enabled=1 AND i.provider_subject=? AND i.enabled=1 AND u.id=? AND u.status='active' AND EXISTS(SELECT 1 FROM library_memberships m JOIN libraries l ON l.id=m.library_id WHERE m.user_id=u.id AND (l.id=? OR ?='') AND l.deleted_at IS NULL AND m.role IN ('owner','editor','viewer'))`, provider, subject, user, library, library).Scan(&p.UserID, &p.DisplayName, &p.InstanceAdmin)
@@ -292,7 +304,11 @@ func (s *Store) ResolveManagedIdentity(ctx context.Context, provider, subject, u
 }
 
 // BootstrapHostingMember atomically accepts a local invitation and records a retry-safe mapping.
-func (s *Store) BootstrapHostingMember(ctx context.Context, m hosting.MemberRequest) (hosting.MemberResult, error) {
+func (s *InstanceStore) BootstrapHostingMember(ctx context.Context, m hosting.MemberRequest) (hosting.MemberResult, error) {
+	if err := requireSystem(ctx); err != nil {
+		return hosting.MemberResult{}, err
+	}
+
 	var result hosting.MemberResult
 	if m.InvitationToken == "" {
 		result.OperationID = m.OperationID
@@ -473,7 +489,7 @@ func authorizeAutomaticMember(ctx context.Context, tx *sql.Tx, tenant hosting.Te
 }
 
 // hostingMemberReceipt only reads immutable receipt data; it grants no access.
-func (s *Store) hostingMemberReceipt(ctx context.Context, m hosting.MemberRequest, digest string, result hosting.MemberResult) (hosting.MemberResult, bool, error) {
+func (s *InstanceStore) hostingMemberReceipt(ctx context.Context, m hosting.MemberRequest, digest string, result hosting.MemberResult) (hosting.MemberResult, bool, error) {
 	tenant, err := hostingTenant(ctx, s.db)
 	if err != nil {
 		return result, false, err

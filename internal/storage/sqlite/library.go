@@ -12,10 +12,10 @@ import (
 	"github.com/savorum/savorum/internal/recipe"
 )
 
-var _ library.Repository = (*Store)(nil)
+var _ library.Repository = (*LibraryStore)(nil)
 
 // Create stores a new library entry and its initial revision.
-func (s *Store) Create(ctx context.Context, entry library.Entry, metadata library.RevisionMetadata) error {
+func (s *LibraryStore) Create(ctx context.Context, entry library.Entry, metadata library.RevisionMetadata) error {
 	if err := s.authorizeScope(ctx, access.Editor); err != nil {
 		return err
 	}
@@ -67,7 +67,7 @@ func (s *Store) Create(ctx context.Context, entry library.Entry, metadata librar
 }
 
 // Get returns an entry in the requested lifecycle state.
-func (s *Store) Get(ctx context.Context, id library.EntryID, state library.State) (library.Entry, error) {
+func (s *LibraryStore) Get(ctx context.Context, id library.EntryID, state library.State) (library.Entry, error) {
 	if err := s.scopedObject(ctx, "library_recipes", string(id), access.Viewer); err != nil {
 		return library.Entry{}, err
 	}
@@ -91,7 +91,7 @@ func (s *Store) Get(ctx context.Context, id library.EntryID, state library.State
 }
 
 // List returns library summaries matching options.
-func (s *Store) List(ctx context.Context, options library.ListOptions) ([]library.Summary, error) {
+func (s *LibraryStore) List(ctx context.Context, options library.ListOptions) ([]library.Summary, error) {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return nil, err
 	}
@@ -103,7 +103,7 @@ func (s *Store) List(ctx context.Context, options library.ListOptions) ([]librar
 
 // ListPage returns one bounded page of library summaries and the exact total
 // match count.
-func (s *Store) ListPage(ctx context.Context, options library.ListOptions) ([]library.Summary, int, error) {
+func (s *LibraryStore) ListPage(ctx context.Context, options library.ListOptions) ([]library.Summary, int, error) {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return nil, 0, err
 	}
@@ -112,7 +112,7 @@ func (s *Store) ListPage(ctx context.Context, options library.ListOptions) ([]li
 }
 
 // Count returns the number of library entries matching options.
-func (s *Store) Count(ctx context.Context, options library.ListOptions) (int, error) {
+func (s *LibraryStore) Count(ctx context.Context, options library.ListOptions) (int, error) {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return 0, err
 	}
@@ -122,7 +122,7 @@ func (s *Store) Count(ctx context.Context, options library.ListOptions) (int, er
 
 // ListReferences names every recipe in one lifecycle state for the selected
 // library, reading neither summaries nor documents.
-func (s *Store) ListReferences(ctx context.Context, state library.State) ([]library.RecipeReference, error) {
+func (s *LibraryStore) ListReferences(ctx context.Context, state library.State) ([]library.RecipeReference, error) {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return nil, err
 	}
@@ -154,7 +154,7 @@ func (s *Store) ListReferences(ctx context.Context, state library.State) ([]libr
 }
 
 // Revise applies a revision command and records its resulting entry revision.
-func (s *Store) Revise(ctx context.Context, command library.RevisionCommand) (library.Entry, error) {
+func (s *LibraryStore) Revise(ctx context.Context, command library.RevisionCommand) (library.Entry, error) {
 	entries, err := s.ReviseMany(ctx, []library.RevisionCommand{command})
 	if err != nil {
 		return library.Entry{}, err
@@ -165,11 +165,18 @@ func (s *Store) Revise(ctx context.Context, command library.RevisionCommand) (li
 
 // ReviseMany applies several revision commands in one transaction, so either
 // every entry advances or none does.
-func (s *Store) ReviseMany(ctx context.Context, commands []library.RevisionCommand) ([]library.Entry, error) {
+func (s *LibraryStore) ReviseMany(ctx context.Context, commands []library.RevisionCommand) ([]library.Entry, error) {
+	if err := s.authorizeScope(ctx, access.Editor); err != nil {
+		return nil, fmt.Errorf("library access: %w", err)
+	}
+
+	ids := make([]string, 0, len(commands))
 	for _, command := range commands {
-		if err := s.scopedObject(ctx, "library_recipes", string(command.ID), access.Editor); err != nil {
-			return nil, err
-		}
+		ids = append(ids, string(command.ID))
+	}
+
+	if err := s.scopedObjectsWith(ctx, s.db, "library_recipes", ids); err != nil {
+		return nil, err
 	}
 
 	transaction, err := s.db.BeginTx(ctx, nil)
@@ -274,7 +281,7 @@ func reviseIn(ctx context.Context, transaction *sql.Tx, command library.Revision
 }
 
 // GetRevision returns one retained revision of an entry.
-func (s *Store) GetRevision(ctx context.Context, id library.EntryID, revision uint64) (library.Revision, error) {
+func (s *LibraryStore) GetRevision(ctx context.Context, id library.EntryID, revision uint64) (library.Revision, error) {
 	if err := s.scopedObject(ctx, "library_recipes", string(id), access.Viewer); err != nil {
 		return library.Revision{}, err
 	}
@@ -299,7 +306,7 @@ func (s *Store) GetRevision(ctx context.Context, id library.EntryID, revision ui
 // ListRevisionDocuments returns a page of an entry's retained revisions with
 // their documents, so history can derive summaries and report what each
 // revision changed from one read. A missing entry reports library.ErrNotFound.
-func (s *Store) ListRevisionDocuments(ctx context.Context, id library.EntryID, options library.RevisionListOptions) ([]library.Revision, error) {
+func (s *LibraryStore) ListRevisionDocuments(ctx context.Context, id library.EntryID, options library.RevisionListOptions) ([]library.Revision, error) {
 	if err := s.scopedObject(ctx, "library_recipes", string(id), access.Viewer); err != nil {
 		return nil, err
 	}
@@ -344,7 +351,7 @@ func (s *Store) ListRevisionDocuments(ctx context.Context, id library.EntryID, o
 }
 
 // ListRevisions returns a page of an entry's retained revision summaries.
-func (s *Store) ListRevisions(ctx context.Context, id library.EntryID, options library.RevisionListOptions) ([]library.RevisionSummary, error) {
+func (s *LibraryStore) ListRevisions(ctx context.Context, id library.EntryID, options library.RevisionListOptions) ([]library.RevisionSummary, error) {
 	if err := s.scopedObject(ctx, "library_recipes", string(id), access.Viewer); err != nil {
 		return nil, err
 	}
@@ -389,7 +396,7 @@ func (s *Store) ListRevisions(ctx context.Context, id library.EntryID, options l
 }
 
 // requireRevisionOwner distinguishes an empty history page from a missing entry.
-func (s *Store) requireRevisionOwner(ctx context.Context, id library.EntryID) error {
+func (s *LibraryStore) requireRevisionOwner(ctx context.Context, id library.EntryID) error {
 	var exists int
 	if err := s.db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM library_recipes WHERE id = ?)", id).Scan(&exists); err != nil {
 		return fmt.Errorf("check recipe revision owner: %w", err)
@@ -403,12 +410,12 @@ func (s *Store) requireRevisionOwner(ctx context.Context, id library.EntryID) er
 }
 
 // Purge permanently removes a trashed entry at its expected revision.
-func (s *Store) Purge(ctx context.Context, id library.EntryID, expectedRevision uint64, orphanedAt time.Time) error {
+func (s *LibraryStore) Purge(ctx context.Context, id library.EntryID, expectedRevision uint64, orphanedAt time.Time) error {
 	return s.PurgeMany(ctx, []library.PurgeTarget{{ID: id, Revision: expectedRevision}}, nil, orphanedAt)
 }
 
 // PurgeMany permanently removes the supplied trashed entries and books atomically.
-func (s *Store) PurgeMany(ctx context.Context, targets []library.PurgeTarget, books []library.BookPurgeTarget, orphanedAt time.Time) error {
+func (s *LibraryStore) PurgeMany(ctx context.Context, targets []library.PurgeTarget, books []library.BookPurgeTarget, orphanedAt time.Time) error {
 	ctx = capacityCleanup(ctx)
 	if err := s.checkPurgeScope(ctx, targets, books); err != nil {
 		return err
@@ -507,7 +514,7 @@ func (s *Store) PurgeMany(ctx context.Context, targets []library.PurgeTarget, bo
 // FindByDocumentID reports the entry already carrying a portable recipe
 // document. A library holds at most one entry per document ID, so this is the
 // question an import asks before deciding what to do.
-func (s *Store) FindByDocumentID(ctx context.Context, documentID recipe.RecipeID) (library.EntryID, uint64, library.State, error) {
+func (s *LibraryStore) FindByDocumentID(ctx context.Context, documentID recipe.RecipeID) (library.EntryID, uint64, library.State, error) {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return "", 0, "", err
 	}
@@ -539,7 +546,7 @@ func (s *Store) FindByDocumentID(ctx context.Context, documentID recipe.RecipeID
 
 // RegisteredAssets reports which of the named content hashes this library holds
 // bytes for.
-func (s *Store) RegisteredAssets(ctx context.Context, hashes []string) (map[string]bool, error) {
+func (s *LibraryStore) RegisteredAssets(ctx context.Context, hashes []string) (map[string]bool, error) {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return nil, err
 	}

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/importer"
@@ -153,12 +154,12 @@ func TestPreviewCommitSourceIngestFailureDoesNotCommitRecipe(t *testing.T) {
 	recipes := &importLibrary{}
 	service := sourceDocumentService(recipes, &failingSourceAssets{}, sources)
 
-	preview, err := service.PreviewFiles(context.Background(), []exchange.UploadedImport{{Filename: "failed.pdf", Data: []byte("%PDF-1.7 source")}})
+	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{Filename: "failed.pdf", Data: []byte("%PDF-1.7 source")}})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	_, err = service.CommitPreviewWithOptions(context.Background(), preview.ID, []string{preview.Items[0].ID}, library.DuplicateSkip, exchange.PreviewCommitOptions{RetainSourceItemIDs: []string{preview.Items[0].ID}})
+	_, err = service.CommitPreviewWithOptions(access.SystemContext(context.Background()), preview.ID, []string{preview.Items[0].ID}, library.DuplicateSkip, exchange.PreviewCommitOptions{RetainSourceItemIDs: []string{preview.Items[0].ID}})
 	if err == nil || !strings.Contains(err.Error(), "source asset store unavailable") {
 		t.Fatalf("source ingest error = %v", err)
 	}
@@ -175,7 +176,7 @@ func TestPreviewCommitCanRetainUploadedOriginalSeparately(t *testing.T) {
 	service := sourceDocumentService(recipes, blobs, sources)
 	original := []byte("%PDF-1.7 bounded document fixture")
 
-	preview, err := service.PreviewFiles(context.Background(), []exchange.UploadedImport{{Filename: "cookbook.pdf", Data: original}})
+	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{Filename: "cookbook.pdf", Data: original}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -184,7 +185,7 @@ func TestPreviewCommitCanRetainUploadedOriginalSeparately(t *testing.T) {
 		t.Fatalf("preview source retention = %#v", preview.Items)
 	}
 
-	result, err := service.CommitPreviewWithOptions(context.Background(), preview.ID, []string{preview.Items[0].ID}, library.DuplicateSkip, exchange.PreviewCommitOptions{RetainSourceItemIDs: []string{preview.Items[0].ID}})
+	result, err := service.CommitPreviewWithOptions(access.SystemContext(context.Background()), preview.ID, []string{preview.Items[0].ID}, library.DuplicateSkip, exchange.PreviewCommitOptions{RetainSourceItemIDs: []string{preview.Items[0].ID}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -203,12 +204,12 @@ func TestPreviewCommitDoesNotRetainOriginalByDefault(t *testing.T) {
 	sources := &sourceRecorder{}
 	service := sourceDocumentService(&importLibrary{}, &sourceAssets{}, sources)
 
-	preview, err := service.PreviewFiles(context.Background(), []exchange.UploadedImport{{Filename: "card.jpg", Data: []byte("image fixture")}})
+	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{Filename: "card.jpg", Data: []byte("image fixture")}})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err := service.CommitPreview(context.Background(), preview.ID, []string{preview.Items[0].ID}, library.DuplicateSkip); err != nil {
+	if _, err := service.CommitPreview(access.SystemContext(context.Background()), preview.ID, []string{preview.Items[0].ID}, library.DuplicateSkip); err != nil {
 		t.Fatal(err)
 	}
 
@@ -226,7 +227,7 @@ func TestEditPreviewTextReparsesDocumentCandidateBeforeCommit(t *testing.T) {
 	service := exchange.NewService(&importLibrary{}, &sourceAssets{}, exchange.WithImporterRegistry(importer.NewRegistry(sourceDocumentAdapter{document: document})))
 	original := []byte("image fixture")
 
-	preview, err := service.PreviewFiles(context.Background(), []exchange.UploadedImport{{Filename: "card.jpg", Data: original}})
+	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{Filename: "card.jpg", Data: original}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -236,7 +237,7 @@ func TestEditPreviewTextReparsesDocumentCandidateBeforeCommit(t *testing.T) {
 	}
 	// The replacement uses the shared plain-text importer, preserving the
 	// original image bytes for the optional attachment.
-	updated, err := service.EditPreviewText(context.Background(), preview.ID, preview.Items[0].ID, "Corrected cake\n\nIngredients\n2 cups flour\n\nInstructions\nFold gently.")
+	updated, err := service.EditPreviewText(access.SystemContext(context.Background()), preview.ID, preview.Items[0].ID, "Corrected cake\n\nIngredients\n2 cups flour\n\nInstructions\nFold gently.")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -259,12 +260,12 @@ func TestPlannedSourceRetentionSurvivesJobPayload(t *testing.T) {
 	service := exchange.NewService(&atomicSourceRecorder{importLibrary: &importLibrary{}, sources: sources}, blobs, exchange.WithImporterRegistry(importer.NewRegistry(sourceDocumentAdapter{document: document})), exchange.WithSourceAttachments(sources))
 	data := []byte("image fixture")
 
-	preview, err := service.PreviewFiles(context.Background(), []exchange.UploadedImport{{Filename: "planned.png", Data: data}})
+	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{Filename: "planned.png", Data: data}})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	plan, err := service.PlanPreviewImportWithOptions(context.Background(), preview.ID, []exchange.PreviewResolution{{ItemID: preview.Items[0].ID}}, false, exchange.PreviewCommitOptions{RetainSourceItemIDs: []string{preview.Items[0].ID}})
+	plan, err := service.PlanPreviewImportWithOptions(access.SystemContext(context.Background()), preview.ID, []exchange.PreviewResolution{{ItemID: preview.Items[0].ID}}, false, exchange.PreviewCommitOptions{RetainSourceItemIDs: []string{preview.Items[0].ID}})
 	if err != nil {
 		t.Fatal(err)
 	}

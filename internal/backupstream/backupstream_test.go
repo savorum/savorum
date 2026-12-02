@@ -19,6 +19,7 @@ import (
 	"github.com/savorum/savorum/internal/backupstream"
 	"github.com/savorum/savorum/internal/storage/files"
 	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 )
 
 type fixture struct {
@@ -34,7 +35,7 @@ func newFixture(t *testing.T) fixture {
 	database := filepath.Join(root, "savorum.db")
 	assets := filepath.Join(root, "assets")
 
-	store, err := sqlite.Open(t.Context(), database, sqlite.WithSQLiteHeadroom())
+	store, err := sqlitetest.Open(t.Context(), database, sqlite.WithSQLiteHeadroom())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +65,7 @@ func newFixture(t *testing.T) fixture {
 	return fixture{
 		handler: &backupstream.Handler{
 			Keys: map[string]ed25519.PublicKey{"runner-1": public}, Issuer: "https://cloud.invalid", Audience: "hh_stream",
-			Store: store, AssetRoot: assets, WebhookDirectory: keys, Workspace: root,
+			Store: store.DB, AssetRoot: assets, WebhookDirectory: keys, Workspace: root,
 			Now: func() time.Time { return now }, Logger: slog.New(slog.DiscardHandler),
 		},
 		key: private, now: now,

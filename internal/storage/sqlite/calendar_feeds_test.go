@@ -13,7 +13,7 @@ import (
 )
 
 func TestCalendarFeedStopsWhenItsCreatorLosesAccess(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
 	owner, err := store.LocalPrincipal(ctx)

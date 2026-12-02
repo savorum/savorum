@@ -11,18 +11,24 @@ import (
 	"github.com/savorum/savorum/internal/library"
 )
 
+// CreationAuthority authorizes the library scope of a retried creation.
+type CreationAuthority interface {
+	AuthorizeCreation(ctx context.Context, operation string) error
+}
+
+// CookingReader reads one recorded cooking of a recipe.
+type CookingReader interface {
+	GetCooking(ctx context.Context, recipeID, cookingID string) (library.CookingRecord, error)
+}
+
 type (
 	retryKeyContext struct{}
 	retryAPI        struct {
 		huma.API
-		authority interface {
-			AuthorizeCreation(context.Context, string) error
-		}
-		receipts *idempotency.Coordinator
-		recipes  RecipeService
-		cooking  interface {
-			GetCooking(context.Context, string, string) (library.CookingRecord, error)
-		}
+		authority CreationAuthority
+		receipts  *idempotency.Coordinator
+		recipes   RecipeService
+		cooking   CookingReader
 	}
 )
 

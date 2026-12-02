@@ -8,15 +8,16 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/hosting"
-	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 )
 
 func TestHostedDiskCapacityReadsOnlyIdentityAndTotalBytes(t *testing.T) {
 	directory := t.TempDir()
 	database := filepath.Join(directory, "savorum.db")
 
-	store, err := sqlite.Open(t.Context(), database)
+	store, err := sqlitetest.Open(access.SystemContext(t.Context()), database)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -26,7 +27,7 @@ func TestHostedDiskCapacityReadsOnlyIdentityAndTotalBytes(t *testing.T) {
 		Issuer: "https://cloud.example.test", Owner: hosting.Owner{Subject: "acct_owner", DisplayName: "Alex"}, LibraryName: "Recipes",
 	}
 
-	receipt, err := store.BootstrapHosting(t.Context(), bootstrap)
+	receipt, err := store.BootstrapHosting(access.SystemContext(t.Context()), bootstrap)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,7 +36,7 @@ func TestHostedDiskCapacityReadsOnlyIdentityAndTotalBytes(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	report, err := ReadDiskCapacity(t.Context(), database, "/data", func() (uint64, error) { return 4096, nil })
+	report, err := ReadDiskCapacity(access.SystemContext(t.Context()), database, "/data", func() (uint64, error) { return 4096, nil })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +45,7 @@ func TestHostedDiskCapacityReadsOnlyIdentityAndTotalBytes(t *testing.T) {
 		t.Fatalf("unexpected capacity report: %+v", report)
 	}
 
-	geometryReport, err := ReadDiskGeometry(t.Context(), database, "/data", func() (Geometry, error) {
+	geometryReport, err := ReadDiskGeometry(access.SystemContext(t.Context()), database, "/data", func() (Geometry, error) {
 		return Geometry{TotalBytes: 2092908544, DeviceBytes: 2 << 30, ExtentBytes: 2 << 30, BlockBytes: 4096}, nil
 	})
 	if err != nil || geometryReport.Version != 2 || geometryReport.TotalBytes >= geometryReport.DeviceBytes || geometryReport.FilesystemExtentBytes != geometryReport.DeviceBytes || geometryReport.FilesystemType != "ext4" || geometryReport.TenantID != bootstrap.TenantID || geometryReport.InstanceID != receipt.InstanceID {
@@ -56,7 +57,7 @@ func TestHostedDiskCapacityReadsOnlyIdentityAndTotalBytes(t *testing.T) {
 		{AvailableBytes: 2092908545},
 		{TotalInodes: 1, AvailableInodes: 2},
 	} {
-		got, e := ReadDiskGeometry(t.Context(), database, "/data", func() (Geometry, error) {
+		got, e := ReadDiskGeometry(access.SystemContext(t.Context()), database, "/data", func() (Geometry, error) {
 			return Geometry{TotalBytes: 2092908544, DeviceBytes: 2 << 30, ExtentBytes: 2 << 30, BlockBytes: 4096, DiskUsage: usage}, nil
 		})
 

@@ -9,10 +9,10 @@ import (
 )
 
 func TestChangeMarkerFollowsCommittedRowChanges(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	path := filepath.Join(t.TempDir(), "savorum.db")
 
-	store, err := Open(ctx, path, WithSQLiteHeadroom())
+	store, err := OpenStores(ctx, path, WithSQLiteHeadroom())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -23,7 +23,7 @@ func TestChangeMarkerFollowsCommittedRowChanges(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	store, err = Open(ctx, path, WithSQLiteHeadroom())
+	store, err = OpenStores(ctx, path, WithSQLiteHeadroom())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,10 +75,10 @@ func TestChangeMarkerFollowsCommittedRowChanges(t *testing.T) {
 }
 
 func TestUnfencedOpenReplacesChangeMarker(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	path := filepath.Join(t.TempDir(), "savorum.db")
 
-	store, err := Open(ctx, path, WithSQLiteHeadroom())
+	store, err := OpenStores(ctx, path, WithSQLiteHeadroom())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,7 +89,7 @@ func TestUnfencedOpenReplacesChangeMarker(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	store, err = Open(ctx, path)
+	store, err = OpenStores(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,7 +104,7 @@ func TestUnfencedOpenReplacesChangeMarker(t *testing.T) {
 func marker(t *testing.T, store *Store) string {
 	t.Helper()
 
-	token, err := store.ChangeMarker(t.Context())
+	token, err := store.ChangeMarker(access.SystemContext(t.Context()))
 	if err != nil || len(token) != 32 {
 		t.Fatalf("change marker %q: %v", token, err)
 	}

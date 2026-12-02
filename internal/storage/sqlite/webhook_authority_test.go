@@ -16,7 +16,7 @@ func TestWebhookDeliveryRequiresCurrentResponsibleOwner(t *testing.T) {
 			s, ctx, recipes := integrationFixture(t)
 			owner, _ := identity.FromContext(ctx)
 
-			member, err := s.CreateLocalUser(t.Context(), owner.UserID, "member", "Member", "a long member password phrase")
+			member, err := s.CreateLocalUser(access.SystemContext(t.Context()), owner.UserID, "member", "Member", "a long member password phrase")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -25,7 +25,7 @@ func TestWebhookDeliveryRequiresCurrentResponsibleOwner(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			memberCtx := identity.WithPrincipal(t.Context(), member)
+			memberCtx := identity.WithPrincipal(access.SystemContext(t.Context()), member)
 
 			hook, err := s.SaveWebhook(memberCtx, "default", webhook.Subscription{ID: "member_hook", Name: "Member endpoint", URL: "https://receiver.example/events", EventTypes: []string{"recipe.created"}, Enabled: true, SecretRef: "key"}, 0, "created")
 			if err != nil {
@@ -39,11 +39,11 @@ func TestWebhookDeliveryRequiresCurrentResponsibleOwner(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			if err := s.EnqueueWebhookEvents(ctx); err != nil {
+			if err := s.EnqueueWebhookEvents(access.SystemContext(t.Context())); err != nil {
 				t.Fatal(err)
 			}
 
-			if due, err := s.DueWebhookDeliveries(ctx); err != nil || len(due) != 1 {
+			if due, err := s.DueWebhookDeliveries(access.SystemContext(t.Context())); err != nil || len(due) != 1 {
 				t.Fatalf("initial delivery: %v %v", due, err)
 			}
 
@@ -64,11 +64,11 @@ func TestWebhookDeliveryRequiresCurrentResponsibleOwner(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			if due, err := s.DueWebhookDeliveries(ctx); err != nil || len(due) != 0 {
+			if due, err := s.DueWebhookDeliveries(access.SystemContext(t.Context())); err != nil || len(due) != 0 {
 				t.Fatalf("queued delivery survived %s: %v %v", change, due, err)
 			}
 
-			if _, err := s.DeliveryWebhook(ctx, hook.ID); !errors.Is(err, webhook.ErrNotFound) {
+			if _, err := s.DeliveryWebhook(access.SystemContext(t.Context()), hook.ID); !errors.Is(err, webhook.ErrNotFound) {
 				t.Fatalf("send-time authority survived: %v", err)
 			}
 
@@ -76,7 +76,7 @@ func TestWebhookDeliveryRequiresCurrentResponsibleOwner(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			if err := s.EnqueueWebhookEvents(ctx); err != nil {
+			if err := s.EnqueueWebhookEvents(access.SystemContext(t.Context())); err != nil {
 				t.Fatal(err)
 			}
 
@@ -88,7 +88,7 @@ func TestWebhookDeliveryRequiresCurrentResponsibleOwner(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			if _, err := s.DeliveryWebhook(ctx, hook.ID); err != nil {
+			if _, err := s.DeliveryWebhook(access.SystemContext(t.Context()), hook.ID); err != nil {
 				t.Fatalf("successor could not adopt integration: %v", err)
 			}
 		})

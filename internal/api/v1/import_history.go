@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/savorum/savorum/internal/routecatalog"
+
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/library"
 )
@@ -39,7 +41,7 @@ type importHistoryOutput struct {
 
 func registerImportHistory(api huma.API, service ImportHistoryService) {
 	huma.Register(api, huma.Operation{
-		OperationID: "list-recipe-import-events", Method: http.MethodGet,
+		OperationID: "list-recipe-import-events", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead), Method: http.MethodGet,
 		Path: "/api/v1/recipes/{id}/import-events", Summary: "List import events", Tags: []string{"Recipes"},
 		Errors: []int{http.StatusNotFound, http.StatusUnprocessableEntity},
 	},

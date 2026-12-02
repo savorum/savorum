@@ -33,11 +33,11 @@ func (m *maintenanceFlags) bind(cmd *cobra.Command) {
 // bounded by --timeout. A missing database is an error rather than a new empty
 // instance, so a mistyped path cannot look like a working one. The returned
 // function closes the database and releases the timeout.
-func (m *maintenanceFlags) open(cmd *cobra.Command, savorum *application) (context.Context, *sqlite.Store, func(), error) {
+func (m *maintenanceFlags) open(cmd *cobra.Command, savorum *application) (context.Context, *sqlite.DB, func(), error) {
 	return m.openInstance(cmd, savorum, false)
 }
 
-func (m *maintenanceFlags) openInstance(cmd *cobra.Command, savorum *application, offline bool) (context.Context, *sqlite.Store, func(), error) {
+func (m *maintenanceFlags) openInstance(cmd *cobra.Command, savorum *application, offline bool) (context.Context, *sqlite.DB, func(), error) {
 	if m.timeout <= 0 {
 		return nil, nil, nil, usageErrorf("timeout must be positive")
 	}
@@ -47,7 +47,7 @@ func (m *maintenanceFlags) openInstance(cmd *cobra.Command, savorum *application
 		return nil, nil, nil, err
 	}
 
-	ctx, cancel := context.WithTimeout(cmd.Context(), m.timeout)
+	ctx, cancel := context.WithTimeout(maintenanceContext(cmd), m.timeout)
 
 	instance := administration.Instance{Database: m.database, Assets: resolveAssetPath(m.database, m.assets), Policy: policy}
 

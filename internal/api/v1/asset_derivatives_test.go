@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/imaging"
 	"github.com/savorum/savorum/internal/library"
@@ -106,14 +107,14 @@ func TestDerivativeCacheEvictionRegeneratesWithoutChangingOriginal(t *testing.T)
 	service := &derivativeAssetService{blob: assets.Blob{ID: assets.ID("sha256:" + digest), ContentHash: digest, MediaType: "image/png", Size: int64(len(data))}, data: data}
 	presentationImages = derivativeCache{entries: make(map[string][]byte)}
 
-	first, err := presentationImages.getOrCreate(context.Background(), service, service.blob.ID, imaging.DerivativeCard)
+	first, err := presentationImages.getOrCreate(access.SystemContext(context.Background()), service, service.blob.ID, imaging.DerivativeCard)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	presentationImages = derivativeCache{entries: make(map[string][]byte)} // simulate disposable cache deletion
 
-	second, err := presentationImages.getOrCreate(context.Background(), service, service.blob.ID, imaging.DerivativeCard)
+	second, err := presentationImages.getOrCreate(access.SystemContext(context.Background()), service, service.blob.ID, imaging.DerivativeCard)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -218,7 +219,7 @@ func TestCachedImagesAndCancelledWaitersDoNotWaitForAnotherDecode(t *testing.T) 
 	warm := &derivativeAssetService{blob: assets.Blob{ID: "sha256:warm", Size: int64(len(data))}, data: data}
 
 	cache := derivativeCache{entries: make(map[string][]byte)}
-	if _, err := cache.getOrCreate(t.Context(), warm, warm.blob.ID, imaging.DerivativeCard); err != nil {
+	if _, err := cache.getOrCreate(access.SystemContext(t.Context()), warm, warm.blob.ID, imaging.DerivativeCard); err != nil {
 		t.Fatal(err)
 	}
 
@@ -226,7 +227,7 @@ func TestCachedImagesAndCancelledWaitersDoNotWaitForAnotherDecode(t *testing.T) 
 	finished := make(chan error, 1)
 
 	go func() {
-		_, err := cache.getOrCreate(t.Context(), cold, cold.blob.ID, imaging.DerivativeCard)
+		_, err := cache.getOrCreate(access.SystemContext(t.Context()), cold, cold.blob.ID, imaging.DerivativeCard)
 		finished <- err
 	}()
 
@@ -239,7 +240,7 @@ func TestCachedImagesAndCancelledWaitersDoNotWaitForAnotherDecode(t *testing.T) 
 		}
 	}()
 
-	ctx, cancel := context.WithCancel(t.Context())
+	ctx, cancel := context.WithCancel(access.SystemContext(t.Context()))
 	cancel()
 
 	if _, err := cache.getOrCreate(ctx, cold, cold.blob.ID, imaging.DerivativeCard); !errors.Is(err, context.Canceled) {
@@ -249,7 +250,7 @@ func TestCachedImagesAndCancelledWaitersDoNotWaitForAnotherDecode(t *testing.T) 
 	cached := make(chan error, 1)
 
 	go func() {
-		_, err := cache.getOrCreate(t.Context(), warm, warm.blob.ID, imaging.DerivativeCard)
+		_, err := cache.getOrCreate(access.SystemContext(t.Context()), warm, warm.blob.ID, imaging.DerivativeCard)
 		cached <- err
 	}()
 
@@ -298,7 +299,7 @@ func TestCancelledImageGenerationDoesNotCancelAnotherCaller(t *testing.T) {
 	service := &cancelFirstDerivativeService{blob: assets.Blob{ID: "sha256:cancel-first", Size: int64(len(data))}, data: data, entered: make(chan struct{})}
 	cache := derivativeCache{}
 
-	first, cancel := context.WithCancel(t.Context())
+	first, cancel := context.WithCancel(access.SystemContext(t.Context()))
 	defer cancel()
 
 	firstResult := make(chan error, 1)
@@ -310,7 +311,7 @@ func TestCancelledImageGenerationDoesNotCancelAnotherCaller(t *testing.T) {
 
 	<-service.entered
 
-	second := &observedWaitContext{Context: t.Context(), waiting: make(chan struct{})}
+	second := &observedWaitContext{Context: access.SystemContext(t.Context()), waiting: make(chan struct{})}
 	secondResult := make(chan error, 1)
 
 	go func() {

@@ -73,32 +73,6 @@ type Options struct {
 	ResolveConnectOrigin func() string
 }
 
-// ParseTrustedProxies accepts individual IP addresses or CIDR prefixes. An IP
-// address is converted to a one-address prefix so configuration stays exact.
-func ParseTrustedProxies(values []string) ([]netip.Prefix, error) {
-	trusted := make([]netip.Prefix, 0, len(values))
-	for _, value := range values {
-		value = strings.TrimSpace(value)
-		if value == "" {
-			return nil, errors.New("trusted proxy cannot be empty")
-		}
-
-		if prefix, err := netip.ParsePrefix(value); err == nil {
-			trusted = append(trusted, prefix.Masked())
-			continue
-		}
-
-		address, err := netip.ParseAddr(value)
-		if err != nil {
-			return nil, fmt.Errorf("invalid trusted proxy %q: use an IP address or CIDR prefix", value)
-		}
-
-		trusted = append(trusted, netip.PrefixFrom(address, address.BitLen()))
-	}
-
-	return trusted, nil
-}
-
 // NewServer applies the connection-level limits that cannot be enforced by a
 // handler. Handler-level limits and headers are installed by NewHandler.
 func NewServer(address string, handler http.Handler) *http.Server {

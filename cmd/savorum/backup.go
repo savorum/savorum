@@ -38,7 +38,7 @@ func newBackupCommand(savorum *application) *cobra.Command {
 				return err
 			}
 
-			store, err := sqlite.Open(cmd.Context(), databasePath, sqlite.WithFilePolicy(policy))
+			store, err := sqlite.Open(maintenanceContext(cmd), databasePath, sqlite.WithFilePolicy(policy))
 			if err != nil {
 				return err
 			}
@@ -46,7 +46,7 @@ func newBackupCommand(savorum *application) *cobra.Command {
 
 			assets := resolveAssetPath(databasePath, assetPath)
 			if !encrypt && passwordFile == "" {
-				if err := administration.Backup(cmd.Context(), store, assets, output, time.Now(), policy); err != nil {
+				if err := administration.Backup(maintenanceContext(cmd), store, assets, output, time.Now(), policy); err != nil {
 					return err
 				}
 
@@ -117,11 +117,11 @@ func newVerifyCommand(savorum *application) *cobra.Command {
 					return err
 				}
 
-				report, err = administration.VerifySealed(cmd.Context(), input, password, limits)
+				report, err = administration.VerifySealed(maintenanceContext(cmd), input, password, limits)
 				if err != nil {
 					return err
 				}
-			} else if report, err = administration.VerifyWithLimits(cmd.Context(), input, limits); err != nil {
+			} else if report, err = administration.VerifyWithLimits(maintenanceContext(cmd), input, limits); err != nil {
 				return err
 			}
 
@@ -209,11 +209,11 @@ func newRestoreCommand(savorum *application) *cobra.Command {
 					return err
 				}
 
-				err = administration.RestoreSealed(cmd.Context(), input, password, databasePath, assets, limits, policy)
+				err = administration.RestoreSealed(maintenanceContext(cmd), input, password, databasePath, assets, limits, policy)
 				if err != nil {
 					return err
 				}
-			} else if err := administration.RestoreWithLimits(cmd.Context(), input, databasePath, assets, limits, policy); err != nil {
+			} else if err := administration.RestoreWithLimits(maintenanceContext(cmd), input, databasePath, assets, limits, policy); err != nil {
 				return err
 			}
 
@@ -239,7 +239,7 @@ func newRestoreCommand(savorum *application) *cobra.Command {
 
 // sealedBackup writes a plain archive beside the output, then seals it with the
 // webhook signing keys the server keeps beside its database.
-func sealedBackup(cmd *cobra.Command, store *sqlite.Store, assets, databasePath, output, password string, policy filepolicy.Policy) error {
+func sealedBackup(cmd *cobra.Command, store *sqlite.DB, assets, databasePath, output, password string, policy filepolicy.Policy) error {
 	absolute, err := filepath.Abs(output)
 	if err != nil {
 		return fmt.Errorf("resolve backup output: %w", err)
@@ -258,11 +258,11 @@ func sealedBackup(cmd *cobra.Command, store *sqlite.Store, assets, databasePath,
 	archive := filepath.Join(staging, "instance.savorum-backup")
 	now := time.Now()
 
-	if err := administration.Backup(cmd.Context(), store, assets, archive, now, policy); err != nil {
+	if err := administration.Backup(maintenanceContext(cmd), store, assets, archive, now, policy); err != nil {
 		return err
 	}
 
-	return administration.Seal(cmd.Context(), archive, databasePath+".webhook-secrets", absolute, password, now)
+	return administration.Seal(maintenanceContext(cmd), archive, databasePath+".webhook-secrets", absolute, password, now)
 }
 
 // readBackupPassword reads an existing backup's password from a file, from

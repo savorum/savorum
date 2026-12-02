@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
@@ -173,7 +174,7 @@ func TestStartupFetchesPhotographsAnImportDeferred(t *testing.T) {
 
 	fetcher.opened()
 
-	if err := service.FetchPendingPhotographs(context.Background()); err != nil {
+	if err := service.FetchPendingPhotographs(access.SystemContext(context.Background())); err != nil {
 		t.Fatal(err)
 	}
 
@@ -199,7 +200,7 @@ func TestAnEditWinsOverFetchedPhotographs(t *testing.T) {
 
 	fetcher.opened()
 
-	if err := service.FetchPendingPhotographs(context.Background()); err != nil {
+	if err := service.FetchPendingPhotographs(access.SystemContext(context.Background())); err != nil {
 		t.Fatal(err)
 	}
 
@@ -215,7 +216,7 @@ func TestUnreachablePhotographsDoNotKeepThePassRunning(t *testing.T) {
 	service, recipes := deferringService(t, fetcher)
 	commitWithin(t, service, imagePreview(t, service, 1), 3*time.Second)
 
-	if err := service.FetchPendingPhotographs(context.Background()); err != nil {
+	if err := service.FetchPendingPhotographs(access.SystemContext(context.Background())); err != nil {
 		t.Fatal(err)
 	}
 
@@ -283,7 +284,7 @@ func TestDeferredPhotographCompletionFailuresDoNotDiscardOtherRecipes(t *testing
 
 			fetcher.opened()
 
-			if err := service.FetchPendingPhotographs(context.Background()); err != nil {
+			if err := service.FetchPendingPhotographs(access.SystemContext(context.Background())); err != nil {
 				t.Fatal(err)
 			}
 
@@ -319,7 +320,7 @@ func TestPhotographAllowanceSurvivesRoundsAndRestarts(t *testing.T) {
 
 	body := fmt.Sprintf(`{"@type":"Recipe","name":"Many photographs","image":[%s],"recipeIngredient":["water"],"recipeInstructions":["Cook."]}`, strings.Join(urls, ","))
 
-	preview, err := service.PreviewFiles(t.Context(), []exchange.UploadedImport{{Filename: "recipe.jsonld", Data: []byte(body)}})
+	preview, err := service.PreviewFiles(access.SystemContext(t.Context()), []exchange.UploadedImport{{Filename: "recipe.jsonld", Data: []byte(body)}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -331,7 +332,7 @@ func TestPhotographAllowanceSurvivesRoundsAndRestarts(t *testing.T) {
 	restarted := exchange.NewService(recipes, &countingAssets{}, exchange.WithRemoteAssetFetcher(fetcher), exchange.WithRemoteImportLimits(limits))
 	t.Cleanup(restarted.Close)
 
-	if err := restarted.FetchPendingPhotographs(t.Context()); err != nil {
+	if err := restarted.FetchPendingPhotographs(access.SystemContext(t.Context())); err != nil {
 		t.Fatal(err)
 	}
 
@@ -371,7 +372,7 @@ func TestLegacyDeferredPhotographsCannotRenewTheAllowance(t *testing.T) {
 	service := exchange.NewService(recipes, &countingAssets{}, exchange.WithRemoteAssetFetcher(fetcher), exchange.WithRemoteImportLimits(limits))
 	t.Cleanup(service.Close)
 
-	if err := service.FetchPendingPhotographs(t.Context()); err != nil {
+	if err := service.FetchPendingPhotographs(access.SystemContext(t.Context())); err != nil {
 		t.Fatal(err)
 	}
 

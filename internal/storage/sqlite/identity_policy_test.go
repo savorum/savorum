@@ -11,7 +11,7 @@ import (
 )
 
 func TestDisabledAdministratorCannotUseStalePolicyContext(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
 	admin, err := store.BootstrapAdmin(ctx, "admin", "Admin", "long administrator password")
@@ -43,7 +43,7 @@ func TestDisabledAdministratorCannotUseStalePolicyContext(t *testing.T) {
 }
 
 func TestCookingDeletionCannotImpersonateAnotherMember(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 	seedRecipe(ctx, t, store, "shared-cooking")
 

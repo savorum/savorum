@@ -12,14 +12,14 @@ import (
 )
 
 func TestAssistantDeviceApprovalRotationAndReplay(t *testing.T) {
-	s := openStore(t.Context(), t)
+	s := openStore(access.SystemContext(t.Context()), t)
 
-	user, err := s.BootstrapAdmin(t.Context(), "admin", "Admin", "a sufficiently long password")
+	user, err := s.BootstrapAdmin(access.SystemContext(t.Context()), "admin", "Admin", "a sufficiently long password")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	ctx := identity.WithPrincipal(t.Context(), user)
+	ctx := identity.WithPrincipal(access.SystemContext(t.Context()), user)
 
 	req, secret, err := s.CreateAssistantRequest(ctx, identity.AuthorizationRequest{ClientID: "savorum-device", Name: "Assistant", Kind: "device", Scope: "read write", Resource: "https://recipes.example/mcp"})
 	if err != nil {
@@ -107,14 +107,14 @@ func TestAssistantDeviceApprovalRotationAndReplay(t *testing.T) {
 }
 
 func TestAssistantRefreshIsSingleUseConcurrently(t *testing.T) {
-	s := openStore(t.Context(), t)
+	s := openStore(access.SystemContext(t.Context()), t)
 
-	user, err := s.BootstrapAdmin(t.Context(), "admin", "Admin", "a sufficiently long password")
+	user, err := s.BootstrapAdmin(access.SystemContext(t.Context()), "admin", "Admin", "a sufficiently long password")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	ctx := identity.WithPrincipal(t.Context(), user)
+	ctx := identity.WithPrincipal(access.SystemContext(t.Context()), user)
 
 	req, secret, err := s.CreateAssistantRequest(ctx, identity.AuthorizationRequest{ClientID: "savorum-device", Name: "Assistant", Kind: "device", Scope: "read", Resource: "https://recipes.example/mcp"})
 	if err != nil {
@@ -170,14 +170,14 @@ func TestAssistantRefreshIsSingleUseConcurrently(t *testing.T) {
 }
 
 func TestAssistantCodePKCEAndDisconnect(t *testing.T) {
-	s := openStore(t.Context(), t)
+	s := openStore(access.SystemContext(t.Context()), t)
 
-	user, err := s.BootstrapAdmin(t.Context(), "admin", "Admin", "a sufficiently long password")
+	user, err := s.BootstrapAdmin(access.SystemContext(t.Context()), "admin", "Admin", "a sufficiently long password")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	ctx := identity.WithPrincipal(t.Context(), user)
+	ctx := identity.WithPrincipal(access.SystemContext(t.Context()), user)
 	verifier := strings.Repeat("a", 43)
 	sum := sha256.Sum256([]byte(verifier))
 	challenge := base64.RawURLEncoding.EncodeToString(sum[:])
@@ -282,14 +282,14 @@ func TestAssistantCodePKCEAndDisconnect(t *testing.T) {
 }
 
 func TestAssistantTemporaryDenialExpiryAndScope(t *testing.T) {
-	s := openStore(t.Context(), t)
+	s := openStore(access.SystemContext(t.Context()), t)
 
-	user, err := s.BootstrapAdmin(t.Context(), "admin", "Admin", "a sufficiently long password")
+	user, err := s.BootstrapAdmin(access.SystemContext(t.Context()), "admin", "Admin", "a sufficiently long password")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	ctx := identity.WithPrincipal(t.Context(), user)
+	ctx := identity.WithPrincipal(access.SystemContext(t.Context()), user)
 	for _, scenario := range []string{"temporary", "denied", "expired", "write-scope", "read-scope"} {
 		t.Run(scenario, func(t *testing.T) {
 			scope := "read"

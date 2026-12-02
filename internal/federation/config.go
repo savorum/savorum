@@ -1,4 +1,5 @@
-// Package federation implements externally verified, provider-neutral browser authentication.
+// Package federation configures external sign-in providers and verifies the
+// grants and native sign-in records they produce.
 package federation
 
 import (
@@ -6,8 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net/http"
 	"net/netip"
+	"net/textproto"
 	"net/url"
 	"os"
 	"regexp"
@@ -118,7 +119,9 @@ func Load(path string) (Config, error) {
 	return c, c.Validate()
 }
 
-func secureURL(raw string) bool {
+// SecureURL reports whether raw is an absolute HTTPS URL without credentials
+// or a fragment.
+func SecureURL(raw string) bool {
 	u, e := url.Parse(raw)
 	return e == nil && u.Scheme == "https" && u.Host != "" && u.User == nil && u.Fragment == ""
 }
@@ -169,7 +172,8 @@ func (c Config) Validate() error {
 	return nil
 }
 
-func parsePeer(raw string) (netip.Prefix, error) {
+// ParsePeer parses a trusted proxy peer given as an address or a prefix.
+func ParsePeer(raw string) (netip.Prefix, error) {
 	if p, e := netip.ParsePrefix(raw); e == nil {
 		return p, nil
 	}
@@ -182,7 +186,8 @@ func parsePeer(raw string) (netip.Prefix, error) {
 	return netip.PrefixFrom(a, a.BitLen()), nil
 }
 
-func readSecret(path string) (string, error) {
+// ReadSecret reads a secret file, or returns an empty secret for an empty path.
+func ReadSecret(path string) (string, error) {
 	if path == "" {
 		return "", nil
 	}
@@ -201,7 +206,7 @@ func readSecret(path string) (string, error) {
 }
 
 func (p Provider) validateOIDC() error {
-	if p.OIDC == nil || !secureURL(p.OIDC.Issuer) || p.OIDC.ClientID == "" {
+	if p.OIDC == nil || !SecureURL(p.OIDC.Issuer) || p.OIDC.ClientID == "" {
 		return fmt.Errorf("provider %s requires HTTPS issuer and client ID", p.ID)
 	}
 
@@ -243,13 +248,13 @@ func (p Provider) validatePROXY() error {
 	}
 
 	for _, s := range p.Proxy.TrustedPeers {
-		if _, e := parsePeer(s); e != nil {
+		if _, e := ParsePeer(s); e != nil {
 			return e
 		}
 	}
 
 	for _, s := range []string{p.Proxy.SubjectHeader, p.Proxy.DisplayHeader, p.Proxy.EmailHeader} {
-		if s != "" && (http.CanonicalHeaderKey(s) == "" || strings.ContainsAny(s, " \r\n:")) {
+		if s != "" && (textproto.CanonicalMIMEHeaderKey(s) == "" || strings.ContainsAny(s, " \r\n:")) {
 			return errors.New("invalid proxy identity header")
 		}
 	}
@@ -267,7 +272,7 @@ func (p Provider) validateSAML() error {
 		return errors.New("SAML requires one metadata source and SP certificate/key files")
 	}
 
-	if s.MetadataURL != "" && !secureURL(s.MetadataURL) {
+	if s.MetadataURL != "" && !SecureURL(s.MetadataURL) {
 		return errors.New("SAML metadata URL must use HTTPS")
 	}
 

@@ -60,7 +60,7 @@ type Handler struct {
 	Keys             map[string]ed25519.PublicKey
 	Issuer           string
 	Audience         string
-	Store            *sqlite.Store
+	Store            *sqlite.DB
 	AssetRoot        string
 	WebhookDirectory string
 	// Workspace holds pinned snapshots on the database's volume.

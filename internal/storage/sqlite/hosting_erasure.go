@@ -13,13 +13,16 @@ import (
 
 // EraseHostedUser applies local membership rules in the same transaction as erasure.
 // Private collections are purged; shared collections remain with existing members.
-func (s *Store) EraseHostedUser(ctx context.Context, e hosting.Erasure) error {
+func (s *InstanceStore) EraseHostedUser(ctx context.Context, e hosting.Erasure) error {
+	if err := requireSystem(ctx); err != nil {
+		return err
+	}
+
 	if err := e.Validate(); err != nil {
 		return fmt.Errorf("hosted erasure: %w", err)
 	}
 
-	replayed, err := s.hostedErasureReplay(ctx, e)
-	if err != nil || replayed {
+	if _, _, replayed, err := erasureReceipt(ctx, s.db, e); err != nil || replayed {
 		return err
 	}
 
@@ -29,33 +32,9 @@ func (s *Store) EraseHostedUser(ctx context.Context, e hosting.Erasure) error {
 	}
 	defer tx.Rollback()
 
-	tenant, err := hostingTenant(ctx, tx)
-	if err != nil {
-		return fmt.Errorf("hosted erasure: %w", err)
-	}
-
-	if tenant.TenantID != e.TenantID || tenant.OperationID != e.BootstrapID {
-		return identity.ErrConflict
-	}
-
-	encoded, err := json.Marshal(e)
-	if err != nil {
-		return fmt.Errorf("hosted erasure: %w", err)
-	}
-
-	var previous string
-
-	err = tx.QueryRowContext(ctx, `SELECT request FROM hosting_erasures WHERE user_id=?`, e.UserID).Scan(&previous)
-	if err == nil {
-		if previous != string(encoded) {
-			return identity.ErrConflict
-		}
-
-		return nil
-	}
-
-	if !errors.Is(err, sql.ErrNoRows) {
-		return fmt.Errorf("hosted erasure: %w", err)
+	tenant, encoded, replayed, err := erasureReceipt(ctx, tx, e)
+	if err != nil || replayed {
+		return err
 	}
 
 	user := e.UserID
@@ -103,7 +82,7 @@ func (s *Store) EraseHostedUser(ctx context.Context, e hosting.Erasure) error {
 		return fmt.Errorf("hosted erasure: %w", err)
 	}
 
-	if _, err = tx.ExecContext(ctx, `INSERT INTO hosting_erasures VALUES(?,?,unixepoch())`, user, string(encoded)); err != nil {
+	if _, err = tx.ExecContext(ctx, `INSERT INTO hosting_erasures VALUES(?,?,unixepoch())`, user, encoded); err != nil {
 		return fmt.Errorf("hosted erasure: %w", err)
 	}
 
@@ -204,35 +183,35 @@ func erasureSuccessor(ctx context.Context, tx *sql.Tx, provider string, e hostin
 	return successor, nil
 }
 
-func (s *Store) hostedErasureReplay(ctx context.Context, e hosting.Erasure) (bool, error) {
-	tenantBefore, err := hostingTenant(ctx, s.db)
+// erasureReceipt checks e against the hosting tenant and any recorded erasure
+// of the same user, and returns the tenant and the encoded request. The boolean
+// reports that this exact erasure already finished.
+func erasureReceipt(ctx context.Context, q dbQueryer, e hosting.Erasure) (hosting.Tenant, string, bool, error) {
+	tenant, err := hostingTenant(ctx, q)
 	if err != nil {
-		return false, fmt.Errorf("hosted erasure: %w", err)
+		return tenant, "", false, fmt.Errorf("hosted erasure: %w", err)
 	}
 
-	if tenantBefore.TenantID != e.TenantID || tenantBefore.OperationID != e.BootstrapID {
-		return false, identity.ErrConflict
+	if tenant.TenantID != e.TenantID || tenant.OperationID != e.BootstrapID {
+		return tenant, "", false, identity.ErrConflict
 	}
 
-	request, err := json.Marshal(e)
+	encoded, err := json.Marshal(e)
 	if err != nil {
-		return false, fmt.Errorf("encode erasure: %w", err)
+		return tenant, "", false, fmt.Errorf("encode erasure: %w", err)
 	}
 
 	var prior string
 
-	err = s.db.QueryRowContext(ctx, `SELECT request FROM hosting_erasures WHERE user_id=?`, e.UserID).Scan(&prior)
-	if err == nil {
-		if prior != string(request) {
-			return false, identity.ErrConflict
-		}
-
-		return true, nil
+	err = q.QueryRowContext(ctx, `SELECT request FROM hosting_erasures WHERE user_id=?`, e.UserID).Scan(&prior)
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		return tenant, string(encoded), false, nil
+	case err != nil:
+		return tenant, "", false, fmt.Errorf("read erasure receipt: %w", err)
+	case prior != string(encoded):
+		return tenant, "", false, identity.ErrConflict
+	default:
+		return tenant, string(encoded), true, nil
 	}
-
-	if !errors.Is(err, sql.ErrNoRows) {
-		return false, fmt.Errorf("read erasure receipt: %w", err)
-	}
-
-	return false, nil
 }

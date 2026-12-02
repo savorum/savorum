@@ -7,10 +7,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/administration"
 	"github.com/savorum/savorum/internal/hosting"
 	"github.com/savorum/savorum/internal/storage/files"
-	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 )
 
 const sealedFixtureKey = "whsec_disposable_recovery_fixture_signing_key_123456789"
@@ -18,12 +19,12 @@ const sealedFixtureKey = "whsec_disposable_recovery_fixture_signing_key_12345678
 func sealedFixture(t *testing.T) (string, string) {
 	t.Helper()
 
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	root := t.TempDir()
 	database := filepath.Join(root, "source.db")
 	assets := filepath.Join(root, "assets")
 
-	store, err := sqlite.Open(ctx, database)
+	store, err := sqlitetest.Open(ctx, database)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,7 +50,7 @@ func sealedFixture(t *testing.T) (string, string) {
 	}
 
 	archive := filepath.Join(root, "instance.savorum-backup")
-	if err := administration.Backup(ctx, store, assets, archive, time.Now()); err != nil {
+	if err := administration.Backup(ctx, store.DB, assets, archive, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 
@@ -62,7 +63,7 @@ func sealedFixture(t *testing.T) (string, string) {
 }
 
 func TestSealedBackupRestoresArchiveAndWebhookKeys(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	root, sealed := sealedFixture(t)
 
 	if ok, err := administration.IsSealed(sealed); err != nil || !ok {
@@ -96,7 +97,7 @@ func TestSealedBackupRestoresArchiveAndWebhookKeys(t *testing.T) {
 }
 
 func TestSealedBackupRejectsWrongPasswordAndTampering(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	root, sealed := sealedFixture(t)
 
 	if _, err := administration.VerifySealed(ctx, sealed, "wrong password", administration.DefaultLimits()); !errors.Is(err, administration.ErrWrongPassword) {
@@ -134,7 +135,7 @@ func TestSealedBackupRejectsWrongPasswordAndTampering(t *testing.T) {
 }
 
 func TestSealedRestoreKeepsExistingWebhookKeys(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	root, sealed := sealedFixture(t)
 
 	database := filepath.Join(root, "restored", "savorum.db")
@@ -158,7 +159,7 @@ func TestSealedRestoreKeepsExistingWebhookKeys(t *testing.T) {
 }
 
 func TestSealedRestoreMissingKeysPreservesTargets(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	root, _ := sealedFixture(t)
 
 	missing := filepath.Join(root, "missing-keys.age")

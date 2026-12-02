@@ -9,7 +9,7 @@ import (
 )
 
 func TestAuditAuthorizationFiltersAndAppendOnly(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	s := openStore(ctx, t)
 
 	admin, err := s.BootstrapAdmin(ctx, "admin", "Admin", "a sufficiently long admin password")
@@ -64,15 +64,15 @@ func TestAuditAuthorizationFiltersAndAppendOnly(t *testing.T) {
 }
 
 func TestAuditRollsBackWithOperation(t *testing.T) {
-	s := openStore(t.Context(), t)
+	s := openStore(access.SystemContext(t.Context()), t)
 
-	tx, err := s.db.BeginTx(t.Context(), nil)
+	tx, err := s.db.BeginTx(access.SystemContext(t.Context()), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer tx.Rollback()
 
-	if err := auditIdentity(t.Context(), tx, "actor", "target", "create-user"); err != nil {
+	if err := auditIdentity(access.SystemContext(t.Context()), tx, "actor", "target", "create-user"); err != nil {
 		t.Fatal(err)
 	}
 
@@ -81,7 +81,7 @@ func TestAuditRollsBackWithOperation(t *testing.T) {
 	}
 
 	var count int
-	if err := s.db.QueryRowContext(t.Context(), "SELECT count(*) FROM audit_events").Scan(&count); err != nil {
+	if err := s.db.QueryRowContext(access.SystemContext(t.Context()), "SELECT count(*) FROM audit_events").Scan(&count); err != nil {
 		t.Fatal(err)
 	}
 
@@ -91,15 +91,15 @@ func TestAuditRollsBackWithOperation(t *testing.T) {
 }
 
 func TestFailedLoginAuditHasGlobalPersistentBound(t *testing.T) {
-	s := openStore(t.Context(), t)
+	s := openStore(access.SystemContext(t.Context()), t)
 	for range 100 {
-		if err := s.auditLoginFailure(t.Context()); err != nil {
+		if err := s.auditLoginFailure(access.SystemContext(t.Context())); err != nil {
 			t.Fatal(err)
 		}
 	}
 
 	var count int
-	if err := s.db.QueryRowContext(t.Context(), "SELECT count(*) FROM audit_events WHERE action='auth.login.failed'").Scan(&count); err != nil {
+	if err := s.db.QueryRowContext(access.SystemContext(t.Context()), "SELECT count(*) FROM audit_events WHERE action='auth.login.failed'").Scan(&count); err != nil {
 		t.Fatal(err)
 	}
 

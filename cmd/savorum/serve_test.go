@@ -8,8 +8,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/configuration"
-	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 )
 
 func TestServeReportsBadDeploymentConfigurationAsAUsageError(t *testing.T) {
@@ -107,7 +108,7 @@ func TestHealthcheckRequiresAReadyNonRedirectingEndpoint(t *testing.T) {
 func TestHostingBootstrapBeforeServingIsRepeatableAndRejectsMismatch(t *testing.T) {
 	dir := t.TempDir()
 
-	db, err := sqlite.Open(t.Context(), filepath.Join(dir, "savorum.db"))
+	db, err := sqlitetest.Open(t.Context(), filepath.Join(dir, "savorum.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,7 +123,7 @@ func TestHostingBootstrapBeforeServingIsRepeatableAndRejectsMismatch(t *testing.
 
 	deployment := configuration.Deployment{AuthEnabled: true, HostingBootstrapFile: path}
 	for range 2 {
-		if err := bootstrapBeforeServing(t.Context(), db, deployment); err != nil {
+		if err := bootstrapBeforeServing(access.SystemContext(t.Context()), db.DB, deployment); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -140,7 +141,7 @@ func TestHostingBootstrapBeforeServingIsRepeatableAndRejectsMismatch(t *testing.
 		t.Fatal(err)
 	}
 
-	if err := bootstrapBeforeServing(t.Context(), db, deployment); err == nil {
+	if err := bootstrapBeforeServing(t.Context(), db.DB, deployment); err == nil {
 		t.Fatal("mismatched bootstrap accepted")
 	}
 
@@ -150,7 +151,7 @@ func TestHostingBootstrapBeforeServingIsRepeatableAndRejectsMismatch(t *testing.
 	}
 
 	deployment.AuthEnabled = false
-	if err := bootstrapBeforeServing(t.Context(), db, deployment); err == nil {
+	if err := bootstrapBeforeServing(t.Context(), db.DB, deployment); err == nil {
 		t.Fatal("unauthenticated bootstrap accepted")
 	}
 }

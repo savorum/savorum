@@ -11,6 +11,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/importer"
@@ -90,7 +91,7 @@ func TestImportKeepsLargestResolutionViaPHashAndURL(t *testing.T) {
 			recipes, blobs := &importLibrary{}, &countingAssets{}
 			service := exchange.NewService(recipes, blobs, exchange.WithRemoteAssetFetcher(fetcher))
 
-			results, err := service.ImportExternal(context.Background(), []importer.ImportBatch{{Recipes: []importer.ImportedRecipe{{Document: document, Assets: pictures}}}}, library.DuplicateReject)
+			results, err := service.ImportExternal(access.SystemContext(context.Background()), []importer.ImportBatch{{Recipes: []importer.ImportedRecipe{{Document: document, Assets: pictures}}}}, library.DuplicateReject)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -130,7 +131,7 @@ func TestPHashDeduplicatesDifferentURLFilenames(t *testing.T) {
 	recipes, blobs := &importLibrary{}, &countingAssets{}
 	service := exchange.NewService(recipes, blobs, exchange.WithRemoteAssetFetcher(fetcher))
 
-	results, err := service.ImportExternal(context.Background(), []importer.ImportBatch{{Recipes: []importer.ImportedRecipe{{Document: document, Assets: pictures}}}}, library.DuplicateReject)
+	results, err := service.ImportExternal(access.SystemContext(context.Background()), []importer.ImportBatch{{Recipes: []importer.ImportedRecipe{{Document: document, Assets: pictures}}}}, library.DuplicateReject)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -193,7 +194,7 @@ func TestCenterCropDeduplicatesDifferentAspectRatiosAndFilenames(t *testing.T) {
 	recipes, blobs := &importLibrary{}, &countingAssets{}
 	service := exchange.NewService(recipes, blobs, exchange.WithRemoteAssetFetcher(fetcher))
 
-	results, err := service.ImportExternal(context.Background(), []importer.ImportBatch{{Recipes: []importer.ImportedRecipe{{Document: document, Assets: pictures}}}}, library.DuplicateReject)
+	results, err := service.ImportExternal(access.SystemContext(context.Background()), []importer.ImportBatch{{Recipes: []importer.ImportedRecipe{{Document: document, Assets: pictures}}}}, library.DuplicateReject)
 	if err != nil {
 		t.Fatal(err)
 	}

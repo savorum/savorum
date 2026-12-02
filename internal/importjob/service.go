@@ -33,6 +33,9 @@ type Repository interface {
 	// LoadImportJobItems returns items in the named states with their stored
 	// payloads, the only read that does.
 	LoadImportJobItems(ctx context.Context, jobID string, states []ItemState) ([]Item, error)
+	// LocalPrincipal resolves the local account that owns a job started
+	// without a principal.
+	LocalPrincipal(ctx context.Context) (identity.Principal, error)
 }
 
 // Importer commits one batch of planned recipes. It is exchange.Service in
@@ -198,7 +201,7 @@ func NewService(repository Repository, importer Importer, options ...Option) (*S
 
 	service.limits = service.limits.normalized()
 	service.slots = make(chan struct{}, service.limits.ConcurrentJobs)
-	service.lifetime, service.stop = context.WithCancel(context.Background())
+	service.lifetime, service.stop = context.WithCancel(access.SystemContext(context.Background()))
 
 	return service, nil
 }
@@ -243,13 +246,9 @@ func (s *Service) Start(ctx context.Context, request StartRequest) (Job, error) 
 
 	actor, _ := identity.FromContext(ctx)
 	if actor.UserID == "" {
-		if resolver, ok := s.repository.(interface {
-			LocalPrincipal(context.Context) (identity.Principal, error)
-		}); ok {
-			actor, err = resolver.LocalPrincipal(ctx)
-			if err != nil {
-				return Job{}, fmt.Errorf("resolve import actor: %w", err)
-			}
+		actor, err = s.repository.LocalPrincipal(ctx)
+		if err != nil {
+			return Job{}, fmt.Errorf("resolve import actor: %w", err)
 		}
 	}
 

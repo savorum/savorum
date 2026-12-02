@@ -8,20 +8,21 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/administration"
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/storage/files"
-	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 	"github.com/savorum/savorum/internal/testfixture"
 	"github.com/savorum/savorum/internal/units"
 )
 
 func TestBackupIncludesRetainedOriginalSourceBytes(t *testing.T) {
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	root := t.TempDir()
 
-	store, err := sqlite.Open(ctx, filepath.Join(root, "library.db"))
+	store, err := sqlitetest.Open(ctx, filepath.Join(root, "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +64,7 @@ func TestBackupIncludesRetainedOriginalSourceBytes(t *testing.T) {
 	}
 
 	archive := filepath.Join(root, "backup.zip")
-	if err := administration.Backup(ctx, store, filepath.Join(root, "assets"), archive, entry.CreatedAt); err != nil {
+	if err := administration.Backup(ctx, store.DB, filepath.Join(root, "assets"), archive, entry.CreatedAt); err != nil {
 		t.Fatal(err)
 	}
 

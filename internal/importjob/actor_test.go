@@ -26,24 +26,24 @@ func (i *actorImporter) ImportPlanned(ctx, staging context.Context, planned []ex
 func TestBackgroundImportRetainsInitiatingActor(t *testing.T) {
 	h := newHarness(t)
 
-	actor, err := h.store.LocalPrincipal(t.Context())
+	actor, err := h.store.LocalPrincipal(access.SystemContext(t.Context()))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	adminCtx := identity.WithPrincipal(t.Context(), actor)
+	adminCtx := identity.WithPrincipal(access.SystemContext(t.Context()), actor)
 
 	grant, err := h.store.CreatePersonalToken(adminCtx, identity.TokenRequest{Name: "Import worker", Scopes: []string{"imports:write"}, Libraries: []string{"default"}}, identity.TokenPolicy{})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	actor, _, err = h.store.ResolvePersonalToken(t.Context(), grant.Secret)
+	actor, _, err = h.store.ResolvePersonalToken(access.SystemContext(t.Context()), grant.Secret)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	ctx := access.WithLibrary(identity.WithPrincipal(t.Context(), actor), "default")
+	ctx := access.WithLibrary(identity.WithPrincipal(access.SystemContext(t.Context()), actor), "default")
 	importer := &actorImporter{inner: h.exchanger, actors: make(chan identity.Principal, 1)}
 
 	service, err := importjob.NewService(h.store, importer)

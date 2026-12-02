@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
@@ -18,10 +19,10 @@ import (
 )
 
 func TestSourceAttachmentRemainsReachableThroughHistoryUntilPurge(t *testing.T) {
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	root := t.TempDir()
 
-	store, err := sqlite.Open(ctx, filepath.Join(root, "library.db"))
+	store, err := sqlite.OpenStores(ctx, filepath.Join(root, "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,10 +107,10 @@ func TestSourceAttachmentRemainsReachableThroughHistoryUntilPurge(t *testing.T) 
 }
 
 func TestImportManyRollsBackRecipeWhenSourceAttachmentFails(t *testing.T) {
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	root := t.TempDir()
 
-	store, err := sqlite.Open(ctx, filepath.Join(root, "library.db"))
+	store, err := sqlite.OpenStores(ctx, filepath.Join(root, "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,10 +158,10 @@ func TestImportManyRollsBackRecipeWhenSourceAttachmentFails(t *testing.T) {
 }
 
 func TestImportRecipesWithSourcesCommitsAttachmentWithRecipe(t *testing.T) {
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	root := t.TempDir()
 
-	store, err := sqlite.Open(ctx, filepath.Join(root, "library.db"))
+	store, err := sqlite.OpenStores(ctx, filepath.Join(root, "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

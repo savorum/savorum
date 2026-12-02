@@ -25,7 +25,7 @@ func hostingSupportURL(issuer string) string {
 	return parsed.String()
 }
 
-func registerStorageStatus(definition huma.API, store Store, options Options) {
+func registerStorageStatus(definition huma.API, stores Stores, options Options) {
 	var physicalMu sync.Mutex
 
 	physicalWarning := false
@@ -43,7 +43,7 @@ func registerStorageStatus(definition huma.API, store Store, options Options) {
 				}
 
 				probeCtx, cancel := context.WithTimeout(ctx, time.Second)
-				footprint, footprintErr := store.StorageFootprint(probeCtx)
+				footprint, footprintErr := stores.DB.StorageFootprint(probeCtx)
 
 				cancel()
 
@@ -63,7 +63,7 @@ func registerStorageStatus(definition huma.API, store Store, options Options) {
 			}
 		}
 
-		if tenant, err := store.HostingTenant(ctx); err == nil {
+		if tenant, err := stores.Instance.HostingTenant(ctx); err == nil {
 			report.Hosted = true
 			report.SupportURL = hostingSupportURL(tenant.Issuer)
 		}

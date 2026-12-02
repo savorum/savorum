@@ -38,7 +38,11 @@ func hostedAuthority(ctx context.Context, tx dbQueryer, m hosting.MemberAuthorit
 }
 
 // CheckHostedOwner requires local authority for whole-instance recovery and ownership.
-func (s *Store) CheckHostedOwner(ctx context.Context, m hosting.MemberAuthority) error {
+func (s *InstanceStore) CheckHostedOwner(ctx context.Context, m hosting.MemberAuthority) error {
+	if err := requireSystem(ctx); err != nil {
+		return err
+	}
+
 	if err := m.Validate(); err != nil {
 		return err
 	}
@@ -58,7 +62,11 @@ func (s *Store) CheckHostedOwner(ctx context.Context, m hosting.MemberAuthority)
 }
 
 // RevokeHostedMember ends credentials and household access without deleting recipes.
-func (s *Store) RevokeHostedMember(ctx context.Context, m hosting.MemberAuthority) error {
+func (s *InstanceStore) RevokeHostedMember(ctx context.Context, m hosting.MemberAuthority) error {
+	if err := requireSystem(ctx); err != nil {
+		return err
+	}
+
 	if err := m.Validate(); err != nil {
 		return err
 	}

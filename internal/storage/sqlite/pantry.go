@@ -16,7 +16,7 @@ import (
 )
 
 // PantryEntries returns only the selected library's hints.
-func (s *Store) PantryEntries(ctx context.Context) ([]pantry.Entry, error) {
+func (s *PlanningStore) PantryEntries(ctx context.Context) ([]pantry.Entry, error) {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return nil, operationError("PantryEntries", err)
 	}
@@ -47,11 +47,7 @@ func (s *Store) PantryEntries(ctx context.Context) ([]pantry.Entry, error) {
 }
 
 // SavePantryEntry checks and writes the revision within one transaction.
-func (s *Store) SavePantryEntry(ctx context.Context, entry pantry.Entry, expected uint64) (pantry.Entry, error) {
-	if err := pantry.Validate(entry); err != nil {
-		return pantry.Entry{}, operationError("SavePantryEntry", err)
-	}
-
+func (s *PlanningStore) SavePantryEntry(ctx context.Context, entry pantry.Entry, expected uint64) (pantry.Entry, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return pantry.Entry{}, operationError("SavePantryEntry", err)
@@ -59,6 +55,10 @@ func (s *Store) SavePantryEntry(ctx context.Context, entry pantry.Entry, expecte
 	defer tx.Rollback()
 
 	if err := s.authorizeScopeWith(ctx, tx, access.Editor); err != nil {
+		return pantry.Entry{}, operationError("SavePantryEntry", err)
+	}
+
+	if err := pantry.Validate(entry); err != nil {
 		return pantry.Entry{}, operationError("SavePantryEntry", err)
 	}
 
@@ -109,7 +109,7 @@ func (s *Store) SavePantryEntry(ctx context.Context, entry pantry.Entry, expecte
 }
 
 // DeletePantryEntry cannot erase a newer household edit.
-func (s *Store) DeletePantryEntry(ctx context.Context, id string, expected uint64) error {
+func (s *PlanningStore) DeletePantryEntry(ctx context.Context, id string, expected uint64) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return operationError("DeletePantryEntry", err)

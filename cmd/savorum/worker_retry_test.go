@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"path/filepath"
@@ -10,52 +11,58 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/savorum/savorum/internal/assets"
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 	"github.com/savorum/savorum/internal/storagebudget"
 )
 
-func TestIntegrationWorkerSurvivesExternalBackupWriter(t *testing.T) {
+func TestIntegrationWorkerSurvivesExternalWriter(t *testing.T) {
 	for _, cancelWhileWaiting := range []bool{false, true} {
 		t.Run(fmt.Sprint(cancelWhileWaiting), func(t *testing.T) {
-			ctx, cancel := context.WithCancel(t.Context())
+			ctx, cancel := context.WithCancel(access.SystemContext(t.Context()))
 			defer cancel()
 
 			path := filepath.Join(t.TempDir(), "savorum.db")
 
-			writer, err := sqlite.Open(ctx, path)
+			writer, err := sqlitetest.Open(ctx, path)
 			if err != nil {
 				t.Fatal(err)
 			}
 			defer writer.Close()
 
-			reader, err := sqlite.Open(ctx, path)
+			reader, err := sqlitetest.Open(ctx, path)
 			if err != nil {
 				t.Fatal(err)
 			}
 			defer reader.Close()
 
-			locked, release := make(chan struct{}), make(chan struct{})
+			external, err := sql.Open("sqlite", "file:"+filepath.ToSlash(path))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer external.Close()
+
+			lock, err := external.Conn(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer lock.Close()
+
+			if _, err := lock.ExecContext(ctx, "BEGIN IMMEDIATE"); err != nil {
+				t.Fatal(err)
+			}
 
 			var once sync.Once
 
-			unlock := func() { once.Do(func() { close(release) }) }
-			defer unlock()
-
-			snapshot := make(chan error, 1)
-
-			destination := filepath.Join(t.TempDir(), "snapshot.db")
-			go func() {
-				snapshot <- writer.CreateSnapshot(t.Context(), destination, func(int, []assets.Blob) error { close(locked); <-release; return nil })
-			}()
-
-			select {
-			case <-locked:
-			case err := <-snapshot:
-				t.Fatalf("snapshot failed: %v", err)
-			case <-time.After(10 * time.Second):
-				t.Fatal("snapshot did not acquire writer")
+			unlock := func() {
+				once.Do(func() {
+					if _, err := lock.ExecContext(context.WithoutCancel(ctx), "ROLLBACK"); err != nil {
+						t.Error(err)
+					}
+				})
 			}
+			defer unlock()
 
 			blocked := make(chan error, 1)
 
@@ -90,10 +97,6 @@ func TestIntegrationWorkerSurvivesExternalBackupWriter(t *testing.T) {
 			}
 
 			unlock()
-
-			if err := <-snapshot; err != nil {
-				t.Fatal(err)
-			}
 
 			select {
 			case err := <-done:

@@ -9,18 +9,18 @@ import (
 
 func TestAPIContractIsOpenAPI31AndVersioned(t *testing.T) {
 	t.Parallel()
-	handler, _, definition := testAPI(t)
+	_, _, definition := testAPI(t)
 
-	response := request(t, handler, http.MethodGet, "/openapi.json", nil)
-	if response.Code != http.StatusOK {
-		t.Fatalf("OpenAPI status = %d; body = %s", response.Code, response.Body.String())
+	encoded, err := json.Marshal(definition.OpenAPI())
+	if err != nil {
+		t.Fatal(err)
 	}
 
 	var document struct {
 		OpenAPI string                     `json:"openapi"`
 		Paths   map[string]json.RawMessage `json:"paths"`
 	}
-	if err := json.Unmarshal(response.Body.Bytes(), &document); err != nil {
+	if err := json.Unmarshal(encoded, &document); err != nil {
 		t.Fatal(err)
 	}
 
@@ -66,7 +66,7 @@ func TestAPIContractIsOpenAPI31AndVersioned(t *testing.T) {
 		}
 	}
 
-	contract := strings.ToLower(response.Body.String())
+	contract := strings.ToLower(string(encoded))
 	for _, obsolete := range []string{"purge", "delete for good", "deleted for good"} {
 		if strings.Contains(contract, obsolete) {
 			t.Errorf("OpenAPI still exposes obsolete lifecycle term %q", obsolete)

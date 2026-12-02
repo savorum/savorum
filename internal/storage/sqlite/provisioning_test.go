@@ -9,7 +9,7 @@ import (
 )
 
 func TestInvitationsSingleUseAndTransactionalRegistration(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	s := openStore(ctx, t)
 
 	admin, err := s.BootstrapAdmin(ctx, "admin", "Admin", "long administrator password")
@@ -112,7 +112,7 @@ func TestInvitationsSingleUseAndTransactionalRegistration(t *testing.T) {
 }
 
 func TestExternalIdentityLinkingAndManagedGroupProvenance(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	s := openStore(ctx, t)
 
 	admin, err := s.BootstrapAdmin(ctx, "admin", "Admin", "long administrator password")
@@ -154,11 +154,11 @@ func TestExternalIdentityLinkingAndManagedGroupProvenance(t *testing.T) {
 		t.Fatalf("methods: %+v %v", methods, err)
 	}
 
-	if err = s.UnlinkIdentity(ctx, first.UserID, first.UserID, methods[0].ID, false); err != nil {
+	if err = s.UnlinkIdentity(identity.WithPrincipal(ctx, first), first.UserID, first.UserID, methods[0].ID, false); err != nil {
 		t.Fatal(err)
 	}
 
-	if err = s.UnlinkIdentity(ctx, first.UserID, first.UserID, methods[1].ID, false); !errors.Is(err, identity.ErrConflict) {
+	if err = s.UnlinkIdentity(identity.WithPrincipal(ctx, first), first.UserID, first.UserID, methods[1].ID, false); !errors.Is(err, identity.ErrConflict) {
 		t.Fatalf("removed last path: %v", err)
 	}
 
@@ -224,7 +224,7 @@ func TestExternalIdentityLinkingAndManagedGroupProvenance(t *testing.T) {
 }
 
 func TestForcedIdentityUnlinkAuthorizationAndSessionRevocation(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	s := openStore(ctx, t)
 
 	admin, err := s.BootstrapAdmin(ctx, "admin", "Admin", "long administrator password")
@@ -274,7 +274,7 @@ func TestForcedIdentityUnlinkAuthorizationAndSessionRevocation(t *testing.T) {
 }
 
 func TestIdentityHandlesAreNotReusedAfterUnlink(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	s := openStore(ctx, t)
 
 	admin, err := s.BootstrapAdmin(ctx, "admin", "Admin", "long administrator password")

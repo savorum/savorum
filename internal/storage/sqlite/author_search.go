@@ -12,7 +12,7 @@ const authorCandidateLimit = 128
 
 // FindRecipeAuthors searches authoritative author names in the active library.
 // Exact and accent tiers are complete; only typo comparisons have a candidate cap.
-func (s *Store) FindRecipeAuthors(ctx context.Context, query string, limit int) (library.AuthorCandidates, error) {
+func (s *LibraryStore) FindRecipeAuthors(ctx context.Context, query string, limit int) (library.AuthorCandidates, error) {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return library.AuthorCandidates{}, err
 	}
@@ -118,7 +118,7 @@ func authorCandidatePage(items []library.AuthorCandidate, limit int, bounded boo
 	}
 }
 
-func (s *Store) authorCandidates(ctx context.Context, condition string, arguments []any, limit int, match string) ([]library.AuthorCandidate, error) {
+func (s *LibraryStore) authorCandidates(ctx context.Context, condition string, arguments []any, limit int, match string) ([]library.AuthorCandidate, error) {
 	args := append([]any{scopeID(ctx)}, arguments...)
 	args = append(args, limit)
 

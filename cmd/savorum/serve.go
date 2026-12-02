@@ -17,6 +17,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/hosting"
 	"github.com/savorum/savorum/internal/memoryspace"
 
@@ -95,20 +96,24 @@ func serve(rootContext context.Context, deployment configuration.Deployment) err
 
 	var durableBudget *storagebudget.Coordinator
 
-	storeOptions := []sqlite.OpenOption{sqlite.WithFilePolicy(deployment.StoragePolicy), sqlite.WithSQLiteHeadroom()}
+	storeOptions := []sqlite.OpenOption{sqlite.WithFilePolicy(deployment.StoragePolicy), sqlite.WithSQLiteHeadroom(), sqlite.WithReaders(deployment.SQLiteReaders)}
 	if deployment.DurableByteLimit > 0 {
 		durableBudget = storagebudget.New(deployment.AssetPath, deployment.DurableByteLimit)
 		durableBudget.AddRetainedRoot(deployment.DatabasePath + ".webhook-secrets")
 		storeOptions = append(storeOptions, sqlite.WithDurableBudget(durableBudget))
 	}
 
-	store, err := sqlite.Open(rootContext, deployment.DatabasePath, storeOptions...)
+	// background carries system authority for work outside any request.
+	// Request contexts never derive from it.
+	background := access.SystemContext(rootContext)
+
+	store, err := sqlite.Open(background, deployment.DatabasePath, storeOptions...)
 	if err != nil {
 		return err
 	}
 	defer store.Close()
 
-	if err := bootstrapBeforeServing(rootContext, store, deployment); err != nil {
+	if err := bootstrapBeforeServing(background, store, deployment); err != nil {
 		return err
 	}
 
@@ -119,26 +124,26 @@ func serve(rootContext context.Context, deployment configuration.Deployment) err
 
 	defer blobStore.Close()
 
-	assetService, err := assets.NewService(store, blobStore, assets.WithDurableBudget(durableBudget))
+	assetService, err := assets.NewService(sqlite.NewAssetStore(store), blobStore, assets.WithDurableBudget(durableBudget))
 	if err != nil {
 		return err
 	}
 
-	configurationService, err := configuration.NewService(store, deployment.Overrides)
+	configurationService, err := configuration.NewService(sqlite.NewInstanceStore(store), deployment.Overrides)
 	if err != nil {
 		return fmt.Errorf("construct configuration service: %w", err)
 	}
 	// Resolve once before starting any listener so corrupt persisted settings or
 	// invalid deployment overrides produce a startup error rather than a failing
 	// API route after the process appears healthy.
-	if _, err := configurationService.Current(rootContext); err != nil {
+	if _, err := configurationService.Current(background); err != nil {
 		return fmt.Errorf("resolve instance configuration: %w", err)
 	}
 
 	remote := connect.New(deployment.DatabasePath+".connect", deployment.AuthEnabled)
 	resolveConnectOrigin := connectOrigin(remote, deployment.ConnectOrigin)
 
-	application, err := app.New(store, units.DefaultCatalog(), app.Options{
+	application, err := app.New(app.SQLite(store), units.DefaultCatalog(), app.Options{
 		EventStreamShutdown: rootContext.Done(),
 		AutomationDirectory: automation.ArtifactDirectory(deployment.DatabasePath),
 		BulkLimit:           deployment.BulkLimit,
@@ -161,24 +166,24 @@ func serve(rootContext context.Context, deployment configuration.Deployment) err
 	defer application.Renderer.Close()
 	// Recover interrupted imports before the listener opens.
 	if application.ImportJobs != nil {
-		if _, err := application.ImportJobs.Recover(rootContext); err != nil {
+		if _, err := application.ImportJobs.Recover(background); err != nil {
 			return fmt.Errorf("recover interrupted import jobs: %w", err)
 		}
 		defer application.ImportJobs.Close()
 	}
 
-	closePhotographs := fetchDeferredPhotographs(rootContext, application.Exchange)
+	closePhotographs := fetchDeferredPhotographs(background, application.Exchange)
 	defer closePhotographs()
 
-	workers := startIntegrationWorkers(rootContext, application)
+	workers := startIntegrationWorkers(background, application)
 	defer workers.close()
 
-	backups, err := backupCollection(rootContext, deployment, store)
+	backups, err := backupCollection(background, deployment, store)
 	if err != nil {
 		return err
 	}
 
-	idle, closeStandby, err := standbyMonitor(rootContext, deployment, application, store, backups, stop)
+	idle, closeStandby, err := standbyMonitor(background, deployment, application, store, backups, stop)
 	if err != nil {
 		return err
 	}
@@ -210,7 +215,7 @@ func serve(rootContext context.Context, deployment configuration.Deployment) err
 	server := httpsecurity.NewServer(deployment.ListenAddress, handler)
 	serverErrors := make(chan error, 1)
 
-	advertiser := startDNSSD(rootContext, deployment, store, configurationService)
+	advertiser := startDNSSD(background, deployment, store, configurationService)
 	if advertiser != nil {
 		defer advertiser.Shutdown()
 	}
@@ -362,7 +367,7 @@ func configureSQLiteMemory(limit int64) error {
 	return sqlite.ConfigureMemoryBudget(int64(bytes))
 }
 
-func startDNSSD(ctx context.Context, deployment configuration.Deployment, store *sqlite.Store, configurationService *configuration.Service) *dnssd.Advertiser {
+func startDNSSD(ctx context.Context, deployment configuration.Deployment, store *sqlite.DB, configurationService *configuration.Service) *dnssd.Advertiser {
 	if !deployment.DNSSDEnabled {
 		return nil
 	}
@@ -377,7 +382,7 @@ func startDNSSD(ctx context.Context, deployment configuration.Deployment, store 
 		return nil
 	}
 
-	instanceID, err := store.InstanceID(ctx)
+	instanceID, err := sqlite.NewInstanceStore(store).InstanceID(ctx)
 	if err != nil {
 		slog.Warn("DNS-SD advertisement unavailable: failed to resolve instance ID", "error", err)
 		return nil
@@ -505,7 +510,9 @@ func (w *integrationWorkers) close() {
 
 // standbyMonitor returns a wrapper that counts requests as activity, so idle
 // standby never stops the process while one is in progress.
-func standbyMonitor(ctx context.Context, deployment configuration.Deployment, application *app.Application, store *sqlite.Store, backups *backupstream.Handler, stop context.CancelFunc) (func(http.Handler) http.Handler, func() error, error) {
+func standbyMonitor(ctx context.Context, deployment configuration.Deployment, application *app.Application, store *sqlite.DB, backups *backupstream.Handler, stop context.CancelFunc) (func(http.Handler) http.Handler, func() error, error) {
+	instance := sqlite.NewInstanceStore(store)
+
 	closeStandby := func() error { return nil }
 	if deployment.IdleTimeout == 0 && deployment.MaintenanceSocket == "" {
 		return func(handler http.Handler) http.Handler { return handler }, closeStandby, nil
@@ -516,7 +523,7 @@ func standbyMonitor(ctx context.Context, deployment configuration.Deployment, ap
 	if deployment.MaintenanceSocket != "" {
 		var err error
 
-		closeStandby, err = idle.Maintenance(ctx, deployment.MaintenanceSocket, deployment.DatabasePath+".maintenance-leases", administration.OperatorHandler(administration.OperatorCallbacks{Member: store.BootstrapHostingMember, CheckOwner: store.CheckHostedOwner, RevokeMember: store.RevokeHostedMember, EraseUser: store.EraseHostedUser}))
+		closeStandby, err = idle.Maintenance(ctx, deployment.MaintenanceSocket, deployment.DatabasePath+".maintenance-leases", administration.OperatorHandler(administration.OperatorCallbacks{Member: instance.BootstrapHostingMember, CheckOwner: instance.CheckHostedOwner, RevokeMember: instance.RevokeHostedMember, EraseUser: instance.EraseHostedUser}))
 		if err != nil {
 			return nil, nil, err
 		}
@@ -553,7 +560,7 @@ func standbyMonitor(ctx context.Context, deployment configuration.Deployment, ap
 
 // backupCollection lets the hosting service collect backups when the
 // deployment trusts a backup signing key.
-func backupCollection(ctx context.Context, deployment configuration.Deployment, store *sqlite.Store) (*backupstream.Handler, error) {
+func backupCollection(ctx context.Context, deployment configuration.Deployment, store *sqlite.DB) (*backupstream.Handler, error) {
 	if deployment.Backup.KeysFile == "" {
 		return nil, nil
 	}
@@ -563,7 +570,7 @@ func backupCollection(ctx context.Context, deployment configuration.Deployment, 
 		return nil, fmt.Errorf("load backup keys: %w", err)
 	}
 
-	tenant, err := store.HostingTenant(ctx)
+	tenant, err := sqlite.NewInstanceStore(store).HostingTenant(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("backups need a hosting bootstrap: %w", err)
 	}
@@ -590,7 +597,7 @@ func withBackups(next http.Handler, backups *backupstream.Handler) http.Handler 
 	})
 }
 
-func bootstrapBeforeServing(ctx context.Context, store *sqlite.Store, deployment configuration.Deployment) error {
+func bootstrapBeforeServing(ctx context.Context, store *sqlite.DB, deployment configuration.Deployment) error {
 	if deployment.HostingBootstrapFile == "" {
 		return nil
 	}
@@ -623,7 +630,7 @@ func bootstrapBeforeServing(ctx context.Context, store *sqlite.Store, deployment
 		return err
 	}
 
-	if _, err := store.BootstrapHosting(ctx, request); err != nil {
+	if _, err := sqlite.NewInstanceStore(store).BootstrapHosting(ctx, request); err != nil {
 		return err
 	}
 

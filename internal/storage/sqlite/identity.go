@@ -38,7 +38,11 @@ func normalizeLogin(login string) (string, error) {
 }
 
 // LocalPrincipal resolves the persisted local-mode account.
-func (s *Store) LocalPrincipal(ctx context.Context) (identity.Principal, error) {
+func (s *AccountStore) LocalPrincipal(ctx context.Context) (identity.Principal, error) {
+	return s.localPrincipal(ctx)
+}
+
+func (s *core) localPrincipal(ctx context.Context) (identity.Principal, error) {
 	var p identity.Principal
 
 	err := s.db.QueryRowContext(ctx, `SELECT id,display_name,instance_admin FROM users WHERE local_mode=1 AND status='active'`).Scan(&p.UserID, &p.DisplayName, &p.InstanceAdmin)
@@ -50,7 +54,7 @@ func (s *Store) LocalPrincipal(ctx context.Context) (identity.Principal, error) 
 }
 
 // User reads a provider-independent user including tombstones.
-func (s *Store) User(ctx context.Context, id string) (identity.User, error) {
+func (s *AccountStore) User(ctx context.Context, id string) (identity.User, error) {
 	var u identity.User
 
 	var created int64
@@ -66,7 +70,11 @@ func (s *Store) User(ctx context.Context, id string) (identity.User, error) {
 }
 
 // Users lists application accounts for administration.
-func (s *Store) Users(ctx context.Context) ([]identity.User, error) {
+func (s *AccountStore) Users(ctx context.Context) ([]identity.User, error) {
+	if err := requireAdministrator(ctx, s.db); err != nil {
+		return nil, err
+	}
+
 	rows, err := s.db.QueryContext(ctx, `SELECT id,display_name,instance_admin,status,created_at FROM users ORDER BY created_at,id`)
 	if err != nil {
 		return nil, fmt.Errorf("list users: %w", err)
@@ -95,7 +103,11 @@ func (s *Store) Users(ctx context.Context) ([]identity.User, error) {
 }
 
 // BootstrapAdmin explicitly claims the local-mode account; only instance CLI calls this.
-func (s *Store) BootstrapAdmin(ctx context.Context, login, display, password string) (identity.Principal, error) {
+func (s *AccountStore) BootstrapAdmin(ctx context.Context, login, display, password string) (identity.Principal, error) {
+	if err := requireSystem(ctx); err != nil {
+		return identity.Principal{}, err
+	}
+
 	login, err := normalizeLogin(login)
 	if err != nil {
 		return identity.Principal{}, err
@@ -155,7 +167,11 @@ func (s *Store) BootstrapAdmin(ctx context.Context, login, display, password str
 }
 
 // CreateLocalUser creates an ordinary account; actor must be an active administrator.
-func (s *Store) CreateLocalUser(ctx context.Context, actor, login, display, password string) (identity.Principal, error) {
+func (s *AccountStore) CreateLocalUser(ctx context.Context, actor, login, display, password string) (identity.Principal, error) {
+	if err := requireUser(ctx, actor); err != nil {
+		return identity.Principal{}, err
+	}
+
 	login, err := normalizeLogin(login)
 	if err != nil {
 		return identity.Principal{}, err
@@ -209,9 +225,9 @@ func (s *Store) CreateLocalUser(ctx context.Context, actor, login, display, pass
 	return identity.Principal{UserID: id, DisplayName: display}, nil
 }
 
-func requireAdmin(ctx context.Context, tx *sql.Tx, actor string) error {
+func requireAdmin(ctx context.Context, queryer accessQueryer, actor string) error {
 	var count int
-	if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM users WHERE id=? AND instance_admin=1 AND status='active'`, actor).Scan(&count); err != nil {
+	if err := queryer.QueryRowContext(ctx, `SELECT count(*) FROM users WHERE id=? AND instance_admin=1 AND status='active'`, actor).Scan(&count); err != nil {
 		return fmt.Errorf("check administrator: %w", err)
 	}
 
@@ -236,7 +252,7 @@ func auditIdentity(ctx context.Context, tx *sql.Tx, actor, target, action string
 }
 
 // Authenticate verifies local credentials with bounded persisted failure backoff.
-func (s *Store) Authenticate(ctx context.Context, login, password, clientKey string) (identity.Principal, error) {
+func (s *AccountStore) Authenticate(ctx context.Context, login, password, clientKey string) (identity.Principal, error) {
 	login = strings.ToLower(strings.TrimSpace(login))
 	key := tokenHash("account:" + login)
 	clientHash := tokenHash("client:" + clientKey)
@@ -304,7 +320,11 @@ func (s *Store) Authenticate(ctx context.Context, login, password, clientKey str
 }
 
 // VerifyCurrentPassword validates a user's current local credential for sensitive actions.
-func (s *Store) VerifyCurrentPassword(ctx context.Context, userID, password string) error {
+func (s *AccountStore) VerifyCurrentPassword(ctx context.Context, userID, password string) error {
+	if err := requireUser(ctx, userID); err != nil {
+		return err
+	}
+
 	var hash string
 
 	err := s.db.QueryRowContext(ctx, `SELECT password_hash FROM identities JOIN users ON users.id=identities.user_id WHERE user_id=? AND provider='local' AND enabled=1 AND users.status='active'`, userID).Scan(&hash)
@@ -329,7 +349,11 @@ func (s *Store) VerifyCurrentPassword(ctx context.Context, userID, password stri
 }
 
 // ChangePassword confirms current credentials and invalidates all browser sessions.
-func (s *Store) ChangePassword(ctx context.Context, userID, current, password string) error {
+func (s *AccountStore) ChangePassword(ctx context.Context, userID, current, password string) error {
+	if err := requireUser(ctx, userID); err != nil {
+		return err
+	}
+
 	if err := s.VerifyCurrentPassword(ctx, userID, current); err != nil {
 		return err
 	}
@@ -338,7 +362,11 @@ func (s *Store) ChangePassword(ctx context.Context, userID, current, password st
 }
 
 // RenameUser changes the display name of an active account.
-func (s *Store) RenameUser(ctx context.Context, userID, name string) error {
+func (s *AccountStore) RenameUser(ctx context.Context, userID, name string) error {
+	if err := requireUser(ctx, userID); err != nil {
+		return err
+	}
+
 	var err error
 
 	name, err = identity.NormalizeDisplayName(name)
@@ -364,16 +392,24 @@ func (s *Store) RenameUser(ctx context.Context, userID, name string) error {
 }
 
 // ResetPassword permits an administrator to replace another account's credential.
-func (s *Store) ResetPassword(ctx context.Context, actor, userID, password string) error {
+func (s *AccountStore) ResetPassword(ctx context.Context, actor, userID, password string) error {
+	if err := requireUser(ctx, actor); err != nil {
+		return err
+	}
+
 	return s.replacePassword(ctx, actor, userID, password, true)
 }
 
 // RecoverPassword is the audited instance-owner recovery path with direct database access.
-func (s *Store) RecoverPassword(ctx context.Context, userID, password string) error {
+func (s *AccountStore) RecoverPassword(ctx context.Context, userID, password string) error {
+	if err := requireSystem(ctx); err != nil {
+		return err
+	}
+
 	return s.replacePassword(ctx, "instance-owner", userID, password, false)
 }
 
-func (s *Store) replacePassword(ctx context.Context, actor, userID, password string, admin bool) error {
+func (s *AccountStore) replacePassword(ctx context.Context, actor, userID, password string, admin bool) error {
 	hash, err := identity.HashPassword(ctx, password)
 	if err != nil {
 		return fmt.Errorf("hash password: %w", err)

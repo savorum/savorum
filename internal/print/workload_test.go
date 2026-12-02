@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/configuration"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/units"
@@ -433,7 +434,7 @@ func TestCompressedImagesStillConsumeAnAggregatePixelBudget(t *testing.T) {
 }
 
 func TestPrintImageBudgetScalesWithConfiguredMemory(t *testing.T) {
-	small, large := workloadLimits(358<<20, DefaultCollectionRecipes), workloadLimits(8<<30, DefaultCollectionRecipes)
+	small, large := workloadLimits(358<<20, configuration.DefaultPrintRecipeLimit), workloadLimits(8<<30, configuration.DefaultPrintRecipeLimit)
 	if small.ImagePixels < 12_000_000 || small.ImagePixels >= 36_000_000 || large.ImagePixels < 500_000_000 {
 		t.Fatalf("unexpected image budgets: small=%d large=%d", small.ImagePixels, large.ImagePixels)
 	}
@@ -454,7 +455,7 @@ func TestPrintImageBudgetScalesWithConfiguredMemory(t *testing.T) {
 }
 
 func TestContentBudgetsGrowWithTheRecipeLimit(t *testing.T) {
-	standard, larger := workloadLimits(1<<30, DefaultCollectionRecipes), workloadLimits(1<<30, 1000)
+	standard, larger := workloadLimits(1<<30, configuration.DefaultPrintRecipeLimit), workloadLimits(1<<30, 1000)
 
 	if standard.SourceBytes != 16<<20 || standard.TextBytes != 4<<20 || standard.Items != 20_000 || standard.DocumentBytes != 16<<20 {
 		t.Fatalf("default content budgets changed: %+v", standard)

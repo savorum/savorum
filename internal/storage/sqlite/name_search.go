@@ -9,7 +9,7 @@ import (
 
 const maximumExpandedWords = 8
 
-func (s *Store) expandNameSearch(ctx context.Context, search library.SearchCriteria) (library.SearchCriteria, error) {
+func (s *LibraryStore) expandNameSearch(ctx context.Context, search library.SearchCriteria) (library.SearchCriteria, error) {
 	if search.TextAlternatives != nil {
 		return search, nil
 	}
@@ -47,7 +47,7 @@ func (s *Store) expandNameSearch(ctx context.Context, search library.SearchCrite
 	return search, nil
 }
 
-func (s *Store) nameTermAlternatives(ctx context.Context, word string, keys []string) ([]string, error) {
+func (s *LibraryStore) nameTermAlternatives(ctx context.Context, word string, keys []string) ([]string, error) {
 	args := []any{scopeID(ctx)}
 	for _, key := range keys {
 		args = append(args, key)

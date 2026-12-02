@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/savorum/savorum/internal/routecatalog"
+
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/mealcalendar"
@@ -47,7 +49,7 @@ type calendarSecretOutput struct {
 
 func registerMealCalendar(api huma.API, service MealCalendarService) {
 	huma.Register(api, huma.Operation{
-		OperationID: "export-meal-calendar", Method: http.MethodGet, Path: "/api/v1/meals/calendar",
+		OperationID: "export-meal-calendar", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/meals/calendar",
 		Summary:     "Download the plan as iCalendar",
 		Description: "Writes the dated meals in a range as all-day events that any calendar application can import. An imported file is a copy: later changes to the plan reach a calendar only through a subscription feed.",
 		Tags:        []string{"Plan"}, Errors: []int{http.StatusUnprocessableEntity},
@@ -85,7 +87,7 @@ func registerMealCalendar(api huma.API, service MealCalendarService) {
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID: "create-calendar-feed", Method: http.MethodPost, Path: "/api/v1/calendar-feeds",
+		OperationID: "create-calendar-feed", Metadata: viewerWrite(), Method: http.MethodPost, Path: "/api/v1/calendar-feeds",
 		Summary:     "Create a calendar feed",
 		Description: "Creates a read-only feed of the selected library's plan. The response is the only time its URL is shown: anyone holding the URL can read the plan until the feed is rotated or revoked. The feed keeps working only while its creator can read the plan.",
 		Tags:        []string{"Plan"}, DefaultStatus: http.StatusCreated, Errors: []int{http.StatusNotFound, http.StatusUnprocessableEntity},
@@ -114,7 +116,7 @@ func registerMealCalendar(api huma.API, service MealCalendarService) {
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID: "rotate-calendar-feed", Method: http.MethodPost, Path: "/api/v1/calendar-feeds/{id}/rotate",
+		OperationID: "rotate-calendar-feed", Metadata: viewerWrite(), Method: http.MethodPost, Path: "/api/v1/calendar-feeds/{id}/rotate",
 		Summary:     "Replace a calendar feed's URL",
 		Description: "Issues a new URL; the previous one stops working immediately. Calendars subscribed to the old URL must subscribe again.",
 		Tags:        []string{"Plan"}, Errors: []int{http.StatusNotFound},
@@ -128,7 +130,7 @@ func registerMealCalendar(api huma.API, service MealCalendarService) {
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID: "delete-calendar-feed", Method: http.MethodDelete, Path: "/api/v1/calendar-feeds/{id}",
+		OperationID: "delete-calendar-feed", Metadata: viewerWrite(), Method: http.MethodDelete, Path: "/api/v1/calendar-feeds/{id}",
 		Summary: "Revoke a calendar feed", Tags: []string{"Plan"}, DefaultStatus: http.StatusNoContent, Errors: []int{http.StatusNotFound},
 	}, func(ctx context.Context, input *calendarFeedPath) (*noContentOutput, error) {
 		if err := service.Delete(ctx, input.ID); err != nil {

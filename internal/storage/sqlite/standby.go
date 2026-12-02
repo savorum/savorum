@@ -4,7 +4,7 @@ import "context"
 
 // HasBackgroundWork includes delayed retries and facts not yet dispatched to webhooks.
 // It is an instance lifecycle check, independent of request library scope.
-func (s *Store) HasBackgroundWork(ctx context.Context) (bool, error) {
+func (s *DB) HasBackgroundWork(ctx context.Context) (bool, error) {
 	var pending bool
 
 	err := s.db.QueryRowContext(ctx, `SELECT

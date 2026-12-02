@@ -43,7 +43,7 @@ type Report struct {
 func Space(path string) (Filesystem, error) { return diskspace.Inspect(path) }
 
 // Inspect reports capacity details for the configured Savorum storage paths.
-func Inspect(ctx context.Context, store *sqlite.Store, databasePath, assetRoot, backupDirectory string) (Report, error) {
+func Inspect(ctx context.Context, store *sqlite.DB, databasePath, assetRoot, backupDirectory string) (Report, error) {
 	var (
 		r   Report
 		err error

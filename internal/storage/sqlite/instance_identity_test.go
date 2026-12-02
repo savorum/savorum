@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/storage/sqlite"
 )
 
@@ -14,11 +15,11 @@ var ulidPattern = regexp.MustCompile(`^[0-9A-HJKMNP-TV-Z]{26}$`)
 func TestInstanceIDPersistence(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	dbDir := t.TempDir()
 	dbPath := filepath.Join(dbDir, "test.db")
 
-	store, err := sqlite.Open(ctx, dbPath)
+	store, err := sqlite.OpenStores(ctx, dbPath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,7 +47,7 @@ func TestInstanceIDPersistence(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	reopened, err := sqlite.Open(ctx, dbPath)
+	reopened, err := sqlite.OpenStores(ctx, dbPath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +64,7 @@ func TestInstanceIDPersistence(t *testing.T) {
 
 	dbPath2 := filepath.Join(dbDir, "test2.db")
 
-	store2, err := sqlite.Open(ctx, dbPath2)
+	store2, err := sqlite.OpenStores(ctx, dbPath2)
 	if err != nil {
 		t.Fatal(err)
 	}

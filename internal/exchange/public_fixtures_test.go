@@ -8,12 +8,13 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/importer"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/sref"
-	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 	"github.com/savorum/savorum/internal/units"
 )
 
@@ -36,9 +37,9 @@ func TestPublicExchangeFixtures(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			ctx := context.Background()
+			ctx := access.SystemContext(context.Background())
 
-			store, err := sqlite.Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+			store, err := sqlitetest.Open(ctx, filepath.Join(t.TempDir(), "library.db"))
 			if err != nil {
 				t.Fatal(err)
 			}

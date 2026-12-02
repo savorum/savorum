@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/recipecodec"
@@ -17,9 +18,9 @@ import (
 func TestCollectionReadsDoNotDecodeRecipeDocuments(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
-	store, err := Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	store, err := OpenStores(ctx, filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,9 +72,9 @@ func TestCollectionReadsDoNotDecodeRecipeDocuments(t *testing.T) {
 func TestListRevisionDocumentsReportsAMissingEntry(t *testing.T) {
 	t.Parallel()
 
-	store := openStore(t.Context(), t)
+	store := openStore(access.SystemContext(t.Context()), t)
 
-	if _, err := store.ListRevisionDocuments(t.Context(), "rmissing", library.RevisionListOptions{Limit: 10}); !errors.Is(err, library.ErrNotFound) {
+	if _, err := store.ListRevisionDocuments(access.SystemContext(t.Context()), "rmissing", library.RevisionListOptions{Limit: 10}); !errors.Is(err, library.ErrNotFound) {
 		t.Fatalf("missing revision entry = %v, want ErrNotFound", err)
 	}
 }
@@ -81,9 +82,9 @@ func TestListRevisionDocumentsReportsAMissingEntry(t *testing.T) {
 func TestPurgeManyIsAtomicAcrossExactRevisions(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
-	store, err := Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	store, err := OpenStores(ctx, filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,9 +143,9 @@ func TestPurgeManyIsAtomicAcrossExactRevisions(t *testing.T) {
 func TestPurgeManyRollsBackMixedRecipeAndBookBatch(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
-	store, err := Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	store, err := OpenStores(ctx, filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -227,9 +228,9 @@ func TestPurgeManyRollsBackMixedRecipeAndBookBatch(t *testing.T) {
 func TestPurgeManyAdvancesEachAffectedBookOnceBeforeMembershipCascade(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
-	store, err := Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	store, err := OpenStores(ctx, filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -308,9 +309,9 @@ func TestPurgeManyAdvancesEachAffectedBookOnceBeforeMembershipCascade(t *testing
 func TestRecipeLifecycleLeavesATrashedBookInTheTrash(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
-	store, err := Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	store, err := OpenStores(ctx, filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -358,9 +359,9 @@ func TestRecipeLifecycleLeavesATrashedBookInTheTrash(t *testing.T) {
 func TestBookHistoryTrashRestoreAndPurge(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
-	store, err := Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	store, err := OpenStores(ctx, filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -442,9 +443,9 @@ func TestBookHistoryTrashRestoreAndPurge(t *testing.T) {
 func TestRecipeTrashAndRestorePreserveLibraryRelationships(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
-	store, err := Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	store, err := OpenStores(ctx, filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -568,9 +569,9 @@ func TestRecipeTrashAndRestorePreserveLibraryRelationships(t *testing.T) {
 func TestRetainedRevisionRowsRejectMutationAndDirectDeletion(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
-	store, err := Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	store, err := OpenStores(ctx, filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -609,9 +610,9 @@ func TestRetainedRevisionRowsRejectMutationAndDirectDeletion(t *testing.T) {
 func TestCurrentRecipeCannotContradictRetainedRevisions(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
-	store, err := Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	store, err := OpenStores(ctx, filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -743,9 +744,9 @@ func TestCurrentRecipeCannotContradictRetainedRevisions(t *testing.T) {
 func TestLibraryAndDocumentIdentitiesAreImmutableAndConsistent(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
-	store, err := Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	store, err := OpenStores(ctx, filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -808,9 +809,9 @@ func TestLibraryAndDocumentIdentitiesAreImmutableAndConsistent(t *testing.T) {
 func TestAssetRemainsReachableThroughHistoryUntilPermanentPurge(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
-	store, err := Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	store, err := OpenStores(ctx, filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -888,9 +889,9 @@ func TestAssetRemainsReachableThroughHistoryUntilPermanentPurge(t *testing.T) {
 func TestSharedAssetRemainsReachableUntilEveryOwningRecipeIsPermanentlyDeleted(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
-	store, err := Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	store, err := OpenStores(ctx, filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1016,9 +1017,9 @@ func advanceToUnsupportedSchemaRevision(
 func TestRevisionCauseVocabularyIsWhatTheSchemaAdmits(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
-	store, err := Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	store, err := OpenStores(ctx, filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

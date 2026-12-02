@@ -13,7 +13,7 @@ import (
 
 // ResolveExternalIdentity accepts only proof verified by a configured server-side provider.
 // Email is deliberately ignored: the immutable (provider, subject) pair is the only key.
-func (s *Store) ResolveExternalIdentity(ctx context.Context, providerID, subject, display, _ string, autoProvision bool, defaultLibrary string, defaultRole access.Role, invitationToken, linkUserID string) (identity.Principal, error) {
+func (s *AccountStore) ResolveExternalIdentity(ctx context.Context, providerID, subject, display, _ string, autoProvision bool, defaultLibrary string, defaultRole access.Role, invitationToken, linkUserID string) (identity.Principal, error) {
 	var p identity.Principal
 	if providerID == "local" || subject == "" || len(subject) > 4096 {
 		return p, identity.ErrCredentials
@@ -82,7 +82,13 @@ func (s *Store) ResolveExternalIdentity(ctx context.Context, providerID, subject
 }
 
 // SignInMethods uses stable random IDs, never mutable display labels.
-func (s *Store) SignInMethods(ctx context.Context, user string) ([]identity.SignInMethod, error) {
+func (s *AccountStore) SignInMethods(ctx context.Context, user string) ([]identity.SignInMethod, error) {
+	if requireUser(ctx, user) != nil {
+		if err := requireAdministrator(ctx, s.db); err != nil {
+			return nil, err
+		}
+	}
+
 	rows, err := s.db.QueryContext(ctx, `SELECT i.id,i.provider,CASE WHEN i.provider='local' THEN 'Local password' ELSE COALESCE(p.display_name,'Unavailable provider') END,i.enabled AND (i.provider='local' OR COALESCE(p.enabled,0)) FROM identities i LEFT JOIN auth_providers p ON p.id=i.provider WHERE i.user_id=? ORDER BY i.id`, user)
 	if err != nil {
 		return nil, fmt.Errorf("list sign-in methods: %w", err)
@@ -137,7 +143,11 @@ func requireRemainingAuthPath(ctx context.Context, tx *sql.Tx, user, excludeIden
 }
 
 // UnlinkIdentity permits self-service safe removal or an explicitly audited administrator override.
-func (s *Store) UnlinkIdentity(ctx context.Context, actor, user, id string, force bool) error {
+func (s *AccountStore) UnlinkIdentity(ctx context.Context, actor, user, id string, force bool) error {
+	if err := requireUser(ctx, actor); err != nil {
+		return err
+	}
+
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("unlink identity: %w", err)
@@ -231,7 +241,7 @@ func revokeProviderAuthority(ctx context.Context, tx *sql.Tx, user, provider str
 }
 
 // ProviderDependentUsers names accounts that would lose their last available path.
-func (s *Store) ProviderDependentUsers(ctx context.Context, provider string) ([]identity.User, error) {
+func (s *AccountStore) ProviderDependentUsers(ctx context.Context, provider string) ([]identity.User, error) {
 	p, ok := identity.FromContext(ctx)
 	if !ok {
 		return nil, access.ErrForbidden

@@ -7,11 +7,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/identity"
 )
 
 func TestCredentialAuthorityUpgradeRevokesUnattributedExternalTokens(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	path := filepath.Join(t.TempDir(), "old.db")
 
 	db, err := sql.Open("sqlite", path)
@@ -21,7 +22,7 @@ func TestCredentialAuthorityUpgradeRevokesUnattributedExternalTokens(t *testing.
 
 	t.Cleanup(func() { _ = db.Close() })
 
-	partial := &Store{db: &writerDB{raw: db}, dsn: path, path: path}
+	partial := Stores(&DB{&core{db: &writerDB{raw: db}, dsn: path, path: path}})
 
 	migrations, err := loadMigrations()
 	if err != nil {
@@ -56,7 +57,7 @@ func TestCredentialAuthorityUpgradeRevokesUnattributedExternalTokens(t *testing.
 		t.Fatal(err)
 	}
 
-	s, err := Open(ctx, path)
+	s, err := OpenStores(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}

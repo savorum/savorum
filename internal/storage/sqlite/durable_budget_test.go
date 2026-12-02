@@ -27,11 +27,11 @@ func databaseBytes(t *testing.T, s *Store) int64 {
 	t.Helper()
 
 	var p, z int64
-	if err := s.db.QueryRowContext(t.Context(), "PRAGMA page_count").Scan(&p); err != nil {
+	if err := s.db.QueryRowContext(access.SystemContext(t.Context()), "PRAGMA page_count").Scan(&p); err != nil {
 		t.Fatal(err)
 	}
 
-	if err := s.db.QueryRowContext(t.Context(), "PRAGMA page_size").Scan(&z); err != nil {
+	if err := s.db.QueryRowContext(access.SystemContext(t.Context()), "PRAGMA page_size").Scan(&z); err != nil {
 		t.Fatal(err)
 	}
 
@@ -43,25 +43,25 @@ func TestDurableBudgetRetainedHistoryAtomicAndReplacement(t *testing.T) {
 	path := filepath.Join(root, "data.db")
 	originals := filepath.Join(root, "originals")
 
-	s, err := Open(t.Context(), path)
+	s, err := OpenStores(access.SystemContext(t.Context()), path)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	svc, _ := library.NewService(s, units.DefaultCatalog())
 
-	entry, err := svc.Create(t.Context(), testfixture.Document())
+	entry, err := svc.Create(access.SystemContext(t.Context()), testfixture.Document())
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	baseline := databaseBytes(t, s)
-	before, _ := s.StorageUsage(t.Context())
+	before, _ := s.StorageUsage(access.SystemContext(t.Context()))
 	_ = s.Close()
 
 	budget := storagebudget.New(originals, baseline+storagebudget.ManifestAllowance)
 
-	s, err = Open(t.Context(), path, WithDurableBudget(budget))
+	s, err = OpenStores(access.SystemContext(t.Context()), path, WithDurableBudget(budget))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,17 +74,17 @@ func TestDurableBudgetRetainedHistoryAtomicAndReplacement(t *testing.T) {
 		doc := entry.Recipe
 		doc.Description = strings.Repeat("retained history growth", 10000)
 
-		_, err = svc.Update(t.Context(), entry.ID, entry.Revision, doc)
+		_, err = svc.Update(access.SystemContext(t.Context()), entry.ID, entry.Revision, doc)
 		if !errors.Is(err, storagebudget.ErrCapacity) {
 			t.Fatalf("replacement %d: want capacity got %v", i, err)
 		}
 
-		current, err := svc.Get(t.Context(), entry.ID)
+		current, err := svc.Get(access.SystemContext(t.Context()), entry.ID)
 		if err != nil {
 			t.Fatal(err)
 		}
 
-		after, err := s.StorageUsage(t.Context())
+		after, err := s.StorageUsage(access.SystemContext(t.Context()))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -94,7 +94,7 @@ func TestDurableBudgetRetainedHistoryAtomicAndReplacement(t *testing.T) {
 		}
 	}
 
-	if err = s.IntegrityCheck(t.Context()); err != nil {
+	if err = s.IntegrityCheck(access.SystemContext(t.Context())); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -103,19 +103,19 @@ func TestDurableBudgetAutocommitReturningAndPrepared(t *testing.T) {
 	root := t.TempDir()
 	path := filepath.Join(root, "data.db")
 
-	s, err := Open(t.Context(), path)
+	s, err := OpenStores(access.SystemContext(t.Context()), path)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err = s.db.ExecContext(t.Context(), "CREATE TABLE budget_probe(value BLOB)"); err != nil {
+	if _, err = s.db.ExecContext(access.SystemContext(t.Context()), "CREATE TABLE budget_probe(value BLOB)"); err != nil {
 		t.Fatal(err)
 	}
 
 	baseline := databaseBytes(t, s)
 	_ = s.Close()
 
-	s, err = Open(t.Context(), path, WithDurableBudget(storagebudget.New(filepath.Join(root, "originals"), baseline+storagebudget.ManifestAllowance)))
+	s, err = OpenStores(access.SystemContext(t.Context()), path, WithDurableBudget(storagebudget.New(filepath.Join(root, "originals"), baseline+storagebudget.ManifestAllowance)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -127,40 +127,40 @@ func TestDurableBudgetAutocommitReturningAndPrepared(t *testing.T) {
 
 			switch mode {
 			case "exec":
-				_, err = s.db.ExecContext(t.Context(), "INSERT INTO budget_probe VALUES(zeroblob(1048576))")
+				_, err = s.db.ExecContext(access.SystemContext(t.Context()), "INSERT INTO budget_probe VALUES(zeroblob(1048576))")
 			case "returning":
 				var n int
 
-				err = s.db.QueryRowContext(t.Context(), "INSERT INTO budget_probe VALUES(zeroblob(1048576)) RETURNING rowid").Scan(&n)
+				err = s.db.QueryRowContext(access.SystemContext(t.Context()), "INSERT INTO budget_probe VALUES(zeroblob(1048576)) RETURNING rowid").Scan(&n)
 			case "cte":
-				_, err = s.db.ExecContext(t.Context(), "WITH n AS (SELECT zeroblob(1048576) AS v) INSERT INTO budget_probe SELECT v FROM n")
+				_, err = s.db.ExecContext(access.SystemContext(t.Context()), "WITH n AS (SELECT zeroblob(1048576) AS v) INSERT INTO budget_probe SELECT v FROM n")
 			case "prepared":
-				tx, e := s.db.BeginTx(t.Context(), nil)
+				tx, e := s.db.BeginTx(access.SystemContext(t.Context()), nil)
 				if e != nil {
 					t.Fatal(e)
 				}
 				defer tx.Rollback()
 
-				stmt, e := tx.PrepareContext(t.Context(), "INSERT INTO budget_probe VALUES(?)")
+				stmt, e := tx.PrepareContext(access.SystemContext(t.Context()), "INSERT INTO budget_probe VALUES(?)")
 				if e != nil {
 					t.Fatal(e)
 				}
 				defer stmt.Close()
 
-				_, err = stmt.ExecContext(t.Context(), make([]byte, 1048576))
+				_, err = stmt.ExecContext(access.SystemContext(t.Context()), make([]byte, 1048576))
 				_ = tx.Rollback()
 			case "explicit":
-				conn, e := s.db.Conn(t.Context())
+				conn, e := s.db.Conn(access.SystemContext(t.Context()))
 				if e != nil {
 					t.Fatal(e)
 				}
 
-				if _, e = conn.ExecContext(t.Context(), "BEGIN IMMEDIATE"); e != nil {
+				if _, e = conn.ExecContext(access.SystemContext(t.Context()), "BEGIN IMMEDIATE"); e != nil {
 					t.Fatal(e)
 				}
 
-				_, err = conn.ExecContext(t.Context(), "INSERT INTO budget_probe VALUES(zeroblob(1048576))")
-				_, _ = conn.ExecContext(context.WithoutCancel(t.Context()), "ROLLBACK")
+				_, err = conn.ExecContext(access.SystemContext(t.Context()), "INSERT INTO budget_probe VALUES(zeroblob(1048576))")
+				_, _ = conn.ExecContext(context.WithoutCancel(access.SystemContext(t.Context())), "ROLLBACK")
 				_ = conn.Close()
 			}
 
@@ -169,7 +169,7 @@ func TestDurableBudgetAutocommitReturningAndPrepared(t *testing.T) {
 			}
 
 			var count int
-			if e := s.db.QueryRowContext(t.Context(), "SELECT count(*) FROM budget_probe").Scan(&count); e != nil {
+			if e := s.db.QueryRowContext(access.SystemContext(t.Context()), "SELECT count(*) FROM budget_probe").Scan(&count); e != nil {
 				t.Fatal(e)
 			}
 
@@ -185,7 +185,7 @@ func TestDurableBudgetOriginalIngestionOrphanRestartAndDedup(t *testing.T) {
 	path := filepath.Join(root, "data.db")
 	originals := filepath.Join(root, "originals")
 
-	s, err := Open(t.Context(), path)
+	s, err := OpenStores(access.SystemContext(t.Context()), path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -196,7 +196,7 @@ func TestDurableBudgetOriginalIngestionOrphanRestartAndDedup(t *testing.T) {
 	data := `<svg xmlns="http://www.w3.org/2000/svg"><rect width="1" height="1"/></svg>`
 	budget := storagebudget.New(originals, baseline+storagebudget.ManifestAllowance+int64(len(data)))
 
-	s, err = Open(t.Context(), path, WithDurableBudget(budget))
+	s, err = OpenStores(access.SystemContext(t.Context()), path, WithDurableBudget(budget))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -206,12 +206,12 @@ func TestDurableBudgetOriginalIngestionOrphanRestartAndDedup(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	blob, err := blobs.Put(t.Context(), strings.NewReader(data), assets.IngestOptions{MediaType: "image/svg+xml"})
+	blob, err := blobs.Put(access.SystemContext(t.Context()), strings.NewReader(data), assets.IngestOptions{MediaType: "image/svg+xml"})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	used, err := budget.Originals(t.Context())
+	used, err := budget.Originals(access.SystemContext(t.Context()))
 	if err != nil || used != int64(len(data)) {
 		t.Fatalf("original accounting %d %v", used, err)
 	}
@@ -220,7 +220,7 @@ func TestDurableBudgetOriginalIngestionOrphanRestartAndDedup(t *testing.T) {
 
 	budget = storagebudget.New(originals, baseline+storagebudget.ManifestAllowance+int64(len(data)))
 
-	s, err = Open(t.Context(), path, WithDurableBudget(budget))
+	s, err = OpenStores(access.SystemContext(t.Context()), path, WithDurableBudget(budget))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -231,12 +231,12 @@ func TestDurableBudgetOriginalIngestionOrphanRestartAndDedup(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	duplicate, err := blobs.Put(t.Context(), strings.NewReader(data), assets.IngestOptions{MediaType: "image/svg+xml"})
+	duplicate, err := blobs.Put(access.SystemContext(t.Context()), strings.NewReader(data), assets.IngestOptions{MediaType: "image/svg+xml"})
 	if err != nil || duplicate.ID != blob.ID {
 		t.Fatalf("dedup at boundary: %v", err)
 	}
 
-	_, err = blobs.Put(t.Context(), strings.NewReader(strings.Replace(data, "width=\"1\"", "width=\"2\"", 1)), assets.IngestOptions{MediaType: "image/svg+xml"})
+	_, err = blobs.Put(access.SystemContext(t.Context()), strings.NewReader(strings.Replace(data, "width=\"1\"", "width=\"2\"", 1)), assets.IngestOptions{MediaType: "image/svg+xml"})
 	if !errors.Is(err, storagebudget.ErrCapacity) {
 		t.Fatalf("orphan restart missing from gate: %v", err)
 	}
@@ -247,7 +247,7 @@ func TestDurableBudgetOriginalIngestionOrphanRestartAndDedup(t *testing.T) {
 
 	budget.ReconcileOriginals()
 
-	if _, err = blobs.Put(t.Context(), strings.NewReader(data), assets.IngestOptions{MediaType: "image/svg+xml"}); err != nil {
+	if _, err = blobs.Put(access.SystemContext(t.Context()), strings.NewReader(data), assets.IngestOptions{MediaType: "image/svg+xml"}); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -257,12 +257,12 @@ func TestDurableBudgetConcurrentOriginalAndDatabaseFence(t *testing.T) {
 	path := filepath.Join(root, "data.db")
 	originals := filepath.Join(root, "originals")
 
-	s, err := Open(t.Context(), path)
+	s, err := OpenStores(access.SystemContext(t.Context()), path)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err = s.db.ExecContext(t.Context(), "CREATE TABLE budget_probe(value BLOB)"); err != nil {
+	if _, err = s.db.ExecContext(access.SystemContext(t.Context()), "CREATE TABLE budget_probe(value BLOB)"); err != nil {
 		t.Fatal(err)
 	}
 
@@ -272,7 +272,7 @@ func TestDurableBudgetConcurrentOriginalAndDatabaseFence(t *testing.T) {
 	data := `<svg xmlns="http://www.w3.org/2000/svg"><circle r="1"/></svg>`
 	budget := storagebudget.New(originals, baseline+storagebudget.ManifestAllowance+int64(len(data)))
 
-	s, err = Open(t.Context(), path, WithDurableBudget(budget))
+	s, err = OpenStores(access.SystemContext(t.Context()), path, WithDurableBudget(budget))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -283,7 +283,7 @@ func TestDurableBudgetConcurrentOriginalAndDatabaseFence(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	held, release, err := budget.Acquire(t.Context())
+	held, release, err := budget.Acquire(access.SystemContext(t.Context()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -291,7 +291,7 @@ func TestDurableBudgetConcurrentOriginalAndDatabaseFence(t *testing.T) {
 	outcome := make(chan error, 1)
 
 	go func() {
-		_, err := s.db.ExecContext(t.Context(), "INSERT INTO budget_probe VALUES(zeroblob(1048576))")
+		_, err := s.db.ExecContext(access.SystemContext(t.Context()), "INSERT INTO budget_probe VALUES(zeroblob(1048576))")
 		outcome <- err
 	}()
 
@@ -328,7 +328,7 @@ func TestDurableBudgetRegistrationFailureRetainsOriginalContribution(t *testing.
 	originals := filepath.Join(root, "originals")
 	budget := storagebudget.New(originals, testDurableLimit)
 
-	s, err := Open(t.Context(), path, WithDurableBudget(budget))
+	s, err := OpenStores(access.SystemContext(t.Context()), path, WithDurableBudget(budget))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -346,12 +346,12 @@ func TestDurableBudgetRegistrationFailureRetainsOriginalContribution(t *testing.
 
 	data := `<svg xmlns="http://www.w3.org/2000/svg"><circle r="1"/></svg>`
 
-	blob, err := service.Ingest(t.Context(), strings.NewReader(data), assets.IngestOptions{MediaType: "image/svg+xml"})
+	blob, err := service.Ingest(access.SystemContext(t.Context()), strings.NewReader(data), assets.IngestOptions{MediaType: "image/svg+xml"})
 	if err == nil || blob.ID != "" {
 		t.Fatal("registration failure published asset success")
 	}
 
-	bytes, err := budget.Originals(t.Context())
+	bytes, err := budget.Originals(access.SystemContext(t.Context()))
 	if err != nil || bytes != int64(len(data)) {
 		t.Fatalf("failed registration lost original accounting: %d %v", bytes, err)
 	}
@@ -361,34 +361,34 @@ func TestDurableBudgetSafePurgeAboveCeiling(t *testing.T) {
 	root := t.TempDir()
 	path := filepath.Join(root, "data.db")
 
-	s, err := Open(t.Context(), path)
+	s, err := OpenStores(access.SystemContext(t.Context()), path)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err = s.db.ExecContext(t.Context(), "CREATE TABLE budget_probe(value BLOB); INSERT INTO budget_probe VALUES(zeroblob(65536))"); err != nil {
+	if _, err = s.db.ExecContext(access.SystemContext(t.Context()), "CREATE TABLE budget_probe(value BLOB); INSERT INTO budget_probe VALUES(zeroblob(65536))"); err != nil {
 		t.Fatal(err)
 	}
 
 	baseline := databaseBytes(t, s)
 	_ = s.Close()
 
-	s, err = Open(t.Context(), path, WithDurableBudget(storagebudget.New(filepath.Join(root, "originals"), baseline+storagebudget.ManifestAllowance-4096)))
+	s, err = OpenStores(access.SystemContext(t.Context()), path, WithDurableBudget(storagebudget.New(filepath.Join(root, "originals"), baseline+storagebudget.ManifestAllowance-4096)))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer s.Close()
 
 	var count int
-	if err = s.db.QueryRowContext(t.Context(), "SELECT count(*) FROM budget_probe").Scan(&count); err != nil || count != 1 {
+	if err = s.db.QueryRowContext(access.SystemContext(t.Context()), "SELECT count(*) FROM budget_probe").Scan(&count); err != nil || count != 1 {
 		t.Fatalf("read above ceiling: %d %v", count, err)
 	}
 
-	if _, err = s.db.ExecContext(capacityCleanup(t.Context()), "DELETE FROM budget_probe"); err != nil {
+	if _, err = s.db.ExecContext(capacityCleanup(access.SystemContext(t.Context())), "DELETE FROM budget_probe"); err != nil {
 		t.Fatalf("safe purge above ceiling: %v", err)
 	}
 
-	if err = s.IntegrityCheck(t.Context()); err != nil {
+	if err = s.IntegrityCheck(access.SystemContext(t.Context())); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -397,32 +397,32 @@ func TestDurableBudgetControlStatementSpellings(t *testing.T) {
 	root := t.TempDir()
 	budget := storagebudget.New(filepath.Join(root, "originals"), testDurableLimit)
 
-	s, err := Open(t.Context(), filepath.Join(root, "data.db"), WithDurableBudget(budget))
+	s, err := OpenStores(access.SystemContext(t.Context()), filepath.Join(root, "data.db"), WithDurableBudget(budget))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer s.Close()
 
-	if _, err = s.db.ExecContext(t.Context(), "CREATE TABLE budget_probe(value TEXT)"); err != nil {
+	if _, err = s.db.ExecContext(access.SystemContext(t.Context()), "CREATE TABLE budget_probe(value TEXT)"); err != nil {
 		t.Fatal(err)
 	}
 
 	for _, finish := range []string{"COMMIT;", "COMMIT TRANSACTION; -- fence", "END TRANSACTION /* fence */;", "/* fence */ ROLLBACK TRANSACTION;"} {
 		t.Run(finish, func(t *testing.T) {
-			conn, err := s.db.Conn(t.Context())
+			conn, err := s.db.Conn(access.SystemContext(t.Context()))
 			if err != nil {
 				t.Fatal(err)
 			}
 
-			if _, err = conn.ExecContext(t.Context(), "/* fence */ BEGIN IMMEDIATE; -- fence"); err != nil {
+			if _, err = conn.ExecContext(access.SystemContext(t.Context()), "/* fence */ BEGIN IMMEDIATE; -- fence"); err != nil {
 				t.Fatal(err)
 			}
 
-			if _, err = conn.ExecContext(t.Context(), "INSERT INTO budget_probe VALUES('value')"); err != nil {
+			if _, err = conn.ExecContext(access.SystemContext(t.Context()), "INSERT INTO budget_probe VALUES('value')"); err != nil {
 				t.Fatal(err)
 			}
 
-			if _, err = conn.ExecContext(t.Context(), finish); err != nil {
+			if _, err = conn.ExecContext(access.SystemContext(t.Context()), finish); err != nil {
 				t.Fatal(err)
 			}
 
@@ -430,7 +430,7 @@ func TestDurableBudgetControlStatementSpellings(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+			ctx, cancel := context.WithTimeout(access.SystemContext(t.Context()), time.Second)
 			defer cancel()
 
 			if _, err = s.db.ExecContext(ctx, "DELETE FROM budget_probe"); err != nil {
@@ -444,20 +444,20 @@ func TestDurableBudgetRejectsPolicyPragmaOverrides(t *testing.T) {
 	root := t.TempDir()
 	budget := storagebudget.New(filepath.Join(root, "originals"), testDurableLimit)
 
-	s, err := Open(t.Context(), filepath.Join(root, "data.db"), WithDurableBudget(budget))
+	s, err := OpenStores(access.SystemContext(t.Context()), filepath.Join(root, "data.db"), WithDurableBudget(budget))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer s.Close()
 
-	tx, err := s.db.BeginTx(t.Context(), nil)
+	tx, err := s.db.BeginTx(access.SystemContext(t.Context()), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer tx.Rollback()
 
 	for _, q := range []string{"PRAGMA max_page_count = 2147483646", "PRAGMA cache_spill = ON"} {
-		if _, err = tx.ExecContext(t.Context(), q); err == nil {
+		if _, err = tx.ExecContext(access.SystemContext(t.Context()), q); err == nil {
 			t.Fatalf("policy override accepted: %s", q)
 		}
 	}
@@ -467,7 +467,7 @@ func TestDurableBudgetStartupMigrationCannotGrowPastCeiling(t *testing.T) {
 	root := t.TempDir()
 	budget := storagebudget.New(filepath.Join(root, "originals"), storagebudget.ManifestAllowance+4096)
 
-	s, err := Open(t.Context(), filepath.Join(root, "data.db"), WithDurableBudget(budget))
+	s, err := OpenStores(access.SystemContext(t.Context()), filepath.Join(root, "data.db"), WithDurableBudget(budget))
 	if s != nil {
 		_ = s.Close()
 	}
@@ -484,7 +484,7 @@ func TestDurableBudgetNativeManifestEncodingExhaustionIsAtomic(t *testing.T) {
 	root := t.TempDir()
 	budget := storagebudget.New(filepath.Join(root, "originals"), testDurableLimit)
 
-	s, err := Open(t.Context(), filepath.Join(root, "data.db"), WithDurableBudget(budget))
+	s, err := OpenStores(access.SystemContext(t.Context()), filepath.Join(root, "data.db"), WithDurableBudget(budget))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -492,12 +492,12 @@ func TestDurableBudgetNativeManifestEncodingExhaustionIsAtomic(t *testing.T) {
 
 	hash := strings.Repeat("a", 64)
 
-	_, err = s.RegisterStoredAsset(t.Context(), assets.Blob{ID: assets.ID("sha256:" + hash), ContentHash: hash, StorageKey: "sha256/aa/aa/" + hash, MediaType: "image/" + strings.Repeat("&", 1<<20), Size: 1}, time.Now())
+	_, err = s.RegisterStoredAsset(access.SystemContext(t.Context()), assets.Blob{ID: assets.ID("sha256:" + hash), ContentHash: hash, StorageKey: "sha256/aa/aa/" + hash, MediaType: "image/" + strings.Repeat("&", 1<<20), Size: 1}, time.Now())
 	if !errors.Is(err, storagebudget.ErrCapacity) {
 		t.Fatalf("manifest encoding overflow accepted: %v", err)
 	}
 
-	registered, err := s.ListStoredAssets(t.Context())
+	registered, err := s.ListStoredAssets(access.SystemContext(t.Context()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -506,7 +506,7 @@ func TestDurableBudgetNativeManifestEncodingExhaustionIsAtomic(t *testing.T) {
 		t.Fatal("manifest failure published metadata")
 	}
 
-	if err = s.IntegrityCheck(t.Context()); err != nil {
+	if err = s.IntegrityCheck(access.SystemContext(t.Context())); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -515,17 +515,17 @@ func TestDurableBudgetBookImportAndBackgroundGrowthAtomic(t *testing.T) {
 	root := t.TempDir()
 	path := filepath.Join(root, "data.db")
 
-	s, err := Open(t.Context(), path)
+	s, err := OpenStores(access.SystemContext(t.Context()), path)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	admin, err := s.BootstrapAdmin(t.Context(), "admin", "Admin", "a sufficiently long password")
+	admin, err := s.BootstrapAdmin(access.SystemContext(t.Context()), "admin", "Admin", "a sufficiently long password")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	ctx := access.WithLibrary(identity.WithPrincipal(t.Context(), admin), "default")
+	ctx := access.WithLibrary(identity.WithPrincipal(access.SystemContext(t.Context()), admin), "default")
 	book := seedBook(ctx, t, s, "budget-book")
 	now := time.Now().UTC()
 
@@ -542,7 +542,7 @@ func TestDurableBudgetBookImportAndBackgroundGrowthAtomic(t *testing.T) {
 	baseline := databaseBytes(t, s)
 	_ = s.Close()
 
-	s, err = Open(t.Context(), path, WithDurableBudget(storagebudget.New(filepath.Join(root, "originals"), baseline+storagebudget.ManifestAllowance)))
+	s, err = OpenStores(access.SystemContext(t.Context()), path, WithDurableBudget(storagebudget.New(filepath.Join(root, "originals"), baseline+storagebudget.ManifestAllowance)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -595,17 +595,17 @@ func TestDurableBudgetAuthenticatedReadsContinueAboveCeiling(t *testing.T) {
 	root := t.TempDir()
 	path := filepath.Join(root, "data.db")
 
-	s, err := Open(t.Context(), path)
+	s, err := OpenStores(access.SystemContext(t.Context()), path)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	admin, err := s.BootstrapAdmin(t.Context(), "admin", "Admin", "a sufficiently long password")
+	admin, err := s.BootstrapAdmin(access.SystemContext(t.Context()), "admin", "Admin", "a sufficiently long password")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	ctx := identity.WithPrincipal(t.Context(), admin)
+	ctx := identity.WithPrincipal(access.SystemContext(t.Context()), admin)
 
 	session, err := s.CreateSession(ctx, admin.UserID, "local", 0, 0)
 	if err != nil {
@@ -620,13 +620,13 @@ func TestDurableBudgetAuthenticatedReadsContinueAboveCeiling(t *testing.T) {
 	baseline := databaseBytes(t, s)
 	_ = s.Close()
 
-	s, err = Open(t.Context(), path, WithDurableBudget(storagebudget.New(filepath.Join(root, "originals"), baseline+storagebudget.ManifestAllowance-4096)))
+	s, err = OpenStores(access.SystemContext(t.Context()), path, WithDurableBudget(storagebudget.New(filepath.Join(root, "originals"), baseline+storagebudget.ManifestAllowance-4096)))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer s.Close()
 
-	if _, _, err = s.ResolveSession(t.Context(), session.Token); err != nil {
+	if _, _, err = s.ResolveSession(access.SystemContext(t.Context()), session.Token); err != nil {
 		t.Fatalf("session read above ceiling: %v", err)
 	}
 
@@ -634,7 +634,7 @@ func TestDurableBudgetAuthenticatedReadsContinueAboveCeiling(t *testing.T) {
 		t.Fatalf("CTE library read above ceiling: %v", err)
 	}
 
-	if _, _, err = s.ResolvePersonalToken(t.Context(), grant.Secret); err != nil {
+	if _, _, err = s.ResolvePersonalToken(access.SystemContext(t.Context()), grant.Secret); err != nil {
 		t.Fatalf("token read above ceiling: %v", err)
 	}
 
@@ -651,17 +651,17 @@ func TestDurableBudgetPhysicalCapacityDoesNotBlockAuthenticatedReads(t *testing.
 	root := t.TempDir()
 	path := filepath.Join(root, "data.db")
 
-	s, err := Open(t.Context(), path)
+	s, err := OpenStores(access.SystemContext(t.Context()), path)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	admin, err := s.BootstrapAdmin(t.Context(), "admin", "Admin", "a sufficiently long password")
+	admin, err := s.BootstrapAdmin(access.SystemContext(t.Context()), "admin", "Admin", "a sufficiently long password")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	ctx := identity.WithPrincipal(t.Context(), admin)
+	ctx := identity.WithPrincipal(access.SystemContext(t.Context()), admin)
 
 	session, err := s.CreateSession(ctx, admin.UserID, "local", 0, 0)
 	if err != nil {
@@ -684,7 +684,7 @@ func TestDurableBudgetPhysicalCapacityDoesNotBlockAuthenticatedReads(t *testing.
 		return diskspace.Shared.Reserve(path, bytes, inodes, floor)
 	}
 
-	s, err = Open(t.Context(), path, WithSQLiteHeadroom(), func(options *openOptions) { options.reserve = reserve })
+	s, err = OpenStores(access.SystemContext(t.Context()), path, WithSQLiteHeadroom(), func(options *openOptions) { options.reserve = reserve })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -692,11 +692,11 @@ func TestDurableBudgetPhysicalCapacityDoesNotBlockAuthenticatedReads(t *testing.
 
 	exhausted = true
 
-	if _, _, err = s.ResolveSession(t.Context(), session.Token); err != nil {
+	if _, _, err = s.ResolveSession(access.SystemContext(t.Context()), session.Token); err != nil {
 		t.Fatalf("physical-full session read: %v", err)
 	}
 
-	if _, _, err = s.ResolvePersonalToken(t.Context(), grant.Secret); err != nil {
+	if _, _, err = s.ResolvePersonalToken(access.SystemContext(t.Context()), grant.Secret); err != nil {
 		t.Fatalf("physical-full token read: %v", err)
 	}
 
@@ -709,31 +709,31 @@ func TestDurableBudgetEmergencyCleanupRejectsNetGrowth(t *testing.T) {
 	root := t.TempDir()
 	path := filepath.Join(root, "data.db")
 
-	s, err := Open(t.Context(), path)
+	s, err := OpenStores(access.SystemContext(t.Context()), path)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err = s.db.ExecContext(t.Context(), "CREATE TABLE budget_probe(value BLOB); INSERT INTO budget_probe VALUES(zeroblob(1024))"); err != nil {
+	if _, err = s.db.ExecContext(access.SystemContext(t.Context()), "CREATE TABLE budget_probe(value BLOB); INSERT INTO budget_probe VALUES(zeroblob(1024))"); err != nil {
 		t.Fatal(err)
 	}
 
 	baseline := databaseBytes(t, s)
 	_ = s.Close()
 
-	s, err = Open(t.Context(), path, WithDurableBudget(storagebudget.New(filepath.Join(root, "originals"), baseline+storagebudget.ManifestAllowance-4096)))
+	s, err = OpenStores(access.SystemContext(t.Context()), path, WithDurableBudget(storagebudget.New(filepath.Join(root, "originals"), baseline+storagebudget.ManifestAllowance-4096)))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer s.Close()
 
-	tx, err := s.db.BeginTx(capacityCleanup(t.Context()), nil)
+	tx, err := s.db.BeginTx(capacityCleanup(access.SystemContext(t.Context())), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer tx.Rollback()
 
-	if _, err = tx.ExecContext(t.Context(), "UPDATE budget_probe SET value=value||zeroblob(128)"); err != nil {
+	if _, err = tx.ExecContext(access.SystemContext(t.Context()), "UPDATE budget_probe SET value=value||zeroblob(128)"); err != nil {
 		t.Fatal(err)
 	}
 
@@ -742,7 +742,7 @@ func TestDurableBudgetEmergencyCleanupRejectsNetGrowth(t *testing.T) {
 	}
 
 	var length int
-	if err = s.db.QueryRowContext(t.Context(), "SELECT length(CAST(value AS BLOB)) FROM budget_probe").Scan(&length); err != nil || length != 1024 {
+	if err = s.db.QueryRowContext(access.SystemContext(t.Context()), "SELECT length(CAST(value AS BLOB)) FROM budget_probe").Scan(&length); err != nil || length != 1024 {
 		t.Fatalf("emergency rollback: %d %v", length, err)
 	}
 }
@@ -754,7 +754,7 @@ func TestDurableBudgetMaintainedManifestRejectsLaterOverflow(t *testing.T) {
 	root := t.TempDir()
 	budget := storagebudget.New(filepath.Join(root, "originals"), testDurableLimit)
 
-	s, err := Open(t.Context(), filepath.Join(root, "data.db"), WithDurableBudget(budget))
+	s, err := OpenStores(access.SystemContext(t.Context()), filepath.Join(root, "data.db"), WithDurableBudget(budget))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -762,7 +762,7 @@ func TestDurableBudgetMaintainedManifestRejectsLaterOverflow(t *testing.T) {
 
 	register := func(fill string, media string) error {
 		hash := strings.Repeat(fill, 64)
-		_, err := s.RegisterStoredAsset(t.Context(), assets.Blob{ID: assets.ID("sha256:" + hash), ContentHash: hash, StorageKey: "sha256/" + fill + fill + "/" + fill + fill + "/" + hash, MediaType: media, Size: 1}, time.Now())
+		_, err := s.RegisterStoredAsset(access.SystemContext(t.Context()), assets.Blob{ID: assets.ID("sha256:" + hash), ContentHash: hash, StorageKey: "sha256/" + fill + fill + "/" + fill + fill + "/" + hash, MediaType: media, Size: 1}, time.Now())
 
 		return err
 	}
@@ -779,7 +779,7 @@ func TestDurableBudgetMaintainedManifestRejectsLaterOverflow(t *testing.T) {
 		t.Fatalf("rejected transaction left manifest accounting behind: %v", err)
 	}
 
-	registered, err := s.ListStoredAssets(t.Context())
+	registered, err := s.ListStoredAssets(access.SystemContext(t.Context()))
 	if err != nil || len(registered) != 2 {
 		t.Fatalf("registered = %d %v", len(registered), err)
 	}

@@ -22,7 +22,7 @@ const bookPreviewCandidates = `WITH preview_candidates AS (
 )`
 
 // CreateBook stores a new book and its initial revision.
-func (s *Store) CreateBook(ctx context.Context, book library.Book) error {
+func (s *LibraryStore) CreateBook(ctx context.Context, book library.Book) error {
 	if book.CoverAssetID != "" {
 		if err := requireAssetScope(ctx, s.db, book.CoverAssetID); err != nil {
 			return operationError("CreateBook", err)
@@ -76,7 +76,7 @@ func (s *Store) CreateBook(ctx context.Context, book library.Book) error {
 }
 
 // GetBook returns a book in the requested lifecycle state.
-func (s *Store) GetBook(ctx context.Context, id string, state library.State) (library.Book, error) {
+func (s *LibraryStore) GetBook(ctx context.Context, id string, state library.State) (library.Book, error) {
 	if err := s.scopedObject(ctx, "books", id, access.Viewer); err != nil {
 		return library.Book{}, operationError("GetBook", err)
 	}
@@ -101,7 +101,7 @@ func (s *Store) GetBook(ctx context.Context, id string, state library.State) (li
 }
 
 // ListBooks returns book summaries matching options.
-func (s *Store) ListBooks(ctx context.Context, options library.BookListOptions) ([]library.BookListItem, error) {
+func (s *LibraryStore) ListBooks(ctx context.Context, options library.BookListOptions) ([]library.BookListItem, error) {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return nil, operationError("ListBooks", err)
 	}
@@ -186,7 +186,7 @@ func (s *Store) ListBooks(ctx context.Context, options library.BookListOptions) 
 }
 
 // CountBooks returns the number of books in state.
-func (s *Store) CountBooks(ctx context.Context, state library.State) (int, error) {
+func (s *LibraryStore) CountBooks(ctx context.Context, state library.State) (int, error) {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return 0, operationError("CountBooks", err)
 	}
@@ -200,7 +200,7 @@ func (s *Store) CountBooks(ctx context.Context, state library.State) (int, error
 }
 
 // ReplaceBook updates a book when its revision matches expectedRevision.
-func (s *Store) ReplaceBook(ctx context.Context, expectedRevision uint64, book library.Book) (library.Book, error) {
+func (s *LibraryStore) ReplaceBook(ctx context.Context, expectedRevision uint64, book library.Book) (library.Book, error) {
 	if book.CoverAssetID != "" {
 		if err := requireAssetScope(ctx, s.db, book.CoverAssetID); err != nil {
 			return library.Book{}, operationError("ReplaceBook", err)
@@ -312,7 +312,7 @@ func (s *Store) ReplaceBook(ctx context.Context, expectedRevision uint64, book l
 }
 
 // ReviseBookState changes a book's lifecycle state at its expected revision.
-func (s *Store) ReviseBookState(ctx context.Context, id string, expectedRevision uint64, currentState, targetState library.State, metadata library.RevisionMetadata, timestamp time.Time) (library.Book, error) {
+func (s *LibraryStore) ReviseBookState(ctx context.Context, id string, expectedRevision uint64, currentState, targetState library.State, metadata library.RevisionMetadata, timestamp time.Time) (library.Book, error) {
 	if err := s.scopedObject(ctx, "books", id, access.Editor); err != nil {
 		return library.Book{}, operationError("ReviseBookState", err)
 	}
@@ -373,7 +373,7 @@ func (s *Store) ReviseBookState(ctx context.Context, id string, expectedRevision
 }
 
 // RestoreBookRevision restores a retained revision as a new current revision.
-func (s *Store) RestoreBookRevision(ctx context.Context, id string, sourceRevision, expectedRevision uint64, metadata library.RevisionMetadata, timestamp time.Time) (library.Book, error) {
+func (s *LibraryStore) RestoreBookRevision(ctx context.Context, id string, sourceRevision, expectedRevision uint64, metadata library.RevisionMetadata, timestamp time.Time) (library.Book, error) {
 	if err := s.scopedObject(ctx, "books", id, access.Editor); err != nil {
 		return library.Book{}, operationError("RestoreBookRevision", err)
 	}
@@ -469,7 +469,7 @@ func (s *Store) RestoreBookRevision(ctx context.Context, id string, sourceRevisi
 }
 
 // GetBookRevision returns one retained book revision.
-func (s *Store) GetBookRevision(ctx context.Context, id string, revision uint64) (library.BookRevision, error) {
+func (s *LibraryStore) GetBookRevision(ctx context.Context, id string, revision uint64) (library.BookRevision, error) {
 	if err := s.scopedObject(ctx, "books", id, access.Viewer); err != nil {
 		return library.BookRevision{}, operationError("GetBookRevision", err)
 	}
@@ -478,7 +478,7 @@ func (s *Store) GetBookRevision(ctx context.Context, id string, revision uint64)
 }
 
 // ListBookRevisions returns a page of retained book revision summaries.
-func (s *Store) ListBookRevisions(ctx context.Context, id string, options library.RevisionListOptions) ([]library.BookRevisionSummary, error) {
+func (s *LibraryStore) ListBookRevisions(ctx context.Context, id string, options library.RevisionListOptions) ([]library.BookRevisionSummary, error) {
 	if err := s.scopedObject(ctx, "books", id, access.Viewer); err != nil {
 		return nil, operationError("ListBookRevisions", err)
 	}
@@ -531,7 +531,7 @@ func (s *Store) ListBookRevisions(ctx context.Context, id string, options librar
 }
 
 // PurgeBook permanently removes a trashed book at its expected revision.
-func (s *Store) PurgeBook(ctx context.Context, id string, expectedRevision uint64, orphanedAt time.Time) error {
+func (s *LibraryStore) PurgeBook(ctx context.Context, id string, expectedRevision uint64, orphanedAt time.Time) error {
 	ctx = capacityCleanup(ctx)
 	if err := s.scopedObject(ctx, "books", id, access.Editor); err != nil {
 		return operationError("PurgeBook", err)
@@ -1034,7 +1034,7 @@ func scanBook(source scanner) (library.Book, error) {
 }
 
 // ListBookSourceRecipes returns recipes citing the publication book.
-func (s *Store) ListBookSourceRecipes(ctx context.Context, id string) ([]library.BookSourceRecipe, error) {
+func (s *LibraryStore) ListBookSourceRecipes(ctx context.Context, id string) ([]library.BookSourceRecipe, error) {
 	if err := s.scopedObject(ctx, "books", id, access.Viewer); err != nil {
 		return nil, operationError("ListBookSourceRecipes", err)
 	}

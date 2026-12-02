@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/importjob"
@@ -19,7 +20,7 @@ import (
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/sref"
 	"github.com/savorum/savorum/internal/storage/files"
-	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 	"github.com/savorum/savorum/internal/testfixture"
 	"github.com/savorum/savorum/internal/units"
 )
@@ -27,10 +28,10 @@ import (
 // The suite runs against the real SQLite repository, since durability is the
 // point of a job. Load tests live in scale_test.go, outside race
 // instrumentation.
-func newStore(t *testing.T) *sqlite.Store {
+func newStore(t *testing.T) *sqlitetest.Stores {
 	t.Helper()
 
-	store, err := sqlite.Open(context.Background(), filepath.Join(t.TempDir(), "library.db"))
+	store, err := sqlitetest.Open(access.SystemContext(context.Background()), filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +44,7 @@ func newStore(t *testing.T) *sqlite.Store {
 // harness builds the real import path, so a planned item is exactly what
 // production would hand a job and a committed recipe is really in a library.
 type harness struct {
-	store     *sqlite.Store
+	store     *sqlitetest.Stores
 	recipes   *library.Service
 	exchanger *exchange.Service
 }
@@ -73,7 +74,7 @@ func newHarness(t *testing.T) harness {
 func (h harness) libraryCount(t *testing.T) int {
 	t.Helper()
 
-	count, err := h.recipes.Count(context.Background(), library.ListOptions{})
+	count, err := h.recipes.Count(access.SystemContext(context.Background()), library.ListOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -132,7 +133,7 @@ func (h harness) planPackages(t *testing.T, count int) []exchange.PlannedImport 
 func (h harness) planUploads(t *testing.T, uploads []exchange.UploadedImport) []exchange.PlannedImport {
 	t.Helper()
 
-	preview, err := h.exchanger.PreviewFiles(context.Background(), uploads)
+	preview, err := h.exchanger.PreviewFiles(access.SystemContext(context.Background()), uploads)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -146,7 +147,7 @@ func (h harness) planUploads(t *testing.T, uploads []exchange.UploadedImport) []
 		selections = append(selections, exchange.PreviewResolution{ItemID: item.ID})
 	}
 
-	staged, err := h.exchanger.PlanPreviewImport(context.Background(), preview.ID, selections, false)
+	staged, err := h.exchanger.PlanPreviewImport(access.SystemContext(context.Background()), preview.ID, selections, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -195,7 +196,7 @@ func waitFor(t *testing.T, service *importjob.Service, id string, want func(impo
 	settled := -1
 
 	for {
-		job, err := service.Get(context.Background(), id)
+		job, err := service.Get(access.SystemContext(context.Background()), id)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -230,7 +231,7 @@ func TestBulkImportOutlivesTheRequestAndRecordsEveryRecipe(t *testing.T) {
 
 	planned := suite.plan(t, 10)
 	// The request that starts an import ends here; the rest is the job's.
-	started, err := service.Start(context.Background(), importjob.StartRequest{
+	started, err := service.Start(access.SystemContext(context.Background()), importjob.StartRequest{
 		Importer: "SREF recipe", Source: "recipes.json", Policy: library.DuplicateSkip, Items: planned,
 	})
 	if err != nil {
@@ -254,7 +255,7 @@ func TestBulkImportOutlivesTheRequestAndRecordsEveryRecipe(t *testing.T) {
 		t.Fatalf("job timestamps = %#v", job)
 	}
 
-	items, total, err := service.Items(context.Background(), job.ID, importjob.ItemListOptions{Limit: 50})
+	items, total, err := service.Items(access.SystemContext(context.Background()), job.ID, importjob.ItemListOptions{Limit: 50})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -284,7 +285,7 @@ func TestPartialSuccessIsPreservedRecipeByRecipe(t *testing.T) {
 
 	t.Cleanup(service.Close)
 
-	started, err := service.Start(context.Background(), importjob.StartRequest{
+	started, err := service.Start(access.SystemContext(context.Background()), importjob.StartRequest{
 		Importer: "SREF recipe", Source: "recipes.json", Items: planned,
 	})
 	if err != nil {
@@ -301,7 +302,7 @@ func TestPartialSuccessIsPreservedRecipeByRecipe(t *testing.T) {
 	}
 	// A whole-batch failure costs the recipe that caused it, not the ones that
 	// happened to share an atomic commit with it.
-	failed, total, err := service.Items(context.Background(), job.ID, importjob.ItemListOptions{
+	failed, total, err := service.Items(access.SystemContext(context.Background()), job.ID, importjob.ItemListOptions{
 		Limit: 10, Filter: importjob.ItemsFailed,
 	})
 	if err != nil {
@@ -312,7 +313,7 @@ func TestPartialSuccessIsPreservedRecipeByRecipe(t *testing.T) {
 		t.Fatalf("failed items = %#v", failed)
 	}
 
-	imported, _, err := service.Items(context.Background(), job.ID, importjob.ItemListOptions{
+	imported, _, err := service.Items(access.SystemContext(context.Background()), job.ID, importjob.ItemListOptions{
 		Limit: 10, Filter: importjob.ItemsImported,
 	})
 	if err != nil {
@@ -336,7 +337,7 @@ func TestCancellationStopsFurtherWorkAndKeepsWhatWasCommitted(t *testing.T) {
 
 	t.Cleanup(service.Close)
 
-	started, err := service.Start(context.Background(), importjob.StartRequest{
+	started, err := service.Start(access.SystemContext(context.Background()), importjob.StartRequest{
 		Importer: "SREF recipe", Source: "recipes.json", Items: planned,
 	})
 	if err != nil {
@@ -345,7 +346,7 @@ func TestCancellationStopsFurtherWorkAndKeepsWhatWasCommitted(t *testing.T) {
 
 	<-gate.entered
 
-	if _, err := service.Cancel(context.Background(), started.ID); err != nil {
+	if _, err := service.Cancel(access.SystemContext(context.Background()), started.ID); err != nil {
 		t.Fatal(err)
 	}
 	// The batch already inside a commit finishes safely; nothing after it is
@@ -361,7 +362,7 @@ func TestCancellationStopsFurtherWorkAndKeepsWhatWasCommitted(t *testing.T) {
 		t.Fatalf("progress = %#v", job.Progress)
 	}
 
-	if _, err := service.Cancel(context.Background(), started.ID); !errors.Is(err, importjob.ErrJobState) {
+	if _, err := service.Cancel(access.SystemContext(context.Background()), started.ID); !errors.Is(err, importjob.ErrJobState) {
 		t.Fatalf("cancelling a finished job error = %v", err)
 	}
 	// What was committed before the cancellation is still in the library.
@@ -380,7 +381,7 @@ func TestRestartRecognizesAnInterruptedJobAndResumesIt(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	started, err := first.Start(context.Background(), importjob.StartRequest{
+	started, err := first.Start(access.SystemContext(context.Background()), importjob.StartRequest{
 		Importer: "SREF recipe", Source: "recipes.json", Items: planned,
 	})
 	if err != nil {
@@ -401,12 +402,12 @@ func TestRestartRecognizesAnInterruptedJobAndResumesIt(t *testing.T) {
 
 	t.Cleanup(next.Close)
 
-	recovered, err := next.Recover(context.Background())
+	recovered, err := next.Recover(access.SystemContext(context.Background()))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	job, err := next.Get(context.Background(), started.ID)
+	job, err := next.Get(access.SystemContext(context.Background()), started.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -419,7 +420,7 @@ func TestRestartRecognizesAnInterruptedJobAndResumesIt(t *testing.T) {
 		t.Fatalf("an item was left running by a process that stopped: %#v", job.Progress)
 	}
 
-	if _, err := next.Resume(context.Background(), started.ID); err != nil {
+	if _, err := next.Resume(access.SystemContext(context.Background()), started.ID); err != nil {
 		t.Fatal(err)
 	}
 
@@ -449,7 +450,7 @@ func TestAnItemWithoutItsUploadedFileIsReportedRatherThanRetried(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	started, err := first.Start(context.Background(), importjob.StartRequest{
+	started, err := first.Start(access.SystemContext(context.Background()), importjob.StartRequest{
 		Importer: "CookbookManager", Source: "export.zip", Items: unresumable,
 	})
 	if err != nil {
@@ -466,17 +467,17 @@ func TestAnItemWithoutItsUploadedFileIsReportedRatherThanRetried(t *testing.T) {
 
 	t.Cleanup(next.Close)
 
-	if _, err := next.Recover(context.Background()); err != nil {
+	if _, err := next.Recover(access.SystemContext(context.Background())); err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err := next.Resume(context.Background(), started.ID); err != nil && !errors.Is(err, importjob.ErrNotResumable) {
+	if _, err := next.Resume(access.SystemContext(context.Background()), started.ID); err != nil && !errors.Is(err, importjob.ErrNotResumable) {
 		t.Fatal(err)
 	}
 
 	job := waitFor(t, next, started.ID, finished)
 
-	items, _, err := next.Items(context.Background(), job.ID, importjob.ItemListOptions{Limit: 10})
+	items, _, err := next.Items(access.SystemContext(context.Background()), job.ID, importjob.ItemListOptions{Limit: 10})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -501,7 +502,7 @@ func TestResumeDoesNotRepeatARecipeTheLibraryAlreadyHolds(t *testing.T) {
 
 	t.Cleanup(service.Close)
 
-	started, err := service.Start(context.Background(), importjob.StartRequest{
+	started, err := service.Start(access.SystemContext(context.Background()), importjob.StartRequest{
 		Importer: "SREF recipe", Source: "recipes.json", Items: planned,
 	})
 	if err != nil {
@@ -519,7 +520,7 @@ func TestResumeDoesNotRepeatARecipeTheLibraryAlreadyHolds(t *testing.T) {
 
 	t.Cleanup(repeat.Close)
 
-	if _, err := repeat.Start(context.Background(), importjob.StartRequest{
+	if _, err := repeat.Start(access.SystemContext(context.Background()), importjob.StartRequest{
 		Importer: "SREF recipe", Source: "recipes.json", Items: planned,
 	}); err != nil {
 		t.Fatal(err)
@@ -540,15 +541,15 @@ func TestUnknownJobIsNotFound(t *testing.T) {
 
 	t.Cleanup(service.Close)
 
-	if _, err := service.Get(context.Background(), "missing"); !errors.Is(err, importjob.ErrNotFound) {
+	if _, err := service.Get(access.SystemContext(context.Background()), "missing"); !errors.Is(err, importjob.ErrNotFound) {
 		t.Fatalf("get error = %v", err)
 	}
 
-	if _, _, err := service.Items(context.Background(), "missing", importjob.ItemListOptions{Limit: 10}); !errors.Is(err, importjob.ErrNotFound) {
+	if _, _, err := service.Items(access.SystemContext(context.Background()), "missing", importjob.ItemListOptions{Limit: 10}); !errors.Is(err, importjob.ErrNotFound) {
 		t.Fatalf("items error = %v", err)
 	}
 
-	if _, err := service.Cancel(context.Background(), "missing"); !errors.Is(err, importjob.ErrNotFound) {
+	if _, err := service.Cancel(access.SystemContext(context.Background()), "missing"); !errors.Is(err, importjob.ErrNotFound) {
 		t.Fatalf("cancel error = %v", err)
 	}
 }
@@ -614,7 +615,7 @@ func TestProgressCountsWhatCanActuallyBeRunAgain(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	started, err := first.Start(context.Background(), importjob.StartRequest{
+	started, err := first.Start(access.SystemContext(context.Background()), importjob.StartRequest{
 		Importer: "SREF", Source: "recipes.sref", Items: unresumable,
 	})
 	if err != nil {
@@ -631,11 +632,11 @@ func TestProgressCountsWhatCanActuallyBeRunAgain(t *testing.T) {
 
 	t.Cleanup(next.Close)
 
-	if _, err := next.Recover(context.Background()); err != nil {
+	if _, err := next.Recover(access.SystemContext(context.Background())); err != nil {
 		t.Fatal(err)
 	}
 
-	job, err := next.Get(context.Background(), started.ID)
+	job, err := next.Get(access.SystemContext(context.Background()), started.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -650,7 +651,7 @@ func TestProgressCountsWhatCanActuallyBeRunAgain(t *testing.T) {
 	// And a job whose unfinished recipes did keep theirs reports them.
 	resumable := suite.plan(t, 2)
 
-	kept, err := next.Start(context.Background(), importjob.StartRequest{
+	kept, err := next.Start(access.SystemContext(context.Background()), importjob.StartRequest{
 		Importer: "SREF", Source: "recipes.sref", Items: resumable,
 	})
 	if err != nil {
@@ -691,18 +692,18 @@ func TestJobAdmissionBoundsCountAndBytesBeforePersistence(t *testing.T) {
 
 			t.Cleanup(service.Close)
 
-			first, err := service.Start(t.Context(), importjob.StartRequest{Items: planned})
+			first, err := service.Start(access.SystemContext(t.Context()), importjob.StartRequest{Items: planned})
 			if err != nil {
 				t.Fatal(err)
 			}
 
 			<-gate.entered
 
-			if _, err := service.Start(t.Context(), importjob.StartRequest{Items: planned}); !errors.Is(err, importjob.ErrCapacity) {
+			if _, err := service.Start(access.SystemContext(t.Context()), importjob.StartRequest{Items: planned}); !errors.Is(err, importjob.ErrCapacity) {
 				t.Fatalf("admission=%v", err)
 			}
 
-			_, total, err := service.List(t.Context(), importjob.ListOptions{})
+			_, total, err := service.List(access.SystemContext(t.Context()), importjob.ListOptions{})
 			if err != nil || total != 1 {
 				t.Fatalf("rejected job persisted: total=%d err=%v", total, err)
 			}
@@ -739,11 +740,11 @@ func TestFailedPersistenceReleasesJobAdmission(t *testing.T) {
 
 	t.Cleanup(service.Close)
 
-	if _, err := service.Start(t.Context(), importjob.StartRequest{Items: planned}); err == nil {
+	if _, err := service.Start(access.SystemContext(t.Context()), importjob.StartRequest{Items: planned}); err == nil {
 		t.Fatal("storage failure was lost")
 	}
 
-	job, err := service.Start(t.Context(), importjob.StartRequest{Items: planned})
+	job, err := service.Start(access.SystemContext(t.Context()), importjob.StartRequest{Items: planned})
 	if err != nil {
 		t.Fatalf("failed write retained admission: %v", err)
 	}
@@ -762,11 +763,11 @@ func TestOversizedJobIsRejectedBeforePersistence(t *testing.T) {
 
 	t.Cleanup(service.Close)
 
-	if _, err := service.Start(t.Context(), importjob.StartRequest{Items: planned}); !errors.Is(err, importjob.ErrTooLarge) {
+	if _, err := service.Start(access.SystemContext(t.Context()), importjob.StartRequest{Items: planned}); !errors.Is(err, importjob.ErrTooLarge) {
 		t.Fatalf("oversized selection=%v", err)
 	}
 
-	_, total, err := service.List(t.Context(), importjob.ListOptions{})
+	_, total, err := service.List(access.SystemContext(t.Context()), importjob.ListOptions{})
 	if err != nil || total != 0 {
 		t.Fatalf("oversized job persisted: total=%d error=%v", total, err)
 	}

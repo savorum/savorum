@@ -13,7 +13,7 @@ import (
 )
 
 // RegisterProviders synchronizes restart-bound provider availability without rebinding identities.
-func (s *Store) RegisterProviders(ctx context.Context, providers []federation.Provider) error {
+func (s *AccountStore) RegisterProviders(ctx context.Context, providers []federation.Provider) error {
 	tx, e := s.db.BeginTx(ctx, nil)
 	if e != nil {
 		return federationStorageError("RegisterProviders", e)
@@ -87,7 +87,7 @@ func transactionProviderID(provider string) any {
 }
 
 // SaveFederationTransaction stores a hashed browser-bound short-lived authorization transaction.
-func (s *Store) SaveFederationTransaction(ctx context.Context, token, provider, browser, payload string, expires time.Time) error {
+func (s *AccountStore) SaveFederationTransaction(ctx context.Context, token, provider, browser, payload string, expires time.Time) error {
 	providerID := transactionProviderID(provider)
 
 	if _, e := s.db.ExecContext(ctx, `DELETE FROM federation_transactions WHERE expires_at<=unixepoch()`); e != nil {
@@ -100,7 +100,7 @@ func (s *Store) SaveFederationTransaction(ctx context.Context, token, provider, 
 }
 
 // ConsumeFederationTransaction binds state to the initiating browser and atomically consumes it once.
-func (s *Store) ConsumeFederationTransaction(ctx context.Context, token, provider, browser string) (string, error) {
+func (s *AccountStore) ConsumeFederationTransaction(ctx context.Context, token, provider, browser string) (string, error) {
 	providerID := transactionProviderID(provider)
 
 	var payload string
@@ -114,7 +114,7 @@ func (s *Store) ConsumeFederationTransaction(ctx context.Context, token, provide
 }
 
 // SaveNativeGrant stores a hashed one-time sign-in result for a native app.
-func (s *Store) SaveNativeGrant(ctx context.Context, code string, grant federation.NativeGrant, expires time.Time) error {
+func (s *AccountStore) SaveNativeGrant(ctx context.Context, code string, grant federation.NativeGrant, expires time.Time) error {
 	if grant.SourceSessionID != "" {
 		return s.saveBrowserNativeGrant(ctx, code, grant, expires)
 	}
@@ -142,7 +142,7 @@ func (s *Store) SaveNativeGrant(ctx context.Context, code string, grant federati
 
 // RedeemNativeGrant consumes a code on its first use, expired or not, and
 // returns its account only while that account and provider remain active.
-func (s *Store) RedeemNativeGrant(ctx context.Context, code string) (federation.NativeGrant, identity.Principal, error) {
+func (s *AccountStore) RedeemNativeGrant(ctx context.Context, code string) (federation.NativeGrant, identity.Principal, error) {
 	var (
 		grant              federation.NativeGrant
 		p                  identity.Principal
@@ -186,7 +186,7 @@ func (s *Store) RedeemNativeGrant(ctx context.Context, code string) (federation.
 }
 
 // SaveNativeLinkTicket stores a hashed ticket for one native link ceremony.
-func (s *Store) SaveNativeLinkTicket(ctx context.Context, ticket string, t federation.NativeLinkTicket, expires time.Time) error {
+func (s *AccountStore) SaveNativeLinkTicket(ctx context.Context, ticket string, t federation.NativeLinkTicket, expires time.Time) error {
 	if _, e := s.db.ExecContext(ctx, `DELETE FROM native_link_tickets WHERE expires_at<=unixepoch()`); e != nil {
 		return federationStorageError("SaveNativeLinkTicket", e)
 	}
@@ -197,7 +197,7 @@ func (s *Store) SaveNativeLinkTicket(ctx context.Context, ticket string, t feder
 }
 
 // ConsumeNativeLinkTicket consumes a ticket on its first use, expired or not.
-func (s *Store) ConsumeNativeLinkTicket(ctx context.Context, ticket string) (federation.NativeLinkTicket, error) {
+func (s *AccountStore) ConsumeNativeLinkTicket(ctx context.Context, ticket string) (federation.NativeLinkTicket, error) {
 	var (
 		t       federation.NativeLinkTicket
 		expires int64
@@ -219,7 +219,7 @@ type nativeLinkIdentity struct {
 }
 
 // SaveNativeLinkGrant stores a hashed one-time provider identity awaiting the app's confirmation.
-func (s *Store) SaveNativeLinkGrant(ctx context.Context, code string, g federation.NativeLinkGrant, expires time.Time) error {
+func (s *AccountStore) SaveNativeLinkGrant(ctx context.Context, code string, g federation.NativeLinkGrant, expires time.Time) error {
 	if _, e := s.db.ExecContext(ctx, `DELETE FROM native_link_grants WHERE expires_at<=unixepoch()`); e != nil {
 		return federationStorageError("SaveNativeLinkGrant", e)
 	}
@@ -235,7 +235,7 @@ func (s *Store) SaveNativeLinkGrant(ctx context.Context, code string, g federati
 }
 
 // RedeemNativeLinkGrant consumes a code on its first use, expired or not.
-func (s *Store) RedeemNativeLinkGrant(ctx context.Context, code string) (federation.NativeLinkGrant, error) {
+func (s *AccountStore) RedeemNativeLinkGrant(ctx context.Context, code string) (federation.NativeLinkGrant, error) {
 	var (
 		g       federation.NativeLinkGrant
 		held    string
@@ -262,7 +262,7 @@ func (s *Store) RedeemNativeLinkGrant(ctx context.Context, code string) (federat
 }
 
 // ClaimFederationAssertion atomically prevents reuse of a validated assertion ID.
-func (s *Store) ClaimFederationAssertion(ctx context.Context, provider, id string, expires time.Time) error {
+func (s *AccountStore) ClaimFederationAssertion(ctx context.Context, provider, id string, expires time.Time) error {
 	if id == "" {
 		return identity.ErrCredentials
 	}
@@ -277,7 +277,7 @@ func (s *Store) ClaimFederationAssertion(ctx context.Context, provider, id strin
 }
 
 // FederationLinkSessionActive rechecks the initiating session at callback, including cross-site SAML POST.
-func (s *Store) FederationLinkSessionActive(ctx context.Context, userID, sessionID string) bool {
+func (s *AccountStore) FederationLinkSessionActive(ctx context.Context, userID, sessionID string) bool {
 	return requireRecentSession(ctx, s.db, userID, sessionID) == nil
 }
 
@@ -290,7 +290,7 @@ func federationStorageError(operation string, err error) error {
 }
 
 // BindFederationIssuer pins the first validated SAML metadata issuer across process restarts.
-func (s *Store) BindFederationIssuer(ctx context.Context, provider, issuer string) error {
+func (s *AccountStore) BindFederationIssuer(ctx context.Context, provider, issuer string) error {
 	result, err := s.db.ExecContext(ctx, `UPDATE auth_providers SET issuer=? WHERE id=? AND enabled=1 AND (issuer='' OR issuer=?)`, issuer, provider, issuer)
 	if err != nil {
 		return fmt.Errorf("bind provider issuer: %w", err)

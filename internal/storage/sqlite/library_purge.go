@@ -87,7 +87,7 @@ func advanceBooksByID(ctx context.Context, transaction *sql.Tx, bookIDs []string
 	return nil
 }
 
-func (s *Store) checkPurgeScope(ctx context.Context, targets []library.PurgeTarget, books []library.BookPurgeTarget) error {
+func (s *LibraryStore) checkPurgeScope(ctx context.Context, targets []library.PurgeTarget, books []library.BookPurgeTarget) error {
 	if err := s.authorizeScope(ctx, access.Editor); err != nil {
 		return fmt.Errorf("library access: %w", err)
 	}

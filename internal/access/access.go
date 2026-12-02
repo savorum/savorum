@@ -1,5 +1,5 @@
 // Package access defines the library scope carried by requests and deferred work.
-// Authentication identity and content membership are deliberately independent.
+// Authentication identity and content membership are independent.
 package access
 
 import (
@@ -37,6 +37,18 @@ func WithLibrary(ctx context.Context, id string) context.Context {
 
 // LibraryID returns the selected library, or empty when no scope was selected.
 func LibraryID(ctx context.Context) string { id, _ := ctx.Value(scopeKey{}).(string); return id }
+
+type systemKey struct{}
+
+// SystemContext grants in-process maintenance and background work library
+// authority without a principal. Storage refuses scoped work that carries
+// neither a principal nor this grant. Never derive it from request data.
+func SystemContext(ctx context.Context) context.Context {
+	return context.WithValue(ctx, systemKey{}, true)
+}
+
+// IsSystem reports whether ctx carries the SystemContext grant.
+func IsSystem(ctx context.Context) bool { system, _ := ctx.Value(systemKey{}).(bool); return system }
 
 // Library is one content and authorization boundary.
 type Library struct {

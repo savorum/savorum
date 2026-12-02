@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/testfixture"
@@ -20,7 +21,7 @@ import (
 func TestNameEqualityMigrationRefoldsNamesAndIndexesTrash(t *testing.T) {
 	t.Parallel()
 
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	if err := registerSearchFunctions(); err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +33,7 @@ func TestNameEqualityMigrationRefoldsNamesAndIndexesTrash(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	partial := &Store{db: &writerDB{raw: database}, dsn: path, path: path}
+	partial := Stores(&DB{&core{db: &writerDB{raw: database}, dsn: path, path: path}})
 
 	t.Cleanup(func() { _ = partial.Close() })
 
@@ -92,7 +93,7 @@ func TestNameEqualityMigrationRefoldsNamesAndIndexesTrash(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	store, err := Open(ctx, path)
+	store, err := OpenStores(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}

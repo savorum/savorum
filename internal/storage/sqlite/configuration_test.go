@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/configuration"
 	"github.com/savorum/savorum/internal/storage/sqlite"
 )
@@ -14,10 +15,10 @@ import (
 func TestInstanceSettingsRoundTripAcrossReopen(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	databasePath := filepath.Join(t.TempDir(), "library.db")
 
-	store, err := sqlite.Open(ctx, databasePath)
+	store, err := sqlite.OpenStores(ctx, databasePath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,7 +53,7 @@ func TestInstanceSettingsRoundTripAcrossReopen(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	reopened, err := sqlite.Open(ctx, databasePath)
+	reopened, err := sqlite.OpenStores(ctx, databasePath)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,7 +82,7 @@ func TestInstanceSettingsRoundTripAcrossReopen(t *testing.T) {
 func TestDeploymentOverrideDoesNotChangePersistedInstanceSettings(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(t)
 
 	persistentService, err := configuration.NewService(store, configuration.InstanceOverrides{})

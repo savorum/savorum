@@ -11,6 +11,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/savorum/savorum/internal/routecatalog"
+
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/meal"
@@ -176,7 +178,7 @@ type listSavedMealsInput struct {
 }
 
 func registerMeals(api huma.API, service MealService) {
-	huma.Register(api, huma.Operation{OperationID: "create-meal", Method: http.MethodPost, Path: "/api/v1/meals", Summary: "Plan a meal", Tags: []string{"Plan"}, DefaultStatus: 201, Errors: []int{403, 404, 422}}, func(ctx context.Context, input *struct{ Body MealInput }) (*mealOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "create-meal", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPost, Path: "/api/v1/meals", Summary: "Plan a meal", Tags: []string{"Plan"}, DefaultStatus: 201, Errors: []int{403, 404, 422}}, func(ctx context.Context, input *struct{ Body MealInput }) (*mealOutput, error) {
 		mealInput, err := mealFromInput(input.Body)
 		if err != nil {
 			return nil, mapMealError(err, "meal")
@@ -186,7 +188,7 @@ func registerMeals(api huma.API, service MealService) {
 
 		return mealResponse(value, "/api/v1/meals/"+value.ID, err)
 	})
-	huma.Register(api, huma.Operation{OperationID: "list-meals", Method: http.MethodGet, Path: "/api/v1/meals", Summary: "List meals", Tags: []string{"Plan"}}, func(ctx context.Context, input *listMealsInput) (*mealsOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "list-meals", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/meals", Summary: "List meals", Tags: []string{"Plan"}}, func(ctx context.Context, input *listMealsInput) (*mealsOutput, error) {
 		from, err := optionalMealDateString(input.From)
 		if err != nil {
 			return nil, mapMealError(err, "meal")
@@ -213,11 +215,11 @@ func registerMeals(api huma.API, service MealService) {
 
 		return output, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "get-meal", Method: http.MethodGet, Path: "/api/v1/meals/{id}", Summary: "Get a meal", Tags: []string{"Plan"}, Errors: []int{404}}, func(ctx context.Context, input *mealPathInput) (*mealOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "get-meal", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/meals/{id}", Summary: "Get a meal", Tags: []string{"Plan"}, Errors: []int{404}}, func(ctx context.Context, input *mealPathInput) (*mealOutput, error) {
 		value, err := service.GetMeal(ctx, input.ID)
 		return mealResponse(value, "", err)
 	})
-	huma.Register(api, huma.Operation{OperationID: "replace-meal", Method: http.MethodPut, Path: "/api/v1/meals/{id}", Summary: "Replace a meal", Tags: []string{"Plan"}, Errors: []int{400, 404, 412, 422, 428}}, func(ctx context.Context, input *mealWriteInput) (*mealOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "replace-meal", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPut, Path: "/api/v1/meals/{id}", Summary: "Replace a meal", Tags: []string{"Plan"}, Errors: []int{400, 404, 412, 422, 428}}, func(ctx context.Context, input *mealWriteInput) (*mealOutput, error) {
 		expected, err := parseRevisionPrecondition(input.IfMatch, "meal")
 		if err != nil {
 			return nil, err
@@ -232,7 +234,7 @@ func registerMeals(api huma.API, service MealService) {
 
 		return mealResponse(value, "", err)
 	})
-	huma.Register(api, huma.Operation{OperationID: "delete-meal", Method: http.MethodDelete, Path: "/api/v1/meals/{id}", Summary: "Delete a meal", Tags: []string{"Plan"}, DefaultStatus: 204, Errors: []int{400, 404, 412, 428}}, func(ctx context.Context, input *mealDeleteInput) (*noContentOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "delete-meal", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodDelete, Path: "/api/v1/meals/{id}", Summary: "Delete a meal", Tags: []string{"Plan"}, DefaultStatus: 204, Errors: []int{400, 404, 412, 428}}, func(ctx context.Context, input *mealDeleteInput) (*noContentOutput, error) {
 		expected, err := parseRevisionPrecondition(input.IfMatch, "meal")
 		if err != nil {
 			return nil, err
@@ -244,7 +246,7 @@ func registerMeals(api huma.API, service MealService) {
 
 		return &noContentOutput{}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "create-meal-copy", Method: http.MethodPost, Path: "/api/v1/meals/{id}/copy", Summary: "Copy a meal", Tags: []string{"Plan"}, DefaultStatus: 201, Errors: []int{404, 422}}, func(ctx context.Context, input *copyMealInput) (*mealOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "create-meal-copy", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPost, Path: "/api/v1/meals/{id}/copy", Summary: "Copy a meal", Tags: []string{"Plan"}, DefaultStatus: 201, Errors: []int{404, 422}}, func(ctx context.Context, input *copyMealInput) (*mealOutput, error) {
 		date, err := optionalMealDate(input.Body.Date)
 		if err != nil {
 			return nil, mapMealError(err, "meal")
@@ -261,14 +263,14 @@ func registerMeals(api huma.API, service MealService) {
 }
 
 func registerSavedMeals(api huma.API, service MealService) {
-	huma.Register(api, huma.Operation{OperationID: "create-saved-meal", Method: http.MethodPost, Path: "/api/v1/saved-meals", Summary: "Save a reusable meal", Tags: []string{"Plan"}, DefaultStatus: 201, Errors: []int{404, 422}}, func(ctx context.Context, input *struct{ Body SavedMealInput }) (*savedMealOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "create-saved-meal", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPost, Path: "/api/v1/saved-meals", Summary: "Save a reusable meal", Tags: []string{"Plan"}, DefaultStatus: 201, Errors: []int{404, 422}}, func(ctx context.Context, input *struct{ Body SavedMealInput }) (*savedMealOutput, error) {
 		value, err := retryCreate(ctx, api, "create-saved-meal", input, func(work context.Context) (meal.SavedMeal, error) {
 			return service.CreateSavedMeal(work, savedMealFromInput(input.Body))
 		}, service.GetSavedMeal)
 
 		return savedMealResponse(value, "/api/v1/saved-meals/"+value.ID, err)
 	})
-	huma.Register(api, huma.Operation{OperationID: "list-saved-meals", Method: http.MethodGet, Path: "/api/v1/saved-meals", Summary: "List reusable meals", Tags: []string{"Plan"}}, func(ctx context.Context, input *listSavedMealsInput) (*savedMealsOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "list-saved-meals", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/saved-meals", Summary: "List reusable meals", Tags: []string{"Plan"}}, func(ctx context.Context, input *listSavedMealsInput) (*savedMealsOutput, error) {
 		values, total, err := service.ListSavedMeals(ctx, input.Limit, input.Offset)
 		if err != nil {
 			return nil, mapMealError(err, "saved meal")
@@ -285,11 +287,11 @@ func registerSavedMeals(api huma.API, service MealService) {
 
 		return output, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "get-saved-meal", Method: http.MethodGet, Path: "/api/v1/saved-meals/{id}", Summary: "Get a reusable meal", Tags: []string{"Plan"}, Errors: []int{404}}, func(ctx context.Context, input *mealPathInput) (*savedMealOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "get-saved-meal", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/saved-meals/{id}", Summary: "Get a reusable meal", Tags: []string{"Plan"}, Errors: []int{404}}, func(ctx context.Context, input *mealPathInput) (*savedMealOutput, error) {
 		value, err := service.GetSavedMeal(ctx, input.ID)
 		return savedMealResponse(value, "", err)
 	})
-	huma.Register(api, huma.Operation{OperationID: "replace-saved-meal", Method: http.MethodPut, Path: "/api/v1/saved-meals/{id}", Summary: "Replace a reusable meal", Tags: []string{"Plan"}, Errors: []int{400, 404, 412, 422, 428}}, func(ctx context.Context, input *savedMealWriteInput) (*savedMealOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "replace-saved-meal", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPut, Path: "/api/v1/saved-meals/{id}", Summary: "Replace a reusable meal", Tags: []string{"Plan"}, Errors: []int{400, 404, 412, 422, 428}}, func(ctx context.Context, input *savedMealWriteInput) (*savedMealOutput, error) {
 		expected, err := parseRevisionPrecondition(input.IfMatch, "saved meal")
 		if err != nil {
 			return nil, err
@@ -299,7 +301,7 @@ func registerSavedMeals(api huma.API, service MealService) {
 
 		return savedMealResponse(value, "", err)
 	})
-	huma.Register(api, huma.Operation{OperationID: "delete-saved-meal", Method: http.MethodDelete, Path: "/api/v1/saved-meals/{id}", Summary: "Delete a reusable meal", Tags: []string{"Plan"}, DefaultStatus: 204, Errors: []int{400, 404, 412, 428}}, func(ctx context.Context, input *mealDeleteInput) (*noContentOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "delete-saved-meal", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodDelete, Path: "/api/v1/saved-meals/{id}", Summary: "Delete a reusable meal", Tags: []string{"Plan"}, DefaultStatus: 204, Errors: []int{400, 404, 412, 428}}, func(ctx context.Context, input *mealDeleteInput) (*noContentOutput, error) {
 		expected, err := parseRevisionPrecondition(input.IfMatch, "saved meal")
 		if err != nil {
 			return nil, err
@@ -311,7 +313,7 @@ func registerSavedMeals(api huma.API, service MealService) {
 
 		return &noContentOutput{}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "create-meal-from-saved", Method: http.MethodPost, Path: "/api/v1/saved-meals/{id}/plan", Summary: "Plan a reusable meal", Tags: []string{"Plan"}, DefaultStatus: 201, Errors: []int{404, 422}}, func(ctx context.Context, input *instantiateSavedMealInput) (*mealOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "create-meal-from-saved", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPost, Path: "/api/v1/saved-meals/{id}/plan", Summary: "Plan a reusable meal", Tags: []string{"Plan"}, DefaultStatus: 201, Errors: []int{404, 422}}, func(ctx context.Context, input *instantiateSavedMealInput) (*mealOutput, error) {
 		date, err := optionalMealDate(input.Body.Date)
 		if err != nil {
 			return nil, mapMealError(err, "saved meal")

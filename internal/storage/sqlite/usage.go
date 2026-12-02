@@ -25,7 +25,7 @@ type StorageUsage struct {
 
 // StorageUsage reports stored bytes, not estimates based on recipe counts.
 // Asset categories are mutually exclusive and content hashes are counted once.
-func (s *Store) StorageUsage(ctx context.Context) (StorageUsage, error) {
+func (s *DB) StorageUsage(ctx context.Context) (StorageUsage, error) {
 	var u StorageUsage
 
 	err := s.db.QueryRowContext(ctx, `SELECT
@@ -68,7 +68,7 @@ func (s *Store) StorageUsage(ctx context.Context) (StorageUsage, error) {
 }
 
 // StorageFootprint reads scalar storage metadata without loading documents.
-func (s *Store) StorageFootprint(ctx context.Context) (diskspace.Footprint, error) {
+func (s *DB) StorageFootprint(ctx context.Context) (diskspace.Footprint, error) {
 	var (
 		footprint       diskspace.Footprint
 		pages, pageSize uint64

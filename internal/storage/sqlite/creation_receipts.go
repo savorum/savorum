@@ -35,7 +35,7 @@ func recordCreation(ctx context.Context, tx *sql.Tx, id string) error {
 }
 
 // AuthorizeCreation rechecks creation authority before resolving a receipt.
-func (s *Store) AuthorizeCreation(ctx context.Context, operation string) error {
+func (s *IntegrationStore) AuthorizeCreation(ctx context.Context, operation string) error {
 	switch operation {
 	case "create-webhook":
 		return s.authorizeWebhook(ctx, s.db, scopeID(ctx))

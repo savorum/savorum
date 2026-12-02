@@ -21,6 +21,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/export"
@@ -31,7 +32,7 @@ import (
 	"github.com/savorum/savorum/internal/sref"
 	"github.com/savorum/savorum/internal/srefcheckout"
 	"github.com/savorum/savorum/internal/storage/files"
-	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 	"github.com/savorum/savorum/internal/testfixture"
 	"github.com/savorum/savorum/internal/units"
 )
@@ -46,7 +47,7 @@ type savorum struct {
 }
 
 var interopTestDatabase = testfixture.DatabaseTemplate(func(path string) error {
-	store, err := sqlite.Open(context.Background(), path)
+	store, err := sqlitetest.Open(access.SystemContext(context.Background()), path)
 	if err != nil {
 		return err
 	}
@@ -57,7 +58,7 @@ var interopTestDatabase = testfixture.DatabaseTemplate(func(path string) error {
 func newSavorum(t *testing.T) *savorum {
 	t.Helper()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	root := t.TempDir()
 
 	path, err := interopTestDatabase(root)
@@ -65,7 +66,7 @@ func newSavorum(t *testing.T) *savorum {
 		t.Fatal(err)
 	}
 
-	store, err := sqlite.Open(ctx, path)
+	store, err := sqlitetest.Open(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +109,7 @@ func TestFixturesKeepRecipesIndependent(t *testing.T) {
 
 	imported := first.importOne(t, importer.Input{Name: "recipe.json", MediaType: "application/json", Data: data})
 	for _, other := range []*savorum{second, newSavorum(t)} {
-		if _, err := other.recipes.Get(t.Context(), imported.EntryID); !errors.Is(err, library.ErrNotFound) {
+		if _, err := other.recipes.Get(access.SystemContext(t.Context()), imported.EntryID); !errors.Is(err, library.ErrNotFound) {
 			t.Fatalf("another fixture contains an imported recipe: %v", err)
 		}
 	}
@@ -123,7 +124,7 @@ func TestFixturesKeepRecipesIndependent(t *testing.T) {
 func (s *savorum) importOne(t *testing.T, input importer.Input) library.ImportResult {
 	t.Helper()
 
-	results, err := s.inbound.ImportSources(context.Background(), []importer.Input{input}, importer.Options{}, library.DuplicateReplace)
+	results, err := s.inbound.ImportSources(access.SystemContext(context.Background()), []importer.Input{input}, importer.Options{}, library.DuplicateReplace)
 	if err != nil {
 		t.Fatalf("import %s: %v", input.Name, err)
 	}
@@ -143,7 +144,7 @@ func (s *savorum) exportPackage(t *testing.T, id library.EntryID) ([]byte, recip
 	buffer := &bytes.Buffer{}
 
 	source := export.NewRecipeSource(s.recipes, id)
-	if _, err := s.outbound.Export(context.Background(), source, export.FormatSREF, buffer); err != nil {
+	if _, err := s.outbound.Export(access.SystemContext(context.Background()), source, export.FormatSREF, buffer); err != nil {
 		t.Fatalf("export %s: %v", id, err)
 	}
 
@@ -160,7 +161,7 @@ func (s *savorum) exportPackage(t *testing.T, id library.EntryID) ([]byte, recip
 func (s *savorum) stored(t *testing.T, id library.EntryID) library.Entry {
 	t.Helper()
 
-	entry, err := s.recipes.Get(context.Background(), id)
+	entry, err := s.recipes.Get(access.SystemContext(context.Background()), id)
 	if err != nil {
 		t.Fatalf("read %s: %v", id, err)
 	}
@@ -260,7 +261,7 @@ func (s *savorum) importWebPage(t *testing.T, page []byte, documentURL string) l
 		t.Fatalf("decode %s: %v", documentURL, err)
 	}
 
-	results, err := s.inbound.ImportExternal(context.Background(), []importer.ImportBatch{batch}, library.DuplicateReplace)
+	results, err := s.inbound.ImportExternal(access.SystemContext(context.Background()), []importer.ImportBatch{batch}, library.DuplicateReplace)
 	if err != nil {
 		t.Fatalf("import %s: %v", documentURL, err)
 	}

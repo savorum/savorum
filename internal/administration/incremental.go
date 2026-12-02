@@ -30,7 +30,7 @@ type IncrementalAsset struct {
 // PrepareIncremental pins assets and copies referenced keys under the SQLite
 // writer fence. Hashing and collection run after that fence is released. The
 // private destination and asset store must share a filesystem supporting links.
-func PrepareIncremental(ctx context.Context, store *sqlite.Store, assetRoot, secrets, directory string, now time.Time, maxBytes int64, budgets ...Limits) ([]IncrementalAsset, error) {
+func PrepareIncremental(ctx context.Context, store *sqlite.DB, assetRoot, secrets, directory string, now time.Time, maxBytes int64, budgets ...Limits) ([]IncrementalAsset, error) {
 	limits, err := incrementalLimits(store, maxBytes, budgets)
 	if err != nil {
 		return nil, err
@@ -254,7 +254,7 @@ func WriteIncrementalMetadata(ctx context.Context, output io.Writer, directory s
 	return nil
 }
 
-func incrementalLimits(store *sqlite.Store, maxBytes int64, budgets []Limits) (Limits, error) {
+func incrementalLimits(store *sqlite.DB, maxBytes int64, budgets []Limits) (Limits, error) {
 	limits := Limits{MaximumExpandedBytes: maxBytes}
 	if len(budgets) > 0 {
 		limits = budgets[0]

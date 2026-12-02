@@ -31,7 +31,7 @@ const summaryImageJoins = `
 		LEFT JOIN assets AS primary_blob ON primary_blob.id = primary_usage.asset_id`
 
 // summariesByID reads summaries for the given entries, in the given order.
-func (s *Store) summariesByID(ctx context.Context, ids []library.EntryID) ([]library.Summary, error) {
+func (s *LibraryStore) summariesByID(ctx context.Context, ids []library.EntryID) ([]library.Summary, error) {
 	if len(ids) == 0 {
 		return []library.Summary{}, nil
 	}
@@ -76,7 +76,7 @@ func (s *Store) summariesByID(ctx context.Context, ids []library.EntryID) ([]lib
 	return entries, nil
 }
 
-func (s *Store) populateRecipeSummaryAssociations(ctx context.Context, entries []library.Summary) error {
+func (s *LibraryStore) populateRecipeSummaryAssociations(ctx context.Context, entries []library.Summary) error {
 	if len(entries) == 0 {
 		return nil
 	}
@@ -158,7 +158,7 @@ func (s *Store) populateRecipeSummaryAssociations(ctx context.Context, entries [
 	return nil
 }
 
-func (s *Store) appendSummaryFacets(ctx context.Context, entries []library.Summary, indexes map[library.EntryID]int, args []any, placeholders string) error {
+func (s *LibraryStore) appendSummaryFacets(ctx context.Context, entries []library.Summary, indexes map[library.EntryID]int, args []any, placeholders string) error {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT recipe_facets.entry_id, facets.id, facets.kind, facets.name
 		FROM recipe_facets
@@ -191,7 +191,7 @@ func (s *Store) appendSummaryFacets(ctx context.Context, entries []library.Summa
 	return nil
 }
 
-func (s *Store) appendSummaryBooks(
+func (s *LibraryStore) appendSummaryBooks(
 	ctx context.Context,
 	entries []library.Summary,
 	indexes map[library.EntryID]int,

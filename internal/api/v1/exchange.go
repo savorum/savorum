@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/savorum/savorum/internal/routecatalog"
+
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/httpsecurity"
@@ -170,7 +172,7 @@ type batchURLPreviewer interface {
 
 func registerExchange(api huma.API, exchanger ExchangeService) {
 	huma.Register(api, huma.Operation{
-		OperationID: "preview-recipe-url", Method: http.MethodPost, Path: "/api/v1/recipes/import-url/preview",
+		OperationID: "preview-recipe-url", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), Method: http.MethodPost, Path: "/api/v1/recipes/import-url/preview",
 		Summary:     "Preview one or more web pages",
 		Description: "Fetches and interprets one or more public recipe pages without changing the library. The response uses the same candidate and diagnostic model as uploaded JSON-LD and SREF files.",
 		Tags:        []string{"Import"}, Errors: []int{413, 422, 502, 503, 504},
@@ -202,7 +204,7 @@ func registerExchange(api huma.API, exchanger ExchangeService) {
 		return &importPreviewOutput{Body: importPreviewResponse(preview)}, nil
 	})
 	huma.Register(api, huma.Operation{
-		OperationID: "import-recipe-url", Method: http.MethodPost, Path: "/api/v1/recipes/import-url",
+		OperationID: "import-recipe-url", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), Method: http.MethodPost, Path: "/api/v1/recipes/import-url",
 		Summary: "Import a web page",
 		Description: "Fetches a public recipe page under Savorum's outbound policy and extracts its recipe. " +
 			"Structured data is read tolerantly: a page with one unreadable block and one good one still imports. " +
@@ -218,7 +220,7 @@ func registerExchange(api huma.API, exchanger ExchangeService) {
 		return importResults(results), nil
 	})
 	huma.Register(api, huma.Operation{
-		OperationID: "import-recipes", Method: http.MethodPost, Path: "/api/v1/recipes/import",
+		OperationID: "import-recipes", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), Method: http.MethodPost, Path: "/api/v1/recipes/import",
 		Summary:     "Import SREF documents",
 		Description: "Reads SREF recipe documents. Every recipe is validated before any is written. A recipe already in this library is reported rather than duplicated unless on_duplicate says otherwise. A recipe with photographs travels as a `.sref` package and is uploaded to `/api/v1/recipes/import-package`.",
 		Tags:        []string{"Import"}, DefaultStatus: 200, Errors: []int{409, 422},

@@ -11,7 +11,7 @@ import (
 
 var facetKinds = []library.FacetKind{library.FacetCourse, library.FacetCuisine, library.FacetDietary, library.FacetMethod}
 
-func seedTaxonomy(ctx context.Context, store *sqlite.Store, stamp time.Time) error {
+func seedTaxonomy(ctx context.Context, store *sqlite.LibraryStore, stamp time.Time) error {
 	c := Policy()
 	for i := range c.Taxonomy.Tags {
 		if err := store.CreateTag(ctx, library.Tag{ID: fmt.Sprintf("tscale%d", i), Name: fmt.Sprintf("Kitchen label %d", i), Revision: 1, CreatedAt: stamp, UpdatedAt: stamp}); err != nil {

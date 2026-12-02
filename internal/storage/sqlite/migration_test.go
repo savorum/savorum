@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipecodec"
 	"github.com/savorum/savorum/internal/testfixture"
@@ -28,7 +29,7 @@ func TestFreshDatabaseIsTheCompleteCurrentSchema(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	store, err := Open(context.Background(), filepath.Join(t.TempDir(), "fresh.db"))
+	store, err := OpenStores(access.SystemContext(context.Background()), filepath.Join(t.TempDir(), "fresh.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +40,7 @@ func TestFreshDatabaseIsTheCompleteCurrentSchema(t *testing.T) {
 		version int
 		name    string
 	)
-	if err := store.db.QueryRowContext(t.Context(), "SELECT version, name FROM schema_migrations ORDER BY version DESC LIMIT 1").Scan(&version, &name); err != nil {
+	if err := store.db.QueryRowContext(access.SystemContext(t.Context()), "SELECT version, name FROM schema_migrations ORDER BY version DESC LIMIT 1").Scan(&version, &name); err != nil {
 		t.Fatal(err)
 	}
 
@@ -48,7 +49,7 @@ func TestFreshDatabaseIsTheCompleteCurrentSchema(t *testing.T) {
 		t.Fatalf("migration ledger = version %d name %q", version, name)
 	}
 
-	rows, err := store.db.QueryContext(t.Context(), `
+	rows, err := store.db.QueryContext(access.SystemContext(t.Context()), `
 		SELECT name FROM sqlite_master
 		WHERE type = 'table'
 		  AND name NOT LIKE 'sqlite_%'
@@ -140,7 +141,7 @@ func TestFreshDatabaseIsTheCompleteCurrentSchema(t *testing.T) {
 			"created_at", "revision", "source_revision", "state",
 		},
 	} {
-		columns, err := tableColumns(t.Context(), store, table)
+		columns, err := tableColumns(access.SystemContext(t.Context()), store, table)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -159,7 +160,7 @@ func TestFreshDatabaseIsTheCompleteCurrentSchema(t *testing.T) {
 	}
 
 	var integrity string
-	if err := store.db.QueryRowContext(t.Context(), "PRAGMA integrity_check").Scan(&integrity); err != nil {
+	if err := store.db.QueryRowContext(access.SystemContext(t.Context()), "PRAGMA integrity_check").Scan(&integrity); err != nil {
 		t.Fatal(err)
 	}
 
@@ -167,7 +168,7 @@ func TestFreshDatabaseIsTheCompleteCurrentSchema(t *testing.T) {
 		t.Fatalf("fresh database integrity check = %q", integrity)
 	}
 
-	foreignKeyRows, err := store.db.QueryContext(t.Context(), "PRAGMA foreign_key_check")
+	foreignKeyRows, err := store.db.QueryContext(access.SystemContext(t.Context()), "PRAGMA foreign_key_check")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -208,7 +209,7 @@ func TestReleasedMigrationChecksumsAndSequenceAreFrozen(t *testing.T) {
 func TestFailedInitialMigrationRollsBackSchemaAndLedger(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	path := filepath.Join(t.TempDir(), "initial-failure.db")
 
 	database, err := sql.Open("sqlite", path)
@@ -216,7 +217,7 @@ func TestFailedInitialMigrationRollsBackSchemaAndLedger(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	store := &Store{db: &writerDB{raw: database}, dsn: path}
+	store := Stores(&DB{&core{db: &writerDB{raw: database}, dsn: path}})
 
 	t.Cleanup(func() { _ = store.Close() })
 
@@ -246,9 +247,9 @@ func TestFailedInitialMigrationRollsBackSchemaAndLedger(t *testing.T) {
 func TestFailedMigrationRollsBackSchemaAndLedger(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
-	store, err := Open(ctx, filepath.Join(t.TempDir(), "failure.db"))
+	store, err := OpenStores(ctx, filepath.Join(t.TempDir(), "failure.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -301,10 +302,10 @@ func TestFailedMigrationRollsBackSchemaAndLedger(t *testing.T) {
 func TestStoreRefusesFutureDatabaseWithoutWriting(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	path := filepath.Join(t.TempDir(), "future.db")
 
-	store, err := Open(ctx, path)
+	store, err := OpenStores(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -338,7 +339,7 @@ func TestStoreRefusesFutureDatabaseWithoutWriting(t *testing.T) {
 
 	before := databaseDigest(t, path)
 
-	opened, err := Open(ctx, path)
+	opened, err := OpenStores(ctx, path)
 	if opened != nil {
 		_ = opened.Close()
 
@@ -358,7 +359,7 @@ func TestStoreRefusesFutureDatabaseWithoutWriting(t *testing.T) {
 func TestStoreRefusesUnversionedSchemaWithoutWriting(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	path := filepath.Join(t.TempDir(), "unversioned.db")
 
 	database, err := sql.Open("sqlite", path)
@@ -378,7 +379,7 @@ func TestStoreRefusesUnversionedSchemaWithoutWriting(t *testing.T) {
 
 	before := databaseDigest(t, path)
 
-	opened, err := Open(ctx, path)
+	opened, err := OpenStores(ctx, path)
 	if opened != nil {
 		_ = opened.Close()
 
@@ -413,7 +414,7 @@ func databaseSchema(t *testing.T, database interface {
 ) []string {
 	t.Helper()
 
-	rows, err := database.QueryContext(t.Context(), `
+	rows, err := database.QueryContext(access.SystemContext(t.Context()), `
 		SELECT type || ':' || name || ':' || COALESCE(sql, '')
 		FROM sqlite_schema
 		WHERE name NOT LIKE 'sqlite_%'
@@ -473,9 +474,9 @@ func tableColumns(ctx context.Context, store *Store, table string) (map[string]b
 func TestStoreFailsSafelyWithoutOverwritingFutureSchema(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
-	store, err := Open(ctx, filepath.Join(t.TempDir(), "future.db"))
+	store, err := OpenStores(ctx, filepath.Join(t.TempDir(), "future.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -529,9 +530,9 @@ func TestStoreFailsSafelyWithoutOverwritingFutureSchema(t *testing.T) {
 func TestPartiallyMigratedDatabaseUpgradesToCurrentSchema(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
-	fresh, err := Open(ctx, filepath.Join(t.TempDir(), "fresh.db"))
+	fresh, err := OpenStores(ctx, filepath.Join(t.TempDir(), "fresh.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -555,7 +556,7 @@ func TestPartiallyMigratedDatabaseUpgradesToCurrentSchema(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			partial := &Store{db: &writerDB{raw: database}, dsn: source, path: source}
+			partial := Stores(&DB{&core{db: &writerDB{raw: database}, dsn: source, path: source}})
 			for prepared < applied {
 				if err := partial.applyMigration(ctx, migrations[prepared], prepared == 0); err != nil {
 					_ = database.Close()
@@ -582,7 +583,7 @@ func TestPartiallyMigratedDatabaseUpgradesToCurrentSchema(t *testing.T) {
 
 			path := filepath.Join(directory, "library.db")
 
-			store, err := Open(ctx, path)
+			store, err := OpenStores(ctx, path)
 			if err != nil {
 				t.Fatal(err)
 			}

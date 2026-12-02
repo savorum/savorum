@@ -6,10 +6,15 @@ test("live events refresh recipes and pantry while preserving a pantry draft", a
   page,
   request,
 }) => {
+  const stream = () =>
+    page.waitForResponse(
+      (response) => response.url().includes("/api/v1/events") && response.status() === 200,
+    )
+  // Each page's stream is awaited in turn so the seed lands after the reloaded page's cursor.
+  const first = stream()
   await page.goto("/")
-  const connected = page.waitForResponse(
-    (response) => response.url().includes("/api/v1/events") && response.status() === 200,
-  )
+  await first
+  const connected = stream()
   await page.reload()
   await connected
   const title = `Live soup ${Date.now()}`

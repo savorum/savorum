@@ -6,6 +6,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/storage/sqlite"
@@ -19,9 +20,9 @@ import (
 // the library; a name matches one way whatever it names; and a typed value is
 // never read as pattern syntax.
 func TestRecipeQueryLaws(t *testing.T) {
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
-	store, err := sqlite.Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	store, err := sqlite.OpenStores(ctx, filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

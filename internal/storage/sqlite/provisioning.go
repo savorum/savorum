@@ -23,7 +23,7 @@ func requireInvitationOwner(ctx context.Context, tx *sql.Tx, actor, libraryID st
 }
 
 // CreateInvitation returns its bearer token once. Links grant view or edit access; hints are never identity keys.
-func (s *Store) CreateInvitation(ctx context.Context, libraryID string, role access.Role, hint string, days int) (identity.Invitation, string, error) {
+func (s *AccountStore) CreateInvitation(ctx context.Context, libraryID string, role access.Role, hint string, days int) (identity.Invitation, string, error) {
 	var v identity.Invitation
 
 	p, ok := identity.FromContext(ctx)
@@ -92,7 +92,7 @@ func (s *Store) CreateInvitation(ctx context.Context, libraryID string, role acc
 }
 
 // Invitations returns no bearer secrets or hashes.
-func (s *Store) Invitations(ctx context.Context, libraryID string) ([]identity.Invitation, error) {
+func (s *AccountStore) Invitations(ctx context.Context, libraryID string) ([]identity.Invitation, error) {
 	p, ok := identity.FromContext(ctx)
 	if !ok {
 		return nil, access.ErrForbidden
@@ -133,7 +133,7 @@ func (s *Store) Invitations(ctx context.Context, libraryID string) ([]identity.I
 }
 
 // RevokeInvitation invalidates an unused invitation.
-func (s *Store) RevokeInvitation(ctx context.Context, id string) error {
+func (s *AccountStore) RevokeInvitation(ctx context.Context, id string) error {
 	p, ok := identity.FromContext(ctx)
 	if !ok {
 		return access.ErrForbidden
@@ -208,7 +208,7 @@ func acceptInvitation(ctx context.Context, tx *sql.Tx, user, token string) error
 }
 
 // AcceptInvitation grants only the named library role to the authenticated user.
-func (s *Store) AcceptInvitation(ctx context.Context, token string) error {
+func (s *AccountStore) AcceptInvitation(ctx context.Context, token string) error {
 	p, ok := identity.FromContext(ctx)
 	if !ok {
 		return access.ErrForbidden
@@ -232,7 +232,7 @@ func (s *Store) AcceptInvitation(ctx context.Context, token string) error {
 }
 
 // RegisterInvitedLocalUser atomically creates an ordinary local account and consumes an invitation.
-func (s *Store) RegisterInvitedLocalUser(ctx context.Context, token, login, display, password string) (identity.Principal, error) {
+func (s *AccountStore) RegisterInvitedLocalUser(ctx context.Context, token, login, display, password string) (identity.Principal, error) {
 	var p identity.Principal
 
 	login, err := normalizeLogin(login)
@@ -300,7 +300,7 @@ func (s *Store) RegisterInvitedLocalUser(ctx context.Context, token, login, disp
 }
 
 // PreviewInvitation permits a live link or a same-account receipt with current library access.
-func (s *Store) PreviewInvitation(ctx context.Context, token string) (identity.InvitationPreview, error) {
+func (s *AccountStore) PreviewInvitation(ctx context.Context, token string) (identity.InvitationPreview, error) {
 	var preview identity.InvitationPreview
 
 	p, _ := identity.FromContext(ctx)

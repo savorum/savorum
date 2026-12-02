@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 
+	"github.com/savorum/savorum/internal/routecatalog"
+
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/library"
 )
@@ -35,7 +37,7 @@ type listRecipeAuthorsOutput struct {
 
 func registerRecipeAuthors(api huma.API, service RecipeAuthorService) {
 	huma.Register(api, huma.Operation{
-		OperationID: "list-recipe-authors", Method: http.MethodGet, Path: "/api/v1/recipe-authors",
+		OperationID: "list-recipe-authors", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead), Method: http.MethodGet, Path: "/api/v1/recipe-authors",
 		Summary: "Find recipe authors", Tags: []string{"Recipe authors"},
 		Description: "Resolve a complete author name from active recipes in the selected library. Returns only the best available tier: Unicode case-folded NFC and whitespace equality, then Latin accent variants, then one edit or adjacent transposition for 5 to 64 rune names with at least four letters. Punctuation is literal in exact matching. Non-Latin marks are preserved; scripts are not transliterated. Names are ordered by their original Unicode spelling. Exact and accent matches have no candidate cap; typo comparisons evaluate at most 128 indexed candidate names. Choose a returned name before applying the exact author: recipe filter, and ask for a choice when suggestions are ambiguous.",
 		Errors:      []int{http.StatusForbidden, http.StatusUnprocessableEntity},

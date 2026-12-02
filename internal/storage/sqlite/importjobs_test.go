@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/importer"
 	"github.com/savorum/savorum/internal/importjob"
@@ -43,7 +44,7 @@ func pending(title string, payload []byte) importjob.Item {
 func TestImportJobItemFiltersFollowTheReaderNotTheState(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 	seedImportJob(ctx, t, store, "job-filters", []importjob.Item{
 		pending("clean", nil), pending("short", nil), pending("existing", nil), pending("broken", nil), pending("preserved", nil),
@@ -130,7 +131,7 @@ func TestImportJobItemFiltersFollowTheReaderNotTheState(t *testing.T) {
 func TestOnlyRecoveryReadsAnImportPayload(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 	seedImportJob(ctx, t, store, "job-payload", []importjob.Item{
 		pending("resumable", []byte(`{"item_id":"item-1"}`)),
@@ -161,7 +162,7 @@ func TestOnlyRecoveryReadsAnImportPayload(t *testing.T) {
 func TestSaveImportJobItemsRejectsRevisionOutsideSQLiteIntegerRange(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 	seedImportJob(ctx, t, store, "job-oversize-revision", []importjob.Item{pending("cake", nil)})
 
@@ -177,7 +178,7 @@ func TestSaveImportJobItemsRejectsRevisionOutsideSQLiteIntegerRange(t *testing.T
 func TestImportJobRetainsMeasurementResolutionDecisions(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 
 	job := importjob.Job{
@@ -207,7 +208,7 @@ func TestImportJobRetainsMeasurementResolutionDecisions(t *testing.T) {
 func TestImportProgressSeparatesRecipeAndDiagnosticCounts(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 	seedImportJob(ctx, t, store, "job-multiple-diagnostics", []importjob.Item{pending("mixed", nil)})
 
@@ -242,7 +243,7 @@ func TestImportProgressSeparatesRecipeAndDiagnosticCounts(t *testing.T) {
 func TestImportJobKeepsTheBatchSizeItWasCreatedWith(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 	seedImportJob(ctx, t, store, "job-batches", []importjob.Item{pending("one", nil)})
 
@@ -261,7 +262,7 @@ func TestImportJobKeepsTheBatchSizeItWasCreatedWith(t *testing.T) {
 func TestRecordingProgressLeavesAnItemsIdentityAlone(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 	seedImportJob(ctx, t, store, "job-identity", []importjob.Item{pending("Lemon tart", []byte(`{"item_id":"item-1"}`))})
 
@@ -290,7 +291,7 @@ func TestRecordingProgressLeavesAnItemsIdentityAlone(t *testing.T) {
 func TestRecoveryInterruptsUnfinishedJobsAndLeavesFinishedOnesAlone(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 	seedImportJob(ctx, t, store, "job-running", []importjob.Item{pending("one", nil), pending("two", nil)})
 	seedImportJob(ctx, t, store, "job-done", []importjob.Item{pending("three", nil)})
@@ -352,7 +353,7 @@ func TestRecoveryInterruptsUnfinishedJobsAndLeavesFinishedOnesAlone(t *testing.T
 func TestCancellationTimestampIsRecordedOnce(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 	seedImportJob(ctx, t, store, "job-cancel", []importjob.Item{pending("one", nil)})
 
@@ -380,7 +381,7 @@ func TestCancellationTimestampIsRecordedOnce(t *testing.T) {
 func TestUnknownImportJobIsNotFound(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
 	store := openStore(ctx, t)
 	if _, err := store.GetImportJob(ctx, "absent"); !errors.Is(err, importjob.ErrNotFound) {
@@ -403,7 +404,7 @@ func TestUnknownImportJobIsNotFound(t *testing.T) {
 func TestImportJobListingIsNewestFirstAndPages(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 
 	for index := range 5 {
@@ -455,7 +456,7 @@ func TestImportJobListingIsNewestFirstAndPages(t *testing.T) {
 func TestLibrarySearchScopesToOneImport(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 
 	for _, id := range []library.EntryID{"entry-first", "entry-second", "entry-untouched"} {
@@ -506,7 +507,7 @@ func TestLibrarySearchScopesToOneImport(t *testing.T) {
 func TestImportJobIsNamedByItsFirstRecipe(t *testing.T) {
 	t.Parallel()
 
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 	store := openStore(ctx, t)
 
 	job := importjob.Job{
@@ -549,7 +550,7 @@ func TestImportJobIsNamedByItsFirstRecipe(t *testing.T) {
 }
 
 func TestResumingImportClearsCancellationRequest(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 	seedImportJob(ctx, t, store, "resumed", []importjob.Item{pending("one", nil)})
 
@@ -583,7 +584,7 @@ func TestResumingImportClearsCancellationRequest(t *testing.T) {
 func TestImportJobStateFollowsTheLifecycle(t *testing.T) {
 	t.Parallel()
 
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 	seedImportJob(ctx, t, store, "job", []importjob.Item{pending("one", nil)})
 

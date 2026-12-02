@@ -15,11 +15,11 @@ import (
 	"github.com/savorum/savorum/internal/library"
 )
 
-var _ library.OrganizationRepository = (*Store)(nil)
+var _ library.OrganizationRepository = (*LibraryStore)(nil)
 
 // GetOrganization returns the organizational metadata for a recipe and user.
-func (s *Store) GetOrganization(ctx context.Context, recipeID, userID string) (library.Organization, error) {
-	if err := requirePersonalUser(ctx, userID); err != nil {
+func (s *LibraryStore) GetOrganization(ctx context.Context, recipeID, userID string) (library.Organization, error) {
+	if err := requireUser(ctx, userID); err != nil {
 		return library.Organization{}, err
 	}
 
@@ -31,8 +31,8 @@ func (s *Store) GetOrganization(ctx context.Context, recipeID, userID string) (l
 }
 
 // ReplaceOrganization atomically replaces a recipe's organization at its expected revision.
-func (s *Store) ReplaceOrganization(ctx context.Context, recipeID, userID string, expectedRevision uint64, replacement library.Organization, membership []library.BookMembershipChange, timestamp time.Time) (library.Organization, error) {
-	if err := requirePersonalUser(ctx, userID); err != nil {
+func (s *LibraryStore) ReplaceOrganization(ctx context.Context, recipeID, userID string, expectedRevision uint64, replacement library.Organization, membership []library.BookMembershipChange, timestamp time.Time) (library.Organization, error) {
+	if err := requireUser(ctx, userID); err != nil {
 		return library.Organization{}, err
 	}
 

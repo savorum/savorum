@@ -11,7 +11,7 @@ import (
 )
 
 func TestRevisionAndImportActorsSurviveAccountErasure(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
 	principal, err := store.LocalPrincipal(ctx)
@@ -77,11 +77,11 @@ func TestRevisionAndImportActorsSurviveAccountErasure(t *testing.T) {
 }
 
 func TestAttributionDistinguishesExplicitSystemAndUnknownHistory(t *testing.T) {
-	if attributionActor(t.Context()) != "" {
+	if attributionActor(access.SystemContext(t.Context())) != "" {
 		t.Fatal("invented historical actor")
 	}
 
-	if attributionActor(identity.WithPrincipal(t.Context(), identity.Principal{System: true})) != "system" {
+	if attributionActor(identity.WithPrincipal(access.SystemContext(t.Context()), identity.Principal{System: true})) != "system" {
 		t.Fatal("explicit system actor lost")
 	}
 }

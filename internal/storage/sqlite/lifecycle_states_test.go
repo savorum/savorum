@@ -3,12 +3,14 @@ package sqlite
 import (
 	"strings"
 	"testing"
+
+	"github.com/savorum/savorum/internal/access"
 )
 
 func TestLifecycleColumnsRefuseUndefinedStates(t *testing.T) {
 	t.Parallel()
 
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
 	for _, write := range []string{

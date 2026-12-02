@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/importer"
 	"github.com/savorum/savorum/internal/library"
@@ -186,7 +187,7 @@ func NewService(recipes Library, blobs Assets, options ...Option) *Service {
 		ingestAttempts: defaultIngestAttempts, ingestRetryDelay: defaultIngestRetryDelay,
 	}
 
-	lifetime, stop := context.WithCancel(context.Background())
+	lifetime, stop := context.WithCancel(access.SystemContext(context.Background()))
 	service.pending = pendingPhotographs{lifetime: lifetime, stop: stop, queued: map[library.PendingPhotographs]bool{}}
 
 	service.archiveSlots = make(chan struct{}, 2)

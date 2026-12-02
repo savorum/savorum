@@ -7,11 +7,12 @@ import (
 	"time"
 
 	"github.com/go-webauthn/webauthn/webauthn"
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/identity"
 )
 
 func TestPasskeyPersistenceOwnershipLastMethodAndRPBinding(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	s := openStore(ctx, t)
 
 	p, err := s.BootstrapAdmin(ctx, "chef", "Chef", "long password for passkey tests")
@@ -67,7 +68,7 @@ func TestPasskeyPersistenceOwnershipLastMethodAndRPBinding(t *testing.T) {
 }
 
 func TestPasskeyCeremonyBindingExpiryAndSingleUse(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	s := openStore(ctx, t)
 
 	data := webauthn.SessionData{Challenge: "random-challenge", Expires: time.Now().Add(time.Minute)}
@@ -103,20 +104,20 @@ func TestPasskeyCeremonyBindingExpiryAndSingleUse(t *testing.T) {
 }
 
 func TestPasskeysAtSeparateOriginsCoexist(t *testing.T) {
-	s := openStore(t.Context(), t)
+	s := openStore(access.SystemContext(t.Context()), t)
 
-	user, err := s.BootstrapAdmin(t.Context(), "chef", "Chef", "long password for passkey tests")
+	user, err := s.BootstrapAdmin(access.SystemContext(t.Context()), "chef", "Chef", "long password for passkey tests")
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	for _, rp := range []string{"recipes.example", "acorn-apple-basil-basket.connect.test"} {
-		if err := s.StorePasskey(t.Context(), user.UserID, rp, rp, webauthn.Credential{ID: []byte(rp), PublicKey: []byte("key")}); err != nil {
+		if err := s.StorePasskey(access.SystemContext(t.Context()), user.UserID, rp, rp, webauthn.Credential{ID: []byte(rp), PublicKey: []byte("key")}); err != nil {
 			t.Fatal(err)
 		}
 	}
 
-	keys, err := s.Passkeys(t.Context(), user.UserID)
+	keys, err := s.Passkeys(access.SystemContext(t.Context()), user.UserID)
 	if err != nil || len(keys) != 2 || keys[0].RPID == keys[1].RPID {
 		t.Fatalf("separate RP credentials: %v %v", keys, err)
 	}

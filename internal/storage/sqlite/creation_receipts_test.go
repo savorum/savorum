@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/idempotency"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/meal"
@@ -13,10 +14,10 @@ import (
 
 func TestCreationReceiptSurvivesRestartAndTransactionReplay(t *testing.T) {
 	t.Parallel()
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	path := filepath.Join(t.TempDir(), "receipts.db")
 
-	store, err := Open(ctx, path)
+	store, err := OpenStores(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +52,7 @@ func TestCreationReceiptSurvivesRestartAndTransactionReplay(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	reopened, err := Open(ctx, path)
+	reopened, err := OpenStores(ctx, path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,10 +78,10 @@ func TestCreationReceiptSurvivesRestartAndTransactionReplay(t *testing.T) {
 
 func TestFailedCreationRollsBackReceipt(t *testing.T) {
 	t.Parallel()
-	store := openStore(t.Context(), t)
+	store := openStore(access.SystemContext(t.Context()), t)
 	coordinator := idempotency.New(store)
 
-	work, _, release, err := coordinator.Begin(t.Context(), "create-meal", "failed", []byte("intent"))
+	work, _, release, err := coordinator.Begin(access.SystemContext(t.Context()), "create-meal", "failed", []byte("intent"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +94,7 @@ func TestFailedCreationRollsBackReceipt(t *testing.T) {
 
 	receipt, _ := idempotency.FromContext(work)
 
-	id, err := store.FindIdempotency(t.Context(), receipt)
+	id, err := store.FindIdempotency(access.SystemContext(t.Context()), receipt)
 	if err != nil || id != "" {
 		t.Fatalf("failed receipt %q %v", id, err)
 	}
@@ -101,8 +102,8 @@ func TestFailedCreationRollsBackReceipt(t *testing.T) {
 
 func TestHeaderShoppingReceiptResolvesBeforeMutation(t *testing.T) {
 	t.Parallel()
-	store := openStore(t.Context(), t)
-	ctx := shopping.WithRetryScope(t.Context(), "apply-review")
+	store := openStore(access.SystemContext(t.Context()), t)
+	ctx := shopping.WithRetryScope(access.SystemContext(t.Context()), "apply-review")
 
 	_, err := store.EditShoppingList(ctx, "groceries", shopping.Edit{OperationID: "review", Digest: "same", Activity: shopping.ActivityReview, Mutate: func(list *shopping.ShoppingList) error {
 		list.Name = "Groceries"
@@ -117,7 +118,7 @@ func TestHeaderShoppingReceiptResolvesBeforeMutation(t *testing.T) {
 		t.Fatalf("scoped replay: %v %v %#v", found, err, result)
 	}
 
-	if _, found, err := store.ReplayShopping(t.Context(), "groceries", "review", "same"); err != nil || found {
+	if _, found, err := store.ReplayShopping(access.SystemContext(t.Context()), "groceries", "review", "same"); err != nil || found {
 		t.Fatalf("legacy namespace read a header receipt: %v %v", found, err)
 	}
 

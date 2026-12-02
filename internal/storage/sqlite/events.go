@@ -36,7 +36,7 @@ func appendDomainEvent(ctx context.Context, tx *sql.Tx, kind, libraryID, resourc
 
 // ReadEvents filters before returning bytes and rechecks membership and token
 // grants. A missing cursor is an explicit resync, never silent replay loss.
-func (s *Store) ReadEvents(ctx context.Context, after string, limit int) (event.Page, error) {
+func (s *IntegrationStore) ReadEvents(ctx context.Context, after string, limit int) (event.Page, error) {
 	result := event.Page{Events: []event.Envelope{}}
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return result, operationError("ReadEvents", err)
@@ -87,7 +87,7 @@ func (s *Store) ReadEvents(ctx context.Context, after string, limit int) (event.
 	return result, operationError("ReadEvents", rows.Err())
 }
 
-func (s *Store) eventAuthority(ctx context.Context) (bool, []string, error) {
+func (s *core) eventAuthority(ctx context.Context) (bool, []string, error) {
 	p, ok := identity.FromContext(ctx)
 	if !ok {
 		return false, nil, access.ErrForbidden
@@ -143,7 +143,7 @@ func eventVisible(capability string, scopes []string, administrator, owner bool)
 // event, "seq:N" is the position a resync gave a library whose history was all
 // pruned, and anything else is an event ID. The reader has missed history when
 // a pruned or expired event of this library lies after that position.
-func (s *Store) eventCursor(ctx context.Context, after string) (event.Page, int64, error) {
+func (s *core) eventCursor(ctx context.Context, after string) (event.Page, int64, error) {
 	result := event.Page{Events: []event.Envelope{}}
 
 	position, known, err := s.eventPosition(ctx, after)
@@ -191,7 +191,7 @@ func (s *Store) eventCursor(ctx context.Context, after string) (event.Page, int6
 	return result, 0, nil
 }
 
-func (s *Store) eventPosition(ctx context.Context, after string) (int64, bool, error) {
+func (s *core) eventPosition(ctx context.Context, after string) (int64, bool, error) {
 	switch {
 	case after == "":
 		return 0, false, nil

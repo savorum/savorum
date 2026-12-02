@@ -5,6 +5,8 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/savorum/savorum/internal/routecatalog"
+
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/pantry"
@@ -27,7 +29,7 @@ type pantryOutput struct {
 }
 
 func registerPantry(api huma.API, repository pantry.Repository) {
-	huma.Register(api, huma.Operation{OperationID: "list-pantry", Method: http.MethodGet, Path: "/api/v1/pantry", Summary: "Read pantry presence", Description: "Library-shared hints only. Presence and approximate amounts never imply sufficient stock, change shopping selections, or travel in SREF.", Tags: []string{"Pantry"}}, func(ctx context.Context, _ *struct{}) (*struct{ Body []pantry.Entry }, error) {
+	huma.Register(api, huma.Operation{OperationID: "list-pantry", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/pantry", Summary: "Read pantry presence", Description: "Library-shared hints only. Presence and approximate amounts never imply sufficient stock, change shopping selections, or travel in SREF.", Tags: []string{"Pantry"}}, func(ctx context.Context, _ *struct{}) (*struct{ Body []pantry.Entry }, error) {
 		entries, err := repository.PantryEntries(ctx)
 		if err != nil {
 			return nil, pantryError(err)
@@ -35,7 +37,7 @@ func registerPantry(api huma.API, repository pantry.Repository) {
 
 		return &struct{ Body []pantry.Entry }{entries}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "replace-pantry-entry", Method: http.MethodPut, Path: "/api/v1/pantry/{id}", Summary: "Save pantry presence", Description: "Use a stable client-generated ID. If-None-Match: * creates an entry; If-Match updates an observed revision. At most 2000 entries per library.", Tags: []string{"Pantry"}, Errors: []int{400, 403, 412, 422, 428}}, func(ctx context.Context, input *struct {
+	huma.Register(api, huma.Operation{OperationID: "replace-pantry-entry", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPut, Path: "/api/v1/pantry/{id}", Summary: "Save pantry presence", Description: "Use a stable client-generated ID. If-None-Match: * creates an entry; If-Match updates an observed revision. At most 2000 entries per library.", Tags: []string{"Pantry"}, Errors: []int{400, 403, 412, 422, 428}}, func(ctx context.Context, input *struct {
 		ID          string `path:"id" minLength:"1" maxLength:"100" pattern:"^[a-zA-Z0-9_-]+$"`
 		IfMatch     string `header:"If-Match"`
 		IfNoneMatch string `header:"If-None-Match"`
@@ -70,7 +72,7 @@ func registerPantry(api huma.API, repository pantry.Repository) {
 
 		return &pantryOutput{ETag: revisionETag(entry.Revision), Body: entry}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "delete-pantry-entry", Method: http.MethodDelete, Path: "/api/v1/pantry/{id}", Summary: "Remove a pantry hint", Tags: []string{"Pantry"}, DefaultStatus: 204, Errors: []int{400, 403, 404, 412, 428}}, func(ctx context.Context, input *struct {
+	huma.Register(api, huma.Operation{OperationID: "delete-pantry-entry", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodDelete, Path: "/api/v1/pantry/{id}", Summary: "Remove a pantry hint", Tags: []string{"Pantry"}, DefaultStatus: 204, Errors: []int{400, 403, 404, 412, 428}}, func(ctx context.Context, input *struct {
 		ID      string `path:"id"`
 		IfMatch string `header:"If-Match"`
 	},

@@ -13,10 +13,10 @@ import (
 	"github.com/savorum/savorum/internal/recipe"
 )
 
-var _ meal.SavedMealPersistence = (*Store)(nil)
+var _ meal.SavedMealPersistence = (*PlanningStore)(nil)
 
 // CreateSavedMeal stores a reusable meal combination and its dishes.
-func (s *Store) CreateSavedMeal(ctx context.Context, _ string, sm meal.SavedMeal) error {
+func (s *PlanningStore) CreateSavedMeal(ctx context.Context, _ string, sm meal.SavedMeal) error {
 	if err := s.authorizeScope(ctx, access.Editor); err != nil {
 		return err
 	}
@@ -87,7 +87,7 @@ func (s *Store) CreateSavedMeal(ctx context.Context, _ string, sm meal.SavedMeal
 }
 
 // GetSavedMeal retrieves a saved meal by ID with its dishes.
-func (s *Store) GetSavedMeal(ctx context.Context, libraryID, id string) (meal.SavedMeal, error) {
+func (s *PlanningStore) GetSavedMeal(ctx context.Context, libraryID, id string) (meal.SavedMeal, error) {
 	if err := s.scopedObject(ctx, "saved_meals", id, access.Viewer); err != nil {
 		return meal.SavedMeal{}, err
 	}
@@ -122,7 +122,7 @@ func (s *Store) GetSavedMeal(ctx context.Context, libraryID, id string) (meal.Sa
 }
 
 // ListSavedMeals returns saved meals in alphabetical order.
-func (s *Store) ListSavedMeals(ctx context.Context, libraryID string, limit, offset int) ([]meal.SavedMeal, int, error) {
+func (s *PlanningStore) ListSavedMeals(ctx context.Context, libraryID string, limit, offset int) ([]meal.SavedMeal, int, error) {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return nil, 0, err
 	}
@@ -192,7 +192,7 @@ func (s *Store) ListSavedMeals(ctx context.Context, libraryID string, limit, off
 }
 
 // UpdateSavedMeal updates a saved meal and its dishes.
-func (s *Store) UpdateSavedMeal(ctx context.Context, libraryID string, sm meal.SavedMeal, expectedRevision uint64) error {
+func (s *PlanningStore) UpdateSavedMeal(ctx context.Context, libraryID string, sm meal.SavedMeal, expectedRevision uint64) error {
 	if err := s.scopedObject(ctx, "saved_meals", sm.ID, access.Editor); err != nil {
 		return err
 	}
@@ -271,7 +271,7 @@ func (s *Store) UpdateSavedMeal(ctx context.Context, libraryID string, sm meal.S
 }
 
 // DeleteSavedMeal deletes a saved meal and its dishes.
-func (s *Store) DeleteSavedMeal(ctx context.Context, libraryID, id string, expectedRevision uint64) error {
+func (s *PlanningStore) DeleteSavedMeal(ctx context.Context, libraryID, id string, expectedRevision uint64) error {
 	if err := s.scopedObject(ctx, "saved_meals", id, access.Editor); err != nil {
 		return err
 	}

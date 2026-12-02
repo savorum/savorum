@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/testfixture"
@@ -13,9 +14,9 @@ import (
 )
 
 func TestSearchRankingOrganizationAndRebuild(t *testing.T) {
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
-	store, err := Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	store, err := OpenStores(ctx, filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,11 +73,11 @@ func TestSearchRankingOrganizationAndRebuild(t *testing.T) {
 		t.Fatalf("diacritics/multi-field tokens: %d", len(got))
 	}
 
-	if _, err := store.db.ExecContext(t.Context(), `INSERT INTO tags(id,name,normalized_name,revision,created_at,updated_at) VALUES('tag-search','Weekend','weekend',1,'2026-09-05T00:00:00Z','2026-09-05T00:00:00Z')`); err != nil {
+	if _, err := store.db.ExecContext(access.SystemContext(t.Context()), `INSERT INTO tags(id,name,normalized_name,revision,created_at,updated_at) VALUES('tag-search','Weekend','weekend',1,'2026-09-05T00:00:00Z','2026-09-05T00:00:00Z')`); err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err := store.db.ExecContext(t.Context(), `INSERT INTO recipe_tags(entry_id,tag_id) VALUES(?,'tag-search')`, entries[0].ID); err != nil {
+	if _, err := store.db.ExecContext(access.SystemContext(t.Context()), `INSERT INTO recipe_tags(entry_id,tag_id) VALUES(?,'tag-search')`, entries[0].ID); err != nil {
 		t.Fatal(err)
 	}
 
@@ -88,7 +89,7 @@ func TestSearchRankingOrganizationAndRebuild(t *testing.T) {
 		t.Fatal(got)
 	}
 
-	if _, err := store.db.ExecContext(t.Context(), `UPDATE tags SET name='Celebration',normalized_name='celebration' WHERE id='tag-search'`); err != nil {
+	if _, err := store.db.ExecContext(access.SystemContext(t.Context()), `UPDATE tags SET name='Celebration',normalized_name='celebration' WHERE id='tag-search'`); err != nil {
 		t.Fatal(err)
 	}
 
@@ -106,7 +107,7 @@ func TestSearchRankingOrganizationAndRebuild(t *testing.T) {
 
 	before := query("saffron")
 
-	if _, err := store.db.ExecContext(t.Context(), `DELETE FROM library_recipes_fts`); err != nil {
+	if _, err := store.db.ExecContext(access.SystemContext(t.Context()), `DELETE FROM library_recipes_fts`); err != nil {
 		t.Fatal(err)
 	}
 
@@ -131,9 +132,9 @@ func TestSearchRankingOrganizationAndRebuild(t *testing.T) {
 }
 
 func TestSearchBookLifecycleAndStablePages(t *testing.T) {
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
-	store, err := Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	store, err := OpenStores(ctx, filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -212,9 +213,9 @@ func TestSearchBookLifecycleAndStablePages(t *testing.T) {
 }
 
 func TestSearchNegationTimeLanguageMadeAndCJK(t *testing.T) {
-	ctx := context.Background()
+	ctx := access.SystemContext(context.Background())
 
-	store, err := Open(ctx, filepath.Join(t.TempDir(), "search-advanced.db"))
+	store, err := OpenStores(ctx, filepath.Join(t.TempDir(), "search-advanced.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

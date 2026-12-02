@@ -16,14 +16,14 @@ import (
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/scalefixture"
 	"github.com/savorum/savorum/internal/storage/files"
-	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 	"github.com/savorum/savorum/internal/units"
 )
 
 func TestSeededBrowseWorkload(t *testing.T) {
 	ctx := context.Background()
 
-	store, err := sqlite.Open(ctx, filepath.Join(t.TempDir(), "library.db"))
+	store, err := sqlitetest.Open(ctx, filepath.Join(t.TempDir(), "library.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,7 +34,7 @@ func TestSeededBrowseWorkload(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := scalefixture.Seed(ctx, store, blobs, 100); err != nil {
+	if err := scalefixture.Seed(ctx, store.DB, blobs, 100); err != nil {
 		t.Fatal(err)
 	}
 
@@ -43,7 +43,7 @@ func TestSeededBrowseWorkload(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	application, err := app.New(store, units.DefaultCatalog(), app.Options{Assets: assetService})
+	application, err := app.New(app.SQLite(store.DB), units.DefaultCatalog(), app.Options{Assets: assetService})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,7 +61,7 @@ func TestSeededBrowseWorkload(t *testing.T) {
 	}
 
 	ctx = access.WithLibrary(identity.WithPrincipal(ctx, principal), "default")
-	if err := verifyFixture(ctx, store, 100, scalefixture.Policy()); err != nil {
+	if err := verifyFixture(ctx, store.DB, 100, scalefixture.Policy()); err != nil {
 		t.Fatal(err)
 	}
 
@@ -96,7 +96,7 @@ func TestSeededBrowseWorkload(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := verifyFixture(ctx, store, 100, scalefixture.Policy()); err == nil {
+	if err := verifyFixture(ctx, store.DB, 100, scalefixture.Policy()); err == nil {
 		t.Error("accepted a fixture with missing facets")
 	}
 

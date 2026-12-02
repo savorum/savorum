@@ -29,6 +29,7 @@ var leaseID = regexp.MustCompile(`^[a-zA-Z0-9_-]{24,128}$`)
 
 // Maintenance serves a local operator channel protected by socket filesystem permissions.
 // Lease state lives beside the database and survives a serving-process restart.
+// Operator requests run under ctx and act with its authority.
 func (m *Monitor) Maintenance(ctx context.Context, socket, statePath string, operators ...http.Handler) (func() error, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -108,7 +109,7 @@ func (m *Monitor) Maintenance(ctx context.Context, socket, statePath string, ope
 		http.NotFound(w, r)
 	})
 
-	server := &http.Server{Handler: m.Handler(handler), ReadHeaderTimeout: time.Second, ReadTimeout: 6 * time.Second, WriteTimeout: 6 * time.Second, MaxHeaderBytes: 4096}
+	server := &http.Server{Handler: m.Handler(handler), BaseContext: func(net.Listener) context.Context { return ctx }, ReadHeaderTimeout: time.Second, ReadTimeout: 6 * time.Second, WriteTimeout: 6 * time.Second, MaxHeaderBytes: 4096}
 	go func() { _ = server.Serve(listener) }()
 
 	return func() error {

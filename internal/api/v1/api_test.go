@@ -18,10 +18,12 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/configuration"
 	"github.com/savorum/savorum/internal/contracttest"
 	"github.com/savorum/savorum/internal/idempotency"
+	"github.com/savorum/savorum/internal/identity"
 	"github.com/savorum/savorum/internal/library"
 	domainmeal "github.com/savorum/savorum/internal/meal"
 	"github.com/savorum/savorum/internal/print"
@@ -31,13 +33,13 @@ import (
 	"github.com/savorum/savorum/internal/shopping"
 	"github.com/savorum/savorum/internal/sref"
 	"github.com/savorum/savorum/internal/storage/files"
-	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 	"github.com/savorum/savorum/internal/testfixture"
 	"github.com/savorum/savorum/internal/units"
 )
 
 var apiTestDatabase = testfixture.DatabaseTemplate(func(path string) error {
-	store, err := sqlite.Open(context.Background(), path)
+	store, err := sqlitetest.Open(access.SystemContext(context.Background()), path)
 	if err != nil {
 		return fmt.Errorf("open API fixture: %w", err)
 	}
@@ -49,7 +51,7 @@ var apiTestDatabase = testfixture.DatabaseTemplate(func(path string) error {
 	return nil
 })
 
-func testAPIStore(t testing.TB) *sqlite.Store {
+func testAPIStore(t testing.TB) *sqlitetest.Stores {
 	t.Helper()
 
 	path, err := apiTestDatabase(t.TempDir())
@@ -57,7 +59,7 @@ func testAPIStore(t testing.TB) *sqlite.Store {
 		t.Fatal(err)
 	}
 
-	store, err := sqlite.Open(context.Background(), path)
+	store, err := sqlitetest.Open(access.SystemContext(context.Background()), path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +69,31 @@ func testAPIStore(t testing.TB) *sqlite.Store {
 	return store
 }
 
-func testAPI(t *testing.T) (*routecatalog.Mux, *sqlite.Store, huma.API) {
+// localMember binds the local account and default library to requests that
+// carry no principal, as the account layer does when sign-in is off.
+func localMember(t testing.TB, store *sqlitetest.Stores, next http.Handler) http.Handler {
+	t.Helper()
+
+	principal, err := store.LocalPrincipal(access.SystemContext(context.Background()))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := r.Context()
+		if _, ok := identity.FromContext(ctx); !ok {
+			ctx = identity.WithPrincipal(ctx, principal)
+		}
+
+		if access.LibraryID(ctx) == "" {
+			ctx = access.WithLibrary(ctx, "default")
+		}
+
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
+
+func testAPI(t *testing.T) (*routecatalog.Mux, *sqlitetest.Stores, huma.API) {
 	t.Helper()
 
 	store := testAPIStore(t)
@@ -109,7 +135,7 @@ func testAPI(t *testing.T) (*routecatalog.Mux, *sqlite.Store, huma.API) {
 	}
 
 	handler, definition, err := New(service, store, printer, Options{
-		Idempotency: idempotency.New(store), Wrap: func(next http.Handler) http.Handler { return contracttest.Handler(t, next) }, Assets: assetService, Configuration: configurationService, Meals: mealService, Shopping: shopping.NewService(store).WithSources(service, mealService),
+		Idempotency: idempotency.New(store), Selection: store, CreationAuthority: store, Cookings: store, Wrap: func(next http.Handler) http.Handler { return contracttest.Handler(t, localMember(t, store, next)) }, Assets: assetService, Configuration: configurationService, Meals: mealService, Shopping: shopping.NewService(store).WithSources(service, mealService),
 	})
 	if err != nil {
 		t.Fatal(err)

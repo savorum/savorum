@@ -11,6 +11,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/importjob"
 	"github.com/savorum/savorum/internal/library"
@@ -53,7 +54,7 @@ func TestSeveralThousandRecipeImport(t *testing.T) {
 	for offset := 0; offset < recipes; offset += library.MaximumImportRecipes {
 		end := min(offset+library.MaximumImportRecipes, recipes)
 
-		started, err := service.Start(context.Background(), importjob.StartRequest{
+		started, err := service.Start(access.SystemContext(context.Background()), importjob.StartRequest{
 			Importer: "CookbookManager", Source: "export.zip", Items: planned[offset:end],
 		})
 		if err != nil {
@@ -81,7 +82,7 @@ func TestSeveralThousandRecipeImport(t *testing.T) {
 		t.Fatalf("largest batch = %d, want no more than 25", largest)
 	}
 
-	jobs, listed, err := service.List(context.Background(), importjob.ListOptions{Limit: 100})
+	jobs, listed, err := service.List(access.SystemContext(context.Background()), importjob.ListOptions{Limit: 100})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,7 +123,7 @@ func TestSeveralThousandRecipeImportReachesTheLibrary(t *testing.T) {
 			}
 		}
 
-		started, err := service.Start(context.Background(), importjob.StartRequest{
+		started, err := service.Start(access.SystemContext(context.Background()), importjob.StartRequest{
 			Importer: "SREF recipe", Source: "migration", Items: suite.planUploads(t, uploads),
 		})
 		if err != nil {

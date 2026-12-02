@@ -16,6 +16,7 @@ import (
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/backupstream"
 	"github.com/savorum/savorum/internal/identity"
+	"github.com/savorum/savorum/internal/storage/sqlite"
 )
 
 func (f fixture) incrementalRequest(t *testing.T, method, target string) *httptest.ResponseRecorder {
@@ -88,12 +89,12 @@ func TestChangeMarkerReportsChangesAfterCollection(t *testing.T) {
 		t.Fatal("collection and release changed the change marker")
 	}
 
-	principal, err := f.handler.Store.LocalPrincipal(t.Context())
+	principal, err := sqlite.NewAccountStore(f.handler.Store).LocalPrincipal(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err := f.handler.Store.CreateLibrary(access.WithLibrary(identity.WithPrincipal(t.Context(), principal), "default"), "Changed"); err != nil {
+	if _, err := sqlite.NewAccountStore(f.handler.Store).CreateLibrary(access.WithLibrary(identity.WithPrincipal(t.Context(), principal), "default"), "Changed"); err != nil {
 		t.Fatal(err)
 	}
 

@@ -24,16 +24,16 @@ import (
 	"github.com/savorum/savorum/internal/federation"
 	"github.com/savorum/savorum/internal/hosting"
 	"github.com/savorum/savorum/internal/identity"
-	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 	"github.com/savorum/savorum/internal/units"
 	"golang.org/x/oauth2"
 )
 
 func TestManagedWebAndNativeSignInUseOrdinaryLocalSessions(t *testing.T) {
-	ctx := t.Context()
+	ctx := access.SystemContext(t.Context())
 	dir := t.TempDir()
 
-	db, err := sqlite.Open(ctx, filepath.Join(dir, "tenant.db"))
+	db, err := sqlitetest.Open(ctx, filepath.Join(dir, "tenant.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,11 +142,11 @@ func TestManagedWebAndNativeSignInUseOrdinaryLocalSessions(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err = app.New(db, units.DefaultCatalog(), app.Options{Configuration: settings}); err == nil {
+	if _, err = app.New(app.SQLite(db.DB), units.DefaultCatalog(), app.Options{Configuration: settings}); err == nil {
 		t.Fatal("hosted instance admitted unauthenticated mode")
 	}
 
-	application, err := app.New(db, units.DefaultCatalog(), app.Options{AuthEnabled: true, Providers: providers, Configuration: settings})
+	application, err := app.New(app.SQLite(db.DB), units.DefaultCatalog(), app.Options{AuthEnabled: true, Providers: providers, Configuration: settings})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -10,7 +10,7 @@ import (
 )
 
 // GroupMappings returns administrator-defined rules without trusting browser claims.
-func (s *Store) GroupMappings(ctx context.Context) ([]identity.GroupMapping, error) {
+func (s *AccountStore) GroupMappings(ctx context.Context) ([]identity.GroupMapping, error) {
 	p, ok := identity.FromContext(ctx)
 	if !ok {
 		return nil, access.ErrForbidden
@@ -51,7 +51,7 @@ func (s *Store) GroupMappings(ctx context.Context) ([]identity.GroupMapping, err
 }
 
 // SetGroupMapping adds or changes one independently managed access source.
-func (s *Store) SetGroupMapping(ctx context.Context, m identity.GroupMapping) (identity.GroupMapping, error) {
+func (s *AccountStore) SetGroupMapping(ctx context.Context, m identity.GroupMapping) (identity.GroupMapping, error) {
 	p, ok := identity.FromContext(ctx)
 	if !ok {
 		return m, access.ErrForbidden
@@ -108,7 +108,7 @@ func (s *Store) SetGroupMapping(ctx context.Context, m identity.GroupMapping) (i
 }
 
 // DeleteGroupMapping removes only membership rows bearing that exact mapping source.
-func (s *Store) DeleteGroupMapping(ctx context.Context, id string) error {
+func (s *AccountStore) DeleteGroupMapping(ctx context.Context, id string) error {
 	p, ok := identity.FromContext(ctx)
 	if !ok {
 		return access.ErrForbidden
@@ -145,7 +145,7 @@ func (s *Store) DeleteGroupMapping(ctx context.Context, id string) error {
 
 // ReconcileProviderGroups consumes only validated provider assertions at successful login.
 // Every rule has its own source; manual grants and other providers remain untouched.
-func (s *Store) ReconcileProviderGroups(ctx context.Context, user, provider string, groups []string) error {
+func (s *AccountStore) ReconcileProviderGroups(ctx context.Context, user, provider string, groups []string) error {
 	if len(groups) > 4096 {
 		return identity.ErrConflict
 	}

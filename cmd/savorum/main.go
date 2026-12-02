@@ -14,7 +14,9 @@ import (
 	// The runtime image has no system zoneinfo; preference time zones need it.
 	_ "time/tzdata"
 
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/hosting"
+	"github.com/spf13/cobra"
 )
 
 // Exit codes are part of the command contract.
@@ -80,4 +82,10 @@ func execute(ctx context.Context, savorum *application, arguments []string, inpu
 	}
 
 	return exitFailure
+}
+
+// maintenanceContext grants offline commands storage authority without a
+// principal. Commands that act as a user bind that user instead.
+func maintenanceContext(cmd *cobra.Command) context.Context {
+	return access.SystemContext(cmd.Context())
 }
