@@ -55,10 +55,11 @@ func (b *Budget) Spend(bytes int64) error {
 	return nil
 }
 
-// Preflight reads only the fixed-size ZIP end records. archive/zip builds one
-// File value per central-directory record; checking the declared count and
-// directory size first prevents an attacker from causing proportional
-// allocation before caller policy is applied. ZIP64 counts are supported.
+// Preflight checks the ZIP end records and walks the central directory before
+// archive/zip builds one File value per record. The declared counts, the
+// directory's position, and the records actually present must agree and stay
+// within caller policy, so an attacker cannot cause proportional allocation
+// first. ZIP64 counts are supported.
 func Preflight(data []byte, maximumEntries int, maximumDirectoryBytes int64) error {
 	const (
 		endSize        = 22
@@ -78,10 +79,19 @@ func Preflight(data []byte, maximumEntries int, maximumDirectoryBytes int64) err
 	for index := start; index >= lower; index-- {
 		if binary.LittleEndian.Uint32(data[index:index+4]) == 0x06054b50 {
 			comment := int(binary.LittleEndian.Uint16(data[index+20 : index+22]))
-			if index+endSize+comment == len(data) {
-				end = index
-				break
+
+			trailing := len(data) - index - endSize
+			if comment > trailing {
+				continue
 			}
+
+			if comment != trailing {
+				return ErrInvalid
+			}
+
+			end = index
+
+			break
 		}
 	}
 
@@ -90,21 +100,33 @@ func Preflight(data []byte, maximumEntries int, maximumDirectoryBytes int64) err
 	}
 
 	entries := uint64(binary.LittleEndian.Uint16(data[end+10 : end+12]))
-
 	directoryBytes := uint64(binary.LittleEndian.Uint32(data[end+12 : end+16]))
-	if entries == 0xffff || directoryBytes == 0xffffffff {
-		if end < zip64Locator || binary.LittleEndian.Uint32(data[end-zip64Locator:end-zip64Locator+4]) != 0x07064b50 {
+	directoryOffset := uint64(binary.LittleEndian.Uint32(data[end+16 : end+20]))
+	directoryEnd := uint64(end)
+
+	if entries == 0xffff || directoryBytes == 0xffffffff || directoryOffset == 0xffffffff {
+		if end < zip64Locator {
 			return ErrInvalid
 		}
 
-		offset := binary.LittleEndian.Uint64(data[end-zip64Locator+8 : end-zip64Locator+16])
-		//nolint:gosec // the length test to its left makes the subtraction non-negative
-		if len(data) < zip64EndMin || offset > uint64(len(data)-zip64EndMin) || binary.LittleEndian.Uint32(data[offset:offset+4]) != 0x06064b50 {
+		locatorPos := end - zip64Locator
+
+		locator := data[locatorPos:end]
+		if binary.LittleEndian.Uint32(locator[:4]) != 0x07064b50 ||
+			binary.LittleEndian.Uint32(locator[4:8]) != 0 ||
+			binary.LittleEndian.Uint32(locator[16:20]) != 1 {
+			return ErrInvalid
+		}
+
+		offset := binary.LittleEndian.Uint64(locator[8:16])
+		if locatorPos < zip64EndMin || offset > uint64(locatorPos-zip64EndMin) || binary.LittleEndian.Uint32(data[offset:offset+4]) != 0x06064b50 {
 			return ErrInvalid
 		}
 
 		entries = binary.LittleEndian.Uint64(data[offset+32 : offset+40])
 		directoryBytes = binary.LittleEndian.Uint64(data[offset+40 : offset+48])
+		directoryOffset = binary.LittleEndian.Uint64(data[offset+48 : offset+56])
+		directoryEnd = offset
 	}
 
 	if maximumEntries > 0 && entries > uint64(maximumEntries) {
@@ -113,6 +135,43 @@ func Preflight(data []byte, maximumEntries int, maximumDirectoryBytes int64) err
 
 	if maximumDirectoryBytes > 0 && directoryBytes > uint64(maximumDirectoryBytes) {
 		return ErrLimit
+	}
+
+	if directoryOffset > directoryEnd || directoryBytes != directoryEnd-directoryOffset {
+		return ErrInvalid
+	}
+
+	return walkDirectory(data[directoryOffset:directoryEnd], entries, maximumEntries)
+}
+
+// walkDirectory counts the central-directory records without allocating per
+// record, and requires the count the end record declares.
+func walkDirectory(directory []byte, expected uint64, maximumEntries int) error {
+	const headerSize = 46
+
+	var count uint64
+
+	for len(directory) > 0 {
+		if len(directory) < headerSize || binary.LittleEndian.Uint32(directory[:4]) != 0x02014b50 {
+			return ErrInvalid
+		}
+
+		count++
+		if maximumEntries > 0 && count > uint64(maximumEntries) {
+			return ErrLimit
+		}
+
+		record := headerSize + int(binary.LittleEndian.Uint16(directory[28:30])) +
+			int(binary.LittleEndian.Uint16(directory[30:32])) + int(binary.LittleEndian.Uint16(directory[32:34]))
+		if record > len(directory) {
+			return ErrInvalid
+		}
+
+		directory = directory[record:]
+	}
+
+	if count != expected {
+		return ErrInvalid
 	}
 
 	return nil

@@ -4,6 +4,30 @@ Notable changes to Savorum Core. Each release publishes
 `ghcr.io/savorum/savorum` and, with PDF and photo import,
 `ghcr.io/savorum/savorum` with a `-documents` tag.
 
+## Unreleased
+
+### Added
+
+- Report a database change marker with each hosting backup collection and on request, so Cloud can skip capturing an unchanged household.
+
+### Changed
+
+- Throttle browser session activity writes and skip idle webhook and automation maintenance writes.
+- Track stored asset and original totals incrementally, reconciling them with the disk periodically.
+- Back off integration workers when storage capacity is exhausted.
+- Stop open live-update streams from keeping a Cloud household awake.
+
+### Fixed
+
+- Fix quarantine recovery purging assets that belong to a library other than the default one.
+- Fix a re-uploaded asset keeping the grace period it had while orphaned.
+- Fix shutdown closing the database before printing, backup streaming, workers, and the maintenance socket stopped.
+- Fix archive preflight accepting a central directory whose records disagree with its declared size or count.
+- Fix requests rewritten to a loopback address being treated as Connect tunnel requests.
+- Fix PDF and photo import tools inheriting the server environment.
+- Fix the web client accepting failed responses without an error body as success.
+- Fix the web client skipping live updates for a local library without authentication.
+
 ## 0.8.0
 
 ### Added

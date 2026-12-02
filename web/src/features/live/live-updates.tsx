@@ -10,10 +10,9 @@ import { isPageActive, watchPageActivity } from "@/lib/page-activity"
 export function LiveUpdates() {
   onMount(() => {
     createEffect(() => {
-      const current = account()
-      const owner = current?.user?.id
-      const library = current?.active_library_id
-      if (!owner || !library || sessionEnded()) return
+      // A local library without authentication has no user, and still streams.
+      const library = account()?.active_library_id
+      if (!library || sessionEnded()) return
       const headers = { "X-Savorum-Library": library }
       let stopped = false
       let cursor = ""

@@ -454,6 +454,15 @@ func (s *Store) CreateWebhookTest(ctx context.Context, scope, id string, fact ev
 // EnqueueWebhookEvents advances its outbox cursor in the same transaction as
 // unique delivery creation. A crash repeats either both or neither operation.
 func (s *Store) EnqueueWebhookEvents(ctx context.Context) error {
+	var pending bool
+	if err := s.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM domain_events WHERE sequence>(SELECT sequence FROM event_consumers WHERE id='webhooks'))`).Scan(&pending); err != nil {
+		return operationError("EnqueueWebhookEvents", err)
+	}
+
+	if !pending && time.Since(time.Unix(0, s.webhookPruned.Load())) < webhookRetentionInterval {
+		return nil
+	}
+
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return operationError("EnqueueWebhookEvents", err)
@@ -481,7 +490,7 @@ func (s *Store) EnqueueWebhookEvents(ctx context.Context) error {
 		}
 	}
 
-	if _, err = tx.ExecContext(ctx, `UPDATE event_consumers SET sequence=? WHERE id='webhooks'`, cursor); err != nil {
+	if _, err = tx.ExecContext(ctx, `UPDATE event_consumers SET sequence=?1 WHERE id='webhooks' AND sequence<>?1`, cursor); err != nil {
 		return operationError("EnqueueWebhookEvents", err)
 	}
 	// Unconsumed outbox facts are never pruned. SSE replay is independently
@@ -503,8 +512,18 @@ func (s *Store) EnqueueWebhookEvents(ctx context.Context) error {
 		return operationError("EnqueueWebhookEvents", err)
 	}
 
-	return operationError("EnqueueWebhookEvents", tx.Commit())
+	if err = tx.Commit(); err != nil {
+		return operationError("EnqueueWebhookEvents", err)
+	}
+
+	s.webhookPruned.Store(time.Now().UnixNano())
+
+	return nil
 }
+
+// webhookRetentionInterval spaces outbox and delivery pruning when no new
+// facts arrive, so an idle dispatcher does not take the writer every tick.
+const webhookRetentionInterval = time.Minute
 
 // DueWebhookDeliveries is a bounded worker read excluding paused and deleted scopes.
 func (s *Store) DueWebhookDeliveries(ctx context.Context) ([]webhook.Delivery, error) {

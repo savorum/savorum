@@ -127,3 +127,70 @@ func TestRefusedAutomationJobIsRecordedAsFailedOnce(t *testing.T) {
 		t.Fatalf("failed job failed again: %v", err)
 	}
 }
+
+func TestBrowserSessionActivityWritesAreThrottled(t *testing.T) {
+	ctx := t.Context()
+	store := openStore(ctx, t)
+
+	admin, err := store.BootstrapAdmin(ctx, "admin", "Admin", "long passphrase for admin")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	session, err := store.CreateSession(ctx, admin.UserID, "local", time.Hour, 24*time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	lastSeen := func() int64 {
+		t.Helper()
+
+		var seen int64
+		if err := store.db.QueryRowContext(ctx, "SELECT last_seen FROM browser_sessions WHERE token_hash=?", tokenHash(session.Token)).Scan(&seen); err != nil {
+			t.Fatal(err)
+		}
+
+		return seen
+	}
+
+	for _, step := range []struct {
+		age     int
+		refresh bool
+	}{{age: 30, refresh: false}, {age: 120, refresh: true}} {
+		if _, err := store.db.ExecContext(ctx, "UPDATE browser_sessions SET last_seen=unixepoch()-? WHERE token_hash=?", step.age, tokenHash(session.Token)); err != nil {
+			t.Fatal(err)
+		}
+
+		before := lastSeen()
+
+		if _, _, err := store.ResolveSession(ctx, session.Token); err != nil {
+			t.Fatal(err)
+		}
+
+		if refreshed := lastSeen() != before; refreshed != step.refresh {
+			t.Fatalf("activity %ds old: refreshed=%t, want %t", step.age, refreshed, step.refresh)
+		}
+	}
+}
+
+func TestIdleWebhookDispatchDoesNotTakeTheWriter(t *testing.T) {
+	ctx := t.Context()
+	store := openStore(ctx, t)
+
+	if err := store.EnqueueWebhookEvents(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	pruned := store.webhookPruned.Load()
+	if pruned == 0 {
+		t.Fatal("first dispatch did not run retention")
+	}
+
+	if err := store.EnqueueWebhookEvents(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	if store.webhookPruned.Load() != pruned {
+		t.Fatal("idle dispatch opened a write transaction")
+	}
+}

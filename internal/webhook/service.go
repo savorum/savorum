@@ -119,12 +119,14 @@ func (s *Service) secret(ctx context.Context) (string, string, error) {
 
 	release, err := diskspace.Shared.Reserve(s.directory, uint64(len(secret)), 1, diskspace.ReserveBytes)
 	if err != nil {
+		s.budget.ReconcileOriginals()
 		return "", "", err
 	}
 	defer release()
 
 	f, err := s.secrets.OpenFile(ref, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
+		s.budget.ReconcileOriginals()
 		return "", "", operationError("secret", err)
 	}
 
@@ -139,11 +141,21 @@ func (s *Service) secret(ctx context.Context) (string, string, error) {
 	}
 
 	if err != nil {
-		_ = s.secrets.Remove(ref)
+		_ = s.removeSecret(ref)
 		return "", "", operationError("secret", err)
 	}
 
 	return ref, secret, nil
+}
+
+func (s *Service) removeSecret(ref string) error {
+	err := s.secrets.Remove(ref)
+	if err == nil || errors.Is(err, os.ErrNotExist) {
+		s.budget.ReconcileOriginals()
+		return nil
+	}
+
+	return fmt.Errorf("remove retired webhook key: %w", err)
 }
 
 // Save validates destination and event scope before a conditional configuration write.
@@ -187,7 +199,7 @@ func (s *Service) Save(ctx context.Context, scope, id string, input Input, expec
 	saved, err := s.repository.SaveWebhook(ctx, scope, value, expected, "settings")
 	if err != nil {
 		if value.SecretRef != "" {
-			_ = s.secrets.Remove(value.SecretRef)
+			_ = s.removeSecret(value.SecretRef)
 		}
 
 		return Grant{}, operationError("Save", err)
@@ -226,11 +238,11 @@ func (s *Service) Rotate(ctx context.Context, scope, id string, expected uint64)
 
 	saved, err := s.repository.SaveWebhook(ctx, scope, current, expected, "rotation")
 	if err != nil {
-		_ = s.secrets.Remove(ref)
+		_ = s.removeSecret(ref)
 		return Grant{}, operationError("Rotate", err)
 	}
 
-	_ = s.secrets.Remove(previous)
+	_ = s.removeSecret(previous)
 
 	return Grant{Subscription: saved, Secret: secret}, nil
 }
@@ -254,11 +266,7 @@ func (s *Service) Delete(ctx context.Context, scope, id string, expected uint64)
 		return operationError("Delete", err)
 	}
 
-	if err := s.secrets.Remove(current.SecretRef); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("remove retired webhook key: %w", err)
-	}
-
-	return nil
+	return s.removeSecret(current.SecretRef)
 }
 
 // Deliveries returns bounded history after checking management authority.

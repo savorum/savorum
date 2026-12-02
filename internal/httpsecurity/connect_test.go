@@ -7,21 +7,25 @@ import (
 	"testing"
 )
 
-func TestConnectOriginRequiresLoopbackAgentAndKeepsLocalOrigin(t *testing.T) {
+func TestConnectOriginRequiresTunnelAndKeepsLocalOrigin(t *testing.T) {
 	remote := "https://25e155cd-a53f-4797-91bf-38e056570a59.connect.test"
 
 	handler := NewHandler(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) }), Options{
 		ListenAddress: "127.0.0.1:8080", ConnectOrigin: remote,
 		ApplicationOrigin: func(context.Context) (string, error) { return "http://127.0.0.1:8080", nil },
 	})
+	tunnel := ConnectTransport(handler)
+
 	for _, tc := range []struct {
 		name, host, origin, peer string
+		handler                  http.Handler
 		want                     int
 	}{
-		{"remote agent", "25e155cd-a53f-4797-91bf-38e056570a59.connect.test", remote, "127.0.0.1:41000", http.StatusNoContent},
-		{"local browser", "127.0.0.1:8080", "http://127.0.0.1:8080", "127.0.0.1:41000", http.StatusNoContent},
-		{"remote untrusted peer", "25e155cd-a53f-4797-91bf-38e056570a59.connect.test", remote, "198.51.100.9:41000", http.StatusMisdirectedRequest},
-		{"wrong origin", "25e155cd-a53f-4797-91bf-38e056570a59.connect.test", "https://other.test", "127.0.0.1:41000", http.StatusForbidden},
+		{"tunnel", "25e155cd-a53f-4797-91bf-38e056570a59.connect.test", remote, "127.0.0.1:41000", tunnel, http.StatusNoContent},
+		{"local browser", "127.0.0.1:8080", "http://127.0.0.1:8080", "127.0.0.1:41000", handler, http.StatusNoContent},
+		{"loopback peer outside the tunnel", "25e155cd-a53f-4797-91bf-38e056570a59.connect.test", remote, "127.0.0.1:41000", handler, http.StatusMisdirectedRequest},
+		{"remote untrusted peer", "25e155cd-a53f-4797-91bf-38e056570a59.connect.test", remote, "198.51.100.9:41000", handler, http.StatusMisdirectedRequest},
+		{"wrong origin", "25e155cd-a53f-4797-91bf-38e056570a59.connect.test", "https://other.test", "127.0.0.1:41000", tunnel, http.StatusForbidden},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "http://"+tc.host+"/api/v1/account/login", nil)
@@ -29,7 +33,7 @@ func TestConnectOriginRequiresLoopbackAgentAndKeepsLocalOrigin(t *testing.T) {
 			r.Header.Set("Origin", tc.origin)
 
 			w := httptest.NewRecorder()
-			handler.ServeHTTP(w, r)
+			tc.handler.ServeHTTP(w, r)
 
 			if w.Code != tc.want {
 				t.Fatalf("status=%d body=%s", w.Code, w.Body.String())

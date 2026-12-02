@@ -12,8 +12,14 @@ vi.mock("@/api/capabilities", () => ({
 }))
 vi.mock("@/api/live-events", () => ({ publish: vi.fn() }))
 vi.mock("@/api/session", () => ({ sessionFetch: vi.fn() }))
+const accountState = vi.hoisted(() => ({
+  current: { user: { id: "cook" }, active_library_id: "home" } as {
+    user?: { id: string }
+    active_library_id: string
+  },
+}))
 vi.mock("@/features/account/account-state", () => ({
-  account: () => ({ user: { id: "cook" }, active_library_id: "home" }),
+  account: () => accountState.current,
   sessionEnded: () => false,
 }))
 
@@ -102,4 +108,16 @@ test("initial resync sets the cursor without refreshing, later resyncs refresh",
 
   render(() => <LiveUpdates />)
   await waitFor(() => expect(publish).toHaveBeenCalledTimes(1))
+})
+
+test("a local library without a signed-in user still follows changes", async () => {
+  accountState.current = { active_library_id: "home" }
+  vi.mocked(sessionFetch).mockReset()
+  vi.mocked(sessionFetch).mockImplementation(async () => openStream())
+  try {
+    render(() => <LiveUpdates />)
+    await waitFor(() => expect(sessionFetch).toHaveBeenCalledTimes(1))
+  } finally {
+    accountState.current = { user: { id: "cook" }, active_library_id: "home" }
+  }
 })

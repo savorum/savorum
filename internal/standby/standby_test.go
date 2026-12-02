@@ -71,6 +71,24 @@ func TestHealthChecksDoNotRenewInactivity(t *testing.T) {
 	}
 }
 
+func TestOpenEventStreamsDoNotHoldTheInstanceAwake(t *testing.T) {
+	m := New()
+	m.lastActive = time.Now().Add(-time.Hour)
+	entered, release := make(chan struct{}), make(chan struct{})
+
+	handler := m.Handler(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { close(entered); <-release }))
+	go handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/v1/events", nil))
+
+	<-entered
+
+	defer close(release)
+
+	available := func(context.Context) (bool, error) { return false, nil }
+	if !m.tryStop(context.Background(), time.Now(), time.Minute, available) {
+		t.Fatal("an open event stream prevented standby")
+	}
+}
+
 func TestStandbyDeferralDiagnostics(t *testing.T) {
 	var output bytes.Buffer
 

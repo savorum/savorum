@@ -281,11 +281,18 @@ carries `Authorization: Bearer TOKEN`, an EdDSA JWT with
    with the collection `id`. `409` means a collection is already running.
 2. `GET /api/v1/hosting/backups/incremental/{id}` returns `202` while
    preparing, `500` on failure, or a tar stream of the manifest, SQLite
-   snapshot and referenced webhook keys.
+   snapshot and referenced webhook keys. The `X-Savorum-Change-Marker` header
+   carries the snapshot's change marker.
 3. `GET /api/v1/hosting/backups/incremental/{id}/assets/{sha256}` streams one
    original. Fetch only originals missing from your previous verified
    snapshot.
 4. `DELETE /api/v1/hosting/backups/incremental/{id}` releases the collection.
+
+`GET /api/v1/hosting/backups/incremental` returns `{"change_marker": "..."}`
+without starting a collection. Each committed transaction that changes rows
+replaces the marker, so a marker equal to a snapshot's means the database has
+not changed since that snapshot. A process that opens the database without
+`serve`'s storage limits replaces the marker when it opens.
 
 A collection expires 30 minutes after creation. A failure while streaming
 aborts the connection. Originals are pinned with hard links, so the backup

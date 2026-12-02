@@ -109,6 +109,7 @@ type Repository interface {
 	AuthorizeAssetIngest(ctx context.Context) error
 	RegisterStoredAsset(ctx context.Context, blob Blob, orphanedAt time.Time) (Blob, error)
 	GetStoredAsset(ctx context.Context, id ID) (Blob, error)
+	StoredAssetExists(ctx context.Context, id ID) (bool, error)
 	ListStoredAssets(ctx context.Context) ([]Blob, error)
 	ListOrphanedAssets(ctx context.Context, cutoff time.Time, limit int) ([]Blob, error)
 	DeleteOrphanedAsset(ctx context.Context, id ID, cutoff time.Time, deleteBlob func(Blob) error) (bool, error)

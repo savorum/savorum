@@ -109,6 +109,10 @@ func (s *Store) CreateSession(ctx context.Context, userID, provider string, idle
 	return session, nil
 }
 
+// sessionRefreshInterval bounds session-activity writes, in seconds, to one per
+// session per interval so authenticated reads do not each start a write.
+const sessionRefreshInterval = 60
+
 // ResolveSession checks both deadlines and revocation before refreshing idle expiration.
 func (s *Store) ResolveSession(ctx context.Context, token string) (identity.Principal, identity.Session, error) {
 	var p identity.Principal
@@ -134,8 +138,10 @@ func (s *Store) ResolveSession(ctx context.Context, token string) (identity.Prin
 	session.IdleExpires = time.Unix(idle, 0).UTC()
 
 	session.AbsoluteExpires = time.Unix(absolute, 0).UTC()
-	if _, err := s.db.ExecContext(ctx, `UPDATE browser_sessions SET last_seen=unixepoch(),idle_expires=min(unixepoch()+idle_seconds,absolute_expires) WHERE id=? AND revoked_at IS NULL`, session.ID); err != nil && !isCapacityError(err) {
-		return p, session, fmt.Errorf("refresh session: %w", err)
+	if time.Now().Unix()-seen > sessionRefreshInterval {
+		if _, err := s.db.ExecContext(ctx, `UPDATE browser_sessions SET last_seen=unixepoch(),idle_expires=min(unixepoch()+idle_seconds,absolute_expires) WHERE id=? AND revoked_at IS NULL AND last_seen<unixepoch()-?`, session.ID, sessionRefreshInterval); err != nil && !isCapacityError(err) {
+			return p, session, fmt.Errorf("refresh session: %w", err)
+		}
 	}
 
 	return p, session, nil

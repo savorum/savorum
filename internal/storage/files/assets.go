@@ -426,6 +426,8 @@ func (s *AssetStore) Delete(_ context.Context, id assets.ID) error {
 		return fmt.Errorf("delete asset: %w", err)
 	}
 
+	s.budget.ReconcileOriginals()
+
 	return nil
 }
 
@@ -606,6 +608,8 @@ func (s *AssetStore) PurgeQuarantined(_ context.Context, id assets.ID) error {
 	} else if err != nil {
 		return fmt.Errorf("purge quarantined asset: %w", err)
 	}
+
+	s.budget.ReconcileOriginals()
 
 	if err := syncDirectory(filepath.Join(s.root, quarantineDirectory)); err != nil {
 		return fmt.Errorf("sync asset quarantine directory: %w", err)

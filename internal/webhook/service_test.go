@@ -344,3 +344,39 @@ func TestSecretEnvelopeRejectionPublishesNothing(t *testing.T) {
 		t.Fatalf("cleanup did not restore admission: %v", err)
 	}
 }
+
+func TestRemovingSecretReclaimsOriginalsBudget(t *testing.T) {
+	directory := t.TempDir()
+	budget := storagebudget.New(t.TempDir(), testDurableLimit)
+	budget.AddRetainedRoot(directory)
+	budget.SetDatabaseUsage(func(context.Context) (int64, error) { return 0, nil })
+
+	service, err := New(nil, directory, DestinationPolicy{}, 3, budget)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer service.Close()
+
+	ctx, release, err := budget.Acquire(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+
+	ref, secret, err := service.secret(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if size, err := budget.Originals(ctx); err != nil || size != int64(len(secret)) {
+		t.Fatalf("originals before removal = %d, %v", size, err)
+	}
+
+	if err := service.removeSecret(ref); err != nil {
+		t.Fatal(err)
+	}
+
+	if size, err := budget.Originals(ctx); err != nil || size != 0 {
+		t.Fatalf("originals after removal = %d, %v", size, err)
+	}
+}

@@ -7,6 +7,7 @@ import (
 	"crypto/ed25519"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -49,6 +50,7 @@ type job struct {
 	createdAt time.Time
 	readyAt   time.Time
 	assets    map[string]administration.IncrementalAsset
+	marker    string
 	retention time.Duration
 	cancel    context.CancelFunc
 }
@@ -71,10 +73,12 @@ type Handler struct {
 	Now     func() time.Time
 	Logger  *slog.Logger
 
-	mu      sync.Mutex
-	current *job
-	used    map[string]time.Time
-	cleaned bool
+	mu        sync.Mutex
+	current   *job
+	used      map[string]time.Time
+	cleaned   bool
+	closed    bool
+	preparing sync.WaitGroup
 }
 
 func (h *Handler) now() time.Time {
@@ -195,6 +199,29 @@ func (h *Handler) expire() {
 
 	if h.now().Sub(since) > retention {
 		h.discard()
+	}
+}
+
+// Shutdown abandons the current backup and waits for its preparation, which
+// reads the database, to stop.
+func (h *Handler) Shutdown(ctx context.Context) error {
+	h.mu.Lock()
+	h.closed = true
+	h.discard()
+	h.mu.Unlock()
+
+	done := make(chan struct{})
+
+	go func() {
+		h.preparing.Wait()
+		close(done)
+	}()
+
+	select {
+	case <-done:
+		return nil
+	case <-ctx.Done():
+		return fmt.Errorf("wait for backup preparation: %w", ctx.Err())
 	}
 }
 

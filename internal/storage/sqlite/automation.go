@@ -377,7 +377,18 @@ func (s *Store) RecoverAutomationJobs(ctx context.Context) error {
 
 // ExpireAutomationJobs removes private payloads and returns opaque artifact IDs.
 func (s *Store) ExpireAutomationJobs(ctx context.Context) ([]string, error) {
-	rows, err := s.db.QueryContext(ctx, `DELETE FROM automation_jobs WHERE expires_at<=? RETURNING id`, time.Now().Unix())
+	now := time.Now().Unix()
+
+	var expired bool
+	if err := s.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM automation_jobs WHERE expires_at<=?)`, now).Scan(&expired); err != nil {
+		return nil, operationError("ExpireAutomationJobs", err)
+	}
+
+	if !expired {
+		return []string{}, nil
+	}
+
+	rows, err := s.db.QueryContext(ctx, `DELETE FROM automation_jobs WHERE expires_at<=? RETURNING id`, now)
 	if err != nil {
 		return nil, operationError("ExpireAutomationJobs", err)
 	}
