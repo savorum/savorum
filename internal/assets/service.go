@@ -243,13 +243,13 @@ func (s *Service) reuseStoredAsset(ctx context.Context, blob Blob) (Blob, bool, 
 	}
 
 	repository, ok := s.repository.(interface {
-		ReuseStoredAsset(context.Context, ID) (Blob, error)
+		ReuseStoredAsset(context.Context, ID, time.Time) (Blob, error)
 	})
 	if !ok {
 		return Blob{}, false, nil
 	}
 
-	existing, err := repository.ReuseStoredAsset(ctx, blob.ID)
+	existing, err := repository.ReuseStoredAsset(ctx, blob.ID, s.now().UTC())
 	if err != nil && !errors.Is(err, ErrNotFound) {
 		return Blob{}, false, err
 	}
@@ -596,13 +596,13 @@ func (s *Service) recoverQuarantine(ctx context.Context) error {
 	}
 
 	for _, id := range ids {
-		_, metadataErr := s.repository.GetStoredAsset(ctx, id)
+		registered, metadataErr := s.repository.StoredAssetExists(ctx, id)
 		switch {
-		case metadataErr == nil:
+		case metadataErr == nil && registered:
 			if err := s.store.RestoreQuarantined(context.WithoutCancel(ctx), id); err != nil {
 				return fmt.Errorf("restore quarantined asset %q: %w", id, err)
 			}
-		case errors.Is(metadataErr, ErrNotFound):
+		case metadataErr == nil:
 			if err := s.store.PurgeQuarantined(context.WithoutCancel(ctx), id); err != nil && !errors.Is(err, ErrNotFound) {
 				return fmt.Errorf("purge quarantined asset %q: %w", id, err)
 			}

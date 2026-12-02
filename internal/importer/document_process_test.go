@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -245,5 +246,39 @@ func TestDocumentPDFRendersOnlyBlankPages(t *testing.T) {
 	text, err := (localOCR{}).Extract(t.Context(), "input.pdf", []byte("%PDF-1.7"))
 	if err != nil || !strings.Contains(text, "2 eggs") || !strings.Contains(text, "Beat eggs.") {
 		t.Fatalf("text=%q error=%v", text, err)
+	}
+}
+
+func TestDocumentToolsDoNotInheritServerSecrets(t *testing.T) {
+	t.Setenv("SAVORUM_TEST_SECRET", "secret")
+
+	command, err := documentCommand(t.Context(), "sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, entry := range command.Env {
+		if strings.HasPrefix(entry, "SAVORUM_TEST_SECRET=") {
+			t.Fatal("document tool inherited a server variable")
+		}
+	}
+
+	if !slices.ContainsFunc(command.Env, func(entry string) bool { return strings.HasPrefix(entry, "PATH=") }) {
+		t.Fatal("document tool lost PATH")
+	}
+}
+
+func TestOCRToolInheritsModelDirectory(t *testing.T) {
+	models := t.TempDir()
+	t.Setenv("SAVORUM_OCR_MODELS", models)
+	withTools(t, toolPath(t, map[string]string{"ocr-models": `printf '%s' "$SAVORUM_OCR_MODELS"`}))
+
+	out := cappedBuffer{max: 1024}
+	if err := runOCRTool(t.Context(), &out, "ocr-models"); err != nil {
+		t.Fatal(err)
+	}
+
+	if out.b.String() != models {
+		t.Fatalf("OCR model directory = %q, want %q", out.b.String(), models)
 	}
 }

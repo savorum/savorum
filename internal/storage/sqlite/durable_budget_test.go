@@ -245,6 +245,8 @@ func TestDurableBudgetOriginalIngestionOrphanRestartAndDedup(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	budget.ReconcileOriginals()
+
 	if _, err = blobs.Put(t.Context(), strings.NewReader(data), assets.IngestOptions{MediaType: "image/svg+xml"}); err != nil {
 		t.Fatal(err)
 	}
@@ -742,5 +744,43 @@ func TestDurableBudgetEmergencyCleanupRejectsNetGrowth(t *testing.T) {
 	var length int
 	if err = s.db.QueryRowContext(t.Context(), "SELECT length(CAST(value AS BLOB)) FROM budget_probe").Scan(&length); err != nil || length != 1024 {
 		t.Fatalf("emergency rollback: %d %v", length, err)
+	}
+}
+
+func TestDurableBudgetMaintainedManifestRejectsLaterOverflow(t *testing.T) {
+	prior := debug.SetMemoryLimit(16 << 20)
+	defer debug.SetMemoryLimit(prior)
+
+	root := t.TempDir()
+	budget := storagebudget.New(filepath.Join(root, "originals"), testDurableLimit)
+
+	s, err := Open(t.Context(), filepath.Join(root, "data.db"), WithDurableBudget(budget))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+
+	register := func(fill string, media string) error {
+		hash := strings.Repeat(fill, 64)
+		_, err := s.RegisterStoredAsset(t.Context(), assets.Blob{ID: assets.ID("sha256:" + hash), ContentHash: hash, StorageKey: "sha256/" + fill + fill + "/" + fill + fill + "/" + hash, MediaType: media, Size: 1}, time.Now())
+
+		return err
+	}
+
+	if err := register("b", "image/png"); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := register("c", "image/"+strings.Repeat("&", 1<<20)); !errors.Is(err, storagebudget.ErrCapacity) {
+		t.Fatalf("maintained manifest accepted overflow: %v", err)
+	}
+
+	if err := register("d", "image/png"); err != nil {
+		t.Fatalf("rejected transaction left manifest accounting behind: %v", err)
+	}
+
+	registered, err := s.ListStoredAssets(t.Context())
+	if err != nil || len(registered) != 2 {
+		t.Fatalf("registered = %d %v", len(registered), err)
 	}
 }

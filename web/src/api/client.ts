@@ -184,7 +184,7 @@ export function unwrapItems<T>(result: Result<{ items?: T[] | null }>, fallback:
 
 /** A change that returns nothing; only its refusal is interesting. */
 export function expectOk(result: Result<unknown>, fallback: string): void {
-  if (result.error) throw failure(result, fallback)
+  if (result.error || !result.response.ok) throw failure(result, fallback)
 }
 
 export function ifMatch(revision: number): string {

@@ -65,6 +65,8 @@ type Service struct {
 	mutex    sync.Mutex
 	jobs     map[string]*renderJob
 	stats    WorkloadStats
+	running  sync.WaitGroup
+	closed   bool
 }
 
 // NewService composes the print subsystem. The asset opener is optional: an
@@ -207,6 +209,10 @@ func (s *Service) admit(request renderRequest) (*renderJob, error) {
 		return existing, nil
 	}
 
+	if s.closed {
+		return nil, ErrBusy
+	}
+
 	select {
 	case s.slots <- struct{}{}:
 	default:
@@ -222,7 +228,7 @@ func (s *Service) admit(request renderRequest) (*renderJob, error) {
 	s.stats.Accepted++
 
 	s.stats.Queued++
-	go s.run(job)
+	s.running.Go(func() { s.run(job) })
 
 	return job, nil
 }
@@ -289,6 +295,32 @@ func (s *Service) run(job *renderJob) {
 
 	<-s.active
 	s.finish(job, artifact, nil)
+}
+
+// Shutdown refuses new renders, cancels admitted ones, and waits for them to
+// release the library and asset readers.
+func (s *Service) Shutdown(ctx context.Context) error {
+	s.mutex.Lock()
+	s.closed = true
+
+	for _, job := range s.jobs {
+		job.cancel()
+	}
+	s.mutex.Unlock()
+
+	done := make(chan struct{})
+
+	go func() {
+		s.running.Wait()
+		close(done)
+	}()
+
+	select {
+	case <-done:
+		return nil
+	case <-ctx.Done():
+		return fmt.Errorf("wait for print renders: %w", ctx.Err())
+	}
 }
 
 func (s *Service) finish(job *renderJob, artifact Artifact, err error) {

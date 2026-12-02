@@ -455,18 +455,11 @@ func connectRequest(request *http.Request, origin string) bool {
 		return false
 	}
 
-	if trusted, _ := request.Context().Value(connectTransportKey{}).(bool); trusted {
-		return true
-	}
+	// Only the tunnel handler marks Connect requests. RemoteAddr may already be
+	// a forwarded client address, so a loopback peer proves nothing.
+	trusted, _ := request.Context().Value(connectTransportKey{}).(bool)
 
-	host, _, err := net.SplitHostPort(request.RemoteAddr)
-	if err != nil {
-		return false
-	}
-
-	ip := net.ParseIP(host)
-
-	return ip != nil && ip.IsLoopback()
+	return trusted
 }
 
 func parseOrigin(value string) (*url.URL, error) {

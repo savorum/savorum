@@ -16,6 +16,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync/atomic"
 
 	"github.com/savorum/savorum/internal/storage/filepolicy"
 	"github.com/savorum/savorum/internal/storagebudget"
@@ -47,6 +48,8 @@ type Store struct {
 	dsn    string
 	path   string
 	policy filepolicy.Policy
+	// webhookPruned is when webhook retention last ran, in Unix nanoseconds.
+	webhookPruned atomic.Int64
 }
 
 // OpenOption configures a Store while it is opened.
@@ -157,6 +160,15 @@ func Open(ctx context.Context, path string, options ...OpenOption) (*Store, erro
 	if err := store.rebuildProjections(ctx); err != nil {
 		_ = store.db.Close()
 		return nil, err
+	}
+
+	// Only the capacity fence records changes, so an unfenced writer replaces
+	// the marker up front.
+	if settings.budget == nil && !settings.headroom {
+		if _, err := store.db.ExecContext(ctx, "UPDATE change_marker SET token=lower(hex(randomblob(16)))"); err != nil {
+			_ = store.db.Close()
+			return nil, fmt.Errorf("replace change marker: %w", err)
+		}
 	}
 
 	return store, nil

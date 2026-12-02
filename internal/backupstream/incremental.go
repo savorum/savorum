@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/savorum/savorum/internal/administration"
+	"github.com/savorum/savorum/internal/storage/sqlite"
 )
 
 // IncrementalPath collects a coherent native tree through collection-scoped tokens.
@@ -22,6 +23,11 @@ const IncrementalPath = Path + "/incremental"
 func (h *Handler) incrementalRequest(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == IncrementalPath && r.Method == http.MethodPost {
 		h.startIncremental(w, r)
+		return
+	}
+
+	if r.URL.Path == IncrementalPath && r.Method == http.MethodGet {
+		h.changeMarker(w, r)
 		return
 	}
 
@@ -45,6 +51,19 @@ func (h *Handler) incrementalRequest(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.collectIncremental(w, r, parts)
+}
+
+// changeMarker reports the current change marker, which matches the marker of
+// a collected snapshot exactly when no row changed since.
+func (h *Handler) changeMarker(w http.ResponseWriter, r *http.Request) {
+	marker, err := h.Store.ChangeMarker(r.Context())
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "change_marker_unavailable"})
+		return
+	}
+
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, map[string]string{"change_marker": marker})
 }
 
 func (h *Handler) startIncremental(w http.ResponseWriter, r *http.Request) {
@@ -91,6 +110,11 @@ func (h *Handler) startIncremental(w http.ResponseWriter, r *http.Request) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
+	if h.closed {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "shutting_down"})
+		return
+	}
+
 	if err := h.cleanAbandoned(); err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "workspace_cleanup_failed"})
 		return
@@ -122,7 +146,7 @@ func (h *Handler) startIncremental(w http.ResponseWriter, r *http.Request) {
 	current := &job{id: rand.Text(), state: preparing, directory: directory, createdAt: h.now(), retention: timeout, cancel: cancel}
 
 	h.current = current
-	go h.prepareIncremental(ctx, current, maxBytes, limits)
+	h.preparing.Go(func() { h.prepareIncremental(ctx, current, maxBytes, limits) })
 
 	context.AfterFunc(ctx, func() {
 		h.mu.Lock()
@@ -173,6 +197,12 @@ func (h *Handler) cleanAbandoned() error {
 
 func (h *Handler) prepareIncremental(ctx context.Context, current *job, maxBytes int64, budgets ...administration.Limits) {
 	assets, err := administration.PrepareIncremental(ctx, h.Store, h.AssetRoot, h.WebhookDirectory, current.directory, current.createdAt, maxBytes, budgets...)
+
+	var marker string
+	if err == nil {
+		marker, err = sqlite.SnapshotChangeMarker(ctx, filepath.Join(current.directory, "native", "savorum.db"))
+	}
+
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
@@ -195,6 +225,7 @@ func (h *Handler) prepareIncremental(ctx context.Context, current *job, maxBytes
 		current.assets[asset.SHA256] = asset
 	}
 
+	current.marker = marker
 	current.state, current.readyAt = ready, h.now()
 }
 
@@ -261,9 +292,11 @@ func (h *Handler) collectIncremental(w http.ResponseWriter, r *http.Request, par
 		return
 	}
 
+	marker := current.marker
 	h.mu.Unlock()
 	w.Header().Set("Content-Type", "application/x-tar")
 	w.Header().Set("X-Savorum-Collection", current.id)
+	w.Header().Set("X-Savorum-Change-Marker", marker)
 	w.Header().Set("Cache-Control", "no-store")
 
 	_ = http.NewResponseController(w).SetWriteDeadline(time.Time{})

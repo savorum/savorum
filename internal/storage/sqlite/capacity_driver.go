@@ -7,9 +7,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/savorum/savorum/internal/storagebudget"
 )
@@ -122,6 +125,63 @@ type capacityConnector struct {
 	budget    *storagebudget.Coordinator
 	headroom  bool
 	reserve   func(string, uint64, uint64, uint64) (func(), error)
+	manifest  manifestCount
+}
+
+// manifestCount is the native-manifest size as of the last commit. Write
+// transactions add the encoded size of the asset rows they change, which a
+// temporary trigger log records, and a full scan reconciles it periodically.
+type manifestCount struct {
+	mu      sync.Mutex
+	total   int64
+	scanned time.Time
+	valid   bool
+}
+
+func (m *manifestCount) current() (int64, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	if !m.valid || time.Since(m.scanned) >= storagebudget.OriginalsReconcileInterval {
+		return 0, false
+	}
+
+	return m.total, true
+}
+
+func (m *manifestCount) set(total int64, scanned time.Time) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	m.total, m.valid = total, true
+	if !scanned.IsZero() {
+		m.scanned = scanned
+	}
+}
+
+func (m *manifestCount) invalidate() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	m.valid = false
+}
+
+var assetChangeLog = []string{
+	`CREATE TEMP TABLE IF NOT EXISTS capacity_asset_changes(
+		sign INTEGER NOT NULL, id TEXT, storage_key TEXT, content_hash TEXT, size INTEGER, media_type TEXT)`,
+	`CREATE TEMP TRIGGER IF NOT EXISTS capacity_asset_insert AFTER INSERT ON main.assets
+	WHEN NEW.storage_key IS NOT NULL BEGIN
+		INSERT INTO capacity_asset_changes VALUES(1, NEW.id, NEW.storage_key, NEW.content_hash, NEW.size, NEW.media_type);
+	END`,
+	`CREATE TEMP TRIGGER IF NOT EXISTS capacity_asset_delete AFTER DELETE ON main.assets
+	WHEN OLD.storage_key IS NOT NULL BEGIN
+		INSERT INTO capacity_asset_changes VALUES(-1, OLD.id, OLD.storage_key, OLD.content_hash, OLD.size, OLD.media_type);
+	END`,
+	`CREATE TEMP TRIGGER IF NOT EXISTS capacity_asset_update AFTER UPDATE OF id, storage_key, content_hash, size, media_type ON main.assets
+	BEGIN
+		INSERT INTO capacity_asset_changes SELECT -1, OLD.id, OLD.storage_key, OLD.content_hash, OLD.size, OLD.media_type WHERE OLD.storage_key IS NOT NULL;
+		INSERT INTO capacity_asset_changes SELECT 1, NEW.id, NEW.storage_key, NEW.content_hash, NEW.size, NEW.media_type WHERE NEW.storage_key IS NOT NULL;
+	END`,
 }
 
 func (c *capacityConnector) Driver() driver.Driver { return c.base }
@@ -165,6 +225,11 @@ type capacityConn struct {
 	usedBaseline                 int64
 	failure                      error
 	discard                      bool
+	assetLog                     bool
+	manifestPending              int64
+	manifestScanned              time.Time
+	changes                      int64
+	marker                       bool
 }
 
 func (c *capacityConn) query(ctx context.Context, q string) (driver.Rows, error) {
@@ -240,6 +305,12 @@ func (c *capacityConn) start(ctx context.Context) error {
 		c.maxPages = c.baseline
 	}
 
+	if c.policy.budget != nil {
+		if err := c.prepareAssetLog(held); err != nil {
+			return fail(err)
+		}
+	}
+
 	if c.policy.headroom {
 		if err := c.configureHeadroom(held, cleanupRequested, release); err != nil {
 			return fail(err)
@@ -264,6 +335,11 @@ func (c *capacityConn) start(ctx context.Context) error {
 		if _, err = c.exec(held, "PRAGMA max_page_count="+strconv.FormatInt(c.maxPages, 10), nil); err != nil {
 			return fail(err)
 		}
+	}
+
+	c.changes, err = c.number(held, "SELECT total_changes()")
+	if err != nil {
+		return fail(err)
 	}
 
 	return nil
@@ -318,6 +394,10 @@ func (c *capacityConn) finish() {
 }
 
 func (c *capacityConn) check(ctx context.Context) error {
+	if err := c.markChange(ctx); err != nil {
+		return err
+	}
+
 	pages, err := c.number(ctx, "PRAGMA page_count")
 	if err != nil {
 		return err
@@ -358,58 +438,169 @@ func (c *capacityConn) check(ctx context.Context) error {
 	return nil
 }
 
-func (c *capacityConn) manifestBound(ctx context.Context) error {
-	rows, err := c.query(ctx, "SELECT id,storage_key,content_hash,size,media_type FROM assets WHERE storage_key IS NOT NULL ORDER BY id")
+func (c *capacityConn) markChange(ctx context.Context) error {
+	total, err := c.number(ctx, "SELECT total_changes()")
+	if err != nil || total == c.changes {
+		return err
+	}
+
+	if !c.marker {
+		tables, err := c.number(ctx, "SELECT count(*) FROM main.sqlite_master WHERE type='table' AND name='change_marker'")
+		if err != nil || tables == 0 {
+			return err
+		}
+
+		c.marker = true
+	}
+
+	_, err = c.exec(ctx, "UPDATE main.change_marker SET token=lower(hex(randomblob(16)))", nil)
+
+	return err
+}
+
+func (c *capacityConn) prepareAssetLog(ctx context.Context) error {
+	// SQLite drops the triggers when their table is dropped.
+	triggers, err := c.number(ctx, "SELECT count(*) FROM temp.sqlite_master WHERE type='trigger' AND name LIKE 'capacity_asset_%'")
 	if err != nil {
 		return err
 	}
-	defer rows.Close()
 
-	total := storagebudget.NativeManifestHeader
+	if triggers != 3 {
+		c.assetLog = false
+		c.policy.manifest.invalidate()
+
+		assetsTable, err := c.number(ctx, "SELECT count(*) FROM main.sqlite_master WHERE type='table' AND name='assets'")
+		if err != nil {
+			return err
+		}
+
+		if assetsTable == 0 {
+			return nil
+		}
+
+		for _, statement := range assetChangeLog {
+			if _, err := c.exec(ctx, statement, nil); err != nil {
+				return err
+			}
+		}
+	}
+
+	if _, err := c.exec(ctx, "DELETE FROM temp.capacity_asset_changes", nil); err != nil {
+		return err
+	}
+
+	c.assetLog = true
+
+	return nil
+}
+
+func (c *capacityConn) manifestBound(ctx context.Context) error {
+	c.manifestScanned = time.Time{}
+
+	cached, ok := c.policy.manifest.current()
+	if !ok || !c.assetLog {
+		total, err := c.manifestTotal(ctx, "SELECT id,storage_key,content_hash,size,media_type FROM assets WHERE storage_key IS NOT NULL ORDER BY id", storagebudget.NativeManifestHeader, true)
+		if err != nil {
+			return err
+		}
+
+		c.manifestPending = total
+		if c.assetLog {
+			c.manifestScanned = time.Now()
+		}
+
+		return nil
+	}
+
+	added, err := c.manifestTotal(ctx, "SELECT id,storage_key,content_hash,size,media_type FROM temp.capacity_asset_changes WHERE sign=1", 0, false)
+	if err != nil {
+		return err
+	}
+
+	removed, err := c.manifestTotal(ctx, "SELECT id,storage_key,content_hash,size,media_type FROM temp.capacity_asset_changes WHERE sign=-1", 0, false)
+	if err != nil {
+		return err
+	}
+
+	total := cached + added - removed
+	if total > storagebudget.NativeManifestBytes() {
+		return storagebudget.ErrCapacity
+	}
+
+	c.manifestPending = total
+
+	return nil
+}
+
+func (c *capacityConn) committed() {
+	if c.policy.budget == nil || c.cleanup {
+		c.policy.manifest.invalidate()
+		return
+	}
+
+	if c.manifestScanned.IsZero() {
+		if _, ok := c.policy.manifest.current(); !ok {
+			return
+		}
+	}
+
+	c.policy.manifest.set(c.manifestPending, c.manifestScanned)
+}
+
+func (c *capacityConn) manifestTotal(ctx context.Context, q string, total int64, bounded bool) (int64, error) {
+	rows, err := c.query(ctx, q)
+	if err != nil {
+		return 0, err
+	}
+	defer rows.Close()
 
 	value := make([]driver.Value, 5)
 	for {
 		err = rows.Next(value)
 		if errors.Is(err, io.EOF) {
-			return nil
+			return total, nil
 		}
 
 		if err != nil {
-			return err
+			return 0, err
 		}
 
 		id, ok := value[0].(string)
 		if !ok {
-			return errors.New("invalid asset identity encoding")
+			return 0, errors.New("invalid asset identity encoding")
 		}
 
 		key, ok := value[1].(string)
 		if !ok {
-			return errors.New("invalid asset path encoding")
+			return 0, errors.New("invalid asset path encoding")
 		}
 
 		hash, ok := value[2].(string)
 		if !ok {
-			return errors.New("invalid asset digest encoding")
+			return 0, errors.New("invalid asset digest encoding")
 		}
 
 		size, ok := value[3].(int64)
 		if !ok {
-			return errors.New("invalid asset size encoding")
+			return 0, errors.New("invalid asset size encoding")
 		}
 
 		media, ok := value[4].(string)
 		if !ok {
-			return errors.New("invalid asset media type encoding")
+			return 0, errors.New("invalid asset media type encoding")
 		}
 
 		bytes, err := storagebudget.NativeAssetEncodedBytes(storagebudget.NativeAssetRecord{ID: id, Path: "assets/" + key, SHA256: hash, Size: size, MediaType: media})
 		if err != nil {
-			return err
+			return 0, err
 		}
 
-		if bytes > storagebudget.NativeManifestBytes()-total {
-			return storagebudget.ErrCapacity
+		if bounded && bytes > storagebudget.NativeManifestBytes()-total {
+			return 0, storagebudget.ErrCapacity
+		}
+
+		if bytes > math.MaxInt64-total {
+			return 0, storagebudget.ErrCapacity
 		}
 
 		total += bytes
@@ -504,6 +695,9 @@ func (t *capacityTx) Commit() error {
 	err := t.Tx.Commit()
 	if err != nil {
 		t.c.rollback(t.ctx)
+		t.c.policy.manifest.invalidate()
+	} else {
+		t.c.committed()
 	}
 
 	return t.c.translate(err)
@@ -580,6 +774,9 @@ func (c *capacityConn) ExecContext(ctx context.Context, q string, args []driver.
 	_, err = c.exec(ctx, "COMMIT", nil)
 	if err != nil {
 		c.rollback(ctx)
+		c.policy.manifest.invalidate()
+	} else {
+		c.committed()
 	}
 
 	return r, c.translate(err)
@@ -620,6 +817,9 @@ func (c *capacityConn) controlExec(ctx context.Context, command, q string, args 
 		r, err := c.exec(ctx, q, args)
 		if err != nil {
 			c.rollback(ctx)
+			c.policy.manifest.invalidate()
+		} else {
+			c.committed()
 		}
 
 		return r, true, c.translate(err)
@@ -860,6 +1060,9 @@ func (r *capacityRows) Close() error {
 	_, err = r.c.exec(r.ctx, "COMMIT", nil)
 	if err != nil {
 		r.c.rollback(r.ctx)
+		r.c.policy.manifest.invalidate()
+	} else {
+		r.c.committed()
 	}
 
 	return r.c.translate(err)

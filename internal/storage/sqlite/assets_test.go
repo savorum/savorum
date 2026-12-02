@@ -253,3 +253,92 @@ func TestAssetIngestRejectsViewerBeforeReadingOrStoring(t *testing.T) {
 		t.Fatalf("unauthorized upload created blob tree: %v", err)
 	}
 }
+
+func TestQuarantineRecoveryRestoresAssetsOfOtherLibraries(t *testing.T) {
+	ctx := t.Context()
+	root := t.TempDir()
+	store := openStore(ctx, t)
+
+	principal, err := store.LocalPrincipal(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	first := access.WithLibrary(identity.WithPrincipal(ctx, principal), "default")
+
+	created, err := store.CreateLibrary(first, "Hosted")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	blobs, err := files.NewAssetStore(filepath.Join(root, "assets"), 1024)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	service, err := assets.NewService(store, blobs)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	blob, err := service.Ingest(access.WithLibrary(first, created.ID), bytes.NewReader([]byte("hosted bytes")), assets.IngestOptions{MediaType: "text/plain"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := blobs.Quarantine(ctx, blob.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := service.Scrub(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := blobs.Stat(ctx, blob.ID); err != nil {
+		t.Fatalf("recovery outside the asset's library purged its bytes: %v", err)
+	}
+}
+
+func TestReuploadRestartsOrphanGracePeriod(t *testing.T) {
+	ctx := t.Context()
+	store := openStore(ctx, t)
+
+	uploaded := time.Date(2026, time.August, 25, 12, 0, 0, 0, time.UTC)
+	reuploaded := uploaded.Add(48 * time.Hour)
+	digest := "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+	blob := assets.Blob{
+		ID: "sha256:" + assets.ID(digest), ContentHash: digest, MediaType: "image/png",
+		Size: 12, StorageKey: "sha256/cc/cc/" + digest, CreatedAt: uploaded,
+	}
+
+	for name, reupload := range map[string]func() (assets.Blob, error){
+		"register": func() (assets.Blob, error) { return store.RegisterStoredAsset(ctx, blob, reuploaded) },
+		"reuse":    func() (assets.Blob, error) { return store.ReuseStoredAsset(ctx, blob.ID, reuploaded) },
+	} {
+		if _, err := store.db.ExecContext(ctx, "DELETE FROM library_assets"); err != nil {
+			t.Fatal(err)
+		}
+
+		if _, err := store.db.ExecContext(ctx, "DELETE FROM assets"); err != nil {
+			t.Fatal(err)
+		}
+
+		if _, err := store.RegisterStoredAsset(ctx, blob, uploaded); err != nil {
+			t.Fatal(err)
+		}
+
+		current, err := reupload()
+		if err != nil {
+			t.Fatal(name, err)
+		}
+
+		if current.OrphanedAt == nil || !current.OrphanedAt.Equal(reuploaded) {
+			t.Fatalf("%s: orphaned_at = %v, want %v", name, current.OrphanedAt, reuploaded)
+		}
+
+		deleted, err := store.DeleteOrphanedAsset(ctx, blob.ID, uploaded.Add(24*time.Hour), func(assets.Blob) error { return nil })
+		if err != nil || deleted {
+			t.Fatalf("%s: re-uploaded asset collected: deleted=%t err=%v", name, deleted, err)
+		}
+	}
+}

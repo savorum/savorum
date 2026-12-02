@@ -20,6 +20,11 @@ func IsBusy(err error) bool {
 	return errors.As(err, &failure) && failure.Code()&255 == 5
 }
 
+// IsCapacity identifies exhausted durable, disk, or SQLite memory capacity.
+func IsCapacity(err error) bool {
+	return isCapacityError(err) || errors.Is(err, ErrMemoryCapacity)
+}
+
 // runtimeDSN applies connection-scoped policy to every replacement connection,
 // including the independent online-backup reader. Preflight uses the bare DSN.
 func runtimeDSN(base string) string {

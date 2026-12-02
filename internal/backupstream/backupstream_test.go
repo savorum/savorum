@@ -34,7 +34,7 @@ func newFixture(t *testing.T) fixture {
 	database := filepath.Join(root, "savorum.db")
 	assets := filepath.Join(root, "assets")
 
-	store, err := sqlite.Open(t.Context(), database)
+	store, err := sqlite.Open(t.Context(), database, sqlite.WithSQLiteHeadroom())
 	if err != nil {
 		t.Fatal(err)
 	}

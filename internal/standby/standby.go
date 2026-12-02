@@ -24,7 +24,13 @@ type Monitor struct {
 // New starts the inactivity period at instance readiness.
 func New() *Monitor { return &Monitor{lastActive: time.Now()} }
 
-// Handler excludes readiness probes from activity and closes admission before shutdown.
+// eventStreamPath is the change stream. An open stream is not activity: a
+// client reconnects every few minutes for as long as a page stays open, and
+// standby closes the stream when it stops the instance.
+const eventStreamPath = "/api/v1/events"
+
+// Handler excludes readiness probes and event streams from activity and closes
+// admission before shutdown.
 func (m *Monitor) Handler(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/api/v1/health" {
@@ -37,6 +43,13 @@ func (m *Monitor) Handler(next http.Handler) http.Handler {
 			m.mu.Unlock()
 			w.Header().Set("Retry-After", "1")
 			http.Error(w, "Instance is entering standby", http.StatusServiceUnavailable)
+
+			return
+		}
+
+		if r.URL.Path == eventStreamPath {
+			m.mu.Unlock()
+			next.ServeHTTP(w, r)
 
 			return
 		}

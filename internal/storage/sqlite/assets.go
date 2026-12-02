@@ -22,7 +22,8 @@ func (s *Store) AuthorizeAssetIngest(ctx context.Context) error {
 	return s.authorizeScope(ctx, access.Editor)
 }
 
-// RegisterStoredAsset records blob and clears its orphan status when referenced.
+// RegisterStoredAsset records blob in the current library. A re-upload of
+// unreferenced bytes restarts their garbage-collection grace period.
 func (s *Store) RegisterStoredAsset(ctx context.Context, blob assets.Blob, orphanedAt time.Time) (assets.Blob, error) {
 	if err := s.authorizeScope(ctx, access.Editor); err != nil {
 		return assets.Blob{}, err
@@ -33,7 +34,13 @@ func (s *Store) RegisterStoredAsset(ctx context.Context, blob assets.Blob, orpha
 		phashArg = int64(*blob.PHash) //nolint:gosec // SQLite stores 64-bit integer values as signed int64, preserving bit pattern
 	}
 
-	result, err := s.db.ExecContext(ctx, `
+	transaction, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return assets.Blob{}, fmt.Errorf("begin stored asset registration: %w", err)
+	}
+	defer func() { _ = transaction.Rollback() }()
+
+	result, err := transaction.ExecContext(ctx, `
 		INSERT INTO assets (
 			id, content_hash, media_type, size, storage_key, created_at, orphaned_at, phash
 		) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -45,7 +52,7 @@ func (s *Store) RegisterStoredAsset(ctx context.Context, blob assets.Blob, orpha
 					SELECT 1 FROM retained_asset_references
 					WHERE retained_asset_references.asset_id = assets.id
 				) THEN NULL
-				ELSE COALESCE(assets.orphaned_at, excluded.orphaned_at)
+				ELSE excluded.orphaned_at
 			END
 		WHERE assets.media_type = excluded.media_type
 		  AND assets.size = excluded.size
@@ -66,21 +73,63 @@ func (s *Store) RegisterStoredAsset(ctx context.Context, blob assets.Blob, orpha
 		return assets.Blob{}, fmt.Errorf("asset metadata conflicts with its content hash: %w", assets.ErrInvalid)
 	}
 
-	if _, err := s.db.ExecContext(ctx, "INSERT INTO library_assets(library_id,asset_id) VALUES(?,?) ON CONFLICT DO NOTHING", scopeID(ctx), blob.ID); err != nil {
+	if _, err := transaction.ExecContext(ctx, "INSERT INTO library_assets(library_id,asset_id) VALUES(?,?) ON CONFLICT DO NOTHING", scopeID(ctx), blob.ID); err != nil {
 		return assets.Blob{}, fmt.Errorf("register library asset: %w", err)
 	}
 
-	return s.GetStoredAsset(ctx, blob.ID)
+	registered, err := scanBlob(transaction.QueryRowContext(ctx, storedAssetQuery, blob.ID, scopeID(ctx)))
+	if err != nil {
+		return assets.Blob{}, fmt.Errorf("read registered asset: %w", err)
+	}
+
+	if err := transaction.Commit(); err != nil {
+		return assets.Blob{}, fmt.Errorf("commit stored asset registration: %w", err)
+	}
+
+	return registered, nil
 }
 
-// ReuseStoredAsset authorizes ingestion without rewriting registered metadata.
-func (s *Store) ReuseStoredAsset(ctx context.Context, id assets.ID) (assets.Blob, error) {
+// ReuseStoredAsset authorizes ingestion of bytes the current library already
+// registers. Unreferenced bytes restart their garbage-collection grace period.
+func (s *Store) ReuseStoredAsset(ctx context.Context, id assets.ID, orphanedAt time.Time) (assets.Blob, error) {
 	if err := s.authorizeScope(ctx, access.Editor); err != nil {
 		return assets.Blob{}, err
 	}
 
-	return s.GetStoredAsset(ctx, id)
+	transaction, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return assets.Blob{}, fmt.Errorf("begin stored asset reuse: %w", err)
+	}
+	defer func() { _ = transaction.Rollback() }()
+
+	if _, err := transaction.ExecContext(ctx, `
+		UPDATE assets SET orphaned_at = ?
+		WHERE id = ? AND orphaned_at IS NOT NULL
+		  AND EXISTS(SELECT 1 FROM library_assets WHERE asset_id = assets.id AND library_id = ?)`,
+		formatTime(orphanedAt), id, scopeID(ctx)); err != nil {
+		return assets.Blob{}, fmt.Errorf("refresh reused asset: %w", err)
+	}
+
+	blob, err := scanBlob(transaction.QueryRowContext(ctx, storedAssetQuery, id, scopeID(ctx)))
+	if errors.Is(err, sql.ErrNoRows) {
+		return assets.Blob{}, assets.ErrNotFound
+	}
+
+	if err != nil {
+		return assets.Blob{}, fmt.Errorf("read reused asset: %w", err)
+	}
+
+	if err := transaction.Commit(); err != nil {
+		return assets.Blob{}, fmt.Errorf("commit stored asset reuse: %w", err)
+	}
+
+	return blob, nil
 }
+
+const storedAssetQuery = `
+	SELECT id, content_hash, media_type, size, storage_key, created_at, orphaned_at, phash
+	FROM assets WHERE id = ? AND storage_key IS NOT NULL
+	  AND EXISTS(SELECT 1 FROM library_assets WHERE asset_id = assets.id AND library_id = ?)`
 
 // GetStoredAsset returns the stored blob identified by id.
 func (s *Store) GetStoredAsset(ctx context.Context, id assets.ID) (assets.Blob, error) {
@@ -88,11 +137,7 @@ func (s *Store) GetStoredAsset(ctx context.Context, id assets.ID) (assets.Blob, 
 		return assets.Blob{}, err
 	}
 
-	row := s.db.QueryRowContext(ctx, `
-		SELECT id, content_hash, media_type, size, storage_key, created_at, orphaned_at, phash
-		FROM assets WHERE id = ? AND storage_key IS NOT NULL AND EXISTS(SELECT 1 FROM library_assets WHERE asset_id=assets.id AND library_id=?)`, id, scopeID(ctx))
-
-	blob, err := scanBlob(row)
+	blob, err := scanBlob(s.db.QueryRowContext(ctx, storedAssetQuery, id, scopeID(ctx)))
 	if errors.Is(err, sql.ErrNoRows) {
 		return assets.Blob{}, assets.ErrNotFound
 	}
@@ -102,6 +147,19 @@ func (s *Store) GetStoredAsset(ctx context.Context, id assets.ID) (assets.Blob, 
 	}
 
 	return blob, nil
+}
+
+// StoredAssetExists reports whether any library on the instance registers id
+// with stored bytes. It is a maintenance query and is not library-scoped.
+func (s *Store) StoredAssetExists(ctx context.Context, id assets.ID) (bool, error) {
+	var exists bool
+	if err := s.db.QueryRowContext(ctx,
+		"SELECT EXISTS(SELECT 1 FROM assets WHERE id = ? AND storage_key IS NOT NULL)", id,
+	).Scan(&exists); err != nil {
+		return false, fmt.Errorf("check stored asset: %w", err)
+	}
+
+	return exists, nil
 }
 
 // ListStoredAssets returns every blob with filesystem storage.

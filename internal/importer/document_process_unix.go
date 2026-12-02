@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"strings"
 	"syscall"
 
 	"golang.org/x/sys/unix"
@@ -39,11 +40,28 @@ func boundedCommand(ctx context.Context, script string, extraEnv []string, name 
 	args = append(args, arguments...)
 	command := exec.CommandContext(ctx, "/bin/sh", args...) //nolint:gosec // fixed script; executable and arguments are positional parameters
 
-	command.Env = append(os.Environ(), extraEnv...)
+	command.Env = append(documentEnvironment(os.Environ()), extraEnv...)
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	command.Cancel = func() error { return stopDocumentProcess(command) }
 
 	return command, nil
+}
+
+// documentInheritedVariables are the only server variables document tools
+// receive, so credentials and deployment configuration never reach them.
+var documentInheritedVariables = map[string]bool{"PATH": true, "TMPDIR": true, "TESSDATA_PREFIX": true, "SAVORUM_OCR_MODELS": true}
+
+func documentEnvironment(environment []string) []string {
+	kept := []string{}
+
+	for _, entry := range environment {
+		name, _, _ := strings.Cut(entry, "=")
+		if documentInheritedVariables[name] {
+			kept = append(kept, entry)
+		}
+	}
+
+	return kept
 }
 
 func stopDocumentProcess(command *exec.Cmd) error {

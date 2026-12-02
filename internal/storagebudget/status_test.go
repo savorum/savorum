@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/savorum/savorum/internal/diskspace"
 )
@@ -125,5 +126,55 @@ func TestStatusUsesWeightedPhysicalPressure(t *testing.T) {
 		if report.State != tc.state || report.UsedBytes == nil || *report.UsedBytes != usage || report.AvailableBytes == nil || *report.AvailableBytes != free {
 			t.Fatalf("database=%d free=%d status=%+v, want %s", usage, free, report, tc.state)
 		}
+	}
+}
+
+func TestOriginalsMaintainsAdmittedGrowthUntilReconciled(t *testing.T) {
+	root := t.TempDir()
+	coordinator := New(root, 1<<30)
+	coordinator.SetDatabaseUsage(func(context.Context) (int64, error) { return 0, nil })
+
+	write := func(name string, size int) {
+		t.Helper()
+
+		path := filepath.Join(root, "sha256", name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := os.WriteFile(path, make([]byte, size), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	write("a", 10)
+
+	if used, err := coordinator.Originals(t.Context()); err != nil || used != 10 {
+		t.Fatalf("initial scan = %d %v", used, err)
+	}
+
+	if err := coordinator.AdmitOriginal(t.Context(), 5); err != nil {
+		t.Fatal(err)
+	}
+
+	write("b", 5)
+	write("unadmitted", 100)
+
+	if used, err := coordinator.Originals(t.Context()); err != nil || used != 15 {
+		t.Fatalf("maintained count = %d %v, want admitted growth without a rescan", used, err)
+	}
+
+	coordinator.ReconcileOriginals()
+
+	if used, err := coordinator.Originals(t.Context()); err != nil || used != 115 {
+		t.Fatalf("reconciled count = %d %v", used, err)
+	}
+
+	coordinator.now = func() time.Time { return time.Now().Add(OriginalsReconcileInterval) }
+
+	write("late", 1)
+
+	if used, err := coordinator.Originals(t.Context()); err != nil || used != 116 {
+		t.Fatalf("periodic rescan = %d %v", used, err)
 	}
 }

@@ -13,7 +13,9 @@ import (
 	"time"
 
 	"github.com/go-jose/go-jose/v4/jwt"
+	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/backupstream"
+	"github.com/savorum/savorum/internal/identity"
 )
 
 func (f fixture) incrementalRequest(t *testing.T, method, target string) *httptest.ResponseRecorder {
@@ -56,6 +58,50 @@ func (f fixture) incrementalMetadata(t *testing.T, id string) *httptest.Response
 	return nil
 }
 
+func (f fixture) changeMarker(t *testing.T) string {
+	t.Helper()
+
+	response := f.incrementalRequest(t, http.MethodGet, backupstream.IncrementalPath)
+
+	var reported struct {
+		ChangeMarker string `json:"change_marker"`
+	}
+	if response.Code != http.StatusOK || json.Unmarshal(response.Body.Bytes(), &reported) != nil || reported.ChangeMarker == "" {
+		t.Fatalf("change marker: %d %s", response.Code, response.Body.String())
+	}
+
+	return reported.ChangeMarker
+}
+
+func TestChangeMarkerReportsChangesAfterCollection(t *testing.T) {
+	f := newFixture(t)
+	id := f.incrementalStart(t)
+
+	response := f.incrementalMetadata(t, id)
+	collected := response.Header().Get("X-Savorum-Change-Marker")
+
+	if response := f.incrementalRequest(t, http.MethodDelete, backupstream.IncrementalPath+"/"+id); response.Code != http.StatusNoContent {
+		t.Fatal("release failed")
+	}
+
+	if f.changeMarker(t) != collected {
+		t.Fatal("collection and release changed the change marker")
+	}
+
+	principal, err := f.handler.Store.LocalPrincipal(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := f.handler.Store.CreateLibrary(access.WithLibrary(identity.WithPrincipal(t.Context(), principal), "default"), "Changed"); err != nil {
+		t.Fatal(err)
+	}
+
+	if f.changeMarker(t) == collected {
+		t.Fatal("a change after collection kept the collected change marker")
+	}
+}
+
 func TestIncrementalCollectionScopesTokensAndReleasesPins(t *testing.T) {
 	f := newFixture(t)
 	id := f.incrementalStart(t)
@@ -64,6 +110,10 @@ func TestIncrementalCollectionScopesTokensAndReleasesPins(t *testing.T) {
 	response := f.incrementalMetadata(t, id)
 	if response.Code != http.StatusOK || response.Header().Get("X-Savorum-Collection") != id {
 		t.Fatalf("metadata: %d %s", response.Code, response.Body.String())
+	}
+
+	if marker := response.Header().Get("X-Savorum-Change-Marker"); marker == "" || marker != f.changeMarker(t) {
+		t.Fatalf("snapshot change marker %q differs from the unchanged database", marker)
 	}
 
 	names := []string{}

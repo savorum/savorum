@@ -7,10 +7,12 @@ import (
 	"path/filepath"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storagebudget"
 )
 
 func TestIntegrationWorkerSurvivesExternalBackupWriter(t *testing.T) {
@@ -117,4 +119,47 @@ func TestIntegrationWorkerPreservesPermanentFailure(t *testing.T) {
 	if !errors.Is(err, want) || calls != 1 {
 		t.Fatalf("error=%v calls=%d", err, calls)
 	}
+}
+
+func TestIntegrationWorkerBacksOffWhenCapacityIsExhausted(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	calls := 0
+
+	time.AfterFunc(100*time.Millisecond, cancel)
+
+	err := runIntegrationWorker(ctx, func(context.Context) error {
+		calls++
+		return fmt.Errorf("enqueue: %w", storagebudget.ErrCapacity)
+	})
+	if !errors.Is(err, context.Canceled) || calls != 1 {
+		t.Fatalf("capacity exhaustion stopped the worker: error=%v calls=%d", err, calls)
+	}
+}
+
+func TestIntegrationWorkerResetsCapacityBackoffAfterHealthyRun(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		want := errors.New("worker finished")
+		started := time.Now()
+
+		var attempts []time.Duration
+
+		err := runIntegrationWorker(t.Context(), func(context.Context) error {
+			attempts = append(attempts, time.Since(started))
+			switch len(attempts) {
+			case 3:
+				time.Sleep(4 * capacityBackoff)
+			case 4:
+				return want
+			}
+
+			return storagebudget.ErrCapacity
+		})
+
+		if !errors.Is(err, want) || len(attempts) != 4 ||
+			attempts[1]-attempts[0] != capacityBackoff ||
+			attempts[2]-attempts[1] != 2*capacityBackoff ||
+			attempts[3]-attempts[2] != 5*capacityBackoff {
+			t.Fatalf("error=%v attempts=%v", err, attempts)
+		}
+	})
 }

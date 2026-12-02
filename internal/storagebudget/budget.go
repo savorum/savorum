@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"time"
 
 	"github.com/savorum/savorum/internal/diskspace"
 )
@@ -18,6 +19,10 @@ import (
 const (
 	ManifestAllowance int64 = 32 << 20
 )
+
+// OriginalsReconcileInterval bounds how long the retained-file count is
+// maintained incrementally before it is rescanned from disk.
+const OriginalsReconcileInterval = 5 * time.Minute
 
 // ErrCapacity reports a durable or native-format admission rejection.
 var ErrCapacity = errors.New("instance durable storage capacity exhausted")
@@ -33,6 +38,19 @@ type Coordinator struct {
 	warningActive         bool
 	physicalWarningActive bool
 	statusInspect         func(string) (diskspace.Space, error)
+	countMu               sync.Mutex
+	countGen              uint64
+	counted               originalCount
+	now                   func() time.Time
+}
+
+// originalCount is the last retained-file scan plus admitted growth since.
+// Removals are not subtracted, so the count errs high until the next scan.
+type originalCount struct {
+	bytes   int64
+	files   int
+	scanned time.Time
+	valid   bool
 }
 type (
 	leaseKey struct{}
@@ -45,7 +63,7 @@ type (
 
 // New constructs an independent instance admission coordinator.
 func New(root string, limit int64) *Coordinator {
-	return &Coordinator{gate: make(chan struct{}, 1), root: root, limit: limit}
+	return &Coordinator{gate: make(chan struct{}, 1), root: root, limit: limit, now: time.Now}
 }
 
 // AddRetainedRoot counts backup-retained auxiliary files in the same ceiling.
@@ -97,12 +115,57 @@ func (l *lease) release() {
 	}
 }
 
-// Originals counts retained files, including unregistered originals and quarantine.
+// Originals counts retained files, including unregistered originals and
+// quarantine. It rescans after OriginalsReconcileInterval or a removal and
+// otherwise adds admitted growth to the previous scan.
 func (c *Coordinator) Originals(ctx context.Context) (int64, error) {
 	if c == nil {
 		return 0, nil
 	}
 
+	c.countMu.Lock()
+	cached := c.counted
+	gen := c.countGen
+	c.countMu.Unlock()
+
+	if cached.valid && c.now().Sub(cached.scanned) < OriginalsReconcileInterval {
+		if cached.files > NativeFiles()-16 {
+			return 0, fmt.Errorf("scan retained files: %w", ErrCapacity)
+		}
+
+		return cached.bytes, nil
+	}
+
+	scanned := c.now()
+
+	total, files, err := c.scanOriginals(ctx)
+	if err != nil {
+		return 0, err
+	}
+
+	c.countMu.Lock()
+	if c.countGen == gen {
+		c.counted = originalCount{bytes: total, files: files, scanned: scanned, valid: true}
+	}
+	c.countMu.Unlock()
+
+	return total, nil
+}
+
+// ReconcileOriginals discards the maintained count so the next admission
+// rescans retained files. Callers use it after removing retained files.
+func (c *Coordinator) ReconcileOriginals() {
+	if c == nil {
+		return
+	}
+
+	c.countMu.Lock()
+	c.countGen++
+	c.counted.valid = false
+	c.countMu.Unlock()
+}
+
+func (c *Coordinator) scanOriginals(ctx context.Context) (int64, int, error) {
 	var total int64
 
 	files := 0
@@ -150,11 +213,11 @@ func (c *Coordinator) Originals(ctx context.Context) (int64, error) {
 			return nil
 		})
 		if err != nil {
-			return 0, fmt.Errorf("scan retained files: %w", err)
+			return 0, 0, fmt.Errorf("scan retained files: %w", err)
 		}
 	}
 
-	return total, nil
+	return total, files, nil
 }
 
 // RemainingDatabase excludes retained files and backup metadata from the ceiling.
@@ -194,6 +257,22 @@ func (c *Coordinator) AdmitOriginal(ctx context.Context, delta int64) error {
 	if database > remaining-delta {
 		return ErrCapacity
 	}
+
+	c.countMu.Lock()
+	defer c.countMu.Unlock()
+
+	if c.counted.valid && c.counted.files >= NativeFiles()-16 {
+		return ErrCapacity
+	}
+
+	c.countGen++
+	if !c.counted.valid || delta > math.MaxInt64-c.counted.bytes {
+		c.counted.valid = false
+		return nil
+	}
+
+	c.counted.bytes += delta
+	c.counted.files++
 
 	return nil
 }

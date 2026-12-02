@@ -86,7 +86,7 @@ func TestFreshDatabaseIsTheCompleteCurrentSchema(t *testing.T) {
 		"recipe_author_names", "recipe_author_entries", "recipe_author_search_keys",
 		"recipe_name_terms", "recipe_name_term_entries", "recipe_name_term_keys",
 		"recipe_ingredient_names", "recipe_ingredient_names_fts",
-		"saved_views", "schema_migrations", "tags", "shopping_lists", "shopping_operations", "shopping_activity", "calendar_feeds", "hosting_member_revocations",
+		"saved_views", "schema_migrations", "tags", "shopping_lists", "shopping_operations", "shopping_activity", "calendar_feeds", "change_marker", "hosting_member_revocations",
 		"users", "identities", "browser_sessions", "authentication_backoff", "identity_audit", "libraries", "library_memberships", "library_assets", "user_preferences",
 		"meals", "meal_dishes", "meal_dish_plain_items", "saved_meals", "saved_meal_dishes", "saved_meal_dish_plain_items",
 	}
