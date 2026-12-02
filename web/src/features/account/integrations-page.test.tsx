@@ -18,9 +18,7 @@ const requests = vi.hoisted(() => ({
     response: new Response("{}"),
   })),
   DELETE: vi.fn(async () => ({ response: new Response(null, { status: 204 }) })),
-  session: vi.fn(
-    async () => new Response("[]", { headers: { "Content-Type": "application/json" } }),
-  ),
+  integration: vi.fn(async (_path?: string, _method?: string): Promise<unknown> => []),
 }))
 vi.mock("@tanstack/solid-router", () => ({
   Link: (props: { children?: JSX.Element; "aria-labelledby"?: string }) => (
@@ -51,7 +49,7 @@ vi.mock("@/api/capabilities", () => ({
   loadCapabilities: async () => ({ features: ["webhooks", "pantry.presence"] }),
   supports: () => true,
 }))
-vi.mock("@/api/session", () => ({ sessionFetch: requests.session }))
+vi.mock("@/api/integrations", () => ({ integrationRequest: requests.integration }))
 vi.mock("@/api/client", () => ({
   client: requests,
   ApiError: class extends Error {},
@@ -131,16 +129,10 @@ test("pantry drafts retain identity, focus, composition, and edits during a live
 })
 
 test("integration input composition survives typing and a rejected conditional save", async () => {
-  requests.session.mockImplementation(
-    async (_input?: unknown, init?: RequestInit) =>
-      new Response(
-        init?.method === "POST" ? JSON.stringify({ code: "webhook-revision-conflict" }) : "[]",
-        {
-          status: init?.method === "POST" ? 412 : 200,
-          headers: { "Content-Type": "application/json" },
-        },
-      ),
-  )
+  requests.integration.mockImplementation(async (_path, method) => {
+    if (method === "POST") throw new Error("The subscription changed. Reload before saving again.")
+    return []
+  })
   const view = render(() => <IntegrationsPage />)
   fireEvent.click(await view.findByRole("button", { name: "Add subscription" }))
   const name = view.getByLabelText("Name") as HTMLInputElement
@@ -157,9 +149,7 @@ test("integration input composition survives typing and a rejected conditional s
 })
 
 test("changing libraries clears integration drafts from the previous scope", async () => {
-  requests.session.mockImplementation(
-    async () => new Response("[]", { headers: { "Content-Type": "application/json" } }),
-  )
+  requests.integration.mockImplementation(async () => [])
   const view = render(() => <IntegrationsPage />)
   fireEvent.click(await view.findByRole("button", { name: "Add subscription" }))
   const input = view.getByRole("textbox", { name: "Name" })

@@ -2,17 +2,12 @@ import { Show, onCleanup, onMount } from "solid-js"
 import { css } from "styled-system/css"
 import { button } from "styled-system/recipes/button"
 
+import { getStorageStatus } from "@/api/account"
 import { onStorageActivity } from "@/api/session"
 import { Callout } from "@/components/status"
 import { Disclosure } from "@/components/ui/disclosure"
-import { accountRequest } from "@/features/account/account-state"
 import { m } from "@/lib/messages"
-import {
-  setStorageStatus,
-  storageStatus,
-  storageSupportURL,
-  type StorageStatus,
-} from "@/lib/storage-status"
+import { setStorageStatus, storageStatus, storageSupportURL } from "@/lib/storage-status"
 
 const styles = {
   banner: css({
@@ -60,7 +55,7 @@ export function StorageNotice() {
         return
       }
       pending = true
-      void accountRequest<StorageStatus>("/storage-status")
+      void getStorageStatus()
         .then((report) => {
           if (mounted) setStorageStatus(report)
         })

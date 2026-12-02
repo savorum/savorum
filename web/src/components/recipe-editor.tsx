@@ -1,5 +1,4 @@
 import { Show, createEffect, createMemo, createSignal, createUniqueId, on, untrack } from "solid-js"
-import { createStore } from "solid-js/store"
 import { css } from "styled-system/css"
 
 import type { Recipe } from "@/api/client"
@@ -17,10 +16,11 @@ import { FormField } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { isolate } from "@/lib/direction"
-import { readingsPending, readingsSettled } from "@/lib/line-readings"
+import { LineReadingsContext, type LineReadings, createLineReadings } from "@/lib/line-readings"
 import { formatNumber } from "@/lib/locale-format"
 import { emptyIngredient, emptyStep } from "@/lib/recipe-draft"
 import { withNote, writtenLine } from "@/lib/recipe-format"
+import type { TrackedDraft } from "@/lib/tracked-draft"
 import { type MeasurementStyle, styleOf } from "@/lib/unit-choices"
 
 import { m } from "../lib/messages.ts"
@@ -34,12 +34,14 @@ import {
 import { prepareRecipe } from "./recipe-editor/prepare-recipe"
 import { RecipeYieldTiming } from "./recipe-editor/yield-timing"
 export interface RecipeEditorProps {
-  initial: Recipe
   /**
-   * What `initial` is measured against. Recovered entry opens the form already
-   * changed, so unsaved work is still announced and still blocks leaving.
+   * The recipe being edited, measured against its baseline. Recovered entry
+   * opens already changed, so unsaved work is still announced and still blocks
+   * leaving. The editor is rebuilt to edit a different draft.
    */
-  baseline?: Recipe
+  draft: TrackedDraft<Recipe>
+  /** Lines being read for this editor. The editor keeps its own when none is given. */
+  readings?: LineReadings
   entryID?: string
   submitLabel: string
   pending?: boolean
@@ -57,8 +59,10 @@ export const RecipeEditor = (props: RecipeEditorProps) => {
   let errorSummary: HTMLDivElement | undefined
   const errorID = `recipe-editor-error-${createUniqueId()}`
   const [announcement, setAnnouncement] = createSignal("")
-  const [draft, setDraft] = createStore<Recipe>(structuredClone(props.initial))
-  const initialSnapshot = untrack(() => JSON.stringify(props.baseline ?? props.initial))
+  const tracked = untrack(() => props.draft)
+  const draft = tracked.value
+  const setDraft = tracked.set
+  const readings = untrack(() => props.readings) ?? createLineReadings()
   const [uncommitted, setUncommitted] = createSignal(false)
   const [uploads, setUploads] = createSignal(0)
   const attachImages = async (files: FileList | null) => {
@@ -70,11 +74,16 @@ export const RecipeEditor = (props: RecipeEditorProps) => {
     }
   }
   const [validation, setValidation] = createSignal(false)
-  createEffect(() => {
-    const changed = JSON.stringify(draft) !== initialSnapshot
-    props.onDirtyChange?.(uncommitted() || changed || readingsPending() > 0 || uploads() > 0)
-    props.onDraftChange?.(changed ? draft : undefined)
-  })
+  createEffect(() =>
+    props.onDirtyChange?.(
+      uncommitted() || tracked.changed() || readings.pending() > 0 || uploads() > 0,
+    ),
+  )
+  createEffect(
+    on([tracked.edits, tracked.changed], ([, changed]) =>
+      props.onDraftChange?.(changed ? draft : undefined),
+    ),
+  )
 
   const focusItem = (kind: "ingredient" | "step", id: string, control = "primary") => {
     requestAnimationFrame(() => {
@@ -175,7 +184,7 @@ export const RecipeEditor = (props: RecipeEditorProps) => {
     if (uploads() > 0) return
     setValidation(false)
     // A line still being read into its amount and name is part of the recipe.
-    void readingsSettled().then(() =>
+    void readings.settled().then(() =>
       untrack(() => {
         if (uploads() === 0) props.onSubmit(prepareRecipe(draft))
       }),
@@ -183,207 +192,209 @@ export const RecipeEditor = (props: RecipeEditorProps) => {
   }
 
   return (
-    <form
-      ref={(node) => {
-        form = node
-      }}
-      class={styles.form}
-      inert={props.pending}
-      aria-busy={props.pending}
-      onSubmit={submit}
-      onInput={(event) => {
-        if (!event.target.closest("[data-editor-preferences]")) setUncommitted(true)
-      }}
-      onFocusOut={() => queueMicrotask(() => setUncommitted(false))}
-      onInvalid={(event) => {
-        setValidation(true)
-        let parent = event.target.parentElement
-        while (parent && parent !== form) {
-          if (parent instanceof HTMLDetailsElement) parent.open = true
-          parent = parent.parentElement
-        }
-        queueMicrotask(() => form?.querySelector<HTMLElement>(":invalid")?.focus())
-      }}
-      onKeyDown={(event) => {
-        if (event.defaultPrevented || event.key !== "Enter" || event.isComposing) return
-        const target = event.target as HTMLElement
-        const row = target.closest<HTMLElement>("[data-editor-kind][data-editor-id]")
-        if (!row) return
-        const shortcut = event.ctrlKey || event.metaKey
-        if (
-          !shortcut &&
-          !(
-            target instanceof HTMLInputElement &&
-            target.dataset.addRowOnEnter !== undefined &&
-            row.dataset.editorKind === "ingredient"
-          )
-        )
-          return
-        const kind = row.dataset.editorKind
-        const id = row.dataset.editorId
-        if (kind === "ingredient") {
-          for (const [sectionIndex, section] of (draft.ingredient_sections ?? []).entries()) {
-            const index = section.ingredients?.findIndex((item) => item.id === id) ?? -1
-            if (index < 0) continue
-            event.preventDefault()
-            const item = emptyIngredient()
-            setDraft("ingredient_sections", sectionIndex, "ingredients", (items) => [
-              ...(items ?? []).slice(0, index + 1),
-              item,
-              ...(items ?? []).slice(index + 1),
-            ])
-            setAnnouncement(m.editor_ingredient_inserted({ position: formatNumber(index + 2) }))
-            focusItem("ingredient", item.id)
-            return
-          }
-        }
-        if (kind === "step") {
-          for (const [sectionIndex, section] of (draft.instruction_sections ?? []).entries()) {
-            const index = section.steps?.findIndex((item) => item.id === id) ?? -1
-            if (index < 0) continue
-            event.preventDefault()
-            const item = emptyStep()
-            setDraft("instruction_sections", sectionIndex, "steps", (items) => [
-              ...(items ?? []).slice(0, index + 1),
-              item,
-              ...(items ?? []).slice(index + 1),
-            ])
-            setAnnouncement(m.editor_step_inserted({ position: formatNumber(index + 2) }))
-            focusItem("step", item.id)
-            return
-          }
-        }
-      }}
-      aria-describedby={props.error ? errorID : undefined}
-    >
-      <div
-        id={errorID}
+    <LineReadingsContext.Provider value={readings}>
+      <form
         ref={(node) => {
-          errorSummary = node
+          form = node
         }}
-        tabIndex={-1}
+        class={styles.form}
+        inert={props.pending}
+        aria-busy={props.pending}
+        onSubmit={submit}
+        onInput={(event) => {
+          if (!event.target.closest("[data-editor-preferences]")) setUncommitted(true)
+        }}
+        onFocusOut={() => queueMicrotask(() => setUncommitted(false))}
+        onInvalid={(event) => {
+          setValidation(true)
+          let parent = event.target.parentElement
+          while (parent && parent !== form) {
+            if (parent instanceof HTMLDetailsElement) parent.open = true
+            parent = parent.parentElement
+          }
+          queueMicrotask(() => form?.querySelector<HTMLElement>(":invalid")?.focus())
+        }}
+        onKeyDown={(event) => {
+          if (event.defaultPrevented || event.key !== "Enter" || event.isComposing) return
+          const target = event.target as HTMLElement
+          const row = target.closest<HTMLElement>("[data-editor-kind][data-editor-id]")
+          if (!row) return
+          const shortcut = event.ctrlKey || event.metaKey
+          if (
+            !shortcut &&
+            !(
+              target instanceof HTMLInputElement &&
+              target.dataset.addRowOnEnter !== undefined &&
+              row.dataset.editorKind === "ingredient"
+            )
+          )
+            return
+          const kind = row.dataset.editorKind
+          const id = row.dataset.editorId
+          if (kind === "ingredient") {
+            for (const [sectionIndex, section] of (draft.ingredient_sections ?? []).entries()) {
+              const index = section.ingredients?.findIndex((item) => item.id === id) ?? -1
+              if (index < 0) continue
+              event.preventDefault()
+              const item = emptyIngredient()
+              setDraft("ingredient_sections", sectionIndex, "ingredients", (items) => [
+                ...(items ?? []).slice(0, index + 1),
+                item,
+                ...(items ?? []).slice(index + 1),
+              ])
+              setAnnouncement(m.editor_ingredient_inserted({ position: formatNumber(index + 2) }))
+              focusItem("ingredient", item.id)
+              return
+            }
+          }
+          if (kind === "step") {
+            for (const [sectionIndex, section] of (draft.instruction_sections ?? []).entries()) {
+              const index = section.steps?.findIndex((item) => item.id === id) ?? -1
+              if (index < 0) continue
+              event.preventDefault()
+              const item = emptyStep()
+              setDraft("instruction_sections", sectionIndex, "steps", (items) => [
+                ...(items ?? []).slice(0, index + 1),
+                item,
+                ...(items ?? []).slice(index + 1),
+              ])
+              setAnnouncement(m.editor_step_inserted({ position: formatNumber(index + 2) }))
+              focusItem("step", item.id)
+              return
+            }
+          }
+        }}
+        aria-describedby={props.error ? errorID : undefined}
       >
-        <ChangeError error={props.error} onReload={props.onReload} />
-      </div>
-      <span class={styles.visuallyHidden} aria-live="polite">
-        {announcement()}
-      </span>
+        <div
+          id={errorID}
+          ref={(node) => {
+            errorSummary = node
+          }}
+          tabIndex={-1}
+        >
+          <ChangeError error={props.error} onReload={props.onReload} />
+        </div>
+        <span class={styles.visuallyHidden} aria-live="polite">
+          {announcement()}
+        </span>
 
-      <div class={styles.heading}>
-        <FormField label={m.recipe_editor_title()} required>
-          <Input
-            data-recipe-title
-            size="lg"
-            required
-            maxLength={1000}
-            placeholder={m.recipe_editor_what_are_you_cooking()}
-            value={draft.title}
-            onInput={(event) => setDraft("title", event.currentTarget.value)}
+        <div class={styles.heading}>
+          <FormField label={m.recipe_editor_title()} required>
+            <Input
+              data-recipe-title
+              size="lg"
+              required
+              maxLength={1000}
+              placeholder={m.recipe_editor_what_are_you_cooking()}
+              value={draft.title}
+              onInput={(event) => setDraft("title", event.currentTarget.value)}
+            />
+          </FormField>
+          <RecipeLanguageField draft={draft} setDraft={setDraft} />
+        </div>
+
+        <FormField label={m.metadata_summary()}>
+          <Textarea
+            size="sm"
+            placeholder={m.metadata_a_sentence_or_two_about_the_recipe()}
+            value={draft.description ?? ""}
+            onInput={(event) => setDraft("description", event.currentTarget.value)}
           />
         </FormField>
-        <RecipeLanguageField draft={draft} setDraft={setDraft} />
-      </div>
 
-      <FormField label={m.metadata_summary()}>
-        <Textarea
-          size="sm"
-          placeholder={m.metadata_a_sentence_or_two_about_the_recipe()}
-          value={draft.description ?? ""}
-          onInput={(event) => setDraft("description", event.currentTarget.value)}
-        />
-      </FormField>
+        <div>
+          <RecipePhotosEditor
+            onAttachPhotos={attachImages}
+            draft={draft}
+            setDraft={setDraft}
+            entryID={props.entryID}
+            onAnnounce={setAnnouncement}
+          />
+          <RecipeYieldTiming draft={draft} setDraft={setDraft} style={style()} />
+        </div>
 
-      <div>
-        <RecipePhotosEditor
-          onAttachPhotos={attachImages}
+        <RecipeIngredientsEditor
           draft={draft}
           setDraft={setDraft}
-          entryID={props.entryID}
+          style={style()}
+          convention={convention()}
           onAnnounce={setAnnouncement}
+          onFocus={(id, control) => focusItem("ingredient", id, control ?? "primary")}
+          headerExtra={
+            <RecipeEditorPreferences convention={convention} onConventionChange={setConvention} />
+          }
         />
-        <RecipeYieldTiming draft={draft} setDraft={setDraft} style={style()} />
-      </div>
 
-      <RecipeIngredientsEditor
-        draft={draft}
-        setDraft={setDraft}
-        style={style()}
-        convention={convention()}
-        onAnnounce={setAnnouncement}
-        onFocus={(id, control) => focusItem("ingredient", id, control ?? "primary")}
-        headerExtra={
-          <RecipeEditorPreferences convention={convention} onConventionChange={setConvention} />
-        }
-      />
+        <RecipeInstructionsEditor
+          draft={draft}
+          setDraft={setDraft}
+          onAnnounce={setAnnouncement}
+          onFocus={(id, control) => focusItem("step", id, control ?? "primary")}
+          onEditDetails={(section, step) =>
+            requestAnimationFrame(() => setStepDetails([section, step]))
+          }
+        />
 
-      <RecipeInstructionsEditor
-        draft={draft}
-        setDraft={setDraft}
-        onAnnounce={setAnnouncement}
-        onFocus={(id, control) => focusItem("step", id, control ?? "primary")}
-        onEditDetails={(section, step) =>
-          requestAnimationFrame(() => setStepDetails([section, step]))
-        }
-      />
+        <RecipeNotesEditor draft={draft} setDraft={setDraft}>
+          <RecipeEquipmentEditor draft={draft} setDraft={setDraft} style={style()} />
+        </RecipeNotesEditor>
 
-      <RecipeNotesEditor draft={draft} setDraft={setDraft}>
-        <RecipeEquipmentEditor draft={draft} setDraft={setDraft} style={style()} />
-      </RecipeNotesEditor>
-
-      <div class={styles.more}>
-        <h2 class={styles.moreTitle}>{m.editor_more_details()}</h2>
-        <div>
-          <RecipeNutritionEditor draft={draft} setDraft={setDraft} style={style()} />
-          <RecipeClaimsEditor draft={draft} setDraft={setDraft} />
-          <RecipeSourceEditor draft={draft} setDraft={setDraft} />
-          <RecipeAuthoredLabels draft={draft} setDraft={setDraft} />
+        <div class={styles.more}>
+          <h2 class={styles.moreTitle}>{m.editor_more_details()}</h2>
+          <div>
+            <RecipeNutritionEditor draft={draft} setDraft={setDraft} style={style()} />
+            <RecipeClaimsEditor draft={draft} setDraft={setDraft} />
+            <RecipeSourceEditor draft={draft} setDraft={setDraft} />
+            <RecipeAuthoredLabels draft={draft} setDraft={setDraft} />
+          </div>
         </div>
-      </div>
 
-      <Show when={editedStep()} keyed>
-        {(edited) => (
-          <StepDetails
-            step={edited.step}
-            position={edited.index + 1}
-            stageTitle={edited.stageTitle}
-            recipeID={props.entryID ?? "new"}
-            photos={assets()}
-            ingredients={ingredientChoices()}
-            style={style()}
-            onAttachPhotos={attachImages}
-            onChange={(step) =>
-              setDraft("instruction_sections", edited.section, "steps", edited.index, step)
-            }
-            onClose={() => setStepDetails(undefined)}
-          />
-        )}
-      </Show>
-
-      <div class={styles.actions}>
-        <Show when={validation()}>
-          <Callout class={styles.validation} tone="warning">
-            {m.editor_validation()}
-          </Callout>
+        <Show when={editedStep()} keyed>
+          {(edited) => (
+            <StepDetails
+              step={edited.step}
+              position={edited.index + 1}
+              stageTitle={edited.stageTitle}
+              recipeID={props.entryID ?? "new"}
+              photos={assets()}
+              ingredients={ingredientChoices()}
+              style={style()}
+              onAttachPhotos={attachImages}
+              onChange={(step) =>
+                setDraft("instruction_sections", edited.section, "steps", edited.index, step)
+              }
+              onClose={() => setStepDetails(undefined)}
+            />
+          )}
         </Show>
-        {/* The refusal is at the top of a long form; this is the way to it. */}
-        <Show when={props.error}>
-          <Button variant="plain" onClick={() => errorSummary?.focus()}>
-            {m.editor_see_the_problem()}
+
+        <div class={styles.actions}>
+          <Show when={validation()}>
+            <Callout class={styles.validation} tone="warning">
+              {m.editor_validation()}
+            </Callout>
+          </Show>
+          {/* The refusal is at the top of a long form; this is the way to it. */}
+          <Show when={props.error}>
+            <Button variant="plain" onClick={() => errorSummary?.focus()}>
+              {m.editor_see_the_problem()}
+            </Button>
+          </Show>
+          <Button
+            type="submit"
+            disabled={uploads() > 0}
+            colorPalette="accent"
+            loading={props.pending}
+          >
+            {props.submitLabel}
           </Button>
-        </Show>
-        <Button
-          type="submit"
-          disabled={uploads() > 0}
-          colorPalette="accent"
-          loading={props.pending}
-        >
-          {props.submitLabel}
-        </Button>
-        <Button variant="plain" onClick={props.onCancel}>
-          {m.common_cancel()}
-        </Button>
-      </div>
-    </form>
+          <Button variant="plain" onClick={props.onCancel}>
+            {m.common_cancel()}
+          </Button>
+        </div>
+      </form>
+    </LineReadingsContext.Provider>
   )
 }
 

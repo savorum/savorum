@@ -3,9 +3,8 @@ import { For, Show, createMemo, createResource, createSignal, untrack } from "so
 import { css } from "styled-system/css"
 
 import { capabilities, loadCapabilities, supports } from "@/api/capabilities"
-import { failure, ifMatch } from "@/api/client"
+import { integrationRequest } from "@/api/integrations"
 import type { components } from "@/api/schema"
-import { sessionFetch } from "@/api/session"
 import { ChangeError, Notice } from "@/components/status"
 import { Button } from "@/components/ui/button"
 import { buttonLink } from "@/components/ui/button-link"
@@ -78,32 +77,6 @@ type Delivery = components["schemas"]["Delivery"]
 type Detail = components["schemas"]["Detail"]
 type Input = components["schemas"]["Input"]
 type Draft = Input & { id: string; revision: number }
-
-async function integrationRequest<T>(
-  path: string,
-  method = "GET",
-  body?: unknown,
-  revision?: number,
-  libraryID?: string,
-): Promise<T> {
-  const response = await sessionFetch(`/api/v1${path}`, {
-    method,
-    headers: {
-      ...(libraryID && !path.startsWith("/instance-webhooks")
-        ? { "X-Savorum-Library": libraryID }
-        : {}),
-      ...(body ? { "Content-Type": "application/json" } : {}),
-      ...(revision ? { "If-Match": ifMatch(revision) } : {}),
-    },
-    ...(body ? { body: JSON.stringify(body) } : {}),
-  })
-  if (!response.ok)
-    throw failure(
-      { response, error: await response.json().catch(() => undefined) },
-      m.integrations_failed(),
-    )
-  return (response.status === 204 ? undefined : await response.json()) as T
-}
 
 export function IntegrationsPage() {
   const scope = createMemo(() =>

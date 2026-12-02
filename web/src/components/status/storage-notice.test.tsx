@@ -1,13 +1,13 @@
 import { cleanup, fireEvent, render, waitFor } from "@solidjs/testing-library"
 import { afterEach, expect, test, vi } from "vitest"
 
-import { sessionFetch } from "@/api/session"
+import { deleteTag } from "@/api/organization"
 import { setStorageStatus, storageSupportURL } from "@/lib/storage-status"
 
 import { StorageContactSupport, StorageNotice } from "./storage-notice"
 
 const request = vi.hoisted(() => vi.fn())
-vi.mock("@/features/account/account-state", () => ({ accountRequest: request }))
+vi.mock("@/api/account", () => ({ getStorageStatus: request }))
 
 afterEach(() => {
   cleanup()
@@ -33,7 +33,7 @@ test("one authenticated read warns at capacity without scheduling more reads", a
   expect(screen.getByRole("link", { name: "Contact hosting support" }).getAttribute("href")).toBe(
     "https://cloud.example/cloud/account/manage",
   )
-  expect(request).toHaveBeenCalledExactlyOnceWith("/storage-status")
+  expect(request).toHaveBeenCalledOnce()
 })
 
 test("unknown observation does not announce zero usage or refuse editing", async () => {
@@ -72,9 +72,9 @@ test("successful user writes and storage refusals refresh the observation", asyn
       .mockResolvedValueOnce(new Response("{}", { status: 200 }))
       .mockResolvedValueOnce(new Response("{}", { status: 507 })),
   )
-  await sessionFetch("/api/v1/assets", { method: "POST" })
+  await deleteTag("tag", 1)
   await screen.findByText("Storage is nearing its limit")
-  await sessionFetch("/api/v1/assets", { method: "POST" })
+  await deleteTag("tag", 1).catch(() => undefined)
   await screen.findByText("Storage has reached a safety limit")
   expect(request).toHaveBeenCalledTimes(3)
 })

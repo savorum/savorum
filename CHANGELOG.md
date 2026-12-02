@@ -16,6 +16,7 @@ Notable changes to Savorum Core. Each release publishes
 - Track stored asset and original totals incrementally, reconciling them with the disk periodically.
 - Back off integration workers when storage capacity is exhausted.
 - Stop open live-update streams from keeping a Cloud household awake.
+- Keep edits made while a recipe save is in progress open in the web editor.
 
 ### Fixed
 
@@ -29,6 +30,7 @@ Notable changes to Savorum Core. Each release publishes
 - Fix the web client skipping live updates for a local library without authentication.
 - Fix managed sign-in rejecting grants when the server clock differs from Cloud's by up to 30 seconds.
 - Fix Connect status reads waiting for relay credential calls during enrollment and disconnect.
+- Fix the web recipe editor applying a load or save response for a recipe it had already left.
 
 ## 0.8.0
 

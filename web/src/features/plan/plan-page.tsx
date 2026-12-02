@@ -28,6 +28,15 @@ import { cookingOwner } from "@/features/cooking/cooking-owner"
 import { ShoppingReview } from "@/features/shopping/shopping-review"
 import { mealOnShoppingList } from "@/features/shopping/shopping-store"
 import { createAsyncAction } from "@/lib/create-async-action"
+import {
+  type PlanSearch,
+  type PlanView,
+  bySlot,
+  iso,
+  parseDate,
+  stepped,
+  visibleDays,
+} from "@/lib/plan-calendar"
 import { settled } from "@/lib/settled"
 
 import { m } from "../../lib/messages.ts"
@@ -39,15 +48,6 @@ import { MealDestination } from "./meal-destination"
 import { MealEditor } from "./meal-editor"
 import { tiles } from "./meal-tiles"
 import { MonthCalendar } from "./month-calendar"
-import {
-  type PlanSearch,
-  type PlanView,
-  bySlot,
-  iso,
-  parseDate,
-  stepped,
-  visibleDays,
-} from "./plan-calendar"
 import { PlanHeader, PlanNavigator, ShoppingUpdateNotice, isCalendarView } from "./plan-controls"
 import { startPlannedMeal } from "./plan-cooking"
 import { PlanSkeleton } from "./plan-skeleton"

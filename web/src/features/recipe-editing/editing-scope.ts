@@ -28,8 +28,11 @@ export function recipeEditingScope() {
  * a library switched in another tab from an ended session. Returns the
  * validated library for the save to name explicitly.
  */
-export async function checkRecipeEditingScope(expected: string): Promise<string> {
-  const current = await accountRequest<Account>("/account")
+export async function checkRecipeEditingScope(
+  expected: string,
+  signal?: AbortSignal,
+): Promise<string> {
+  const current = await accountRequest<Account>("/account", "GET", undefined, signal)
   if (current.auth_enabled && !current.user) {
     reportSessionEnded()
     throw new Error(m.editor_session_ended())

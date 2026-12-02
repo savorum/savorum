@@ -8,7 +8,7 @@ import type { components } from "@/api/schema"
 import { useIngredientReading } from "@/components/ingredient-reading"
 import { RowActions } from "@/components/recipe-editor/row-actions"
 import { Input } from "@/components/ui/input"
-import { trackReading } from "@/lib/line-readings"
+import { useLineReadings } from "@/lib/line-readings"
 import { formatNumber } from "@/lib/locale-format"
 import { asWritten, showQuantity, writtenLine } from "@/lib/recipe-format"
 import type { MeasurementStyle } from "@/lib/unit-choices"
@@ -91,6 +91,7 @@ async function readRow(
 export const IngredientRow = (props: IngredientRowProps) => {
   const [advanced, setAdvanced] = createSignal(false)
   const reading = useIngredientReading()
+  const readings = useLineReadings()
 
   // The box keeps exactly what is typed until it loses focus, so a half-typed
   // amount is never rewritten mid-keystroke.
@@ -133,7 +134,7 @@ export const IngredientRow = (props: IngredientRowProps) => {
       () => untrack(() => props.ingredient),
       () => untrack(typed).trim() !== line,
     )
-    void trackReading(row).then((next) => {
+    void readings.track(row).then((next) => {
       if (requested !== request) return
       requested = undefined
       if (next) onChange(next)

@@ -2,16 +2,14 @@ import { cleanup, render, waitFor } from "@solidjs/testing-library"
 import { afterEach, expect, test, vi } from "vitest"
 
 import { loadCapabilities } from "@/api/capabilities"
-import { publish } from "@/api/live-events"
-import { sessionFetch } from "@/api/session"
+import { openEventStream, publish } from "@/api/live-events"
 
 import { LiveUpdates } from "./live-updates"
 
 vi.mock("@/api/capabilities", () => ({
   loadCapabilities: vi.fn(async () => ({ features: ["events.sse"] })),
 }))
-vi.mock("@/api/live-events", () => ({ publish: vi.fn() }))
-vi.mock("@/api/session", () => ({ sessionFetch: vi.fn() }))
+vi.mock("@/api/live-events", () => ({ openEventStream: vi.fn(), publish: vi.fn() }))
 const accountState = vi.hoisted(() => ({
   current: { user: { id: "cook" }, active_library_id: "home" } as {
     user?: { id: string }
@@ -40,9 +38,9 @@ const openStream = () =>
   }) as unknown as Response
 
 test("focus and visibility leave an open event stream alone", async () => {
-  vi.mocked(sessionFetch).mockImplementation(async () => openStream())
+  vi.mocked(openEventStream).mockImplementation(async () => openStream())
   render(() => <LiveUpdates />)
-  await waitFor(() => expect(sessionFetch).toHaveBeenCalledTimes(1))
+  await waitFor(() => expect(openEventStream).toHaveBeenCalledTimes(1))
 
   for (let i = 0; i < 5; i++) {
     window.dispatchEvent(new Event("focus"))
@@ -50,34 +48,34 @@ test("focus and visibility leave an open event stream alone", async () => {
   }
   await new Promise((resolve) => setTimeout(resolve, 20))
 
-  expect(sessionFetch).toHaveBeenCalledTimes(1)
+  expect(openEventStream).toHaveBeenCalledTimes(1)
   expect(loadCapabilities).toHaveBeenCalledTimes(1)
   expect(publish).not.toHaveBeenCalled()
 })
 
 test("focus reconnects and refreshes when the stream is closed", async () => {
-  vi.mocked(sessionFetch).mockRejectedValueOnce(new Error("offline"))
-  vi.mocked(sessionFetch).mockImplementation(async () => openStream())
+  vi.mocked(openEventStream).mockRejectedValueOnce(new Error("offline"))
+  vi.mocked(openEventStream).mockImplementation(async () => openStream())
   render(() => <LiveUpdates />)
-  await waitFor(() => expect(sessionFetch).toHaveBeenCalledTimes(1))
+  await waitFor(() => expect(openEventStream).toHaveBeenCalledTimes(1))
 
   window.dispatchEvent(new Event("focus"))
 
-  await waitFor(() => expect(sessionFetch).toHaveBeenCalledTimes(2))
+  await waitFor(() => expect(openEventStream).toHaveBeenCalledTimes(2))
   expect(publish).toHaveBeenCalledTimes(1)
 })
 
 test("a quick return reconnects before the aborted stream finishes closing", async () => {
-  vi.mocked(sessionFetch).mockImplementation(async () => openStream())
+  vi.mocked(openEventStream).mockImplementation(async () => openStream())
   render(() => <LiveUpdates />)
-  await waitFor(() => expect(sessionFetch).toHaveBeenCalledTimes(1))
+  await waitFor(() => expect(openEventStream).toHaveBeenCalledTimes(1))
   vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden")
   document.dispatchEvent(new Event("visibilitychange"))
   vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible")
   document.dispatchEvent(new Event("visibilitychange"))
-  await waitFor(() => expect(sessionFetch).toHaveBeenCalledTimes(2))
+  await waitFor(() => expect(openEventStream).toHaveBeenCalledTimes(2))
   window.dispatchEvent(new Event("focus"))
-  expect(sessionFetch).toHaveBeenCalledTimes(2)
+  expect(openEventStream).toHaveBeenCalledTimes(2)
 })
 
 test("initial resync sets the cursor without refreshing, later resyncs refresh", async () => {
@@ -88,7 +86,7 @@ test("initial resync sets the cursor without refreshing, later resyncs refresh",
     encoder.encode('id: seq:2\nevent: resync\ndata: {"reason":"refresh-required"}\n\n'),
   ]
   let index = 0
-  vi.mocked(sessionFetch).mockImplementation(
+  vi.mocked(openEventStream).mockImplementation(
     async () =>
       ({
         ok: true,
@@ -112,11 +110,11 @@ test("initial resync sets the cursor without refreshing, later resyncs refresh",
 
 test("a local library without a signed-in user still follows changes", async () => {
   accountState.current = { active_library_id: "home" }
-  vi.mocked(sessionFetch).mockReset()
-  vi.mocked(sessionFetch).mockImplementation(async () => openStream())
+  vi.mocked(openEventStream).mockReset()
+  vi.mocked(openEventStream).mockImplementation(async () => openStream())
   try {
     render(() => <LiveUpdates />)
-    await waitFor(() => expect(sessionFetch).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(openEventStream).toHaveBeenCalledTimes(1))
   } finally {
     accountState.current = { user: { id: "cook" }, active_library_id: "home" }
   }

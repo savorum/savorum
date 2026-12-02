@@ -1,7 +1,7 @@
 import type { PrintOptions } from "@/api/print"
 
-import { type PlanView, parsePlanSearch } from "../features/plan/plan-calendar.ts"
 import { presentationContext } from "./locale-format.ts"
+import { type PlanView, parsePlanSearch } from "./plan-calendar.ts"
 import type { MeasurementSystem } from "./units.ts"
 
 export type PageSize = "letter" | "a4"

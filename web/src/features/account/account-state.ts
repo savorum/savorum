@@ -1,9 +1,9 @@
 import { createEffect, createSignal, untrack } from "solid-js"
 
+import { accountRequest } from "@/api/account"
 import { loadCapabilities, resetCapabilities } from "@/api/capabilities"
-import { failure } from "@/api/client"
 import { setCreationPrincipal } from "@/api/creation-intents"
-import { onSessionStandingChange, sessionFetch, setCSRFToken, setLibraryID } from "@/api/session"
+import { onSessionStandingChange, setCSRFToken, setLibraryID } from "@/api/session"
 import { announceOfflineAccount, forgetOfflineData, localAccount } from "@/lib/offline-cache"
 import { loadUserPreferences, resetUserPreferences } from "@/lib/preferences"
 import { takeStartupResponse } from "@/lib/startup-requests"
@@ -30,32 +30,7 @@ export interface Account {
   active_library_id: string
 }
 export const [account, setAccount] = createSignal<Account>()
-export async function accountRequest<T = unknown>(
-  path: string,
-  method = "GET",
-  body?: unknown,
-): Promise<T> {
-  const early =
-    path === "/account" && method === "GET" && body === undefined
-      ? await takeStartupResponse("/api/v1/account")
-      : undefined
-  const response =
-    early ??
-    (await sessionFetch(`/api/v1${path}`, {
-      method,
-      ...(body === undefined
-        ? {}
-        : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
-    }))
-  if (!response.ok) {
-    const problem: unknown = await response.json().catch(() => ({}))
-    throw failure(
-      { error: problem, response },
-      m.account_state_the_request_could_not_be_completed(),
-    )
-  }
-  return (response.status === 204 ? undefined : await response.json()) as T
-}
+export { accountRequest }
 let redirectingManagedSignIn = false
 const joinedLibraryKey = "savorum.joined-library"
 

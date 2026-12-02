@@ -41,7 +41,19 @@
         "solid/no-react-specific-props": 1,
         "solid/self-closing-comp": 1,
         "typescript/no-floating-promises": "error",
-        "typescript/no-misused-promises": "error"
+        "typescript/no-misused-promises": "error",
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/api/session", "**/api/session.ts"],
+                "importNames": ["sessionFetch"],
+                "message": "Call the server through a function in src/api."
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -67,7 +79,16 @@
         "no-restricted-imports": [
           "error",
           {
-            "patterns": ["@/routes/*", "**/routes/*"]
+            "patterns": [
+              {
+                "group": ["@/routes/*", "**/routes/*"]
+              },
+              {
+                "group": ["**/api/session", "**/api/session.ts"],
+                "importNames": ["sessionFetch"],
+                "message": "Call the server through a function in src/api."
+              }
+            ]
           }
         ]
       }
@@ -78,7 +99,7 @@
         "no-restricted-imports": [
           "error",
           {
-            "patterns": ["@/components/*", "@/features/*", "**/components/*", "**/features/*"]
+            "patterns": ["@/components/*", "**/components/*", "**/features/**"]
           }
         ]
       }
@@ -89,7 +110,16 @@
         "no-restricted-imports": [
           "error",
           {
-            "patterns": ["@/features/*", "**/features/*"]
+            "patterns": [
+              {
+                "group": ["**/features/**"]
+              },
+              {
+                "group": ["**/api/session", "**/api/session.ts"],
+                "importNames": ["sessionFetch"],
+                "message": "Call the server through a function in src/api."
+              }
+            ]
           }
         ]
       }
@@ -101,12 +131,20 @@
           "error",
           {
             "patterns": [
-              "@/features/*",
-              "@/components/*",
-              "@/routes/*",
-              "**/features/*",
-              "**/components/*",
-              "**/routes/*"
+              {
+                "group": [
+                  "**/features/**",
+                  "@/components/*",
+                  "@/routes/*",
+                  "**/components/*",
+                  "**/routes/*"
+                ]
+              },
+              {
+                "group": ["**/api/session", "**/api/session.ts"],
+                "importNames": ["sessionFetch"],
+                "message": "Call the server through a function in src/api."
+              }
             ]
           }
         ]

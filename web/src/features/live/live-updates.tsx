@@ -1,8 +1,7 @@
 import { createEffect, onCleanup, onMount } from "solid-js"
 
 import { loadCapabilities } from "@/api/capabilities"
-import { publish, type LiveChange } from "@/api/live-events"
-import { sessionFetch } from "@/api/session"
+import { openEventStream, publish, type LiveChange } from "@/api/live-events"
 import { account, sessionEnded } from "@/features/account/account-state"
 import { isPageActive, watchPageActivity } from "@/lib/page-activity"
 
@@ -13,7 +12,6 @@ export function LiveUpdates() {
       // A local library without authentication has no user, and still streams.
       const library = account()?.active_library_id
       if (!library || sessionEnded()) return
-      const headers = { "X-Savorum-Library": library }
       let stopped = false
       let cursor = ""
       let failures = 0
@@ -32,10 +30,7 @@ export function LiveUpdates() {
             failures = 6
             return
           }
-          const response = await sessionFetch("/api/v1/events", {
-            headers: { ...headers, ...(cursor ? { "Last-Event-ID": cursor } : {}) },
-            signal: active.signal,
-          })
+          const response = await openEventStream(library, cursor, active.signal)
           if (
             !response.ok ||
             !response.body ||

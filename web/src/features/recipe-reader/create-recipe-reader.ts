@@ -35,7 +35,10 @@ export type CreateRecipeReaderOptions = {
   onRefresh: () => void
 }
 export function createRecipeReader(props: CreateRecipeReaderOptions) {
-  const [entry, { refetch }] = createResource(() => props.recipeID(), getRecipe)
+  const [entry, { refetch }] = createResource(
+    () => props.recipeID(),
+    (id) => getRecipe(id),
+  )
   createLiveRefresh(
     ["recipe."],
     () => refetch(),

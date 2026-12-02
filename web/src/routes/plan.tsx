@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/solid-router"
 
-import { type PlanSearch, parsePlanSearch } from "@/features/plan/plan-calendar"
 import { PlanPage } from "@/features/plan/plan-page"
+import { type PlanSearch, parsePlanSearch } from "@/lib/plan-calendar"
 
 import { m } from "../lib/messages.ts"
 

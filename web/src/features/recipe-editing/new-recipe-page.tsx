@@ -8,6 +8,7 @@ import { RecipeEditor } from "@/components/recipe-editor"
 import { ConfirmDialog } from "@/components/ui/dialog"
 import { newRecipeRecord } from "@/lib/draft-recovery"
 import { emptyRecipe } from "@/lib/recipe-draft"
+import { createTrackedDraft } from "@/lib/tracked-draft"
 
 import { m } from "../../lib/messages.ts"
 import { createDraftRecovery } from "./create-draft-recovery"
@@ -27,7 +28,7 @@ export function NewRecipePage(props: {
 }) {
   const blank = emptyRecipe()
   const initialScope = recipeEditingScope()
-  const [initial, setInitial] = createSignal<Recipe>(blank)
+  const [draft, setDraft] = createSignal(createTrackedDraft(blank))
   const [dirty, setDirty] = createSignal(false)
   const [confirmRestore, setConfirmRestore] = createSignal(false)
   const [pending, setPending] = createSignal(false)
@@ -39,7 +40,7 @@ export function NewRecipePage(props: {
   const restore = () => {
     setConfirmRestore(false)
     const restored = recovery.restore()
-    if (restored) setInitial(restored)
+    if (restored) setDraft(createTrackedDraft(restored, blank))
   }
 
   const submit = async (recipe: Recipe) => {
@@ -84,11 +85,10 @@ export function NewRecipePage(props: {
           onClose={() => setConfirmRestore(false)}
         />
       </Show>
-      <Show when={initial()} keyed>
+      <Show when={draft()} keyed>
         {(open) => (
           <RecipeEditor
-            initial={open}
-            baseline={blank}
+            draft={open}
             onDirtyChange={setDirty}
             onDraftChange={(recipe) => (recipe ? recovery.remember(recipe) : recovery.revert())}
             submitLabel={m.editor_save_recipe()}
