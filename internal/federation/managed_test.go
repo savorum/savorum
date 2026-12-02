@@ -30,7 +30,7 @@ func TestManagedGrantTrustBoundariesAndRotation(t *testing.T) {
 	now := time.Now().Truncate(time.Second)
 	verifier := oauth2.GenerateVerifier()
 
-	for _, name := range []string{"valid", "issuer", "audience", "multiple-audience", "origin", "expired", "future", "long", "nonce", "subject", "local-user", "library", "signature", "type", "retired-key", "overlap-key", "replay"} {
+	for _, name := range []string{"valid", "issuer", "audience", "multiple-audience", "origin", "expired", "future", "skew-issued", "skew-expired", "long", "nonce", "subject", "local-user", "library", "signature", "type", "retired-key", "overlap-key", "replay"} {
 		t.Run(name, func(t *testing.T) {
 			grant := ManagedGrant{Issuer: p.Managed.Issuer, Subject: "account", Audience: jwt.Audience{"tenant"}, ID: "unique", IssuedAt: jwt.NewNumericDate(now), Expiry: jwt.NewNumericDate(now.Add(time.Minute)), Origin: "https://tenant.example", CodeChallenge: oauth2.S256ChallengeFromVerifier(verifier), LocalUserID: "user", LibraryID: "default"}
 			signingKey := key
@@ -47,9 +47,13 @@ func TestManagedGrantTrustBoundariesAndRotation(t *testing.T) {
 			case "origin":
 				grant.Origin = "https://evil.example"
 			case "expired":
-				grant.Expiry = jwt.NewNumericDate(now)
+				grant.IssuedAt, grant.Expiry = jwt.NewNumericDate(now.Add(-2*time.Minute)), jwt.NewNumericDate(now.Add(-time.Minute))
 			case "future":
-				grant.IssuedAt = jwt.NewNumericDate(now.Add(time.Second))
+				grant.IssuedAt, grant.Expiry = jwt.NewNumericDate(now.Add(time.Minute)), jwt.NewNumericDate(now.Add(2*time.Minute))
+			case "skew-issued":
+				grant.IssuedAt = jwt.NewNumericDate(now.Add(10 * time.Second))
+			case "skew-expired":
+				grant.IssuedAt, grant.Expiry = jwt.NewNumericDate(now.Add(-time.Minute)), jwt.NewNumericDate(now.Add(-10*time.Second))
 			case "long":
 				grant.Expiry = jwt.NewNumericDate(now.Add(time.Hour))
 			case "nonce":
@@ -84,7 +88,7 @@ func TestManagedGrantTrustBoundariesAndRotation(t *testing.T) {
 			keys := map[string]ed25519.PublicKey{"current": public, "overlap": overlapPublic}
 
 			_, err = VerifyManagedGrant(raw, p, keys, "https://tenant.example", now)
-			if name == "valid" || name == "overlap-key" || name == "replay" {
+			if name == "valid" || name == "overlap-key" || name == "replay" || name == "skew-issued" || name == "skew-expired" {
 				if err != nil {
 					t.Fatal(err)
 				}

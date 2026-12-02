@@ -27,6 +27,8 @@ Notable changes to Savorum Core. Each release publishes
 - Fix PDF and photo import tools inheriting the server environment.
 - Fix the web client accepting failed responses without an error body as success.
 - Fix the web client skipping live updates for a local library without authentication.
+- Fix managed sign-in rejecting grants when the server clock differs from Cloud's by up to 30 seconds.
+- Fix Connect status reads waiting for relay credential calls during enrollment and disconnect.
 
 ## 0.8.0
 
