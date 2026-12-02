@@ -3,7 +3,7 @@
   "name": "app.savorum/savorum",
   "title": "Savorum",
   "description": "Recipe library with structured ingredients, meal planning, shopping lists, and SREF exchange.",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "websiteUrl": "https://savorum.app",
   "repository": {
     "url": "https://github.com/savorum/savorum",
