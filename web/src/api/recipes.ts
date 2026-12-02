@@ -128,10 +128,14 @@ export async function listSavedViewRecipes(options: SavedViewRecipesOptions): Pr
   return { ...data, items: data.items ?? [] }
 }
 
-export async function getRecipe(id: string): Promise<Versioned<LibraryEntry>> {
+export async function getRecipe(
+  id: string,
+  signal?: AbortSignal,
+): Promise<Versioned<LibraryEntry>> {
   return unwrapVersioned(
     await client.GET("/api/v1/recipes/{id}", {
       params: { path: { id } },
+      signal,
     }),
     m.recipes_the_recipe_could_not_be_loaded(),
   )
@@ -182,9 +186,11 @@ export async function updateRecipe(
   revision: number,
   recipe: Recipe,
   scope: LibraryScope = {},
+  signal?: AbortSignal,
 ): Promise<Versioned<LibraryEntry>> {
   const response = await sessionFetch(`/api/v1/recipes/${encodeURIComponent(id)}`, {
     method: "PUT",
+    signal,
     headers: {
       "Content-Type": "application/json",
       "If-Match": ifMatch(revision),

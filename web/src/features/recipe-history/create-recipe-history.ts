@@ -10,7 +10,10 @@ import {
 } from "@/api/recipes"
 export type CreateRecipeHistoryOptions = { recipeId: () => string; onRestored: () => void }
 export function createRecipeHistory(props: CreateRecipeHistoryOptions) {
-  const [entry, { refetch: refetchEntry }] = createResource(() => props.recipeId(), getRecipe)
+  const [entry, { refetch: refetchEntry }] = createResource(
+    () => props.recipeId(),
+    (id) => getRecipe(id),
+  )
   const [versions, { refetch }] = createResource(
     () => props.recipeId(),
     (id: string) => listRevisions(id),

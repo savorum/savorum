@@ -16,6 +16,7 @@ import { UnsavedRecipe } from "@/features/recipe-editing/unsaved-recipe"
 import { isolate } from "@/lib/direction"
 import { recipeLanguageLabel } from "@/lib/languages"
 import { emptyIngredient, emptyStep, newID } from "@/lib/recipe-draft"
+import { createTrackedDraft } from "@/lib/tracked-draft"
 
 import { m } from "../../lib/messages.ts"
 
@@ -62,7 +63,7 @@ export function NewTranslationPage(props: {
         language: request.language,
         copy_content: request.copy,
       })
-      return { source: source.value.recipe, draft: withEmptyRows(draft) }
+      return { source: source.value.recipe, draft: createTrackedDraft(withEmptyRows(draft)) }
     },
   )
 
@@ -104,8 +105,7 @@ export function NewTranslationPage(props: {
             {/* The language reaches the fields for spelling; their direction follows what is typed. */}
             <div lang={props.language()}>
               <RecipeEditor
-                initial={loaded().draft}
-                baseline={loaded().draft}
+                draft={loaded().draft}
                 onDirtyChange={setDirty}
                 submitLabel={m.translations_save()}
                 pending={pending()}

@@ -1,7 +1,7 @@
 import { createRoot } from "solid-js"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
-import { sessionFetch } from "@/api/session"
+import { deleteTag, listTags } from "@/api/organization"
 
 import {
   account,
@@ -81,7 +81,7 @@ test("a session that ended is reported without taking the page away", async () =
     "fetch",
     vi.fn(async () => new Response(null, { status: 401 })),
   )
-  await sessionFetch("/api/v1/recipes/r-1", { method: "PUT" })
+  await deleteTag("t-1", 1).catch(() => undefined)
   await settle()
   expect(sessionEnded()).toBe(true)
   // The account on screen is untouched, so nothing typed under it is removed.
@@ -95,7 +95,7 @@ test("signing in again clears the report", async () => {
     "fetch",
     vi.fn(async () => new Response(null, { status: 401 })),
   )
-  await sessionFetch("/api/v1/recipes")
+  await listTags().catch(() => undefined)
   await settle()
   expect(sessionEnded()).toBe(true)
   serve()
@@ -115,7 +115,7 @@ test("local mode has no session to lose", async () => {
     "fetch",
     vi.fn(async () => new Response(null, { status: 401 })),
   )
-  await sessionFetch("/api/v1/recipes")
+  await listTags().catch(() => undefined)
   await settle()
   expect(sessionEnded()).toBe(false)
 })
@@ -136,7 +136,7 @@ test("a refused change re-reads what this account may now do", async () => {
     return new Response(null, { status: 403 })
   })
   vi.stubGlobal("fetch", refused)
-  await sessionFetch("/api/v1/tags", { method: "POST" })
+  await deleteTag("t-1", 1).catch(() => undefined)
   await settle()
   await vi.waitFor(() => expect(account()?.libraries[0].role).toBe("viewer"))
   // A changed role is not a lost session.

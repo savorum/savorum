@@ -1,5 +1,7 @@
 import { onCleanup, onMount } from "solid-js"
 
+import { sessionFetch } from "./session"
+
 export interface LiveChange {
   type: string
   resource?: { type: string; id: string }
@@ -38,5 +40,17 @@ export function createLiveRefresh(
       listeners.delete(listener)
       clearTimeout(timer)
     })
+  })
+}
+
+/** Opens the library's server-sent change stream, resuming after `cursor` when one is given. */
+export function openEventStream(
+  libraryID: string,
+  cursor: string,
+  signal: AbortSignal,
+): Promise<Response> {
+  return sessionFetch("/api/v1/events", {
+    headers: { "X-Savorum-Library": libraryID, ...(cursor ? { "Last-Event-ID": cursor } : {}) },
+    signal,
   })
 }

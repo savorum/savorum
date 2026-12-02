@@ -1,17 +1,14 @@
-import { Show, createEffect, createResource, createSignal, on } from "solid-js"
+import { Show, untrack } from "solid-js"
 import { css, cx } from "styled-system/css"
 import { pageShell } from "styled-system/recipes"
 
 import type { Recipe } from "@/api/client"
-import { getRecipe, updateRecipe } from "@/api/recipes"
 import { RecipeEditor } from "@/components/recipe-editor"
 import { Loading, ResourceState } from "@/components/status"
 import { usePageTitle } from "@/lib/page-title"
-import { settled } from "@/lib/settled"
 
 import { m } from "../../lib/messages.ts"
-import { createDraftRecovery } from "./create-draft-recovery"
-import { checkRecipeEditingScope, recipeEditingScope } from "./editing-scope"
+import { createEditSession } from "./edit-session"
 import { RecoveredDraft } from "./recovered-draft"
 import { UnsavedRecipe } from "./unsaved-recipe"
 
@@ -21,89 +18,62 @@ const styles = {
   title: cx(layout.title, css({ fontSize: { base: "3xl", md: "4xl" }, marginBottom: "7" })),
 }
 
+/** Each recipe opens in its own edit session, so moving to another recipe closes the last one. */
 export function EditRecipePage(props: { recipeID: () => string; onReturn: () => void }) {
-  const [entry, { refetch }] = createResource(() => props.recipeID(), getRecipe)
-  const initialScope = recipeEditingScope()
-  const [dirty, setDirty] = createSignal(false)
-  const [pending, setPending] = createSignal(false)
-  const [error, setError] = createSignal<unknown>()
-  const [restored, setRestored] = createSignal<Recipe>()
-  const recovery = createDraftRecovery(() => props.recipeID())
+  return (
+    <Show when={props.recipeID()} keyed>
+      {(recipeID) => <RecipeEditSession recipeID={recipeID} onReturn={() => props.onReturn()} />}
+    </Show>
+  )
+}
+
+function RecipeEditSession(props: { recipeID: string; onReturn: () => void }) {
+  const session = createEditSession(untrack(() => props.recipeID))
   usePageTitle(() =>
-    entry.error || !entry.latest
+    session.entry.error || !session.entry.latest
       ? undefined
-      : m.page_title_editing({ name: entry.latest.value.recipe.title }),
+      : m.page_title_editing({ name: session.entry.latest.value.recipe.title }),
   )
 
-  /**
-   * The saved recipe is the baseline an offer is judged against, so it is
-   * looked for only once the recipe has actually loaded.
-   */
-  createEffect(
-    on(
-      () => settled(entry)?.value.recipe,
-      (saved) => {
-        if (saved) recovery.offer(saved)
-      },
-    ),
-  )
-
-  const submit = async (recipe: Recipe, revision: number) => {
-    if (pending()) return
-    setPending(true)
-    setError(undefined)
-    try {
-      const libraryID = await checkRecipeEditingScope(initialScope)
-      await updateRecipe(props.recipeID(), revision, recipe, { libraryID })
-      setDirty(false)
-      recovery.forget()
-      props.onReturn()
-    } catch (failure) {
-      setError(failure)
-    } finally {
-      setPending(false)
-    }
+  const submit = async (recipe: Recipe) => {
+    if ((await session.save(recipe)) === "saved") props.onReturn()
   }
 
   return (
     <main class={layout.page}>
-      <UnsavedRecipe dirty={dirty()} onDiscard={() => recovery.forget()} />
+      <UnsavedRecipe dirty={session.dirty()} onDiscard={() => session.recovery.forget()} />
       <h1 class={styles.title} tabIndex={-1}>
         {" "}
         {m.edit_recipe_page_edit_recipe()}{" "}
       </h1>
       <RecoveredDraft
-        recovery={recovery}
-        onRestore={() => setRestored(recovery.restore())}
-        onDiscard={() => recovery.forget()}
+        recovery={session.recovery}
+        onRestore={() => session.restore()}
+        onDiscard={() => session.recovery.forget()}
       />
       <ResourceState
-        resource={entry}
+        resource={session.entry}
         loading={<Loading>{m.recipe_loading()}</Loading>}
         fallback={m.recipes_the_recipe_could_not_be_loaded()}
-        onRetry={() => void refetch()}
+        onRetry={() => session.retry()}
       >
         {(loaded) => (
-          <Show when={restored() ?? loaded().value.recipe} keyed>
-            {(open) => (
+          <Show when={session.draft()} keyed>
+            {(draft) => (
               <RecipeEditor
-                initial={open}
-                baseline={loaded().value.recipe}
-                onDirtyChange={setDirty}
-                onDraftChange={(recipe) => (recipe ? recovery.remember(recipe) : recovery.revert())}
+                draft={draft}
+                readings={session.readings}
+                onDirtyChange={session.setDirty}
+                onDraftChange={(recipe) =>
+                  recipe ? session.recovery.remember(recipe) : session.recovery.revert()
+                }
                 entryID={loaded().value.id}
                 submitLabel={m.common_save_changes()}
-                pending={pending()}
-                error={error()}
-                onSubmit={(recipe) => void submit(recipe, loaded().revision)}
+                pending={session.pending()}
+                error={session.error()}
+                onSubmit={(recipe) => void submit(recipe)}
                 onCancel={() => props.onReturn()}
-                onReload={() => {
-                  recovery.forget()
-                  setRestored(undefined)
-                  setDirty(false)
-                  setError(undefined)
-                  void refetch()
-                }}
+                onReload={() => session.reload()}
               />
             )}
           </Show>

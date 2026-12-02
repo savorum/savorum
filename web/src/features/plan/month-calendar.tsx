@@ -6,12 +6,12 @@ import { fallbackToOriginalImage, type Meal } from "@/api/client"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverClose } from "@/components/ui/popover"
 import { formatLocalDay } from "@/lib/date-format"
+import { iso } from "@/lib/plan-calendar"
 
 import { m } from "../../lib/messages.ts"
 import { DishLabel } from "./meal-card"
 import { mealType, scaled } from "./meal-labels"
 import { dishImages } from "./meal-tiles"
-import { iso } from "./plan-calendar"
 
 const styles = {
   monthTable: css({

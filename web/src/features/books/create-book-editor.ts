@@ -1,17 +1,19 @@
 import { batch, createMemo, createResource, createSignal } from "solid-js"
-import { createStore, reconcile, unwrap } from "solid-js/store"
+import { reconcile, unwrap } from "solid-js/store"
 
 import { bookInput, deleteBook, replaceBook } from "@/api/books"
 import { type BookInput, type RecipeSummary } from "@/api/client"
 import { lookupRecipes } from "@/api/selections"
 import { settled } from "@/lib/settled"
+import { createTrackedDraft } from "@/lib/tracked-draft"
 
 import { m } from "../../lib/messages.ts"
 import type { BookViewProps } from "./book-types"
 export function createBookEditor(props: BookViewProps, onFocus: (id?: string) => void) {
   const [base, setBase] = createSignal({ value: props.book, revision: props.revision })
-  const original = () => JSON.stringify(bookInput(base().value))
-  const [draft, setDraft] = createStore<BookInput>(structuredClone(bookInput(props.book)))
+  const tracked = createTrackedDraft<BookInput>(bookInput(props.book))
+  const draft = tracked.value
+  const setDraft = tracked.set
   const [editing, setEditing] = createSignal(false)
   const [confirmingTrash, setConfirmingTrash] = createSignal(false)
   const [pending, setPending] = createSignal(false)
@@ -28,10 +30,7 @@ export function createBookEditor(props: BookViewProps, onFocus: (id?: string) =>
   )
 
   const published = () => draft.kind === "publication"
-  // Serializing the store itself reads every field through the proxy, so this
-  // stays true to the draft as it changes. Reading `unwrap` here would take a
-  // snapshot outside Solid's tracking and the save bar would never appear.
-  const dirty = createMemo(() => JSON.stringify(draft) !== original())
+  const dirty = tracked.changed
   const entryState = (entryID: string) =>
     (base().value.entries ?? []).find((entry) => entry.library_entry_id === entryID)
       ?.recipe_state ?? "active"
@@ -79,7 +78,7 @@ export function createBookEditor(props: BookViewProps, onFocus: (id?: string) =>
         ?.focus()
       return
     }
-    const submitted = JSON.stringify(draft)
+    const submitted = tracked.edits()
     const expected = base()
     setPending(true)
     setError(undefined)
@@ -105,7 +104,8 @@ export function createBookEditor(props: BookViewProps, onFocus: (id?: string) =>
       batch(() => {
         // Preserve edits made during the request. Only an unchanged draft may
         // be replaced with the server's normalized acknowledged representation.
-        if (JSON.stringify(draft) === submitted) {
+        tracked.rebase(bookInput(acknowledged.value))
+        if (tracked.edits() === submitted) {
           setDraft(reconcile(structuredClone(bookInput(acknowledged.value))))
         }
         setBase(acknowledged)

@@ -42,7 +42,10 @@ const styles = {
 }
 
 export function SourceRefreshPage(props: { recipeID: () => string; onApplied: () => void }) {
-  const [entry, { refetch }] = createResource(() => props.recipeID(), getRecipe)
+  const [entry, { refetch }] = createResource(
+    () => props.recipeID(),
+    (id) => getRecipe(id),
+  )
   const [source, setSource] = createSignal("")
   const [preview, setPreview] = createSignal<Awaited<ReturnType<typeof previewSourceRefreshURL>>>()
   const [error, setError] = createSignal<unknown>()

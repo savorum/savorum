@@ -12,9 +12,9 @@ import { Segmented } from "@/components/ui/segmented"
 import { Select } from "@/components/ui/select"
 import { formatLocalDay, formatLocalDays } from "@/lib/date-format"
 import { shortcutAria } from "@/lib/keyboard-shortcuts"
+import { type PlanView, planViews } from "@/lib/plan-calendar"
 
 import { m } from "../../lib/messages.ts"
-import { type PlanView, planViews } from "./plan-calendar"
 
 const layout = pageShell({ width: "wide" })
 const touch = { "@media (pointer: coarse)": { minHeight: "11", minWidth: "11" } }

@@ -2,6 +2,8 @@ import { cleanup, fireEvent, render, waitFor } from "@solidjs/testing-library"
 import { afterEach, expect, test, vi } from "vitest"
 
 import { uploadAsset } from "@/api/assets"
+import type { Recipe } from "@/api/client"
+import { createTrackedDraft } from "@/lib/tracked-draft"
 import { deferred } from "@/test/import-fixtures"
 
 import { RecipeEditor } from "./recipe-editor"
@@ -13,13 +15,13 @@ test("saving while a photo uploads cannot submit a recipe without that photo", a
   const saved = vi.fn()
   const screen = render(() => (
     <RecipeEditor
-      initial={{
+      draft={createTrackedDraft<Recipe>({
         id: "cake",
         schema_version: 1,
         title: "Cake",
         ingredient_sections: [],
         instruction_sections: [],
-      }}
+      })}
       submitLabel="Save"
       onSubmit={saved}
       onCancel={() => {}}
@@ -51,13 +53,13 @@ test("a photo that cannot be uploaded leaves the others attached and is named", 
     >)
   const screen = render(() => (
     <RecipeEditor
-      initial={{
+      draft={createTrackedDraft<Recipe>({
         id: "cake",
         schema_version: 1,
         title: "Cake",
         ingredient_sections: [],
         instruction_sections: [],
-      }}
+      })}
       submitLabel="Save"
       onSubmit={() => {}}
       onCancel={() => {}}

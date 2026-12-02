@@ -8,8 +8,8 @@ import { afterEach, beforeAll, expect, test, vi } from "vitest"
 import { ApiError, type Meal } from "@/api/client"
 import { listMeals, replaceMeal } from "@/api/meals"
 import { listenForShortcuts } from "@/lib/keyboard-shortcuts"
+import type { PlanSearch } from "@/lib/plan-calendar"
 
-import type { PlanSearch } from "./plan-calendar"
 import { PlanPage } from "./plan-page"
 
 const supper: Meal = {

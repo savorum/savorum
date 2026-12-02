@@ -10,6 +10,7 @@ import {
   recoverDraft,
   rememberDraft,
 } from "@/lib/draft-recovery"
+import { sameValue } from "@/lib/tracked-draft"
 
 /** Entry is mirrored at most this often, so typing is never charged for it. */
 const writeInterval = 1_500
@@ -78,7 +79,7 @@ export function createDraftRecovery(record: () => string) {
     if (!where) return
     const found = recoverDraft(where, record())
     if (!found) return
-    if (JSON.stringify(found.recipe) === JSON.stringify(baseline)) {
+    if (sameValue(found.recipe, baseline)) {
       forgetDraft(where, record())
       return
     }

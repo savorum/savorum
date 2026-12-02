@@ -24,7 +24,10 @@ export function RecipePrintPage(props: {
   search: () => PrintSearch
   onSettingsChange: (next: Partial<PrintSettings>) => void
 }) {
-  const [entry, { refetch }] = createResource(() => props.recipeId(), getRecipe)
+  const [entry, { refetch }] = createResource(
+    () => props.recipeId(),
+    (id) => getRecipe(id),
+  )
   const [organization] = createResource(
     () => props.recipeId(),
     (id) => getOrganization(id).catch(() => undefined),
