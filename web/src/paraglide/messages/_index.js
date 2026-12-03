@@ -985,6 +985,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Exports_Choose_At_Least_One_Recipe_To_ExportInputs */
 /** @typedef {{}} Exports_The_Export_Could_Not_Be_CompletedInputs */
 /** @typedef {{}} Help_ImportsInputs */
+/** @typedef {{}} Help_PantryInputs */
 /** @typedef {{}} Help_PlanInputs */
 /** @typedef {{}} Help_ShoppingInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Import_About_HoursInputs */
@@ -1667,21 +1668,25 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ name: NonNullable<unknown> }} Page_Title_CookingInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Page_Title_EditingInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Page_Title_NamedInputs */
-/** @typedef {{}} Pantry_AddInputs */
 /** @typedef {{}} Pantry_AmountInputs */
 /** @typedef {{}} Pantry_Best_BeforeInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Pantry_Best_Before_ValueInputs */
 /** @typedef {{}} Pantry_CancelInputs */
 /** @typedef {{}} Pantry_EditInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Pantry_Edit_NamedInputs */
+/** @typedef {{}} Pantry_EmptyInputs */
 /** @typedef {{}} Pantry_FailedInputs */
 /** @typedef {{}} Pantry_Find_RecipesInputs */
-/** @typedef {{}} Pantry_HintInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Pantry_Find_Recipes_WithInputs */
 /** @typedef {{}} Pantry_LocationInputs */
+/** @typedef {{}} Pantry_Location_AllInputs */
+/** @typedef {{}} Pantry_Location_NoneInputs */
 /** @typedef {{ value: NonNullable<unknown> }} Pantry_May_HaveInputs */
-/** @typedef {{}} Pantry_NameInputs */
 /** @typedef {{}} Pantry_NoteInputs */
+/** @typedef {{}} Pantry_Page_TitleInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Pantry_Past_Best_BeforeInputs */
 /** @typedef {{}} Pantry_RemoveInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Pantry_Remove_NamedInputs */
 /** @typedef {{}} Pantry_RetryInputs */
 /** @typedef {{}} Pantry_ReviewInputs */
 /** @typedef {{}} Pantry_Review_HintInputs */
@@ -1939,6 +1944,11 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Print_Print_Recipes_SavorumInputs */
 /** @typedef {{}} Print_The_Document_Could_Not_Be_GeneratedInputs */
 /** @typedef {{}} Print_Workspace_Download_PdfInputs */
+/** @typedef {{ range: NonNullable<unknown> }} Print_Workspace_Empty_Plan_BodyInputs */
+/** @typedef {{}} Print_Workspace_Empty_Plan_TitleInputs */
+/** @typedef {{}} Print_Workspace_Later_DatesInputs */
+/** @typedef {{}} Print_Workspace_Nothing_To_PrintInputs */
+/** @typedef {{}} Print_Workspace_Plan_MealsInputs */
 /** @typedef {{}} Print_Workspace_PrintInputs */
 /** @typedef {{}} Print_Workspace_Print_DocumentInputs */
 /** @typedef {{ value1: NonNullable<unknown> }} Print_Workspace_Print_NamedInputs */
@@ -2258,6 +2268,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Shopping_List_NameInputs */
 /** @typedef {{}} Shopping_Load_FailedInputs */
 /** @typedef {{}} Shopping_LoadingInputs */
+/** @typedef {{}} Shopping_More_ActionsInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Shopping_Move_DownInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Shopping_Move_UpInputs */
 /** @typedef {{}} Shopping_NeededInputs */
@@ -42858,6 +42869,47 @@ export const help_imports = /** @type {((inputs?: Help_ImportsInputs, options?: 
 /**
 * | output |
 * | --- |
+* | "Help with the pantry" |
+*
+* @param {Help_PantryInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const help_pantry = /** @type {((inputs?: Help_PantryInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Help_PantryInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.help_pantry(inputs)
+	if (locale === "cs") return __cs.help_pantry(inputs)
+	if (locale === "da") return __da.help_pantry(inputs)
+	if (locale === "de") return __de.help_pantry(inputs)
+	if (locale === "el") return __el.help_pantry(inputs)
+	if (locale === "es") return __es.help_pantry(inputs)
+	if (locale === "fi") return __fi.help_pantry(inputs)
+	if (locale === "fr") return __fr.help_pantry(inputs)
+	if (locale === "he") return __he.help_pantry(inputs)
+	if (locale === "hu") return __hu.help_pantry(inputs)
+	if (locale === "id") return __id.help_pantry(inputs)
+	if (locale === "it") return __it.help_pantry(inputs)
+	if (locale === "ja") return __ja.help_pantry(inputs)
+	if (locale === "ko") return __ko.help_pantry(inputs)
+	if (locale === "nb") return __nb.help_pantry(inputs)
+	if (locale === "nl") return __nl.help_pantry(inputs)
+	if (locale === "pl") return __pl.help_pantry(inputs)
+	if (locale === "pt-BR") return __pt_br2.help_pantry(inputs)
+	if (locale === "pt-PT") return __pt_pt2.help_pantry(inputs)
+	if (locale === "ro") return __ro.help_pantry(inputs)
+	if (locale === "ru") return __ru.help_pantry(inputs)
+	if (locale === "sv") return __sv.help_pantry(inputs)
+	if (locale === "th") return __th.help_pantry(inputs)
+	if (locale === "tr") return __tr.help_pantry(inputs)
+	if (locale === "uk") return __uk.help_pantry(inputs)
+	if (locale === "vi") return __vi.help_pantry(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.help_pantry(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.help_pantry(inputs)
+	return __en.help_pantry(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Help with meal planning" |
 *
 * @param {Help_PlanInputs} inputs
@@ -70933,48 +70985,7 @@ export const page_title_named = /** @type {((inputs: Page_Title_NamedInputs, opt
 /**
 * | output |
 * | --- |
-* | "Add ingredient" |
-*
-* @param {Pantry_AddInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const pantry_add = /** @type {((inputs?: Pantry_AddInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Pantry_AddInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.pantry_add(inputs)
-	if (locale === "cs") return __cs.pantry_add(inputs)
-	if (locale === "da") return __da.pantry_add(inputs)
-	if (locale === "de") return __de.pantry_add(inputs)
-	if (locale === "el") return __el.pantry_add(inputs)
-	if (locale === "es") return __es.pantry_add(inputs)
-	if (locale === "fi") return __fi.pantry_add(inputs)
-	if (locale === "fr") return __fr.pantry_add(inputs)
-	if (locale === "he") return __he.pantry_add(inputs)
-	if (locale === "hu") return __hu.pantry_add(inputs)
-	if (locale === "id") return __id.pantry_add(inputs)
-	if (locale === "it") return __it.pantry_add(inputs)
-	if (locale === "ja") return __ja.pantry_add(inputs)
-	if (locale === "ko") return __ko.pantry_add(inputs)
-	if (locale === "nb") return __nb.pantry_add(inputs)
-	if (locale === "nl") return __nl.pantry_add(inputs)
-	if (locale === "pl") return __pl.pantry_add(inputs)
-	if (locale === "pt-BR") return __pt_br2.pantry_add(inputs)
-	if (locale === "pt-PT") return __pt_pt2.pantry_add(inputs)
-	if (locale === "ro") return __ro.pantry_add(inputs)
-	if (locale === "ru") return __ru.pantry_add(inputs)
-	if (locale === "sv") return __sv.pantry_add(inputs)
-	if (locale === "th") return __th.pantry_add(inputs)
-	if (locale === "tr") return __tr.pantry_add(inputs)
-	if (locale === "uk") return __uk.pantry_add(inputs)
-	if (locale === "vi") return __vi.pantry_add(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.pantry_add(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.pantry_add(inputs)
-	return __en.pantry_add(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Approximate amount (optional)" |
+* | "Amount" |
 *
 * @param {Pantry_AmountInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -71015,7 +71026,7 @@ export const pantry_amount = /** @type {((inputs?: Pantry_AmountInputs, options?
 /**
 * | output |
 * | --- |
-* | "Best before (optional)" |
+* | "Best before" |
 *
 * @param {Pantry_Best_BeforeInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -71179,6 +71190,88 @@ export const pantry_edit = /** @type {((inputs?: Pantry_EditInputs, options?: { 
 /**
 * | output |
 * | --- |
+* | "Edit {name}" |
+*
+* @param {Pantry_Edit_NamedInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const pantry_edit_named = /** @type {((inputs: Pantry_Edit_NamedInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Pantry_Edit_NamedInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.pantry_edit_named(inputs)
+	if (locale === "cs") return __cs.pantry_edit_named(inputs)
+	if (locale === "da") return __da.pantry_edit_named(inputs)
+	if (locale === "de") return __de.pantry_edit_named(inputs)
+	if (locale === "el") return __el.pantry_edit_named(inputs)
+	if (locale === "es") return __es.pantry_edit_named(inputs)
+	if (locale === "fi") return __fi.pantry_edit_named(inputs)
+	if (locale === "fr") return __fr.pantry_edit_named(inputs)
+	if (locale === "he") return __he.pantry_edit_named(inputs)
+	if (locale === "hu") return __hu.pantry_edit_named(inputs)
+	if (locale === "id") return __id.pantry_edit_named(inputs)
+	if (locale === "it") return __it.pantry_edit_named(inputs)
+	if (locale === "ja") return __ja.pantry_edit_named(inputs)
+	if (locale === "ko") return __ko.pantry_edit_named(inputs)
+	if (locale === "nb") return __nb.pantry_edit_named(inputs)
+	if (locale === "nl") return __nl.pantry_edit_named(inputs)
+	if (locale === "pl") return __pl.pantry_edit_named(inputs)
+	if (locale === "pt-BR") return __pt_br2.pantry_edit_named(inputs)
+	if (locale === "pt-PT") return __pt_pt2.pantry_edit_named(inputs)
+	if (locale === "ro") return __ro.pantry_edit_named(inputs)
+	if (locale === "ru") return __ru.pantry_edit_named(inputs)
+	if (locale === "sv") return __sv.pantry_edit_named(inputs)
+	if (locale === "th") return __th.pantry_edit_named(inputs)
+	if (locale === "tr") return __tr.pantry_edit_named(inputs)
+	if (locale === "uk") return __uk.pantry_edit_named(inputs)
+	if (locale === "vi") return __vi.pantry_edit_named(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.pantry_edit_named(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.pantry_edit_named(inputs)
+	return __en.pantry_edit_named(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Nothing in the pantry yet." |
+*
+* @param {Pantry_EmptyInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const pantry_empty = /** @type {((inputs?: Pantry_EmptyInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Pantry_EmptyInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.pantry_empty(inputs)
+	if (locale === "cs") return __cs.pantry_empty(inputs)
+	if (locale === "da") return __da.pantry_empty(inputs)
+	if (locale === "de") return __de.pantry_empty(inputs)
+	if (locale === "el") return __el.pantry_empty(inputs)
+	if (locale === "es") return __es.pantry_empty(inputs)
+	if (locale === "fi") return __fi.pantry_empty(inputs)
+	if (locale === "fr") return __fr.pantry_empty(inputs)
+	if (locale === "he") return __he.pantry_empty(inputs)
+	if (locale === "hu") return __hu.pantry_empty(inputs)
+	if (locale === "id") return __id.pantry_empty(inputs)
+	if (locale === "it") return __it.pantry_empty(inputs)
+	if (locale === "ja") return __ja.pantry_empty(inputs)
+	if (locale === "ko") return __ko.pantry_empty(inputs)
+	if (locale === "nb") return __nb.pantry_empty(inputs)
+	if (locale === "nl") return __nl.pantry_empty(inputs)
+	if (locale === "pl") return __pl.pantry_empty(inputs)
+	if (locale === "pt-BR") return __pt_br2.pantry_empty(inputs)
+	if (locale === "pt-PT") return __pt_pt2.pantry_empty(inputs)
+	if (locale === "ro") return __ro.pantry_empty(inputs)
+	if (locale === "ru") return __ru.pantry_empty(inputs)
+	if (locale === "sv") return __sv.pantry_empty(inputs)
+	if (locale === "th") return __th.pantry_empty(inputs)
+	if (locale === "tr") return __tr.pantry_empty(inputs)
+	if (locale === "uk") return __uk.pantry_empty(inputs)
+	if (locale === "vi") return __vi.pantry_empty(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.pantry_empty(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.pantry_empty(inputs)
+	return __en.pantry_empty(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "The pantry could not be updated. Reload to check for household changes; your draft is still here." |
 *
 * @param {Pantry_FailedInputs} inputs
@@ -71261,48 +71354,48 @@ export const pantry_find_recipes = /** @type {((inputs?: Pantry_Find_RecipesInpu
 /**
 * | output |
 * | --- |
-* | "Keep a rough idea of what you have. Amounts are optional and never change automatically when you shop or cook." |
+* | "Find recipes with {name}" |
 *
-* @param {Pantry_HintInputs} inputs
+* @param {Pantry_Find_Recipes_WithInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
 * @returns {LocalizedString}
 */
-export const pantry_hint = /** @type {((inputs?: Pantry_HintInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Pantry_HintInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+export const pantry_find_recipes_with = /** @type {((inputs: Pantry_Find_Recipes_WithInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Pantry_Find_Recipes_WithInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs, options = {}) => {
 	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.pantry_hint(inputs)
-	if (locale === "cs") return __cs.pantry_hint(inputs)
-	if (locale === "da") return __da.pantry_hint(inputs)
-	if (locale === "de") return __de.pantry_hint(inputs)
-	if (locale === "el") return __el.pantry_hint(inputs)
-	if (locale === "es") return __es.pantry_hint(inputs)
-	if (locale === "fi") return __fi.pantry_hint(inputs)
-	if (locale === "fr") return __fr.pantry_hint(inputs)
-	if (locale === "he") return __he.pantry_hint(inputs)
-	if (locale === "hu") return __hu.pantry_hint(inputs)
-	if (locale === "id") return __id.pantry_hint(inputs)
-	if (locale === "it") return __it.pantry_hint(inputs)
-	if (locale === "ja") return __ja.pantry_hint(inputs)
-	if (locale === "ko") return __ko.pantry_hint(inputs)
-	if (locale === "nb") return __nb.pantry_hint(inputs)
-	if (locale === "nl") return __nl.pantry_hint(inputs)
-	if (locale === "pl") return __pl.pantry_hint(inputs)
-	if (locale === "pt-BR") return __pt_br2.pantry_hint(inputs)
-	if (locale === "pt-PT") return __pt_pt2.pantry_hint(inputs)
-	if (locale === "ro") return __ro.pantry_hint(inputs)
-	if (locale === "ru") return __ru.pantry_hint(inputs)
-	if (locale === "sv") return __sv.pantry_hint(inputs)
-	if (locale === "th") return __th.pantry_hint(inputs)
-	if (locale === "tr") return __tr.pantry_hint(inputs)
-	if (locale === "uk") return __uk.pantry_hint(inputs)
-	if (locale === "vi") return __vi.pantry_hint(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.pantry_hint(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.pantry_hint(inputs)
-	return __en.pantry_hint(inputs)
+	if (locale === "ar") return __ar.pantry_find_recipes_with(inputs)
+	if (locale === "cs") return __cs.pantry_find_recipes_with(inputs)
+	if (locale === "da") return __da.pantry_find_recipes_with(inputs)
+	if (locale === "de") return __de.pantry_find_recipes_with(inputs)
+	if (locale === "el") return __el.pantry_find_recipes_with(inputs)
+	if (locale === "es") return __es.pantry_find_recipes_with(inputs)
+	if (locale === "fi") return __fi.pantry_find_recipes_with(inputs)
+	if (locale === "fr") return __fr.pantry_find_recipes_with(inputs)
+	if (locale === "he") return __he.pantry_find_recipes_with(inputs)
+	if (locale === "hu") return __hu.pantry_find_recipes_with(inputs)
+	if (locale === "id") return __id.pantry_find_recipes_with(inputs)
+	if (locale === "it") return __it.pantry_find_recipes_with(inputs)
+	if (locale === "ja") return __ja.pantry_find_recipes_with(inputs)
+	if (locale === "ko") return __ko.pantry_find_recipes_with(inputs)
+	if (locale === "nb") return __nb.pantry_find_recipes_with(inputs)
+	if (locale === "nl") return __nl.pantry_find_recipes_with(inputs)
+	if (locale === "pl") return __pl.pantry_find_recipes_with(inputs)
+	if (locale === "pt-BR") return __pt_br2.pantry_find_recipes_with(inputs)
+	if (locale === "pt-PT") return __pt_pt2.pantry_find_recipes_with(inputs)
+	if (locale === "ro") return __ro.pantry_find_recipes_with(inputs)
+	if (locale === "ru") return __ru.pantry_find_recipes_with(inputs)
+	if (locale === "sv") return __sv.pantry_find_recipes_with(inputs)
+	if (locale === "th") return __th.pantry_find_recipes_with(inputs)
+	if (locale === "tr") return __tr.pantry_find_recipes_with(inputs)
+	if (locale === "uk") return __uk.pantry_find_recipes_with(inputs)
+	if (locale === "vi") return __vi.pantry_find_recipes_with(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.pantry_find_recipes_with(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.pantry_find_recipes_with(inputs)
+	return __en.pantry_find_recipes_with(inputs)
 });
 /**
 * | output |
 * | --- |
-* | "Location (optional)" |
+* | "Location" |
 *
 * @param {Pantry_LocationInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -71339,6 +71432,88 @@ export const pantry_location = /** @type {((inputs?: Pantry_LocationInputs, opti
 	if (locale === "zh-Hans") return __zh_hans1.pantry_location(inputs)
 	if (locale === "zh-Hant") return __zh_hant1.pantry_location(inputs)
 	return __en.pantry_location(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "All" |
+*
+* @param {Pantry_Location_AllInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const pantry_location_all = /** @type {((inputs?: Pantry_Location_AllInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Pantry_Location_AllInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.pantry_location_all(inputs)
+	if (locale === "cs") return __cs.pantry_location_all(inputs)
+	if (locale === "da") return __da.pantry_location_all(inputs)
+	if (locale === "de") return __de.pantry_location_all(inputs)
+	if (locale === "el") return __el.pantry_location_all(inputs)
+	if (locale === "es") return __es.pantry_location_all(inputs)
+	if (locale === "fi") return __fi.pantry_location_all(inputs)
+	if (locale === "fr") return __fr.pantry_location_all(inputs)
+	if (locale === "he") return __he.pantry_location_all(inputs)
+	if (locale === "hu") return __hu.pantry_location_all(inputs)
+	if (locale === "id") return __id.pantry_location_all(inputs)
+	if (locale === "it") return __it.pantry_location_all(inputs)
+	if (locale === "ja") return __ja.pantry_location_all(inputs)
+	if (locale === "ko") return __ko.pantry_location_all(inputs)
+	if (locale === "nb") return __nb.pantry_location_all(inputs)
+	if (locale === "nl") return __nl.pantry_location_all(inputs)
+	if (locale === "pl") return __pl.pantry_location_all(inputs)
+	if (locale === "pt-BR") return __pt_br2.pantry_location_all(inputs)
+	if (locale === "pt-PT") return __pt_pt2.pantry_location_all(inputs)
+	if (locale === "ro") return __ro.pantry_location_all(inputs)
+	if (locale === "ru") return __ru.pantry_location_all(inputs)
+	if (locale === "sv") return __sv.pantry_location_all(inputs)
+	if (locale === "th") return __th.pantry_location_all(inputs)
+	if (locale === "tr") return __tr.pantry_location_all(inputs)
+	if (locale === "uk") return __uk.pantry_location_all(inputs)
+	if (locale === "vi") return __vi.pantry_location_all(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.pantry_location_all(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.pantry_location_all(inputs)
+	return __en.pantry_location_all(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "No location" |
+*
+* @param {Pantry_Location_NoneInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const pantry_location_none = /** @type {((inputs?: Pantry_Location_NoneInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Pantry_Location_NoneInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.pantry_location_none(inputs)
+	if (locale === "cs") return __cs.pantry_location_none(inputs)
+	if (locale === "da") return __da.pantry_location_none(inputs)
+	if (locale === "de") return __de.pantry_location_none(inputs)
+	if (locale === "el") return __el.pantry_location_none(inputs)
+	if (locale === "es") return __es.pantry_location_none(inputs)
+	if (locale === "fi") return __fi.pantry_location_none(inputs)
+	if (locale === "fr") return __fr.pantry_location_none(inputs)
+	if (locale === "he") return __he.pantry_location_none(inputs)
+	if (locale === "hu") return __hu.pantry_location_none(inputs)
+	if (locale === "id") return __id.pantry_location_none(inputs)
+	if (locale === "it") return __it.pantry_location_none(inputs)
+	if (locale === "ja") return __ja.pantry_location_none(inputs)
+	if (locale === "ko") return __ko.pantry_location_none(inputs)
+	if (locale === "nb") return __nb.pantry_location_none(inputs)
+	if (locale === "nl") return __nl.pantry_location_none(inputs)
+	if (locale === "pl") return __pl.pantry_location_none(inputs)
+	if (locale === "pt-BR") return __pt_br2.pantry_location_none(inputs)
+	if (locale === "pt-PT") return __pt_pt2.pantry_location_none(inputs)
+	if (locale === "ro") return __ro.pantry_location_none(inputs)
+	if (locale === "ru") return __ru.pantry_location_none(inputs)
+	if (locale === "sv") return __sv.pantry_location_none(inputs)
+	if (locale === "th") return __th.pantry_location_none(inputs)
+	if (locale === "tr") return __tr.pantry_location_none(inputs)
+	if (locale === "uk") return __uk.pantry_location_none(inputs)
+	if (locale === "vi") return __vi.pantry_location_none(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.pantry_location_none(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.pantry_location_none(inputs)
+	return __en.pantry_location_none(inputs)
 });
 /**
 * | output |
@@ -71384,48 +71559,7 @@ export const pantry_may_have = /** @type {((inputs: Pantry_May_HaveInputs, optio
 /**
 * | output |
 * | --- |
-* | "Ingredient" |
-*
-* @param {Pantry_NameInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const pantry_name = /** @type {((inputs?: Pantry_NameInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Pantry_NameInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.pantry_name(inputs)
-	if (locale === "cs") return __cs.pantry_name(inputs)
-	if (locale === "da") return __da.pantry_name(inputs)
-	if (locale === "de") return __de.pantry_name(inputs)
-	if (locale === "el") return __el.pantry_name(inputs)
-	if (locale === "es") return __es.pantry_name(inputs)
-	if (locale === "fi") return __fi.pantry_name(inputs)
-	if (locale === "fr") return __fr.pantry_name(inputs)
-	if (locale === "he") return __he.pantry_name(inputs)
-	if (locale === "hu") return __hu.pantry_name(inputs)
-	if (locale === "id") return __id.pantry_name(inputs)
-	if (locale === "it") return __it.pantry_name(inputs)
-	if (locale === "ja") return __ja.pantry_name(inputs)
-	if (locale === "ko") return __ko.pantry_name(inputs)
-	if (locale === "nb") return __nb.pantry_name(inputs)
-	if (locale === "nl") return __nl.pantry_name(inputs)
-	if (locale === "pl") return __pl.pantry_name(inputs)
-	if (locale === "pt-BR") return __pt_br2.pantry_name(inputs)
-	if (locale === "pt-PT") return __pt_pt2.pantry_name(inputs)
-	if (locale === "ro") return __ro.pantry_name(inputs)
-	if (locale === "ru") return __ru.pantry_name(inputs)
-	if (locale === "sv") return __sv.pantry_name(inputs)
-	if (locale === "th") return __th.pantry_name(inputs)
-	if (locale === "tr") return __tr.pantry_name(inputs)
-	if (locale === "uk") return __uk.pantry_name(inputs)
-	if (locale === "vi") return __vi.pantry_name(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.pantry_name(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.pantry_name(inputs)
-	return __en.pantry_name(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Note (optional)" |
+* | "Note" |
 *
 * @param {Pantry_NoteInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -71462,6 +71596,47 @@ export const pantry_note = /** @type {((inputs?: Pantry_NoteInputs, options?: { 
 	if (locale === "zh-Hans") return __zh_hans1.pantry_note(inputs)
 	if (locale === "zh-Hant") return __zh_hant1.pantry_note(inputs)
 	return __en.pantry_note(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Pantry · Savorum" |
+*
+* @param {Pantry_Page_TitleInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const pantry_page_title = /** @type {((inputs?: Pantry_Page_TitleInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Pantry_Page_TitleInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.pantry_page_title(inputs)
+	if (locale === "cs") return __cs.pantry_page_title(inputs)
+	if (locale === "da") return __da.pantry_page_title(inputs)
+	if (locale === "de") return __de.pantry_page_title(inputs)
+	if (locale === "el") return __el.pantry_page_title(inputs)
+	if (locale === "es") return __es.pantry_page_title(inputs)
+	if (locale === "fi") return __fi.pantry_page_title(inputs)
+	if (locale === "fr") return __fr.pantry_page_title(inputs)
+	if (locale === "he") return __he.pantry_page_title(inputs)
+	if (locale === "hu") return __hu.pantry_page_title(inputs)
+	if (locale === "id") return __id.pantry_page_title(inputs)
+	if (locale === "it") return __it.pantry_page_title(inputs)
+	if (locale === "ja") return __ja.pantry_page_title(inputs)
+	if (locale === "ko") return __ko.pantry_page_title(inputs)
+	if (locale === "nb") return __nb.pantry_page_title(inputs)
+	if (locale === "nl") return __nl.pantry_page_title(inputs)
+	if (locale === "pl") return __pl.pantry_page_title(inputs)
+	if (locale === "pt-BR") return __pt_br2.pantry_page_title(inputs)
+	if (locale === "pt-PT") return __pt_pt2.pantry_page_title(inputs)
+	if (locale === "ro") return __ro.pantry_page_title(inputs)
+	if (locale === "ru") return __ru.pantry_page_title(inputs)
+	if (locale === "sv") return __sv.pantry_page_title(inputs)
+	if (locale === "th") return __th.pantry_page_title(inputs)
+	if (locale === "tr") return __tr.pantry_page_title(inputs)
+	if (locale === "uk") return __uk.pantry_page_title(inputs)
+	if (locale === "vi") return __vi.pantry_page_title(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.pantry_page_title(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.pantry_page_title(inputs)
+	return __en.pantry_page_title(inputs)
 });
 /**
 * | output |
@@ -71544,6 +71719,47 @@ export const pantry_remove = /** @type {((inputs?: Pantry_RemoveInputs, options?
 	if (locale === "zh-Hans") return __zh_hans1.pantry_remove(inputs)
 	if (locale === "zh-Hant") return __zh_hant1.pantry_remove(inputs)
 	return __en.pantry_remove(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Remove {name}" |
+*
+* @param {Pantry_Remove_NamedInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const pantry_remove_named = /** @type {((inputs: Pantry_Remove_NamedInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Pantry_Remove_NamedInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.pantry_remove_named(inputs)
+	if (locale === "cs") return __cs.pantry_remove_named(inputs)
+	if (locale === "da") return __da.pantry_remove_named(inputs)
+	if (locale === "de") return __de.pantry_remove_named(inputs)
+	if (locale === "el") return __el.pantry_remove_named(inputs)
+	if (locale === "es") return __es.pantry_remove_named(inputs)
+	if (locale === "fi") return __fi.pantry_remove_named(inputs)
+	if (locale === "fr") return __fr.pantry_remove_named(inputs)
+	if (locale === "he") return __he.pantry_remove_named(inputs)
+	if (locale === "hu") return __hu.pantry_remove_named(inputs)
+	if (locale === "id") return __id.pantry_remove_named(inputs)
+	if (locale === "it") return __it.pantry_remove_named(inputs)
+	if (locale === "ja") return __ja.pantry_remove_named(inputs)
+	if (locale === "ko") return __ko.pantry_remove_named(inputs)
+	if (locale === "nb") return __nb.pantry_remove_named(inputs)
+	if (locale === "nl") return __nl.pantry_remove_named(inputs)
+	if (locale === "pl") return __pl.pantry_remove_named(inputs)
+	if (locale === "pt-BR") return __pt_br2.pantry_remove_named(inputs)
+	if (locale === "pt-PT") return __pt_pt2.pantry_remove_named(inputs)
+	if (locale === "ro") return __ro.pantry_remove_named(inputs)
+	if (locale === "ru") return __ru.pantry_remove_named(inputs)
+	if (locale === "sv") return __sv.pantry_remove_named(inputs)
+	if (locale === "th") return __th.pantry_remove_named(inputs)
+	if (locale === "tr") return __tr.pantry_remove_named(inputs)
+	if (locale === "uk") return __uk.pantry_remove_named(inputs)
+	if (locale === "vi") return __vi.pantry_remove_named(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.pantry_remove_named(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.pantry_remove_named(inputs)
+	return __en.pantry_remove_named(inputs)
 });
 /**
 * | output |
@@ -71753,7 +71969,7 @@ export const pantry_title = /** @type {((inputs?: Pantry_TitleInputs, options?: 
 /**
 * | output |
 * | --- |
-* | "Unit (optional)" |
+* | "Unit" |
 *
 * @param {Pantry_UnitInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -82090,6 +82306,211 @@ export const print_workspace_download_pdf = /** @type {((inputs?: Print_Workspac
 	if (locale === "zh-Hans") return __zh_hans1.print_workspace_download_pdf(inputs)
 	if (locale === "zh-Hant") return __zh_hant1.print_workspace_download_pdf(inputs)
 	return __en.print_workspace_download_pdf(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Nothing is planned for {range}. Plan some meals, or choose later dates." |
+*
+* @param {Print_Workspace_Empty_Plan_BodyInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const print_workspace_empty_plan_body = /** @type {((inputs: Print_Workspace_Empty_Plan_BodyInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Print_Workspace_Empty_Plan_BodyInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.print_workspace_empty_plan_body(inputs)
+	if (locale === "cs") return __cs.print_workspace_empty_plan_body(inputs)
+	if (locale === "da") return __da.print_workspace_empty_plan_body(inputs)
+	if (locale === "de") return __de.print_workspace_empty_plan_body(inputs)
+	if (locale === "el") return __el.print_workspace_empty_plan_body(inputs)
+	if (locale === "es") return __es.print_workspace_empty_plan_body(inputs)
+	if (locale === "fi") return __fi.print_workspace_empty_plan_body(inputs)
+	if (locale === "fr") return __fr.print_workspace_empty_plan_body(inputs)
+	if (locale === "he") return __he.print_workspace_empty_plan_body(inputs)
+	if (locale === "hu") return __hu.print_workspace_empty_plan_body(inputs)
+	if (locale === "id") return __id.print_workspace_empty_plan_body(inputs)
+	if (locale === "it") return __it.print_workspace_empty_plan_body(inputs)
+	if (locale === "ja") return __ja.print_workspace_empty_plan_body(inputs)
+	if (locale === "ko") return __ko.print_workspace_empty_plan_body(inputs)
+	if (locale === "nb") return __nb.print_workspace_empty_plan_body(inputs)
+	if (locale === "nl") return __nl.print_workspace_empty_plan_body(inputs)
+	if (locale === "pl") return __pl.print_workspace_empty_plan_body(inputs)
+	if (locale === "pt-BR") return __pt_br2.print_workspace_empty_plan_body(inputs)
+	if (locale === "pt-PT") return __pt_pt2.print_workspace_empty_plan_body(inputs)
+	if (locale === "ro") return __ro.print_workspace_empty_plan_body(inputs)
+	if (locale === "ru") return __ru.print_workspace_empty_plan_body(inputs)
+	if (locale === "sv") return __sv.print_workspace_empty_plan_body(inputs)
+	if (locale === "th") return __th.print_workspace_empty_plan_body(inputs)
+	if (locale === "tr") return __tr.print_workspace_empty_plan_body(inputs)
+	if (locale === "uk") return __uk.print_workspace_empty_plan_body(inputs)
+	if (locale === "vi") return __vi.print_workspace_empty_plan_body(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.print_workspace_empty_plan_body(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.print_workspace_empty_plan_body(inputs)
+	return __en.print_workspace_empty_plan_body(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "No meals planned" |
+*
+* @param {Print_Workspace_Empty_Plan_TitleInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const print_workspace_empty_plan_title = /** @type {((inputs?: Print_Workspace_Empty_Plan_TitleInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Print_Workspace_Empty_Plan_TitleInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.print_workspace_empty_plan_title(inputs)
+	if (locale === "cs") return __cs.print_workspace_empty_plan_title(inputs)
+	if (locale === "da") return __da.print_workspace_empty_plan_title(inputs)
+	if (locale === "de") return __de.print_workspace_empty_plan_title(inputs)
+	if (locale === "el") return __el.print_workspace_empty_plan_title(inputs)
+	if (locale === "es") return __es.print_workspace_empty_plan_title(inputs)
+	if (locale === "fi") return __fi.print_workspace_empty_plan_title(inputs)
+	if (locale === "fr") return __fr.print_workspace_empty_plan_title(inputs)
+	if (locale === "he") return __he.print_workspace_empty_plan_title(inputs)
+	if (locale === "hu") return __hu.print_workspace_empty_plan_title(inputs)
+	if (locale === "id") return __id.print_workspace_empty_plan_title(inputs)
+	if (locale === "it") return __it.print_workspace_empty_plan_title(inputs)
+	if (locale === "ja") return __ja.print_workspace_empty_plan_title(inputs)
+	if (locale === "ko") return __ko.print_workspace_empty_plan_title(inputs)
+	if (locale === "nb") return __nb.print_workspace_empty_plan_title(inputs)
+	if (locale === "nl") return __nl.print_workspace_empty_plan_title(inputs)
+	if (locale === "pl") return __pl.print_workspace_empty_plan_title(inputs)
+	if (locale === "pt-BR") return __pt_br2.print_workspace_empty_plan_title(inputs)
+	if (locale === "pt-PT") return __pt_pt2.print_workspace_empty_plan_title(inputs)
+	if (locale === "ro") return __ro.print_workspace_empty_plan_title(inputs)
+	if (locale === "ru") return __ru.print_workspace_empty_plan_title(inputs)
+	if (locale === "sv") return __sv.print_workspace_empty_plan_title(inputs)
+	if (locale === "th") return __th.print_workspace_empty_plan_title(inputs)
+	if (locale === "tr") return __tr.print_workspace_empty_plan_title(inputs)
+	if (locale === "uk") return __uk.print_workspace_empty_plan_title(inputs)
+	if (locale === "vi") return __vi.print_workspace_empty_plan_title(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.print_workspace_empty_plan_title(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.print_workspace_empty_plan_title(inputs)
+	return __en.print_workspace_empty_plan_title(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Later dates" |
+*
+* @param {Print_Workspace_Later_DatesInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const print_workspace_later_dates = /** @type {((inputs?: Print_Workspace_Later_DatesInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Print_Workspace_Later_DatesInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.print_workspace_later_dates(inputs)
+	if (locale === "cs") return __cs.print_workspace_later_dates(inputs)
+	if (locale === "da") return __da.print_workspace_later_dates(inputs)
+	if (locale === "de") return __de.print_workspace_later_dates(inputs)
+	if (locale === "el") return __el.print_workspace_later_dates(inputs)
+	if (locale === "es") return __es.print_workspace_later_dates(inputs)
+	if (locale === "fi") return __fi.print_workspace_later_dates(inputs)
+	if (locale === "fr") return __fr.print_workspace_later_dates(inputs)
+	if (locale === "he") return __he.print_workspace_later_dates(inputs)
+	if (locale === "hu") return __hu.print_workspace_later_dates(inputs)
+	if (locale === "id") return __id.print_workspace_later_dates(inputs)
+	if (locale === "it") return __it.print_workspace_later_dates(inputs)
+	if (locale === "ja") return __ja.print_workspace_later_dates(inputs)
+	if (locale === "ko") return __ko.print_workspace_later_dates(inputs)
+	if (locale === "nb") return __nb.print_workspace_later_dates(inputs)
+	if (locale === "nl") return __nl.print_workspace_later_dates(inputs)
+	if (locale === "pl") return __pl.print_workspace_later_dates(inputs)
+	if (locale === "pt-BR") return __pt_br2.print_workspace_later_dates(inputs)
+	if (locale === "pt-PT") return __pt_pt2.print_workspace_later_dates(inputs)
+	if (locale === "ro") return __ro.print_workspace_later_dates(inputs)
+	if (locale === "ru") return __ru.print_workspace_later_dates(inputs)
+	if (locale === "sv") return __sv.print_workspace_later_dates(inputs)
+	if (locale === "th") return __th.print_workspace_later_dates(inputs)
+	if (locale === "tr") return __tr.print_workspace_later_dates(inputs)
+	if (locale === "uk") return __uk.print_workspace_later_dates(inputs)
+	if (locale === "vi") return __vi.print_workspace_later_dates(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.print_workspace_later_dates(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.print_workspace_later_dates(inputs)
+	return __en.print_workspace_later_dates(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Nothing to print" |
+*
+* @param {Print_Workspace_Nothing_To_PrintInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const print_workspace_nothing_to_print = /** @type {((inputs?: Print_Workspace_Nothing_To_PrintInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Print_Workspace_Nothing_To_PrintInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.print_workspace_nothing_to_print(inputs)
+	if (locale === "cs") return __cs.print_workspace_nothing_to_print(inputs)
+	if (locale === "da") return __da.print_workspace_nothing_to_print(inputs)
+	if (locale === "de") return __de.print_workspace_nothing_to_print(inputs)
+	if (locale === "el") return __el.print_workspace_nothing_to_print(inputs)
+	if (locale === "es") return __es.print_workspace_nothing_to_print(inputs)
+	if (locale === "fi") return __fi.print_workspace_nothing_to_print(inputs)
+	if (locale === "fr") return __fr.print_workspace_nothing_to_print(inputs)
+	if (locale === "he") return __he.print_workspace_nothing_to_print(inputs)
+	if (locale === "hu") return __hu.print_workspace_nothing_to_print(inputs)
+	if (locale === "id") return __id.print_workspace_nothing_to_print(inputs)
+	if (locale === "it") return __it.print_workspace_nothing_to_print(inputs)
+	if (locale === "ja") return __ja.print_workspace_nothing_to_print(inputs)
+	if (locale === "ko") return __ko.print_workspace_nothing_to_print(inputs)
+	if (locale === "nb") return __nb.print_workspace_nothing_to_print(inputs)
+	if (locale === "nl") return __nl.print_workspace_nothing_to_print(inputs)
+	if (locale === "pl") return __pl.print_workspace_nothing_to_print(inputs)
+	if (locale === "pt-BR") return __pt_br2.print_workspace_nothing_to_print(inputs)
+	if (locale === "pt-PT") return __pt_pt2.print_workspace_nothing_to_print(inputs)
+	if (locale === "ro") return __ro.print_workspace_nothing_to_print(inputs)
+	if (locale === "ru") return __ru.print_workspace_nothing_to_print(inputs)
+	if (locale === "sv") return __sv.print_workspace_nothing_to_print(inputs)
+	if (locale === "th") return __th.print_workspace_nothing_to_print(inputs)
+	if (locale === "tr") return __tr.print_workspace_nothing_to_print(inputs)
+	if (locale === "uk") return __uk.print_workspace_nothing_to_print(inputs)
+	if (locale === "vi") return __vi.print_workspace_nothing_to_print(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.print_workspace_nothing_to_print(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.print_workspace_nothing_to_print(inputs)
+	return __en.print_workspace_nothing_to_print(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Plan meals" |
+*
+* @param {Print_Workspace_Plan_MealsInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const print_workspace_plan_meals = /** @type {((inputs?: Print_Workspace_Plan_MealsInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Print_Workspace_Plan_MealsInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.print_workspace_plan_meals(inputs)
+	if (locale === "cs") return __cs.print_workspace_plan_meals(inputs)
+	if (locale === "da") return __da.print_workspace_plan_meals(inputs)
+	if (locale === "de") return __de.print_workspace_plan_meals(inputs)
+	if (locale === "el") return __el.print_workspace_plan_meals(inputs)
+	if (locale === "es") return __es.print_workspace_plan_meals(inputs)
+	if (locale === "fi") return __fi.print_workspace_plan_meals(inputs)
+	if (locale === "fr") return __fr.print_workspace_plan_meals(inputs)
+	if (locale === "he") return __he.print_workspace_plan_meals(inputs)
+	if (locale === "hu") return __hu.print_workspace_plan_meals(inputs)
+	if (locale === "id") return __id.print_workspace_plan_meals(inputs)
+	if (locale === "it") return __it.print_workspace_plan_meals(inputs)
+	if (locale === "ja") return __ja.print_workspace_plan_meals(inputs)
+	if (locale === "ko") return __ko.print_workspace_plan_meals(inputs)
+	if (locale === "nb") return __nb.print_workspace_plan_meals(inputs)
+	if (locale === "nl") return __nl.print_workspace_plan_meals(inputs)
+	if (locale === "pl") return __pl.print_workspace_plan_meals(inputs)
+	if (locale === "pt-BR") return __pt_br2.print_workspace_plan_meals(inputs)
+	if (locale === "pt-PT") return __pt_pt2.print_workspace_plan_meals(inputs)
+	if (locale === "ro") return __ro.print_workspace_plan_meals(inputs)
+	if (locale === "ru") return __ru.print_workspace_plan_meals(inputs)
+	if (locale === "sv") return __sv.print_workspace_plan_meals(inputs)
+	if (locale === "th") return __th.print_workspace_plan_meals(inputs)
+	if (locale === "tr") return __tr.print_workspace_plan_meals(inputs)
+	if (locale === "uk") return __uk.print_workspace_plan_meals(inputs)
+	if (locale === "vi") return __vi.print_workspace_plan_meals(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.print_workspace_plan_meals(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.print_workspace_plan_meals(inputs)
+	return __en.print_workspace_plan_meals(inputs)
 });
 /**
 * | output |
@@ -95178,6 +95599,47 @@ export const shopping_loading = /** @type {((inputs?: Shopping_LoadingInputs, op
 	if (locale === "zh-Hans") return __zh_hans1.shopping_loading(inputs)
 	if (locale === "zh-Hant") return __zh_hant1.shopping_loading(inputs)
 	return __en.shopping_loading(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "More list actions" |
+*
+* @param {Shopping_More_ActionsInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const shopping_more_actions = /** @type {((inputs?: Shopping_More_ActionsInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Shopping_More_ActionsInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.shopping_more_actions(inputs)
+	if (locale === "cs") return __cs.shopping_more_actions(inputs)
+	if (locale === "da") return __da.shopping_more_actions(inputs)
+	if (locale === "de") return __de.shopping_more_actions(inputs)
+	if (locale === "el") return __el.shopping_more_actions(inputs)
+	if (locale === "es") return __es.shopping_more_actions(inputs)
+	if (locale === "fi") return __fi.shopping_more_actions(inputs)
+	if (locale === "fr") return __fr.shopping_more_actions(inputs)
+	if (locale === "he") return __he.shopping_more_actions(inputs)
+	if (locale === "hu") return __hu.shopping_more_actions(inputs)
+	if (locale === "id") return __id.shopping_more_actions(inputs)
+	if (locale === "it") return __it.shopping_more_actions(inputs)
+	if (locale === "ja") return __ja.shopping_more_actions(inputs)
+	if (locale === "ko") return __ko.shopping_more_actions(inputs)
+	if (locale === "nb") return __nb.shopping_more_actions(inputs)
+	if (locale === "nl") return __nl.shopping_more_actions(inputs)
+	if (locale === "pl") return __pl.shopping_more_actions(inputs)
+	if (locale === "pt-BR") return __pt_br2.shopping_more_actions(inputs)
+	if (locale === "pt-PT") return __pt_pt2.shopping_more_actions(inputs)
+	if (locale === "ro") return __ro.shopping_more_actions(inputs)
+	if (locale === "ru") return __ru.shopping_more_actions(inputs)
+	if (locale === "sv") return __sv.shopping_more_actions(inputs)
+	if (locale === "th") return __th.shopping_more_actions(inputs)
+	if (locale === "tr") return __tr.shopping_more_actions(inputs)
+	if (locale === "uk") return __uk.shopping_more_actions(inputs)
+	if (locale === "vi") return __vi.shopping_more_actions(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.shopping_more_actions(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.shopping_more_actions(inputs)
+	return __en.shopping_more_actions(inputs)
 });
 /**
 * | output |

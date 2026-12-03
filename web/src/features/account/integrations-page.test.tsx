@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, waitFor } from "@solidjs/testing-library"
-import { Suspense, type JSX } from "solid-js"
+import { cleanup, fireEvent, render, screen, waitFor } from "@solidjs/testing-library"
+import { createSignal, Suspense, type JSX } from "solid-js"
 import { afterEach, expect, test, vi } from "vitest"
 
 import { publish } from "@/api/live-events"
@@ -21,8 +21,8 @@ const requests = vi.hoisted(() => ({
   integration: vi.fn(async (_path?: string, _method?: string): Promise<unknown> => []),
 }))
 vi.mock("@tanstack/solid-router", () => ({
-  Link: (props: { children?: JSX.Element; "aria-labelledby"?: string }) => (
-    <a href="/account" aria-labelledby={props["aria-labelledby"]}>
+  Link: (props: { children?: JSX.Element; "aria-label"?: string }) => (
+    <a href="/account" aria-label={props["aria-label"]}>
       {props.children}
     </a>
   ),
@@ -97,18 +97,18 @@ test("pantry drafts retain identity, focus, composition, and edits during a live
     ],
     response: new Response("[]"),
   })
+  const [adding, setAdding] = createSignal(false)
   const view = render(() => (
     <Suspense fallback={<p>Loading</p>}>
-      <PantryPanel canEdit />
+      <PantryPanel canEdit adding={adding()} onAddingChange={setAdding} />
     </Suspense>
   ))
-  fireEvent.click(await view.findByRole("button", { name: "Pantry" }))
-  expect(await view.findByRole("link", { name: "Find recipes Rice" })).toBeTruthy()
-  expect(view.getByRole("link", { name: "Find recipes Beans" })).toBeTruthy()
-  fireEvent.click(await view.findByRole("button", { name: "Add ingredient" }))
-  const inputs = [
-    ...view.container.querySelectorAll<HTMLInputElement>("form input:not([type=date])"),
-  ]
+  expect(await view.findByRole("link", { name: "Find recipes with Rice" })).toBeTruthy()
+  expect(view.getByRole("link", { name: "Find recipes with Beans" })).toBeTruthy()
+  expect(view.queryByRole("group", { name: "Location" })).toBeNull()
+  setAdding(true)
+  await screen.findByRole("dialog", { name: "Add item" })
+  const inputs = [...document.querySelectorAll<HTMLInputElement>("form input:not([type=date])")]
   expect(inputs).toHaveLength(5)
   for (const input of inputs) compose(input)
   publish({ type: "pantry.entry.updated", resource: { type: "pantry_entry", id: "someone-else" } })
@@ -118,7 +118,7 @@ test("pantry drafts retain identity, focus, composition, and edits during a live
     expect(input.value).toBe("abc東京def")
   }
   expect(document.activeElement).toBe(inputs.at(-1))
-  fireEvent.submit(view.container.querySelector("form")!)
+  fireEvent.submit(document.querySelector("form")!)
   await waitFor(() => expect(requests.PUT).toHaveBeenCalled())
   const options = requests.PUT.mock.calls[0]?.[1] as unknown as {
     params: { header: object }
@@ -126,6 +126,42 @@ test("pantry drafts retain identity, focus, composition, and edits during a live
   }
   expect(options.params.header).toEqual({ "If-None-Match": "*" })
   expect(options.body.amount).toBe("abc東京def")
+})
+
+test("pantry locations filter the list and fill in a new entry's location", async () => {
+  requests.GET.mockResolvedValueOnce({
+    data: [
+      { id: "milk", name: "Milk", location: "Fridge" },
+      { id: "peas", name: "Peas", location: "Chest freezer" },
+      { id: "ice", name: "Ice", location: "chest Freezer " },
+      { id: "salt", name: "Salt" },
+    ] as { id: string; name: string }[],
+    response: new Response("[]"),
+  })
+  const [adding, setAdding] = createSignal(false)
+  const view = render(() => <PantryPanel canEdit adding={adding()} onAddingChange={setAdding} />)
+  const filter = await view.findByRole("group", { name: "Location" })
+  expect([...filter.querySelectorAll("button")].map((button) => button.textContent)).toEqual([
+    "All",
+    "Chest freezer",
+    "Fridge",
+    "No location",
+  ])
+  fireEvent.click(view.getByRole("button", { name: "Chest freezer" }))
+  expect(view.getByText("Peas")).toBeTruthy()
+  expect(view.getByText("Ice")).toBeTruthy()
+  expect(view.queryByText("Milk")).toBeNull()
+  fireEvent.click(view.getByRole("button", { name: "No location" }))
+  expect(view.getByText("Salt")).toBeTruthy()
+  expect(view.queryByText("Peas")).toBeNull()
+
+  fireEvent.click(view.getByRole("button", { name: "Fridge" }))
+  setAdding(true)
+  await screen.findByRole("dialog", { name: "Add item" })
+  expect(screen.getByRole<HTMLInputElement>("combobox", { name: "Location" }).value).toBe("Fridge")
+  expect(
+    [...document.querySelectorAll("datalist option")].map((option) => option.getAttribute("value")),
+  ).toEqual(["Chest freezer", "Fridge"])
 })
 
 test("integration input composition survives typing and a rejected conditional save", async () => {

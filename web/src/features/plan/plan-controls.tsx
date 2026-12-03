@@ -4,6 +4,7 @@ import { css } from "styled-system/css"
 import { pageShell } from "styled-system/recipes"
 
 import { ContextHelp } from "@/components/context-help"
+import { headerAction, PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { directionalIcon } from "@/components/ui/directional"
 import { IconButton } from "@/components/ui/icon-button"
@@ -17,40 +18,9 @@ import { type PlanView, planViews } from "@/lib/plan-calendar"
 import { m } from "../../lib/messages.ts"
 
 const layout = pageShell({ width: "wide" })
-const touch = { "@media (pointer: coarse)": { minHeight: "11", minWidth: "11" } }
 const styles = {
-  subtitle: css({ color: "fg.muted", margin: "0", marginBlockStart: "1" }),
-  header: css({
-    alignItems: "center",
-    columnGap: "4",
-    display: { base: "grid", md: "flex" },
-    flexWrap: "wrap",
-    gridTemplateColumns: "minmax(0, 1fr) auto",
-    justifyContent: "space-between",
-    marginBottom: "5",
-    rowGap: "3",
-  }),
-  controls: css({
-    alignItems: "center",
-    display: { base: "contents", md: "flex" },
-    flexWrap: "wrap",
-    gap: "3",
-  }),
-  secondary: css({
-    display: "flex",
-    flexWrap: "wrap",
-    gap: "1",
-    gridColumn: "1 / -1",
-    gridRow: "2",
-    marginInlineStart: { base: "-3", md: "0" },
-  }),
-  primary: css({
-    ...touch,
-    alignSelf: { base: "start", md: "auto" },
-    gridColumn: "2",
-    gridRow: "1",
-  }),
-  button: css(touch),
+  header: css({ marginBottom: "5" }),
+  button: headerAction,
   toolbar: css({
     alignItems: "center",
     display: "flex",
@@ -93,90 +63,91 @@ export function PlanHeader(props: {
   onNewMeal: () => void
 }) {
   return (
-    <div class={styles.header}>
-      <div>
-        <div class={css({ display: "flex", alignItems: "baseline", gap: "3" })}>
-          <h1 class={layout.title}>{m.plan_title()}</h1>
-          <ContextHelp guide="plan-meals" label={m.help_plan()} />
-        </div>
-        <p class={styles.subtitle} aria-live="polite">
-          <Show when={isCalendarView(props.view)} fallback={"\u00a0"}>
-            {props.view === "month"
-              ? formatLocalDay(props.anchor, { month: "long", year: "numeric" })
-              : formatLocalDays(props.days[0]!, props.days.at(-1)!, {
-                  month: "long",
-                  day: "numeric",
-                  year: "numeric",
-                })}
-          </Show>
-        </p>
-      </div>
-      <div class={styles.controls}>
+    <PageHeader
+      class={styles.header}
+      title={<h1 class={layout.title}>{m.plan_title()}</h1>}
+      help={<ContextHelp guide="plan-meals" label={m.help_plan()} />}
+      subtitle={
+        <Show when={isCalendarView(props.view)} fallback={"\u00a0"}>
+          {props.view === "month"
+            ? formatLocalDay(props.anchor, { month: "long", year: "numeric" })
+            : formatLocalDays(props.days[0]!, props.days.at(-1)!, {
+                month: "long",
+                day: "numeric",
+                year: "numeric",
+              })}
+        </Show>
+      }
+      secondary={
         <Show
           when={props.selecting}
           fallback={
             <>
-              <div class={styles.secondary}>
-                <Show when={props.view !== "saved"}>
-                  <Button
-                    class={styles.button}
-                    disabled={!props.canSelect}
-                    variant="plain"
-                    onClick={props.onToggleSelecting}
-                  >
-                    {m.shopping_shop_meals()}
-                  </Button>
-                </Show>
-                <Show
-                  when={isCalendarView(props.view)}
-                  fallback={
-                    <Button class={styles.button} variant="plain" onClick={props.onFeeds}>
-                      {m.plan_calendar_feeds()}
-                    </Button>
-                  }
+              <Show when={props.view !== "saved"}>
+                <Button
+                  class={styles.button}
+                  disabled={!props.canSelect}
+                  variant="plain"
+                  onClick={props.onToggleSelecting}
                 >
-                  <Menu
-                    onSelect={({ value }) => {
-                      if (value === "export") props.onExport()
-                      else if (value === "print") props.onPrint?.()
-                      else props.onFeeds()
-                    }}
-                    trigger={(trigger) => (
-                      <Button {...trigger()} class={styles.button} variant="plain">
-                        {m.plan_calendar()}
-                        <MenuIndicator>
-                          <ChevronDown aria-hidden="true" size={16} />
-                        </MenuIndicator>
-                      </Button>
-                    )}
-                  >
-                    <Show when={props.onPrint}>
-                      <MenuItem value="print">{m.print_workspace_print()}</MenuItem>
-                    </Show>
-                    <MenuItem value="export">{m.plan_calendar_export()}</MenuItem>
-                    <MenuItem value="feeds">{m.plan_calendar_feeds()}</MenuItem>
-                  </Menu>
-                </Show>
-              </div>
-              <Button
-                class={styles.primary}
-                colorPalette="accent"
-                onClick={props.onNewMeal}
-                data-shortcut="plan-new"
-                aria-keyshortcuts={shortcutAria("plan-new")}
+                  {m.shopping_shop_meals()}
+                </Button>
+              </Show>
+              <Show
+                when={isCalendarView(props.view)}
+                fallback={
+                  <Button class={styles.button} variant="plain" onClick={props.onFeeds}>
+                    {m.plan_calendar_feeds()}
+                  </Button>
+                }
               >
-                {m.plan_new_meal()}
-              </Button>
+                <Menu
+                  onSelect={({ value }) => {
+                    if (value === "export") props.onExport()
+                    else if (value === "print") props.onPrint?.()
+                    else props.onFeeds()
+                  }}
+                  trigger={(trigger) => (
+                    <Button {...trigger()} class={styles.button} variant="plain">
+                      {m.plan_calendar()}
+                      <MenuIndicator>
+                        <ChevronDown aria-hidden="true" size={16} />
+                      </MenuIndicator>
+                    </Button>
+                  )}
+                >
+                  <Show when={props.onPrint}>
+                    <MenuItem value="print">{m.print_workspace_print()}</MenuItem>
+                  </Show>
+                  <MenuItem value="export">{m.plan_calendar_export()}</MenuItem>
+                  <MenuItem value="feeds">{m.plan_calendar_feeds()}</MenuItem>
+                </Menu>
+              </Show>
             </>
           }
         >
-          <div class={styles.secondary}>
-            <Button class={styles.button} variant="plain" onClick={props.onToggleSelecting}>
-              {m.plan_cancel()}
+          <Button class={styles.button} variant="plain" onClick={props.onToggleSelecting}>
+            {m.plan_cancel()}
+          </Button>
+        </Show>
+      }
+      primary={
+        <Show
+          when={props.selecting}
+          fallback={
+            <Button
+              class={styles.button}
+              colorPalette="accent"
+              onClick={props.onNewMeal}
+              data-shortcut="plan-new"
+              aria-keyshortcuts={shortcutAria("plan-new")}
+            >
+              {m.plan_new_meal()}
             </Button>
-          </div>
+          }
+        >
           <Button
-            class={styles.primary}
+            class={styles.button}
             colorPalette="accent"
             disabled={!props.selectedCount}
             onClick={props.onReviewSelected}
@@ -184,8 +155,8 @@ export function PlanHeader(props: {
             {m.shopping_review()}
           </Button>
         </Show>
-      </div>
-    </div>
+      }
+    />
   )
 }
 

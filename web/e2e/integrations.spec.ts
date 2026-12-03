@@ -22,9 +22,10 @@ test("live events refresh recipes and pantry while preserving a pantry draft", a
   await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible()
 
   await page.goto("/shopping")
-  await page.getByRole("button", { name: "Pantry", exact: true }).click()
-  await page.getByRole("button", { name: "Add ingredient", exact: true }).click()
-  const name = page.getByRole("textbox", { name: "Ingredient", exact: true })
+  await page.getByRole("link", { name: "Pantry", exact: true }).click()
+  await expect(page.getByRole("heading", { level: 1, name: "Pantry" })).toBeVisible()
+  await page.getByRole("button", { name: "Add item", exact: true }).click()
+  const name = page.getByRole("dialog").getByRole("textbox", { name: "Item name", exact: true })
   await name.fill("Café rice")
   await name.focus()
   const id = `live-pantry-${Date.now()}`
@@ -33,7 +34,8 @@ test("live events refresh recipes and pantry while preserving a pantry draft", a
     data: { name: "Shared lentils", amount: "about half a bag" },
   })
   expect(saved.ok()).toBe(true)
-  await expect(page.getByText("Shared lentils about half a bag", { exact: true })).toBeVisible()
+  await expect(page.getByText("Shared lentils", { exact: true })).toBeVisible()
+  await expect(page.getByText("about half a bag", { exact: true })).toBeVisible()
   await expect(name).toHaveValue("Café rice")
   await expect(name).toBeFocused()
   await name.pressSequentially(" for dinner")

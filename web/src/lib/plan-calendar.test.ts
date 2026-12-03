@@ -1,7 +1,15 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { bySlot, iso, parseDate, parsePlanSearch, stepped, visibleDays } from "./plan-calendar.ts"
+import {
+  bySlot,
+  followingRange,
+  iso,
+  parseDate,
+  parsePlanSearch,
+  stepped,
+  visibleDays,
+} from "./plan-calendar.ts"
 
 test("plan search keeps only known views and real dates", () => {
   assert.deepEqual(parsePlanSearch({ view: "month", date: "2026-09-22" }), {
@@ -36,6 +44,17 @@ test("stepping moves by the view's own unit", () => {
   assert.equal(iso(stepped("month", date, 1)), "2026-02-01")
   assert.equal(iso(stepped("week", date, -1)), "2026-01-24")
   assert.equal(iso(stepped("agenda", date, 1)), "2026-02-28")
+})
+
+test("the following range has the same length, across a clock change", () => {
+  assert.deepEqual(followingRange({ from: "2026-03-23", to: "2026-03-29" }), {
+    from: "2026-03-30",
+    to: "2026-04-05",
+  })
+  assert.deepEqual(followingRange({ from: "2026-10-01", to: "2026-10-01" }), {
+    from: "2026-10-02",
+    to: "2026-10-02",
+  })
 })
 
 test("meals order by slot with unspecified ones last", () => {

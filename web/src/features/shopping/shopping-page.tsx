@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/solid-router"
-import { ArrowDown, ArrowUp, MoreHorizontal } from "lucide-solid"
+import { ArrowDown, ArrowLeft, ArrowUp, MoreHorizontal } from "lucide-solid"
 import {
   createMemo,
   createSignal,
@@ -17,12 +17,14 @@ import { pageShell } from "styled-system/recipes"
 import { supports } from "@/api/capabilities"
 import { createLiveRefresh } from "@/api/live-events"
 import { ContextHelp } from "@/components/context-help"
+import { headerAction, PageHeader } from "@/components/page-header"
 import { SkeletonBlock, SkeletonGroup, SkeletonLine } from "@/components/skeleton"
 import { Problem } from "@/components/status"
 import { Button } from "@/components/ui/button"
 import { buttonLink } from "@/components/ui/button-link"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog } from "@/components/ui/dialog"
+import { directionalIcon } from "@/components/ui/directional"
 import { Disclosure } from "@/components/ui/disclosure"
 import { FormField } from "@/components/ui/field"
 import { IconButton } from "@/components/ui/icon-button"
@@ -59,14 +61,6 @@ const styles = {
     marginTop: "-5",
     "& > [data-part=root]:first-child": { borderTopWidth: "0" },
   }),
-  headerRow: css({
-    alignItems: "center",
-    display: "flex",
-    flexWrap: "wrap",
-    gap: "2",
-    justifyContent: "space-between",
-  }),
-  fromPlan: css({ minHeight: "11", marginInlineEnd: "-3" }),
   row: css({
     alignItems: "stretch",
     borderBottomWidth: "1px",
@@ -174,6 +168,13 @@ const styles = {
     whiteSpace: "nowrap",
   }),
   muted: css({ color: "fg.muted", fontSize: "sm", margin: "0" }),
+  arrange: css({
+    alignItems: "center",
+    display: "flex",
+    flexWrap: "wrap",
+    gap: "3",
+    "& > p": { flex: "1 1 14rem" },
+  }),
   empty: css({ color: "fg.muted", margin: "0", paddingBlock: "4" }),
   skeletonRow: css({
     alignItems: "center",
@@ -216,16 +217,18 @@ function ShoppingSkeleton() {
   )
 }
 
-export function ShoppingPage() {
+export type ShoppingView = "list" | "pantry"
+
+export function ShoppingPage(props: { view: ShoppingView }) {
   const scope = createMemo(shoppingScope)
   return (
     <Show when={scope()} keyed>
-      {(owner) => <ShoppingListView owner={owner} />}
+      {(owner) => <ShoppingListView owner={owner} view={props.view} />}
     </Show>
   )
 }
 
-function ShoppingListView(props: { owner: string }) {
+function ShoppingListView(props: { owner: string; view: ShoppingView }) {
   const owner = untrack(
     () => JSON.parse(props.owner) as { principal: string; library: string; list: string },
   )
@@ -239,7 +242,9 @@ function ShoppingListView(props: { owner: string }) {
   onCleanup(() => {
     for (const timer of timers.values()) window.clearTimeout(timer)
   })
+  const view = () => (supports("pantry.presence") ? props.view : "list")
   const [arrangeRequested, setArranging] = createSignal(false)
+  const [addingPantry, setAddingPantry] = createSignal(false)
   const [combining, setCombining] = createSignal<string[]>([])
   const [name, setName] = createSignal("")
   const [editing, setEditing] = createSignal<ShoppingItem>()
@@ -248,7 +253,7 @@ function ShoppingListView(props: { owner: string }) {
   const canEdit = () =>
     account()?.libraries.find((library) => library.id === account()?.active_library_id)?.role !==
     "viewer"
-  const arranging = () => canEdit() && arrangeRequested()
+  const arranging = () => canEdit() && arrangeRequested() && view() === "list"
   // While offline the page already says so; a failed sync is only news when
   // the connection is back.
   const [online, setOnline] = createSignal(typeof navigator === "undefined" || navigator.onLine)
@@ -505,64 +510,16 @@ function ShoppingListView(props: { owner: string }) {
       </Show>
     </Show>
   )
-  return (
-    <main class={`${layout.page} ${styles.page}`}>
-      <header class={styles.headerRow}>
-        <ShoppingListHeading
-          class={layout.title}
-          principal={owner.principal}
-          library={owner.library}
-          value={owner.list}
-          name={store.list()?.name}
-          canCreate={canEdit()}
-          onSelect={selectShoppingList}
-        />
-        <div class={css({ display: "flex", alignItems: "center", gap: "3" })}>
-          <ContextHelp guide="shopping-lists" label={m.help_shopping()} />
-          <Show
-            when={(store.list()?.items ?? []).some((item) => !item.deleted && !item.merged_into)}
-          >
-            <Link
-              class={buttonLink({ size: "sm", variant: "plain" })}
-              to="/print"
-              search={{ shoppingList: owner.list }}
-            >
-              {m.print_workspace_print()}
-            </Link>
-          </Show>
-          <Link
-            class={cx(buttonLink({ size: "sm", variant: "plain" }), styles.fromPlan)}
-            to="/plan"
-            search={{ shop: true }}
-          >
-            {m.shopping_from_plan()}
-          </Link>
-        </div>
-      </header>
-      <Show when={!canEdit()}>
-        <p class={styles.muted}>{m.shopping_view_only()}</p>
-      </Show>
-      <div class={css({ display: "flex", gap: "3", alignItems: "center", flexWrap: "wrap" })}>
-        <Show when={canEdit()}>
-          <Button
-            variant="plain"
-            aria-pressed={arranging()}
-            onClick={() => {
-              setArranging((value) => !value)
-              setCombining([])
-            }}
-          >
-            {arranging() ? m.dialog_done() : m.shopping_arrange()}
-          </Button>
-        </Show>
-      </div>
+  const listView = () => (
+    <>
       <Show when={arranging()}>
-        <p class={styles.muted}>
-          {combining().length ? m.shopping_combine_hint() : m.shopping_arrange_hint()}
-        </p>
-        <Show when={combining().length > 1}>
-          <div>
+        <div class={styles.arrange} role="group" aria-label={m.shopping_arrange()}>
+          <p class={styles.muted}>
+            {combining().length ? m.shopping_combine_hint() : m.shopping_arrange_hint()}
+          </p>
+          <Show when={combining().length > 1}>
             <Button
+              variant="outline"
               onClick={() => {
                 const ids = combining().filter((id) =>
                   rows().some((item) => item.id === id && !item.bought),
@@ -573,8 +530,17 @@ function ShoppingListView(props: { owner: string }) {
             >
               {m.shopping_combine_confirm()}
             </Button>
-          </div>
-        </Show>
+          </Show>
+          <Button
+            colorPalette="accent"
+            onClick={() => {
+              setArranging(false)
+              setCombining([])
+            }}
+          >
+            {m.dialog_done()}
+          </Button>
+        </div>
       </Show>
       <Show when={wide()}>{bar()}</Show>
       <Show when={store.error() && online()}>
@@ -663,7 +629,14 @@ function ShoppingListView(props: { owner: string }) {
             }}
           </For>
           <Show when={!rows().some((item) => !item.bought)}>
-            <p class={styles.empty}>{m.shopping_empty()}</p>
+            <p class={styles.empty}>
+              {m.shopping_empty()}{" "}
+              <Show when={canEdit()}>
+                <Link to="/plan" search={{ shop: true }}>
+                  {m.shopping_from_plan()}
+                </Link>
+              </Show>
+            </p>
           </Show>
         </Show>
       </section>
@@ -694,14 +667,128 @@ function ShoppingListView(props: { owner: string }) {
             </Show>
           </Disclosure>
         </Show>
-        <Show when={supports("pantry.presence")}>
-          <PantryPanel canEdit={canEdit()} />
-        </Show>
         <ShoppingActivity
           list={owner.list}
           headers={{ "X-Savorum-Principal": owner.principal, "X-Savorum-Library": owner.library }}
         />
       </div>
+    </>
+  )
+  const printable = () =>
+    (store.list()?.items ?? []).some((item) => !item.deleted && !item.merged_into)
+  const more = () => (
+    <Show when={canEdit() || printable()}>
+      <Menu
+        onSelect={({ value }) => {
+          if (value === "arrange") setArranging(true)
+        }}
+        trigger={(trigger) => (
+          <IconButton
+            {...trigger()}
+            class={headerAction}
+            variant="plain"
+            aria-label={m.shopping_more_actions()}
+          >
+            <MoreHorizontal aria-hidden="true" size={18} />
+          </IconButton>
+        )}
+      >
+        <Show when={canEdit()}>
+          <MenuItem
+            value="plan"
+            asChild={(itemProps) => (
+              <Link {...itemProps()} to="/plan" search={{ shop: true }}>
+                {m.shopping_from_plan()}
+              </Link>
+            )}
+          />
+          <MenuItem value="arrange">{m.shopping_arrange()}</MenuItem>
+        </Show>
+        <Show when={printable()}>
+          <MenuItem
+            value="print"
+            asChild={(itemProps) => (
+              <Link {...itemProps()} to="/print" search={{ shoppingList: owner.list }}>
+                {m.print_workspace_print()}
+              </Link>
+            )}
+          />
+        </Show>
+      </Menu>
+    </Show>
+  )
+  return (
+    <main class={`${layout.page} ${styles.page}`}>
+      <Show
+        when={view() === "pantry"}
+        fallback={
+          <PageHeader
+            title={
+              <ShoppingListHeading
+                class={layout.title}
+                principal={owner.principal}
+                library={owner.library}
+                value={owner.list}
+                name={store.list()?.name}
+                canCreate={canEdit()}
+                onSelect={selectShoppingList}
+              />
+            }
+            help={<ContextHelp guide="shopping-lists" label={m.help_shopping()} />}
+            secondary={
+              <>
+                <Show when={supports("pantry.presence")}>
+                  <Link
+                    class={cx(buttonLink({ variant: "plain" }), headerAction)}
+                    to="/shopping"
+                    search={{ view: "pantry" }}
+                  >
+                    {m.pantry_title()}
+                  </Link>
+                </Show>
+                {more()}
+              </>
+            }
+          />
+        }
+      >
+        <div>
+          <Link class={layout.back} to="/shopping">
+            <ArrowLeft class={directionalIcon} aria-hidden="true" size={16} />{" "}
+            {store.list()?.name ?? m.shopping_groceries()}
+          </Link>
+          <PageHeader
+            title={<h1 class={layout.title}>{m.pantry_title()}</h1>}
+            help={<ContextHelp guide="pantry" label={m.help_pantry()} />}
+            primary={
+              <Show when={canEdit()}>
+                <Button
+                  class={headerAction}
+                  colorPalette="accent"
+                  onClick={() => setAddingPantry(true)}
+                >
+                  {m.shopping_add()}
+                </Button>
+              </Show>
+            }
+          />
+        </div>
+      </Show>
+      <Show when={!canEdit()}>
+        <p class={styles.muted}>{m.shopping_view_only()}</p>
+      </Show>
+      <Show
+        when={view() === "list"}
+        fallback={
+          <PantryPanel
+            canEdit={canEdit()}
+            adding={addingPantry()}
+            onAddingChange={setAddingPantry}
+          />
+        }
+      >
+        {listView()}
+      </Show>
     </main>
   )
 }

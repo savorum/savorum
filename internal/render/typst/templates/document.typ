@@ -145,7 +145,7 @@
   // of the title page.
   cover-page-state.update(false)
   recipe-title-state.update("")
-  block(below: 0.9em)[
+  block(below: 1.6em)[
     #text(font: serif, size: sizes.title, weight: "semibold", fill: ink)[#labels.contents]
     #v(0.4em)
     #hairline
@@ -155,7 +155,7 @@
   if sections.len() == 0 {
     for (index, printed) in recipes.enumerate() {
       let target = label("recipe-" + str(index))
-      block(below: 0.35em)[
+      block(below: 1em)[
         #grid(
           columns: (1fr, auto),
           column-gutter: 8pt,
@@ -172,7 +172,7 @@
   } else {
     for sec in sections {
       if sec.at("title", default: "") != "" {
-        block(above: 0.65em, below: 0.3em, breakable: false)[
+        block(above: 2.2em, below: 0.8em, breakable: false, sticky: true)[
           #text(font: sans, size: sizes.column-title, weight: "semibold", fill: accent)[#sec.title]
         ]
       }
@@ -181,7 +181,7 @@
       for index in range(start, stop) {
         let printed = recipes.at(index)
         let target = label("recipe-" + str(index))
-        block(below: 0.32em, inset: (left: if sec.at("title", default: "") != "" { 10pt } else { 0pt }))[
+        block(below: 1em, inset: (left: if sec.at("title", default: "") != "" { 10pt } else { 0pt }))[
           #grid(
             columns: (1fr, auto),
             column-gutter: 8pt,
