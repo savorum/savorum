@@ -13,10 +13,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/savorum/savorum/internal/codegen"
+	"github.com/savorum/savorum/internal/devtools/codegen"
 	"github.com/savorum/savorum/internal/recipe"
+	"github.com/savorum/savorum/internal/recipetext/wording"
 	"github.com/savorum/savorum/internal/units"
-	"github.com/savorum/savorum/internal/wording"
 )
 
 const command = "go run ./cmd/units"
@@ -66,7 +66,7 @@ func run(arguments []string) error {
 	return writeFixedNumberWords(*check)
 }
 
-const fixedNumberWordsPath = "internal/wording/fixed-numbers.generated.json"
+const fixedNumberWordsPath = "internal/recipetext/wording/fixed-numbers.generated.json"
 
 func writeFixedNumberWords(check bool) error {
 	data, err := json.MarshalIndent(wording.BuildFixedNumberWords(units.DefaultCatalog()), "", "  ")

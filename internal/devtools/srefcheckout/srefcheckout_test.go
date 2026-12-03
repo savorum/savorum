@@ -17,7 +17,7 @@ func TestResolveAnchorsRelativePathsAtTheModuleRoot(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := Resolve("internal/srefcheckout")
+	got, err := Resolve("internal/devtools/srefcheckout")
 	if err != nil {
 		t.Fatal(err)
 	}

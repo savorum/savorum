@@ -8,12 +8,12 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/savorum/savorum/internal/devtools/interop/semanticdiff"
+	"github.com/savorum/savorum/internal/devtools/srefcheckout"
+	"github.com/savorum/savorum/internal/devtools/testfixture"
 	"github.com/savorum/savorum/internal/importer"
 	"github.com/savorum/savorum/internal/recipe"
-	"github.com/savorum/savorum/internal/semanticdiff"
 	"github.com/savorum/savorum/internal/sref"
-	"github.com/savorum/savorum/internal/srefcheckout"
-	"github.com/savorum/savorum/internal/testfixture"
 )
 
 // This file checks a round trip through an independent implementation:

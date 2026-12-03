@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/savorum/savorum/internal/devtools/testfixture"
 	"github.com/savorum/savorum/internal/shopping"
-	"github.com/savorum/savorum/internal/testfixture"
 )
 
 func TestShoppingRejectsQueuedWorkFromAnotherAccount(t *testing.T) {

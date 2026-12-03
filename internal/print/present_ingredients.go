@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"github.com/savorum/savorum/internal/recipe"
+	"github.com/savorum/savorum/internal/recipetext/wording"
 	"github.com/savorum/savorum/internal/units"
-	"github.com/savorum/savorum/internal/wording"
 )
 
 func (p presenter) presentIngredients(document recipe.Document) []PrintIngredientGroup {

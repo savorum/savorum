@@ -1,4 +1,4 @@
-import fixedNumberWords from "../../../internal/wording/fixed-numbers.generated.json" with { type: "json" }
+import fixedNumberWords from "../../../internal/recipetext/wording/fixed-numbers.generated.json" with { type: "json" }
 
 interface Reader {
   numbers: RegExp
@@ -53,7 +53,7 @@ function precedes(reader: Reader, head: string): boolean {
   })
 }
 
-/** Keep this classifier in sync with internal/wording. */
+/** Keep this classifier in sync with internal/recipetext/wording. */
 export function statesAmount(text: string | undefined, language: string | undefined): boolean {
   if (!text) return false
   const reader = readerFor(language)

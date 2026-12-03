@@ -17,7 +17,7 @@ import (
 	"github.com/savorum/savorum/internal/app"
 	"github.com/savorum/savorum/internal/configuration"
 	"github.com/savorum/savorum/internal/connect"
-	"github.com/savorum/savorum/internal/contracttest"
+	"github.com/savorum/savorum/internal/devtools/contracttest"
 	"github.com/savorum/savorum/internal/identity"
 	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 	"github.com/savorum/savorum/internal/units"

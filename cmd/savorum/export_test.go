@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/savorum/savorum/internal/devtools/testfixture"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
-	"github.com/savorum/savorum/internal/testfixture"
 )
 
 // libraryWithOneRecipe builds the instance the exchange commands act on,

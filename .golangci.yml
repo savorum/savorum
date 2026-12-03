@@ -211,7 +211,7 @@ linters:
         text: '^G703:'
         source: 'os\.ReadFile\(path\)'
       # SREF_CHECKOUT selects a trusted local fixture checkout.
-      - path: ^internal/srefcheckout/srefcheckout\.go$
+      - path: ^internal/devtools/srefcheckout/srefcheckout\.go$
         linters:
           - gosec
         text: '^G703:'

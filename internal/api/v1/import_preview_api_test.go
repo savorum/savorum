@@ -10,10 +10,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/savorum/savorum/internal/devtools/testfixture"
 	"github.com/savorum/savorum/internal/httpsecurity"
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/sref"
-	"github.com/savorum/savorum/internal/testfixture"
 )
 
 func TestRejectedBatchImportChangesNothing(t *testing.T) {

@@ -10,11 +10,11 @@ import (
 
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/assets"
+	"github.com/savorum/savorum/internal/devtools/testfixture"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/storage/files"
 	"github.com/savorum/savorum/internal/storage/sqlite"
-	"github.com/savorum/savorum/internal/testfixture"
 	"github.com/savorum/savorum/internal/units"
 )
 

@@ -22,6 +22,15 @@ type SavedMeal struct {
 	UpdatedAt time.Time
 }
 
+// SavedMealSummary describes a combination; dishes are fetched on selection.
+type SavedMealSummary struct {
+	ID        string   `json:"id"`
+	Revision  uint64   `json:"revision"`
+	Name      string   `json:"name"`
+	DishNames []string `json:"dish_names"`
+	DishCount int      `json:"dish_count"`
+}
+
 // SavedDish is a dish template within a saved meal.
 type SavedDish struct {
 	ID           string

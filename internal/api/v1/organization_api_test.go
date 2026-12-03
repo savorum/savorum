@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/savorum/savorum/internal/devtools/testfixture"
 	"github.com/savorum/savorum/internal/recipe"
-	"github.com/savorum/savorum/internal/testfixture"
 )
 
 func TestOrganizationBooksProvenanceAndSavedViewsEndToEnd(t *testing.T) {

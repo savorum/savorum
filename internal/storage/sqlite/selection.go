@@ -7,7 +7,7 @@ import (
 
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/library"
-	"github.com/savorum/savorum/internal/selection"
+	"github.com/savorum/savorum/internal/meal"
 )
 
 // SuggestRecipes reads a bounded recipe projection using the supported search grammar.
@@ -52,7 +52,7 @@ func (s *LibraryStore) LookupRecipes(ctx context.Context, ids []string) ([]libra
 }
 
 // SuggestBooks reads a bounded page without book memberships.
-func (s *LibraryStore) SuggestBooks(ctx context.Context, q string, limit, offset int) ([]selection.BookSelectionSummary, error) {
+func (s *LibraryStore) SuggestBooks(ctx context.Context, q string, limit, offset int) ([]library.BookSelectionSummary, error) {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return nil, err
 	}
@@ -61,20 +61,20 @@ func (s *LibraryStore) SuggestBooks(ctx context.Context, q string, limit, offset
 }
 
 // LookupBooks reads display metadata for explicit book IDs.
-func (s *LibraryStore) LookupBooks(ctx context.Context, ids []string) ([]selection.BookSelectionSummary, error) {
+func (s *LibraryStore) LookupBooks(ctx context.Context, ids []string) ([]library.BookSelectionSummary, error) {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return nil, err
 	}
 
 	if len(ids) == 0 {
-		return []selection.BookSelectionSummary{}, nil
+		return []library.BookSelectionSummary{}, nil
 	}
 
 	return s.selectBooks(ctx, ids, "", len(ids), 0)
 }
 
 // selectBooks reads the selected library; callers authorize it.
-func (s *LibraryStore) selectBooks(ctx context.Context, ids []string, q string, limit, offset int) ([]selection.BookSelectionSummary, error) {
+func (s *LibraryStore) selectBooks(ctx context.Context, ids []string, q string, limit, offset int) ([]library.BookSelectionSummary, error) {
 	where := "library_id=? AND deleted_at IS NULL"
 	args := []any{scopeID(ctx)}
 
@@ -97,10 +97,10 @@ func (s *LibraryStore) selectBooks(ctx context.Context, ids []string, q string, 
 	}
 	defer rows.Close()
 
-	values := []selection.BookSelectionSummary{}
+	values := []library.BookSelectionSummary{}
 
 	for rows.Next() {
-		var v selection.BookSelectionSummary
+		var v library.BookSelectionSummary
 		if err := rows.Scan(&v.ID, &v.Revision, &v.Kind, &v.Title, &v.Subtitle, &v.Author, &v.Editor, &v.Edition, &v.CoverAssetID); err != nil {
 			return nil, fmt.Errorf("scan book selection: %w", err)
 		}
@@ -112,7 +112,7 @@ func (s *LibraryStore) selectBooks(ctx context.Context, ids []string, q string, 
 }
 
 // SuggestSavedMeals reads names and dish counts without loading dishes.
-func (s *LibraryStore) SuggestSavedMeals(ctx context.Context, q string, limit, offset int) ([]selection.SavedMealSummary, error) {
+func (s *LibraryStore) SuggestSavedMeals(ctx context.Context, q string, limit, offset int) ([]meal.SavedMealSummary, error) {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return nil, err
 	}
@@ -123,11 +123,11 @@ func (s *LibraryStore) SuggestSavedMeals(ctx context.Context, q string, limit, o
 	}
 	defer rows.Close()
 
-	values := []selection.SavedMealSummary{}
+	values := []meal.SavedMealSummary{}
 
 	for rows.Next() {
 		var (
-			v     selection.SavedMealSummary
+			v     meal.SavedMealSummary
 			names string
 		)
 		if err := rows.Scan(&v.ID, &v.Revision, &v.Name, &names, &v.DishCount); err != nil {

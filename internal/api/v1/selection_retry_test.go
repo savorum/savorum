@@ -10,12 +10,12 @@ import (
 	"testing"
 
 	"github.com/savorum/savorum/internal/access"
-	"github.com/savorum/savorum/internal/contracttest"
+	"github.com/savorum/savorum/internal/devtools/contracttest"
+	"github.com/savorum/savorum/internal/devtools/testfixture"
 	"github.com/savorum/savorum/internal/idempotency"
 	"github.com/savorum/savorum/internal/identity"
 	"github.com/savorum/savorum/internal/library"
-	"github.com/savorum/savorum/internal/mealcalendar"
-	"github.com/savorum/savorum/internal/testfixture"
+	"github.com/savorum/savorum/internal/meal/calendar"
 	"github.com/savorum/savorum/internal/units"
 	"github.com/savorum/savorum/internal/webhook"
 )
@@ -228,9 +228,9 @@ func TestCalendarCreationRetryOmitsCredential(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	calendar := mealcalendar.NewService(store, nil, func(context.Context) (string, error) { return "test", nil }, func(context.Context) string { return "" })
+	feeds := calendar.NewService(store, nil, func(context.Context) (string, error) { return "test", nil }, func(context.Context) string { return "" })
 
-	raw, _, err := New(recipes, store, nil, Options{Idempotency: idempotency.New(store), Selection: store, CreationAuthority: store, Cookings: store, MealCalendar: calendar, Wrap: func(next http.Handler) http.Handler { return contracttest.Handler(t, localMember(t, store, next)) }})
+	raw, _, err := New(recipes, store, nil, Options{Idempotency: idempotency.New(store), Selection: store, CreationAuthority: store, Cookings: store, MealCalendar: feeds, Wrap: func(next http.Handler) http.Handler { return contracttest.Handler(t, localMember(t, store, next)) }})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -241,7 +241,7 @@ func TestCalendarCreationRetryOmitsCredential(t *testing.T) {
 	first := keyedRequest(t, h, "/api/v1/calendar-feeds", "feed", `{"name":"Plan"}`)
 	replay := keyedRequest(t, h, "/api/v1/calendar-feeds", "feed", `{"name":"Plan"}`)
 
-	var a, b mealcalendar.CalendarFeedSecret
+	var a, b calendar.CalendarFeedSecret
 
 	_ = json.Unmarshal(first.Body.Bytes(), &a)
 

@@ -10,7 +10,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/savorum/savorum/internal/administration"
-	"github.com/savorum/savorum/internal/capacity"
+	"github.com/savorum/savorum/internal/administration/capacity"
 	"github.com/savorum/savorum/internal/storage/sqlite"
 )
 

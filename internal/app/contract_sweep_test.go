@@ -16,7 +16,7 @@ import (
 	"github.com/savorum/savorum/internal/app"
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/configuration"
-	"github.com/savorum/savorum/internal/contracttest"
+	"github.com/savorum/savorum/internal/devtools/contracttest"
 	"github.com/savorum/savorum/internal/importer/webrecipe"
 	"github.com/savorum/savorum/internal/storage/files"
 	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"

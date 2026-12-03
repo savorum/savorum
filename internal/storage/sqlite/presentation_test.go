@@ -8,10 +8,10 @@ import (
 
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/assets"
+	"github.com/savorum/savorum/internal/devtools/testfixture"
 	"github.com/savorum/savorum/internal/importjob"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
-	"github.com/savorum/savorum/internal/testfixture"
 )
 
 func TestImportProgressIdentifiesDuplicateFailuresWithoutDoubleCounting(t *testing.T) {

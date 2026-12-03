@@ -13,11 +13,11 @@ import (
 
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/assets"
+	"github.com/savorum/savorum/internal/devtools/testfixture"
 	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/importer"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
-	"github.com/savorum/savorum/internal/testfixture"
 )
 
 type variantFetcher map[string][]byte

@@ -9,7 +9,7 @@ import (
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/identity"
 	"github.com/savorum/savorum/internal/meal"
-	"github.com/savorum/savorum/internal/mealcalendar"
+	"github.com/savorum/savorum/internal/meal/calendar"
 )
 
 func TestCalendarFeedStopsWhenItsCreatorLosesAccess(t *testing.T) {
@@ -39,19 +39,19 @@ func TestCalendarFeedStopsWhenItsCreatorLosesAccess(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	calendar := mealcalendar.NewService(store, meals, store.InstanceID, func(context.Context) string { return "" })
+	service := calendar.NewService(store, meals, store.InstanceID, func(context.Context) string { return "" })
 
-	secret, err := calendar.Create(viewerCtx, "Guest calendar")
+	secret, err := service.Create(viewerCtx, "Guest calendar")
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	token := strings.TrimSuffix(strings.TrimPrefix(secret.Path, "/calendar/"), ".ics")
-	if _, err := calendar.Read(ctx, token); err != nil {
+	if _, err := service.Read(ctx, token); err != nil {
 		t.Fatalf("read before removal: %v", err)
 	}
 
-	if feeds, err := calendar.List(ownerCtx); err != nil || len(feeds) != 1 || feeds[0].Mine {
+	if feeds, err := service.List(ownerCtx); err != nil || len(feeds) != 1 || feeds[0].Mine {
 		t.Fatalf("owner listing = %#v, %v", feeds, err)
 	}
 
@@ -59,7 +59,7 @@ func TestCalendarFeedStopsWhenItsCreatorLosesAccess(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := calendar.Read(ctx, token); !errors.Is(err, mealcalendar.ErrNotFound) {
+	if _, err := service.Read(ctx, token); !errors.Is(err, calendar.ErrNotFound) {
 		t.Fatalf("read after removal = %v", err)
 	}
 }

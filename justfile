@@ -103,7 +103,7 @@ corpus-repin before after before_targets after_targets cases corpus_root="../rec
 # rather than a skip, as CI runs it.
 sref-checks sref_root="../sref" reader="../sref-reader" writer="../sref-writer":
     SREF_CHECKOUT="{{ sref_root }}" SREF_READER_CHECKOUT="{{ reader }}" SREF_WRITER_CHECKOUT="{{ writer }}" \
-      SREF_REQUIRED=1 go test -count=1 ./internal/sref/... ./internal/units/ ./internal/interop/...
+      SREF_REQUIRED=1 go test -count=1 ./internal/sref/... ./internal/units/ ./internal/devtools/interop/...
 
 # Reproduce blocking CI from immutable declared inputs without moving the
 # sibling working trees. This is part of the canonical full check.

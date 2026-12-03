@@ -12,7 +12,7 @@ import (
 	"math"
 	"os"
 
-	"github.com/savorum/savorum/internal/capacity"
+	"github.com/savorum/savorum/internal/administration/capacity"
 	"github.com/savorum/savorum/internal/diskspace"
 	"github.com/savorum/savorum/internal/memoryspace"
 	"golang.org/x/sys/unix"

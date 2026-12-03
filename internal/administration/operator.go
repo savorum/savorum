@@ -5,7 +5,7 @@ import (
 	"net/http"
 
 	"github.com/savorum/savorum/internal/hosting"
-	"github.com/savorum/savorum/internal/standby"
+	"github.com/savorum/savorum/internal/hosting/standby"
 )
 
 // OperatorCallbacks delegates identity decisions to the local instance.

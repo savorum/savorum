@@ -4,18 +4,14 @@
 package importer
 
 import (
-	"archive/zip"
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
-	"maps"
 	"path/filepath"
 	"slices"
 	"sort"
 	"strings"
 
-	"github.com/savorum/savorum/internal/cookbookmanager"
 	"github.com/savorum/savorum/internal/ingredientparser"
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/sref/archivepolicy"
@@ -446,148 +442,6 @@ func extensionConfidence(format Format, name string) Confidence {
 	return ConfidenceNone
 }
 
-type cookbookManagerAdapter struct{}
-
-func (cookbookManagerAdapter) Format() Format {
-	return Format{InputKinds: []string{"file"}, MediaTypes: []string{"application/yaml", "application/zip"}, ID: "cookbookmanager-yaml", Name: "CookbookManager.com", Version: "1", Extensions: []string{".yml", ".yaml", ".zip"}, Capabilities: Capabilities{
-		Collection: true, Images: true, StructuredIngredients: true, StructuredInstructions: true,
-		SourceIdentity: true, Organization: true, Refresh: true,
-	}}
-}
-
-func (adapter cookbookManagerAdapter) Probe(_ context.Context, input Input) ProbeResult {
-	trimmed := bytes.TrimSpace(input.Data)
-	if bytes.HasPrefix(trimmed, []byte("PK\x03\x04")) && zipContainsRecipeYAML(trimmed) {
-		return ProbeResult{Confidence: ConfidenceContent, Reason: "archive contains CookbookManager YAML recipes"}
-	}
-
-	if (bytes.Contains(trimmed, []byte("\ningredients:")) || bytes.HasPrefix(trimmed, []byte("ingredients:"))) &&
-		(bytes.Contains(trimmed, []byte("\ndirections:")) || bytes.HasPrefix(trimmed, []byte("directions:"))) {
-		return ProbeResult{Confidence: ConfidenceContent, Reason: "CookbookManager recipe fields are present"}
-	}
-
-	return ProbeResult{Confidence: extensionConfidence(adapter.Format(), input.Name), Reason: "filename extension"}
-}
-
-func zipContainsRecipeYAML(data []byte) bool {
-	if archivepolicy.Preflight(data, 10_000, 8<<20) != nil {
-		return false
-	}
-
-	archive, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
-	if err != nil {
-		return false
-	}
-
-	for _, entry := range archive.File {
-		name := strings.ToLower(filepath.ToSlash(entry.Name))
-		if !entry.FileInfo().IsDir() && (strings.HasSuffix(name, ".yml") || strings.HasSuffix(name, ".yaml")) {
-			return true
-		}
-	}
-
-	return false
-}
-
-func (cookbookManagerAdapter) Import(ctx context.Context, input Input, _ Options) (ImportBatch, error) {
-	data, filename := input.Data, inputName(input)
-
-	var documents []recipe.Document
-
-	metadata := map[recipe.RecipeID]struct {
-		favorite  bool
-		cookCount int
-	}{}
-
-	switch strings.ToLower(filepath.Ext(filename)) {
-	case ".yml", ".yaml":
-		document, err := cookbookmanager.Decode(data, filepath.Base(filename))
-		if err != nil {
-			return ImportBatch{}, err
-		}
-
-		documents = []recipe.Document{document}
-
-		favorite, cookCount, err := cookbookmanager.LibraryMetadata(data, filepath.Base(filename))
-		if err != nil {
-			return ImportBatch{}, err
-		}
-
-		metadata[document.ID] = struct {
-			favorite  bool
-			cookCount int
-		}{favorite, cookCount}
-	case ".zip":
-		imports, err := cookbookmanager.DecodeArchiveImportsContext(ctx, data)
-		if err != nil {
-			return ImportBatch{}, err
-		}
-
-		for _, imported := range imports {
-			documents = append(documents, imported.Document)
-			metadata[imported.Document.ID] = struct {
-				favorite  bool
-				cookCount int
-			}{imported.Favorite, imported.CookCount}
-		}
-	default:
-		return ImportBatch{}, ErrUnsupportedFormat
-	}
-
-	decoded := ImportBatch{Recipes: make([]ImportedRecipe, 0, len(documents))}
-	for _, document := range documents {
-		decodedMetadata := metadata[document.ID]
-		favorite, cookCount := decodedMetadata.favorite, decodedMetadata.cookCount
-		remoteURLs := cookbookManagerImageURLs(document)
-		importerMetadata := cookbookManagerMetadata(document)
-		// CookbookManager's image addresses are useful to the import pipeline,
-		// but they are not a portable SREF extension. Keep them beside the
-		// candidate with the other importer-local facts, rather than persisting
-		// a recipe extension that no independent SREF reader can accept.
-		delete(document.Extensions, "x-cookbookmanager")
-
-		if len(document.Extensions) == 0 {
-			document.Extensions = nil
-		}
-
-		sourceKey := ""
-		if document.Source != nil {
-			sourceKey = document.Source.SourceID
-		}
-
-		item := ImportedRecipe{
-			Document: document, SourceKey: sourceKey, ImporterMetadata: importerMetadata,
-			LibraryMetadata: LibraryMetadata{Favorite: &favorite},
-		}
-		appendUnresolvedDiagnostic(&item)
-
-		if cookCount > 0 {
-			item.LibraryMetadata.ImportedCookCount = &ImportedCookCount{Count: uint64(cookCount), Source: "CookbookManager.com", SourceKey: sourceKey}
-		}
-
-		for _, remoteURL := range remoteURLs {
-			item.Assets = append(item.Assets, RemoteAsset{URL: remoteURL, RecipeImage: true, Role: recipe.AssetRoleImage, Alt: document.Title})
-			break // CookbookManager's first image is the recipe cover.
-		}
-
-		decoded.Recipes = append(decoded.Recipes, item)
-	}
-
-	return decoded, nil
-}
-
-func cookbookManagerMetadata(document recipe.Document) map[string]any {
-	extension, ok := document.Extensions["x-cookbookmanager"].(map[string]any)
-	if !ok {
-		return nil
-	}
-
-	result := make(map[string]any, len(extension))
-	maps.Copy(result, extension)
-
-	return result
-}
-
 // ReadingLocale is the locale one document's ingredient lines are read under:
 // the stated locale, or else the alias vocabulary's language. Every stage of
 // an import must use it, so an answer is applied under the reading that found
@@ -652,34 +506,4 @@ func plural(count int, one, many string) string {
 	}
 
 	return many
-}
-
-func cookbookManagerImageURLs(document recipe.Document) []string {
-	extension, ok := document.Extensions["x-cookbookmanager"].(map[string]any)
-	if !ok {
-		return nil
-	}
-
-	seen := map[string]bool{}
-
-	var result []string
-
-	add := func(value string) {
-		value = strings.TrimSpace(value)
-		if (strings.HasPrefix(value, "https://") || strings.HasPrefix(value, "http://")) && !seen[value] {
-			seen[value] = true
-			result = append(result, value)
-		}
-	}
-	if value, ok := extension["image_url"].(string); ok {
-		add(value)
-	}
-
-	if values, ok := extension["images"].([]string); ok {
-		for _, value := range values {
-			add(value)
-		}
-	}
-
-	return result
 }

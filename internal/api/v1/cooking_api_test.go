@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/savorum/savorum/internal/testfixture"
+	"github.com/savorum/savorum/internal/devtools/testfixture"
 )
 
 func TestCookingCountsAreCountedFromCookingRecords(t *testing.T) {

@@ -24,7 +24,7 @@ import (
 	"github.com/crewjam/saml"
 	dsig "github.com/russellhaering/goxmldsig"
 
-	"github.com/savorum/savorum/internal/contracttest"
+	"github.com/savorum/savorum/internal/devtools/contracttest"
 	"github.com/savorum/savorum/internal/federation"
 )
 

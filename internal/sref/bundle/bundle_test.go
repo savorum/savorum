@@ -12,10 +12,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/savorum/savorum/internal/devtools/srefcheckout"
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/sref"
 	"github.com/savorum/savorum/internal/sref/bundle"
-	"github.com/savorum/savorum/internal/srefcheckout"
 )
 
 // validBundleFixtures names the bundle fixtures the corpus expects a reader to

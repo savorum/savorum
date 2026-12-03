@@ -8,9 +8,9 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/savorum/savorum/internal/devtools/srefcheckout"
 	"github.com/savorum/savorum/internal/ingredientparser"
 	"github.com/savorum/savorum/internal/recipe"
-	"github.com/savorum/savorum/internal/srefcheckout"
 )
 
 func TestSREFIngredientLineCorpus(t *testing.T) {

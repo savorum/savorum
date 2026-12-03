@@ -13,10 +13,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/savorum/savorum/internal/devtools/testfixture"
 	"github.com/savorum/savorum/internal/export"
 	"github.com/savorum/savorum/internal/sref"
 	"github.com/savorum/savorum/internal/sref/bundle"
-	"github.com/savorum/savorum/internal/testfixture"
 )
 
 func TestExportReturnsTheRecipeWithoutLibraryState(t *testing.T) {

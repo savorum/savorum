@@ -60,7 +60,7 @@ CI rejects a commit whose sign-off does not name its author.
 11. Only `internal/configuration` reads `SAVORUM_*` environment variables. Other
     code receives typed deployment or instance values.
 12. Every package under `internal` belongs to one layer, and
-    [`internal/architecture/dependencies_test.go`](internal/architecture/dependencies_test.go)
+    [`internal/devtools/architecture/dependencies_test.go`](internal/devtools/architecture/dependencies_test.go)
     lists what each layer may import. HTTP handlers live in `internal/api/v1`
     and `internal/transport`; storage lives in `internal/storage`.
 13. Storage refuses a context without a signed-in principal unless it carries

@@ -15,7 +15,7 @@ import (
 	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/importjob"
 	"github.com/savorum/savorum/internal/library"
-	"github.com/savorum/savorum/internal/textutil"
+	"github.com/savorum/savorum/internal/recipetext"
 )
 
 // ImportJobService is the durable half of importing: a bulk import outlives
@@ -465,7 +465,7 @@ func mapImportJobError(err error) error {
 		return problem(http.StatusUnprocessableEntity, "import-job-not-resumable",
 			"Savorum did not keep a copy of the recipes this import did not finish. Each unfinished recipe now says what it needs to be imported again.")
 	case errors.Is(err, importjob.ErrJobState):
-		return problem(http.StatusConflict, "import-job-state", textutil.Capitalize(unwrapJobState(err)))
+		return problem(http.StatusConflict, "import-job-state", recipetext.Capitalize(unwrapJobState(err)))
 	default:
 		return mapImportError(err)
 	}

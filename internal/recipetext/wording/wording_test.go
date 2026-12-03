@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/savorum/savorum/internal/wording"
+	"github.com/savorum/savorum/internal/recipetext/wording"
 )
 
 // The web and native clients read the same cases.

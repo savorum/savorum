@@ -36,7 +36,7 @@ import (
 	"github.com/savorum/savorum/internal/importjob"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/meal"
-	"github.com/savorum/savorum/internal/mealcalendar"
+	"github.com/savorum/savorum/internal/meal/calendar"
 	"github.com/savorum/savorum/internal/pantry"
 	"github.com/savorum/savorum/internal/preferences"
 	"github.com/savorum/savorum/internal/print"
@@ -97,7 +97,7 @@ type PlanningStore interface {
 	meal.Persistence
 	meal.SavedMealPersistence
 	shopping.Persistence
-	mealcalendar.Persistence
+	calendar.Persistence
 }
 
 // IntegrationStore persists events, webhooks, jobs, and retry receipts.
@@ -207,7 +207,7 @@ func New(stores Stores, catalog recipe.UnitCatalog, options Options) (*Applicati
 		return nil, err
 	}
 
-	calendar := mealcalendar.NewService(stores.Planning, mealService, stores.Instance.InstanceID, publicURLFor(options.Configuration))
+	feeds := calendar.NewService(stores.Planning, mealService, stores.Instance.InstanceID, publicURLFor(options.Configuration))
 
 	apiOptions := api.Options{
 		EventStreamShutdown: options.EventStreamShutdown,
@@ -226,7 +226,7 @@ func New(stores Stores, catalog recipe.UnitCatalog, options Options) (*Applicati
 		Preferences:       preferences.NewService(stores.Accounts, options.Configuration),
 		Meals:             mealService,
 		Shopping:          shopping.NewService(stores.Planning).WithSources(service, mealService),
-		MealCalendar:      calendar,
+		MealCalendar:      feeds,
 	}
 
 	if options.AuthEnabled {
@@ -290,7 +290,7 @@ func New(stores Stores, catalog recipe.UnitCatalog, options Options) (*Applicati
 	mux.DescribeOperations(openAPI.OpenAPI())
 
 	// Calendar clients cannot sign in; the feed secret is the credential.
-	mux.HandleFunc("GET /calendar/{file}", calendarFeedHandler(calendar))
+	mux.HandleFunc("GET /calendar/{file}", calendarFeedHandler(feeds))
 
 	mux.Handle("/", webui.Handler())
 
@@ -367,7 +367,7 @@ func publicURLFor(settings api.ConfigurationService) func(context.Context) strin
 	}
 }
 
-func calendarFeedHandler(calendar *mealcalendar.Service) http.HandlerFunc {
+func calendarFeedHandler(feeds *calendar.Service) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "private, max-age=300")
 		w.Header().Set("X-Robots-Tag", "noindex, nofollow")
@@ -380,8 +380,8 @@ func calendarFeedHandler(calendar *mealcalendar.Service) http.HandlerFunc {
 			return
 		}
 
-		document, err := calendar.Read(r.Context(), token)
-		if errors.Is(err, mealcalendar.ErrNotFound) {
+		document, err := feeds.Read(r.Context(), token)
+		if errors.Is(err, calendar.ErrNotFound) {
 			http.NotFound(w, r)
 			return
 		}

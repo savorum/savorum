@@ -17,7 +17,7 @@ import (
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/automation"
 	"github.com/savorum/savorum/internal/configuration"
-	"github.com/savorum/savorum/internal/contracttest"
+	"github.com/savorum/savorum/internal/devtools/contracttest"
 	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/export"
 	"github.com/savorum/savorum/internal/idempotency"

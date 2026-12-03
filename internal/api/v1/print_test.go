@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/savorum/savorum/internal/testfixture"
+	"github.com/savorum/savorum/internal/devtools/testfixture"
 )
 
 func generatePrint(t *testing.T, handler http.Handler, body map[string]any) PrintDocumentInfo {

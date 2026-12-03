@@ -19,8 +19,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/savorum/savorum/internal/codegen"
-	"github.com/savorum/savorum/internal/srefcheckout"
+	"github.com/savorum/savorum/internal/devtools/codegen"
+	"github.com/savorum/savorum/internal/devtools/srefcheckout"
 )
 
 const command = "go run ./cmd/unitaliases"

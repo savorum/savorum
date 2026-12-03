@@ -3,7 +3,7 @@
 //
 // These tests run the real stack (importer registry, exchange service, SQLite,
 // content-addressed asset store, export service), including an edit to an
-// unrelated field, and compare what comes out with internal/semanticdiff.
+// unrelated field, and compare what comes out with internal/devtools/interop/semanticdiff.
 package interop_test
 
 import (
@@ -23,17 +23,17 @@ import (
 
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/assets"
+	"github.com/savorum/savorum/internal/devtools/interop/semanticdiff"
+	"github.com/savorum/savorum/internal/devtools/srefcheckout"
+	"github.com/savorum/savorum/internal/devtools/testfixture"
 	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/export"
 	"github.com/savorum/savorum/internal/importer"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
-	"github.com/savorum/savorum/internal/semanticdiff"
 	"github.com/savorum/savorum/internal/sref"
-	"github.com/savorum/savorum/internal/srefcheckout"
 	"github.com/savorum/savorum/internal/storage/files"
 	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
-	"github.com/savorum/savorum/internal/testfixture"
 	"github.com/savorum/savorum/internal/units"
 )
 

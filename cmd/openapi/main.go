@@ -16,13 +16,13 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/savorum/savorum/internal/automation"
-	"github.com/savorum/savorum/internal/contracttest"
+	"github.com/savorum/savorum/internal/devtools/contracttest"
 	"github.com/savorum/savorum/internal/event"
 	"github.com/savorum/savorum/internal/pantry"
 	"github.com/savorum/savorum/internal/webhook"
 
 	api "github.com/savorum/savorum/internal/api/v1"
-	"github.com/savorum/savorum/internal/codegen"
+	"github.com/savorum/savorum/internal/devtools/codegen"
 )
 
 func main() {

@@ -11,7 +11,7 @@ import (
 
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/diskspace"
-	"github.com/savorum/savorum/internal/standby"
+	"github.com/savorum/savorum/internal/hosting/standby"
 	"github.com/savorum/savorum/internal/storagebudget"
 
 	"github.com/savorum/savorum/internal/hosting"

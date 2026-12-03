@@ -4,7 +4,10 @@ import process from "node:process"
 import { expect, test } from "@playwright/test"
 
 const contract = JSON.parse(
-  readFileSync(new URL("../../internal/scalefixture/contract.json", import.meta.url), "utf8"),
+  readFileSync(
+    new URL("../../internal/devtools/scalefixture/contract.json", import.meta.url),
+    "utf8",
+  ),
 )
 test("representative library first render stays within the product budget", async ({ context }) => {
   test.skip(!process.env.SAVORUM_SCALE_REPORT, "Requires the shared scalecheck fixture")

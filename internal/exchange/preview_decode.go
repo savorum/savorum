@@ -14,7 +14,7 @@ import (
 	"github.com/savorum/savorum/internal/importer/webrecipe"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
-	"github.com/savorum/savorum/internal/textutil"
+	"github.com/savorum/savorum/internal/recipetext"
 )
 
 // decodeFailureMessage says what went wrong with a chosen file, in the terms of
@@ -22,7 +22,7 @@ import (
 func (s *Service) decodeFailureMessage(err error) string {
 	var failure *webrecipe.Failure
 	if errors.As(err, &failure) && strings.TrimSpace(failure.Message) != "" {
-		return textutil.Capitalize(strings.TrimSpace(failure.Message))
+		return recipetext.Capitalize(strings.TrimSpace(failure.Message))
 	}
 
 	if errors.Is(err, importer.ErrUnsupportedFormat) {
@@ -34,7 +34,7 @@ func (s *Service) decodeFailureMessage(err error) string {
 		return "Savorum could not tell what kind of recipe file this is."
 	}
 
-	return textutil.Capitalize(strings.TrimSpace(err.Error()))
+	return recipetext.Capitalize(strings.TrimSpace(err.Error()))
 }
 
 func (s *Service) readableFormats() string {

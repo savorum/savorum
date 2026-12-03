@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/savorum/savorum/internal/testfixture"
+	"github.com/savorum/savorum/internal/devtools/testfixture"
 )
 
 func TestRecipeAPILinksDependenciesToLibraryEntries(t *testing.T) {

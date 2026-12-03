@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/savorum/savorum/internal/corpuscheck"
+	"github.com/savorum/savorum/internal/devtools/corpuscheck"
 	"github.com/savorum/savorum/internal/recipe"
 )
 

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/savorum/savorum/internal/testfixture"
+	"github.com/savorum/savorum/internal/devtools/testfixture"
 )
 
 func TestMealPlanningAPIEndToEnd(t *testing.T) {

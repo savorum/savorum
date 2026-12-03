@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/savorum/savorum/internal/access"
+	"github.com/savorum/savorum/internal/devtools/testfixture"
 	"github.com/savorum/savorum/internal/identity"
-	"github.com/savorum/savorum/internal/testfixture"
 	"github.com/savorum/savorum/internal/webhook"
 )
 

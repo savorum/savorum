@@ -5,7 +5,7 @@ import (
 	"errors"
 
 	"github.com/savorum/savorum/internal/library"
-	"github.com/savorum/savorum/internal/mealcalendar"
+	"github.com/savorum/savorum/internal/meal/calendar"
 	"github.com/savorum/savorum/internal/shopping"
 )
 
@@ -49,16 +49,16 @@ func (schemaShoppingService) Activity(context.Context, int64, int) ([]shopping.S
 
 type schemaMealCalendarService struct{}
 
-func (schemaMealCalendarService) Create(context.Context, string) (mealcalendar.CalendarFeedSecret, error) {
-	return mealcalendar.CalendarFeedSecret{}, errors.New("schema-only service")
+func (schemaMealCalendarService) Create(context.Context, string) (calendar.CalendarFeedSecret, error) {
+	return calendar.CalendarFeedSecret{}, errors.New("schema-only service")
 }
 
-func (schemaMealCalendarService) List(context.Context) ([]mealcalendar.CalendarFeed, error) {
+func (schemaMealCalendarService) List(context.Context) ([]calendar.CalendarFeed, error) {
 	return nil, errors.New("schema-only service")
 }
 
-func (schemaMealCalendarService) Rotate(context.Context, string) (mealcalendar.CalendarFeedSecret, error) {
-	return mealcalendar.CalendarFeedSecret{}, errors.New("schema-only service")
+func (schemaMealCalendarService) Rotate(context.Context, string) (calendar.CalendarFeedSecret, error) {
+	return calendar.CalendarFeedSecret{}, errors.New("schema-only service")
 }
 
 func (schemaMealCalendarService) Delete(context.Context, string) error {

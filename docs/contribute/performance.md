@@ -3,7 +3,7 @@
 Read this before you change the scale check or anything it measures. The check
 keeps libraries of 100, 1,000 and 10,000 recipes within fixed time and storage
 budgets. The workload and budgets are defined in
-[`internal/scalefixture/contract.json`](../../internal/scalefixture/contract.json).
+[`internal/devtools/scalefixture/contract.json`](../../internal/devtools/scalefixture/contract.json).
 
 ## Run the check
 
