@@ -1,6 +1,8 @@
 import type { TimingAssertion } from "@/api/client"
 import type { components } from "@/api/schema"
 
+import { compare, multiply, parseRational, rational } from "./rational.ts"
+
 type DurationExpression = components["schemas"]["DurationExpression"]
 type MicrowavePower = components["schemas"]["MicrowavePower"]
 
@@ -9,7 +11,8 @@ export interface MicrowaveEstimate {
   estimated?: DurationExpression
   sourceWatts?: number
   targetWatts: number
-  powerPercent?: number
+  /** The authored canonical rational, such as "50" or "100/3". */
+  powerPercent?: string
   authoredChoice: boolean
   applicable: boolean
   reason?:
@@ -22,10 +25,18 @@ export interface MicrowaveEstimate {
     | "matches_recipe"
 }
 
+/** Rounds a nonnegative quotient to a whole number, halves up, without a float. */
+const roundHalfUp = (numerator: bigint, denominator: bigint): bigint =>
+  (numerator * 2n + denominator) / (denominator * 2n)
+
+/** Selected watts, or the exact rational percentage of rated output rounded half up. */
 const effectiveWatts = (rated: number | undefined, power: MicrowavePower | undefined) => {
   if (power?.watts) return power.watts
-  const percent = Number(power?.percent)
-  if (rated && percent > 0) return Math.round((rated * percent) / 100)
+  const percent = power?.percent ? parseRational(power.percent) : undefined
+  if (rated && percent && compare(percent, rational(0n)) > 0) {
+    const watts = multiply(rational(BigInt(rated), 100n), percent)
+    return Number(roundHalfUp(watts.numerator, watts.denominator))
+  }
   return rated
 }
 
@@ -41,14 +52,15 @@ const fixedSeconds = (value?: string): number | undefined => {
   return seconds > 0 ? seconds : undefined
 }
 
-const durationFromSeconds = (raw: number): string | undefined => {
-  const value = Math.round(raw)
+/** The canonical form the document model stores, matching the server. */
+const durationFromSeconds = (value: number): string | undefined => {
   if (!Number.isSafeInteger(value) || value <= 0) return undefined
   const days = Math.floor(value / 86_400)
   const hours = Math.floor((value % 86_400) / 3_600)
   const minutes = Math.floor((value % 3_600) / 60)
   const seconds = value % 60
-  return `P${days ? `${days}D` : ""}T${hours ? `${hours}H` : ""}${minutes ? `${minutes}M` : ""}${seconds ? `${seconds}S` : ""}`
+  const time = `${hours ? `${hours}H` : ""}${minutes ? `${minutes}M` : ""}${seconds ? `${seconds}S` : ""}`
+  return `P${days ? `${days}D` : ""}${time ? `T${time}` : ""}`
 }
 
 const scaledDuration = (
@@ -58,7 +70,9 @@ const scaledDuration = (
 ): DurationExpression | undefined => {
   const scale = (value?: string) => {
     const seconds = fixedSeconds(value)
-    return seconds ? durationFromSeconds((seconds * sourceWatts) / targetWatts) : undefined
+    if (!seconds) return undefined
+    const scaled = roundHalfUp(BigInt(seconds) * BigInt(sourceWatts), BigInt(targetWatts))
+    return durationFromSeconds(Number(scaled))
   }
   if (original.value) {
     const value = scale(original.value)
@@ -96,7 +110,7 @@ export function estimateMicrowaveTime(
   }
   const conditions = assertion.microwave
   if (!conditions) return { ...result, reason: "not_microwave" }
-  if (!targetWatts) return { ...result, reason: "target_power_missing" }
+  if (targetWatts <= 0) return { ...result, reason: "target_power_missing" }
   if (conditions.restrictions?.length) return { ...result, reason: "source_restriction" }
   const authored = conditions.choices?.find(
     (choice) => effectiveWatts(choice.rated_output_watts, choice.power) === targetWatts,
@@ -128,7 +142,7 @@ export function estimateMicrowaveTime(
     ...result,
     estimated,
     sourceWatts,
-    powerPercent: conditions.power?.percent ? Number(conditions.power.percent) : undefined,
+    powerPercent: conditions.power?.percent,
     applicable: true,
   }
 }

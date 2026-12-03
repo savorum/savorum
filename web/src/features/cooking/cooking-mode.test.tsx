@@ -85,7 +85,7 @@ test("cooking reads oven temperature in the temperature preference, not the meas
     effective: { measurement: "us", temperature: "celsius" },
   })
   const screen = cook()
-  expect(screen.getByText("180°C oven")).toBeTruthy()
+  expect(screen.getByText("180 °C oven")).toBeTruthy()
   expect(screen.queryByText(/°F/)).toBeNull()
   expect(screen.getAllByText(/10½ oz/).length).toBeGreaterThan(0)
 })
@@ -98,7 +98,7 @@ test("cooking converts the oven temperature when the preference asks for Fahrenh
     effective: { measurement: "original", temperature: "fahrenheit" },
   })
   const screen = cook()
-  expect(screen.getByText("355°F oven")).toBeTruthy()
+  expect(screen.getByText("355 °F oven")).toBeTruthy()
 })
 
 test("going back counts the previous step as not done again", () => {

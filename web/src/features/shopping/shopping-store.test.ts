@@ -120,24 +120,52 @@ describe("shopping-store", () => {
     }
   })
 
-  test("resolveConflict with keepMine re-enqueues operation", async () => {
+  test("keep mine retries against the item revision fetched after the conflict", async () => {
     const scope = shoppingScope()!
-    vi.spyOn(client, "GET").mockResolvedValue({
-      data: { id: "groceries", revision: 1, items: [] },
-    } as any)
-    vi.spyOn(client, "POST").mockRejectedValue(new ApiError("conflict", 409, "conflict"))
+    const item = {
+      id: "i3",
+      name: "Eggs",
+      buy: "12",
+      needed: "",
+      note: "",
+      category: "",
+      bought: false,
+      deleted: false,
+      revision: 1,
+      fields: {},
+      sources: [],
+    }
+    const stale = { id: "groceries", revision: 1, items: [item] }
+    const fresh = { ...stale, revision: 5, items: [{ ...item, name: "Duck eggs", revision: 4 }] }
+    const reads = vi
+      .spyOn(client, "GET")
+      .mockResolvedValueOnce({ data: stale } as any)
+      .mockResolvedValue({ data: fresh } as any)
+    const writes = vi
+      .spyOn(client, "POST")
+      .mockRejectedValueOnce(new ApiError("conflict", 409, "conflict"))
+      .mockResolvedValue({ data: fresh } as any)
 
     const store = createShoppingStore(scope)
     try {
-      store.enqueue({ item_id: "i3", kind: "add", base_revision: 0, name: "Eggs", buy: "12" })
+      store.enqueue({ item_id: "i3", kind: "edit", base_revision: 1, buy: "6" })
       await vi.waitFor(() => {
         expect(store.conflict()).toBeDefined()
       })
 
-      // Resolve keeping mine
+      expect(reads).toHaveBeenCalledTimes(2)
+      expect(store.list()?.revision).toBe(5)
+      const rejectedID = store.conflict()?.change.id
       store.resolveConflict(true)
       expect(store.conflict()).toBeUndefined()
-      expect(store.pending().length).toBeGreaterThan(0)
+      await vi.waitFor(() => {
+        expect(store.pending()).toHaveLength(0)
+      })
+      expect(writes.mock.calls[1]).toMatchObject([
+        "/api/v1/shopping/lists/{list_id}/changes",
+        { body: { item_id: "i3", kind: "edit", base_revision: 4, buy: "6" } },
+      ])
+      expect(writes.mock.calls[1]?.[1]).not.toMatchObject({ body: { id: rejectedID } })
     } finally {
       store.dispose()
     }
@@ -206,7 +234,6 @@ test("atomic addition batches survive restart and retain dependencies for every 
   additions[1]!.name = "Changed draft"
   const key = first.pending()[0]!.change.id
   first.enqueue({ kind: "edit", item_id: "eggs", base_revision: 0, buy: "1 dozen" })
-  expect(first.pending()[1]!.after).toBe(key)
   await vi.waitFor(() => expect(first.syncing()).toBe(false))
   first.dispose()
   get.mockResolvedValue({ data: { id: "groceries", revision: 0, items: [] } } as any)

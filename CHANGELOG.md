@@ -20,9 +20,17 @@ Notable changes to Savorum Core. Each release publishes
 - Keep edits made while a recipe save is in progress open in the web editor.
 - Keep writes running while a backup snapshot is taken; deleting an orphaned asset waits for the snapshot.
 - Answer personal API token requests for unknown API routes or methods with 403.
+- Accept a rational microwave power percent, such as `100/3`, and compute estimates with exact arithmetic.
+- Separate amounts from their units with a narrow no-break space on web screens and in print, except in Chinese and Japanese: `325 g`, `180 °C`.
 
 ### Fixed
 
+- Fix unit labels using the singular for zero amounts.
+- Fix temperatures that round to zero showing the unrounded value.
+- Fix print showing `0` for amounts below one hundredth.
+- Fix the web unit presentation marking an unconverted unit as approximate.
+- Fix web friendly volumes choosing between equal candidates by floating-point score.
+- Fix the web grocery list retrying a kept change at the end of the queue and leaving later changes on the old revision.
 - Fix quarantine recovery purging assets that belong to a library other than the default one.
 - Fix a re-uploaded asset keeping the grace period it had while orphaned.
 - Fix shutdown closing the database before printing, backup streaming, workers, and the maintenance socket stopped.

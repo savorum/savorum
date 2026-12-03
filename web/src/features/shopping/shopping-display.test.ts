@@ -86,23 +86,23 @@ test("rows group by the section someone set, with unsorted rows last", () => {
 })
 
 test("each part of a combined total reads in kitchen notation", () => {
-  expect(neededText("1 tbsp + 1/4 tsp")).toBe("1 tbsp + ¼ tsp")
-  expect(neededText("5/2 tsp")).toBe("2½ tsp")
-  expect(neededText("2 kg or 4 lb")).toBe("2 kg or 4 lb")
+  expect(neededText("1 tbsp + 1/4 tsp")).toBe("1\u202Ftbsp + ¼\u202Ftsp")
+  expect(neededText("5/2 tsp")).toBe("2½\u202Ftsp")
+  expect(neededText("2 kg or 4 lb")).toBe("2\u202Fkg or 4\u202Flb")
 })
 
 test("shopping totals use practical quantities while source wording stays intact", () => {
-  expect(neededText("23/5 cloves")).toBe("≈ 5 cloves")
-  expect(neededText("103/100 tsp")).toBe("≈ 1 tsp")
-  expect(neededText("11/50 cup")).toBe("≈ 3½ tbsp")
-  expect(neededText("2/3 cups")).toBe("⅔ cup")
-  expect(neededText("1/4 kg")).toBe("250 g")
+  expect(neededText("23/5 cloves")).toBe("≈ 5\u202Fcloves")
+  expect(neededText("103/100 tsp")).toBe("≈ 1\u202Ftsp")
+  expect(neededText("11/50 cup")).toBe("≈ 3½\u202Ftbsp")
+  expect(neededText("2/3 cups")).toBe("⅔\u202Fcup")
+  expect(neededText("1/4 kg")).toBe("250\u202Fg")
   expect(neededText("0")).toBe("0")
   expect(neededText("to taste")).toBe("to taste")
 })
 
 test("small volumes use smaller measures instead of inflating a minimum cup step", () => {
-  expect(neededText("1/48 cup")).toBe("1 tsp")
-  expect(neededText("1/96 cup")).toBe("½ tsp")
-  expect(neededText("1/192 cup")).toBe("¼ tsp")
+  expect(neededText("1/48 cup")).toBe("1\u202Ftsp")
+  expect(neededText("1/96 cup")).toBe("½\u202Ftsp")
+  expect(neededText("1/192 cup")).toBe("¼\u202Ftsp")
 })

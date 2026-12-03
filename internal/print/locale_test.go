@@ -12,7 +12,7 @@ import (
 
 func TestLocaleCulinaryPresentation(t *testing.T) {
 	p := newPresenter(units.DefaultCatalog(), units.MeasureAsWritten, big.NewRat(1, 1), "de-DE")
-	if got := p.compose([]*big.Rat{big.NewRat(127, 100)}, "mass.gram", false); got.Text != "1,27g" {
+	if got := p.compose([]*big.Rat{big.NewRat(127, 100)}, "mass.gram", false); got.Text != "1,27\u202fg" {
 		t.Fatalf("localized amount: %#v", got)
 	}
 
@@ -104,7 +104,7 @@ func TestPrintUnitWordsFollowLocaleAndPluralRules(t *testing.T) {
 		{"fr", "2", "count.serving", "portions"},
 	} {
 		amount, _ := new(big.Rat).SetString(test.amount)
-		if got, _ := units.LabelForLocale(test.unit, amount, test.locale); got != test.expected {
+		if got := units.LabelForLocale(test.unit, amount, test.locale); got != test.expected {
 			t.Errorf("%s %s %s: got %q, want %q", test.locale, test.amount, test.unit, got, test.expected)
 		}
 	}

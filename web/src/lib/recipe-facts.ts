@@ -12,6 +12,7 @@ import { localizeDecimal } from "./locale-format.ts"
 import { m } from "./messages.ts"
 import { type Rational, compare, multiply, parseRational, rational } from "./rational.ts"
 import { asWritten, showQuantity } from "./recipe-format.ts"
+import { amountSeparator } from "./units.ts"
 
 /** The yield shown first and scaled by, and its position among the recipe's yields. */
 export function displayYield(
@@ -70,7 +71,7 @@ export function nutrientValue(nutrient: Nutrient, factor: Rational = one): strin
   }
   const { value, min, max, approximate } = nutrient.amount
   const amount = value !== undefined ? read(value) : `${read(min)}–${read(max)}`
-  const text = nutrient.unit ? `${amount} ${nutrient.unit}` : amount
+  const text = nutrient.unit ? amount + amountSeparator() + nutrient.unit : amount
   return approximate ? m.body_about_amount({ amount: text }) : text
 }
 

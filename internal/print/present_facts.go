@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/savorum/savorum/internal/recipe"
+	"github.com/savorum/savorum/internal/units"
 )
 
 func (p presenter) presentYields(document recipe.Document, preferred *int) (*PrintYield, []PrintYield) {
@@ -128,7 +129,7 @@ func (p presenter) nutrientValue(nutrient recipe.Nutrient, factor *big.Rat) stri
 	}
 
 	if nutrient.Unit != "" {
-		text += " " + string(nutrient.Unit)
+		text += units.AmountSeparator(p.locale) + string(nutrient.Unit)
 	}
 
 	if amount.Approximate {

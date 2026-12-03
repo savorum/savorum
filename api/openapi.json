@@ -6805,7 +6805,8 @@
         "additionalProperties": false,
         "properties": {
           "percent": {
-            "pattern": "^(?:100|[1-9][0-9]?)$",
+            "maxLength": 128,
+            "pattern": "^([1-9][0-9]*|[1-9][0-9]*/[1-9][0-9]*)$",
             "type": "string"
           },
           "text": {

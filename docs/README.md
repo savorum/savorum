@@ -28,6 +28,7 @@ Internals you need to know before changing the code.
 - [Database migrations](reference/database-migrations.md)
 - [Import processing](reference/import-processing.md)
 - [Resource lifecycle](reference/resource-lifecycle.md)
+- [Offline grocery queue](reference/offline-grocery-queue.md)
 - [Managed hosting](reference/managed-hosting.md), for hosting operators
 
 The [HTTP API contract](../api/README.md) and the

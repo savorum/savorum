@@ -354,7 +354,7 @@ func TestAScaledBatchIsPrintedWithoutChangingTheRecipe(t *testing.T) {
 	artifact := renderOne(t, document, options)
 	printed := documentText(t, artifact)
 	requireText(t, printed, "12 tart apples, peeled and sliced")
-	requireText(t, printed, "4 cups all-purpose flour")
+	requireText(t, printed, "4\u202fcups all-purpose flour")
 	requireText(t, printed, "20 servings")
 
 	if document.IngredientSections[0].Ingredients[0].Quantity.Amount.Value.String() != "6" {
@@ -1053,7 +1053,7 @@ func TestPrintedListsSeparateTheirRowsMoreThanTheirLines(t *testing.T) {
 					// of its own: a measure before an ingredient, a number
 					// before a step. That marks where one row ends and the next
 					// begins without the test needing to know the recipe.
-					{"ingredients", []string{"40g", "120g", "120ml", "800g", "200g", "740ml", "22g", "240g"}},
+					{"ingredients", []string{"40\u202fg", "120\u202fg", "120\u202fml", "800\u202fg", "200\u202fg", "740\u202fml", "22\u202fg", "240\u202fg"}},
 					{"steps", []string{"1.", "2.", "3.", "4."}},
 				} {
 					inside, between := listGaps(runs, list.leaders)
@@ -1376,7 +1376,7 @@ func TestAnInterfaceAmountKeepsItsOrderInARecipeWithoutALanguage(t *testing.T) {
 	document.Title = "شاي بالنعناع"
 	document.Language = ""
 
-	requireText(t, documentText(t, renderOne(t, document, optionsFor(print.SizeLetter))), "1 tbsp")
+	requireText(t, documentText(t, renderOne(t, document, optionsFor(print.SizeLetter))), "1\u202ftbsp")
 }
 
 func TestHanTextPrintsWithTheGlyphFormsOfItsRegion(t *testing.T) {

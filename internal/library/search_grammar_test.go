@@ -18,7 +18,7 @@ type grammarToken struct {
 func TestSearchGrammarCases(t *testing.T) {
 	t.Parallel()
 
-	data, err := os.ReadFile("testdata/search_grammar.json")
+	data, err := os.ReadFile("../../testdata/golden/searchgrammar.json")
 	if err != nil {
 		t.Fatal(err)
 	}

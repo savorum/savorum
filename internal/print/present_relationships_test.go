@@ -73,7 +73,7 @@ func TestIngredientUseQuantityUsesTheOrdinaryScalingRules(t *testing.T) {
 	}
 
 	shown := newPresenter(units.DefaultCatalog(), units.MeasureAsWritten, big.NewRat(2, 1)).presentQuantity(*use.Quantity)
-	if shown.Text != "3 cups" {
+	if shown.Text != "3\u202fcups" {
 		t.Fatalf("scaled ingredient use = %q", shown.Text)
 	}
 }
@@ -111,8 +111,8 @@ func TestPresentIngredientsUsesFriendlyScaledVolumes(t *testing.T) {
 	printed := newPresenter(units.DefaultCatalog(), units.MeasureAsWritten, big.NewRat(15, 8)).presentIngredients(document)
 
 	amount := printed[0].Ingredients[0].Amount
-	if amount.Text != "1 tsp" {
-		t.Errorf("amount = %q, want %q", amount.Text, "1 tsp")
+	if amount.Text != "1\u202ftsp" {
+		t.Errorf("amount = %q, want %q", amount.Text, "1\u202ftsp")
 	}
 
 	if !amount.Approximate {
@@ -152,8 +152,8 @@ func TestPresentIngredientsPrefersEditoriallySimpleScaledVolumes(t *testing.T) {
 	printed := newPresenter(units.DefaultCatalog(), units.MeasureAsWritten, big.NewRat(19, 1)).presentIngredients(document)
 
 	amount := printed[0].Ingredients[0].Amount
-	if amount.Text != "3 tbsp + ½ tsp" {
-		t.Errorf("amount = %q, want %q", amount.Text, "3 tbsp + ½ tsp")
+	if amount.Text != "3\u202ftbsp + ½\u202ftsp" {
+		t.Errorf("amount = %q, want %q", amount.Text, "3\u202ftbsp + ½\u202ftsp")
 	}
 
 	if amount.Approximate {
@@ -180,17 +180,17 @@ func TestCompoundAlternativesScaleAndChooseTheRequestedSystem(t *testing.T) {
 	}}}
 
 	asWritten := newPresenter(units.DefaultCatalog(), units.MeasureAsWritten, big.NewRat(2, 1)).presentIngredients(document)[0].Ingredients[0].Amount.Text
-	if !strings.Contains(asWritten, " or ") || !strings.Contains(asWritten, "80ml") {
+	if !strings.Contains(asWritten, " or ") || !strings.Contains(asWritten, "80\u202fml") {
 		t.Fatalf("scaled as-written alternative = %q", asWritten)
 	}
 
 	metric := newPresenter(units.DefaultCatalog(), units.MeasureMetric, big.NewRat(1, 1)).presentIngredients(document)[0].Ingredients[0].Amount.Text
-	if metric != "40ml" {
-		t.Errorf("metric alternative = %q, want 40ml", metric)
+	if metric != "40\u202fml" {
+		t.Errorf("metric alternative = %q, want %q", metric, "40\u202fml")
 	}
 
 	us := newPresenter(units.DefaultCatalog(), units.MeasureUS, big.NewRat(1, 1)).presentIngredients(document)[0].Ingredients[0].Amount.Text
-	if us != "2 tbsp plus 2 tsp" {
+	if us != "2\u202ftbsp plus 2\u202ftsp" {
 		t.Errorf("US alternative = %q, want authored compound option", us)
 	}
 }
@@ -211,13 +211,13 @@ func TestAuthoredIdentityChoicesScaleEveryBranch(t *testing.T) {
 	}}
 
 	printed := newPresenter(units.DefaultCatalog(), units.MeasureAsWritten, big.NewRat(2, 1)).presentIngredient(choice)
-	for _, expected := range []string{"2 cups butter", "1½ cups oil", "neutral", "If butter is unavailable", "optional"} {
+	for _, expected := range []string{"2\u202fcups butter", "1½\u202fcups oil", "neutral", "If butter is unavailable", "optional"} {
 		if !strings.Contains(printed.Text, expected) {
 			t.Fatalf("print %q lacks %q", printed.Text, expected)
 		}
 	}
 
-	if printed.Choice == nil || len(printed.Choice.Branches) != 2 || !printed.Choice.Preferred || printed.Choice.Branches[0].Amount.Text != "2 cups" || printed.Choice.Branches[1].Amount.Text != "1½ cups" {
+	if printed.Choice == nil || len(printed.Choice.Branches) != 2 || !printed.Choice.Preferred || printed.Choice.Branches[0].Amount.Text != "2\u202fcups" || printed.Choice.Branches[1].Amount.Text != "1½\u202fcups" {
 		t.Fatalf("branch layout = %#v", printed.Choice)
 	}
 

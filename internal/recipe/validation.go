@@ -2,10 +2,10 @@ package recipe
 
 import (
 	"fmt"
+	"math/big"
 	"net/url"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -1123,9 +1123,9 @@ func (c *violationCollector) microwavePower(path string, value *MicrowavePower) 
 	}
 
 	if value.Percent != "" {
-		percent, err := strconv.Atoi(value.Percent)
-		if err != nil || percent <= 0 || percent > 100 {
-			c.add(path+".percent", "microwave.percent", "power percent must be a whole number greater than zero and at most 100")
+		percent, err := Rational(value.Percent).Rat()
+		if err != nil || strings.HasPrefix(value.Percent, "-") || percent.Sign() <= 0 || percent.Cmp(big.NewRat(100, 1)) > 0 {
+			c.add(path+".percent", "microwave.percent", "power percent must be a canonical rational greater than zero and at most 100")
 		}
 	}
 

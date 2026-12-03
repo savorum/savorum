@@ -64,7 +64,7 @@ test("typed nutrient values keep approximation, ranges, and wording", () => {
   })
   assert.deepEqual(parseNutrientInput("trace"), { text: "trace" })
   assert.equal(parseNutrientInput("  "), undefined)
-  assert.equal(nutrientValue({ nutrient: "fat", amount: { value: "0" }, unit: "g" }), "0 g")
+  assert.equal(nutrientValue({ nutrient: "fat", amount: { value: "0" }, unit: "g" }), "0\u202Fg")
 })
 
 test("allergen declarations group by presence in source order", () => {
@@ -89,6 +89,6 @@ test("editing nutrition preserves small values and recurring fractions", () => {
 test("a small authored nutrient amount is not displayed as zero", () => {
   assert.equal(
     nutrientValue({ nutrient: "sodium", amount: { value: "1/1000" }, unit: "g" }),
-    "0.001 g",
+    "0.001\u202Fg",
   )
 })

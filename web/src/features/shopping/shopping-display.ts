@@ -2,7 +2,7 @@ import { compare, parseRational, rational } from "@/lib/rational"
 import { cookNumber } from "@/lib/recipe-format"
 import { shoppingQuantity } from "@/lib/shopping-quantity"
 import { unitLabels, unitRegistry } from "@/lib/unit-registry.generated"
-import { convertAmount, unitLabel } from "@/lib/units"
+import { amountWithUnit, convertAmount } from "@/lib/units"
 
 import type { ShoppingItem } from "./shopping-store"
 
@@ -34,7 +34,7 @@ function roundedNeed(text: string, sources: ShoppingItem["sources"]): string {
   if (!unit || unit.kind !== "physical") {
     if (unit || !label) {
       const whole = rational((amount.numerator + amount.denominator - 1n) / amount.denominator)
-      const shown = `${cookNumber(whole)}${label ? ` ${unitLabel(unit?.id, whole)}` : ""}`
+      const shown = amountWithUnit(cookNumber(whole), unit?.id, whole)
       return compare(whole, amount) ? `≈ ${shown}` : shown
     }
     return shoppingQuantity(text)
@@ -44,7 +44,7 @@ function roundedNeed(text: string, sources: ShoppingItem["sources"]): string {
   if (!converted) return shoppingQuantity(text)
   const parts = converted.parts ?? [converted]
   return `${converted.approximate ? "≈ " : ""}${parts
-    .map((part) => `${cookNumber(part.amount)} ${unitLabel(part.unit, part.amount)}`)
+    .map((part) => amountWithUnit(cookNumber(part.amount), part.unit, part.amount))
     .join(" + ")}`
 }
 

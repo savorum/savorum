@@ -40,26 +40,23 @@ func ValidMeasurementSystem(value MeasurementSystem) bool {
 type Label struct {
 	One  string
 	Many string
-	// Tight marks a label written without a space before it in prose, such as
-	// a degree sign.
-	Tight bool
 }
 
 // labels covers every identity DefaultCatalog holds. A unit added to the
 // catalog without a label fails TestEveryCatalogUnitCanBeReadAloud rather than
 // reaching a reader as a bare registry identifier.
 var labels = map[string]Label{
-	"mass.gram":                         {One: "g", Many: "g", Tight: true},
-	"mass.decagram":                     {One: "dag", Many: "dag", Tight: true},
-	"mass.hectogram":                    {One: "hg", Many: "hg", Tight: true},
-	"mass.kilogram":                     {One: "kg", Many: "kg", Tight: true},
+	"mass.gram":                         {One: "g", Many: "g"},
+	"mass.decagram":                     {One: "dag", Many: "dag"},
+	"mass.hectogram":                    {One: "hg", Many: "hg"},
+	"mass.kilogram":                     {One: "kg", Many: "kg"},
 	"mass.ounce.avoirdupois":            {One: "oz", Many: "oz"},
 	"mass.pound.avoirdupois":            {One: "lb", Many: "lb"},
-	"volume.milliliter":                 {One: "ml", Many: "ml", Tight: true},
-	"volume.liter":                      {One: "l", Many: "l", Tight: true},
+	"volume.milliliter":                 {One: "ml", Many: "ml"},
+	"volume.liter":                      {One: "l", Many: "l"},
 	"volume.teaspoon.metric.culinary":   {One: "tsp", Many: "tsp"},
-	"volume.deciliter":                  {One: "dl", Many: "dl", Tight: true},
-	"volume.centiliter":                 {One: "cl", Many: "cl", Tight: true},
+	"volume.deciliter":                  {One: "dl", Many: "dl"},
+	"volume.centiliter":                 {One: "cl", Many: "cl"},
 	"volume.cup.metric.culinary":        {One: "cup", Many: "cups"},
 	"volume.cup.us.customary":           {One: "cup", Many: "cups"},
 	"volume.tablespoon.us.customary":    {One: "tbsp", Many: "tbsp"},
@@ -86,11 +83,11 @@ var labels = map[string]Label{
 	"volume.pint.imperial":              {One: "pint", Many: "pints"},
 	"volume.quart.imperial":             {One: "quart", Many: "quarts"},
 	"volume.gallon.imperial":            {One: "gallon", Many: "gallons"},
-	"length.millimeter":                 {One: "mm", Many: "mm", Tight: true},
-	"length.centimeter":                 {One: "cm", Many: "cm", Tight: true},
+	"length.millimeter":                 {One: "mm", Many: "mm"},
+	"length.centimeter":                 {One: "cm", Many: "cm"},
 	"length.inch.international":         {One: "in", Many: "in"},
-	"temperature.celsius":               {One: "°C", Many: "°C", Tight: true},
-	"temperature.fahrenheit":            {One: "°F", Many: "°F", Tight: true},
+	"temperature.celsius":               {One: "°C", Many: "°C"},
+	"temperature.fahrenheit":            {One: "°F", Many: "°F"},
 	"count.item":                        {One: "", Many: ""},
 	"count.serving":                     {One: "serving", Many: "servings"},
 	"count.egg":                         {One: "egg", Many: "eggs"},
@@ -140,14 +137,15 @@ func LookupLabel(id string) (Label, bool) {
 }
 
 // LabelFor writes the unit beside an amount, choosing the singular wording for
-// an amount of one or less the way a cook would say it.
+// an amount above zero and at most one the way a cook would say it: "½ cup",
+// "0 cups".
 func LabelFor(id string, amount *big.Rat) string {
 	label, found := labels[id]
 	if !found {
 		return id
 	}
 
-	if amount != nil && amount.Cmp(big.NewRat(1, 1)) <= 0 {
+	if amount != nil && amount.Sign() > 0 && amount.Cmp(big.NewRat(1, 1)) <= 0 {
 		return label.One
 	}
 
@@ -444,9 +442,10 @@ func (c Catalog) present(value recipe.Rational, unitID string, system Measuremen
 	exact := converted.Rat()
 	rounded := roundToStep(exact, step)
 	// Rounding a very small amount to zero would delete an ingredient's
-	// measure, so the unrounded value survives instead.
+	// measure, so the unrounded value survives instead. Zero on a temperature
+	// scale is a reading, such as freezing, and is shown rounded.
 	shown := rounded
-	if rounded.Sign() == 0 {
+	if rounded.Sign() == 0 && unit.Dimension != recipe.DimensionTemperature {
 		shown = exact
 	}
 

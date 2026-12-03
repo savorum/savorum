@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/savorum/savorum/internal/recipe"
+	"github.com/savorum/savorum/internal/units"
 )
 
 func TestMicrowaveEstimateScalesExactAndRangeWithoutChangingSource(t *testing.T) {
@@ -12,7 +13,7 @@ func TestMicrowaveEstimateScalesExactAndRangeWithoutChangingSource(t *testing.T)
 	original := exact
 
 	got := recipe.EstimateMicrowaveTime(exact, 1250)
-	if !got.Applicable || got.Estimated.Value != "PT1M36S" || !got.Estimated.Approximate || got.PowerPercent != 100 {
+	if !got.Applicable || got.Estimated.Value != "PT1M36S" || !got.Estimated.Approximate || got.PowerPercent != "100" {
 		t.Fatalf("estimate = %#v", got)
 	}
 
@@ -57,5 +58,25 @@ func TestExtractMicrowaveTimingKeepsPowerRoleAndAlternatives(t *testing.T) {
 	alternatives := recipe.ExtractTimings(recipe.Step{Text: "Microwave: 700 W: 4 minutes; 900 W: 3 minutes."})
 	if len(alternatives) != 1 || alternatives[0].Duration.Text == "" || len(alternatives[0].Microwave.Choices) != 2 {
 		t.Fatalf("alternatives = %#v", alternatives)
+	}
+}
+
+func TestValidateReadsMicrowavePercentAsACanonicalRational(t *testing.T) {
+	t.Parallel()
+
+	for percent, valid := range map[string]bool{
+		"100": true, "50": true, "100/3": true, "1/8": true,
+		"0": false, "101": false, "201/2": false, "1.5": false, "2/4": false, "-50": false,
+	} {
+		document := documentWithoutTimings(t)
+		document.Times = &recipe.Times{Assertions: []recipe.TimingAssertion{{
+			ID: "timing-1", Kind: recipe.TimingCook, Duration: recipe.DurationExpression{Value: "PT2M"},
+			Microwave: &recipe.MicrowaveConditions{RatedOutputWatts: 1000, Power: &recipe.MicrowavePower{Percent: percent}, SourceText: "in the microwave"},
+		}}}
+
+		err := recipe.ValidateForWrite(document, units.DefaultCatalog())
+		if valid != (err == nil) {
+			t.Errorf("percent %q: valid = %t, error %v", percent, valid, err)
+		}
 	}
 }

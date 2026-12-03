@@ -42,7 +42,7 @@ test("structured ingredient quantity wins over preserved source text", () => {
     },
     { system: "original", scale: rational(1n) },
   )
-  assert.equal(line.amount, "2 cloves")
+  assert.equal(line.amount, "2\u202Fcloves")
   assert.equal(line.text, "garlic")
 })
 
@@ -59,7 +59,7 @@ test("scaled US ingredients use kitchen fractions and keep a space before the na
     },
     { system: "original", scale: rational(15n, 8n) },
   )
-  assert.equal(line.amount, "1 tsp")
+  assert.equal(line.amount, "1\u202Ftsp")
   assert.equal(line.text, "neutral oil")
   assert.equal(line.approximate, true)
 })
@@ -77,7 +77,7 @@ test("scaled US ingredients can use an exact compound measurement plan", () => {
     },
     { system: "original", scale: rational(19n) },
   )
-  assert.equal(line.amount, "3 tbsp + ½ tsp")
+  assert.equal(line.amount, "3\u202Ftbsp + ½\u202Ftsp")
   assert.equal(line.approximate, false)
 })
 
@@ -109,19 +109,19 @@ test("compound alternatives scale as written and select an authored requested-sy
   }
   assert.equal(
     ingredientLine(ingredient, { system: "original", scale: rational(2n) }).amount,
-    "¼ cup plus 1 tbsp + 1 tsp or 80 ml",
+    "¼\u202Fcup plus 1\u202Ftbsp + 1\u202Ftsp or 80\u202Fml",
   )
   assert.equal(
     ingredientLine(ingredient, { system: "metric", scale: rational(1n) }).amount,
-    "40 ml",
+    "40\u202Fml",
   )
   assert.equal(
     ingredientLine(ingredient, { system: "us", scale: rational(1n) }).amount,
-    "2 tbsp plus 2 tsp",
+    "2\u202Ftbsp plus 2\u202Ftsp",
   )
   assert.equal(
     ingredientLine(ingredient, { system: "au", scale: rational(1n) }).amount,
-    "2 tbsp",
+    "2\u202Ftbsp",
     "when no option is authored in the target system, the simple option converts cleanly",
   )
 })
@@ -137,7 +137,7 @@ test("instruction temperatures render their structured amount and unit", () => {
       },
       "original",
     ),
-    "350°F",
+    "350\u202F°F",
   )
 })
 
@@ -147,7 +147,7 @@ test("temperature presentation retains structured purpose through conversion", (
     unit: "temperature.fahrenheit",
     purpose: { kind: "internal" as const, label: "chicken breast" },
   }
-  assert.equal(temperatureLine(temperature, "original"), "350°F internal (chicken breast)")
+  assert.equal(temperatureLine(temperature, "original"), "350\u202F°F internal (chicken breast)")
   assert.match(temperatureLine(temperature, "metric"), /°C internal \(chicken breast\)$/)
   assert.deepEqual(temperature.purpose, {
     kind: "internal",
@@ -162,7 +162,7 @@ test("temperature presentation retains structured purpose through conversion", (
       },
       "original",
     ),
-    "240°F sugar syrup",
+    "240\u202F°F sugar syrup",
   )
 })
 
@@ -485,7 +485,10 @@ test("identity choices scale every branch and preserve authored relationships an
     ],
   }
   const shown = ingredientLine(choice, { system: "original", scale: rational(2n) })
-  assert.match(shown.text, /2 cups butter or 1½ cups oil, neutral — If unavailable \(optional\)/)
+  assert.match(
+    shown.text,
+    /2\u202Fcups butter or 1½\u202Fcups oil, neutral — If unavailable \(optional\)/,
+  )
   assert.equal(choice.alternatives[1].quantity.amount.value, "3/4")
   assert.match(
     ingredientLine({ ...choice, relation: "and_or" }, { system: "original", scale: rational(1n) })
@@ -511,7 +514,7 @@ test("an authored shared exact branch quantity moves to the amount column", () =
     },
     { system: "original", scale: rational(1n) },
   )
-  assert.equal(line.amount, "1 cup")
+  assert.equal(line.amount, "1\u202Fcup")
   assert.equal(line.text, "butter or margarine")
 
   const preferred = ingredientLine(
@@ -525,7 +528,7 @@ test("an authored shared exact branch quantity moves to the amount column", () =
     },
     { system: "original", scale: rational(2n) },
   )
-  assert.equal(preferred.amount, "2 cups")
+  assert.equal(preferred.amount, "2\u202Fcups")
   assert.equal(preferred.text, "butter or margarine")
 
   const andOr = ingredientLine(
@@ -539,7 +542,7 @@ test("an authored shared exact branch quantity moves to the amount column", () =
     },
     { system: "original", scale: rational(2n) },
   )
-  assert.equal(andOr.amount, "2 cups")
+  assert.equal(andOr.amount, "2\u202Fcups")
   assert.equal(andOr.text, "butter and/or margarine")
 })
 
@@ -582,7 +585,7 @@ test("alternative branches retain quantities unless their exact unit and value m
     },
   ])
   assert.equal(differentUnit.amount, "")
-  assert.equal(differentUnit.text, "1 cup oil or 1 l oil")
+  assert.equal(differentUnit.text, "1\u202Fcup oil or 1\u202Fl oil")
 
   const differentPackageSize = line([
     {
@@ -599,8 +602,8 @@ test("alternative branches retain quantities unless their exact unit and value m
     },
   ])
   assert.equal(differentPackageSize.amount, "")
-  assert.match(differentPackageSize.text, /400 g/)
-  assert.match(differentPackageSize.text, /14 oz/)
+  assert.match(differentPackageSize.text, /400\u202Fg/)
+  assert.match(differentPackageSize.text, /14\u202Foz/)
 
   const uncertainOrChoice = line([
     {
@@ -663,7 +666,7 @@ test("a batch reports the amounts it could not recalculate", () => {
   const salt = { id: "salt", name: "salt and pepper", source_text: "Salt and pepper" }
   const doubled = { system: "original" as const, scale: rational(2n) }
 
-  assert.equal(ingredientLine(butter, doubled).amount, "2 cups")
+  assert.equal(ingredientLine(butter, doubled).amount, "2\u202Fcups")
   assert.equal(ingredientLine(butter, doubled).keptAmount, false)
   assert.equal(
     ingredientLine(butter, doubled).keptWording,
@@ -785,8 +788,8 @@ test("a choice reports its branches as separate lines beside the sentence", () =
     preferred: false,
     joiner: "or",
     branches: [
-      { amount: "325 g", text: "wheat flour" },
-      { amount: "165 g", text: "pastry flour" },
+      { amount: "325\u202Fg", text: "wheat flour" },
+      { amount: "165\u202Fg", text: "pastry flour" },
     ],
     note: "pastry flour for a softer version",
     optional: false,
@@ -885,8 +888,8 @@ test("equivalent measures keep each option for a lighter second measure", () => 
     },
     asWritten,
   )
-  assert.deepEqual(line.amountOptions, ["2 tbsp", "25 g"])
-  assert.equal(line.amount, "2 tbsp or 25 g")
+  assert.deepEqual(line.amountOptions, ["2\u202Ftbsp", "25\u202Fg"])
+  assert.equal(line.amount, "2\u202Ftbsp or 25\u202Fg")
 })
 
 test("a stated weight in the reader's measures is shown as written", () => {
@@ -904,7 +907,7 @@ test("a stated weight in the reader's measures is shown as written", () => {
     },
     { system: "metric", scale: rational(1n) },
   )
-  assert.equal(line.amount, "142 g")
+  assert.equal(line.amount, "142\u202Fg")
   assert.equal(line.approximate, false)
 })
 

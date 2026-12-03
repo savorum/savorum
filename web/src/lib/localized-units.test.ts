@@ -5,7 +5,7 @@ import { configurePresentation } from "./locale-format.ts"
 import { loadUnitLabels } from "./localized-units.ts"
 import { parseRational } from "./rational.ts"
 import { unitLabelLoaders } from "./unit-locales.generated.ts"
-import { unitIsTight, unitLabel } from "./units.ts"
+import { unitLabel } from "./units.ts"
 
 test("localized unit words share the generated cardinal forms across all languages", async () => {
   try {
@@ -28,7 +28,6 @@ test("localized unit words share the generated cardinal forms across all languag
       configurePresentation(() => ({ locale: locale!, timeZone: "UTC" }))
       assert.equal(unitLabel(unit!, parseRational(amount!)), expected)
     }
-    assert.equal(unitIsTight("volume.tablespoon.au"), true)
   } finally {
     configurePresentation(() => ({ locale: "en", timeZone: "UTC" }))
   }

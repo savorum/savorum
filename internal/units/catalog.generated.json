@@ -10,8 +10,7 @@
       "offset": "0",
       "exact": true,
       "one": "g",
-      "many": "g",
-      "tight": true
+      "many": "g"
     },
     {
       "id": "mass.decagram",
@@ -23,8 +22,7 @@
       "offset": "0",
       "exact": true,
       "one": "dag",
-      "many": "dag",
-      "tight": true
+      "many": "dag"
     },
     {
       "id": "mass.hectogram",
@@ -36,8 +34,7 @@
       "offset": "0",
       "exact": true,
       "one": "hg",
-      "many": "hg",
-      "tight": true
+      "many": "hg"
     },
     {
       "id": "mass.kilogram",
@@ -49,8 +46,7 @@
       "offset": "0",
       "exact": true,
       "one": "kg",
-      "many": "kg",
-      "tight": true
+      "many": "kg"
     },
     {
       "id": "mass.ounce.avoirdupois",
@@ -86,8 +82,7 @@
       "offset": "0",
       "exact": true,
       "one": "ml",
-      "many": "ml",
-      "tight": true
+      "many": "ml"
     },
     {
       "id": "volume.liter",
@@ -99,8 +94,7 @@
       "offset": "0",
       "exact": true,
       "one": "l",
-      "many": "l",
-      "tight": true
+      "many": "l"
     },
     {
       "id": "volume.deciliter",
@@ -112,8 +106,7 @@
       "offset": "0",
       "exact": true,
       "one": "dl",
-      "many": "dl",
-      "tight": true
+      "many": "dl"
     },
     {
       "id": "volume.centiliter",
@@ -125,8 +118,7 @@
       "offset": "0",
       "exact": true,
       "one": "cl",
-      "many": "cl",
-      "tight": true
+      "many": "cl"
     },
     {
       "id": "volume.teaspoon.us.legal",
@@ -462,8 +454,7 @@
       "offset": "0",
       "exact": true,
       "one": "mm",
-      "many": "mm",
-      "tight": true
+      "many": "mm"
     },
     {
       "id": "length.centimeter",
@@ -475,8 +466,7 @@
       "offset": "0",
       "exact": true,
       "one": "cm",
-      "many": "cm",
-      "tight": true
+      "many": "cm"
     },
     {
       "id": "length.inch.international",
@@ -500,8 +490,7 @@
       "offset": "0",
       "exact": true,
       "one": "°C",
-      "many": "°C",
-      "tight": true
+      "many": "°C"
     },
     {
       "id": "temperature.fahrenheit",
@@ -513,8 +502,7 @@
       "offset": "-160/9",
       "exact": true,
       "one": "°F",
-      "many": "°F",
-      "tight": true
+      "many": "°F"
     },
     {
       "id": "count.item",
