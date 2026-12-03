@@ -37,8 +37,19 @@ func validateKnownUnitIDs(document recipe.Document, catalog recipe.UnitCatalog) 
 		}
 	}
 
-	for sectionIndex, section := range document.InstructionSections {
+	return validateInstructionUnitIDs(document.InstructionSections, catalog)
+}
+
+func validateInstructionUnitIDs(sections []recipe.InstructionSection, catalog recipe.UnitCatalog) error {
+	for sectionIndex, section := range sections {
 		for stepIndex, step := range section.Steps {
+			for useIndex, use := range step.IngredientUses {
+				path := fmt.Sprintf("instruction_sections[%d].steps[%d].ingredient_uses[%d].quantity", sectionIndex, stepIndex, useIndex)
+				if err := validateQuantityUnitIDs(path, use.Quantity, catalog); err != nil {
+					return err
+				}
+			}
+
 			for temperatureIndex, temperature := range step.Temperatures {
 				path := fmt.Sprintf("instruction_sections[%d].steps[%d].temperatures[%d].unit", sectionIndex, stepIndex, temperatureIndex)
 				if err := validateUnitID(path, temperature.Unit, catalog); err != nil {

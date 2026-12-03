@@ -29,7 +29,9 @@ var capabilities = []string{
 	"json-reader",
 	"json-writer",
 	"package-reader",
+	"package-writer",
 	"bundle-reader",
+	"bundle-writer",
 	"round-trip",
 	// Unit-resolution vectors run against the production catalog.
 	"unit-resolution",
@@ -152,6 +154,8 @@ func check(capability, path string) error {
 		}
 
 		return emit(answer{Outcome: "accepted"})
+	case "package-writer", "bundle-writer":
+		return emit(writeArchive(capability, data))
 	default:
 		return emit(answer{Outcome: "unsupported", Detail: capability + " is not claimed"})
 	}

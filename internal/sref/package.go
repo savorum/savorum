@@ -522,7 +522,7 @@ func collectPackageAssets(document recipe.Document, declared map[string]manifest
 			return nil, unsafePackage("recipe-manifest-disagreement", "the manifest does not declare asset %q", asset.ID)
 		}
 
-		if entry.Path != asset.Path || entry.MediaType != asset.MediaType || entry.SHA256 != asset.SHA256 {
+		if entry.Path != asset.Path || entry.MediaType != asset.MediaType || entry.SHA256 != asset.SHA256 || entry.Size != asset.Size {
 			return nil, unsafePackage("recipe-manifest-disagreement", "the recipe and the manifest disagree about asset %q", asset.ID)
 		}
 

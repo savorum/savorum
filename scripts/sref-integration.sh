@@ -54,5 +54,17 @@ mkdir -p bin
 # Removed first, so a failed build cannot leave a stale adapter to be tested.
 rm -f bin/srefadapter
 go build -o bin/srefadapter ./cmd/srefadapter
-python3 "$scratch/sref/conformance/runner.py" \
-    --adapter "$repository_root/bin/srefadapter"
+savorum_adapter="$repository_root/bin/srefadapter"
+python_writer="python3 $scratch/sref-writer/tools/adapter.py --reader $scratch/sref-reader"
+python3 "$scratch/sref/conformance/runner.py" --adversarial --adapter "$savorum_adapter"
+
+# Recipe documents, packages, and bundles each pass from Go to Python and from
+# Python to Go.
+python3 "$scratch/sref/conformance/roundtrip_audit.py" \
+    --adapter "$savorum_adapter" --adapter "$python_writer"
+python3 "$scratch/sref/conformance/roundtrip_audit.py" \
+    --adapter "$python_writer" --adapter "$savorum_adapter"
+python3 "$scratch/sref/conformance/roundtrip_audit.py" --archives \
+    --adapter "$savorum_adapter" --adapter "$python_writer"
+python3 "$scratch/sref/conformance/roundtrip_audit.py" --archives \
+    --adapter "$python_writer" --adapter "$savorum_adapter"

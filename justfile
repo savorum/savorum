@@ -125,7 +125,7 @@ sref-conformance sref_root="../sref":
     fi
     rm -f bin/srefadapter
     go build -o bin/srefadapter ./cmd/srefadapter
-    python3 {{ sref_root }}/conformance/runner.py --adapter "$PWD/bin/srefadapter"
+    python3 {{ sref_root }}/conformance/runner.py --adversarial --adapter "$PWD/bin/srefadapter"
 
 # What SREF revision this repository is tested against, and what the sibling
 # checkout has. `--write` moves the pin; the full matrix then runs against it.
@@ -138,14 +138,20 @@ sref-drift sref_root="../sref":
     git -C {{ sref_root }} fetch origin main
     ./scripts/sref-drift.sh {{ sref_root }}
 
-# Chains Savorum with an independent implementation and compares every hop
-# against the original document.
+# Chains Savorum with an independent implementation in both directions, for
+# recipe documents and then for packages and bundles, and compares every hop
+# against the original.
 sref-roundtrip sref_root="../sref" reader="../sref-reader" writer="../sref-writer":
+    #!/usr/bin/env bash
+    set -euo pipefail
     rm -f bin/srefadapter
     go build -o bin/srefadapter ./cmd/srefadapter
-    python3 {{ sref_root }}/conformance/roundtrip_audit.py \
-      --adapter "python3 {{ writer }}/tools/adapter.py --reader {{ reader }}" \
-      --adapter "$PWD/bin/srefadapter"
+    savorum="$PWD/bin/srefadapter"
+    python="python3 {{ writer }}/tools/adapter.py --reader {{ reader }}"
+    python3 {{ sref_root }}/conformance/roundtrip_audit.py --adapter "$python" --adapter "$savorum"
+    python3 {{ sref_root }}/conformance/roundtrip_audit.py --adapter "$savorum" --adapter "$python"
+    python3 {{ sref_root }}/conformance/roundtrip_audit.py --archives --adapter "$python" --adapter "$savorum"
+    python3 {{ sref_root }}/conformance/roundtrip_audit.py --archives --adapter "$savorum" --adapter "$python"
 
 check: check-format lint test-race web-test openapi-check units-check search-grammar-check sref-integration build e2e
 

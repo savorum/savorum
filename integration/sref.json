@@ -2,16 +2,16 @@
   "schema_version": 1,
   "sref": {
     "repository": "https://github.com/savorum/sref.git",
-    "commit": "d179e04734574d864c80252bb8d6ec02f2ca1b2d",
+    "commit": "00b634bfb9709533443f8279fa6d5c7109821061",
     "version": "0.5.0",
     "unit_registry_version": "0.3.0"
   },
   "sref_reader": {
     "repository": "https://github.com/savorum/sref-reader.git",
-    "commit": "b679a0c7f901555933246943a6e9b44ec043d764"
+    "commit": "71c9de6a7c28ec123933b5b271f3732aa36ae401"
   },
   "sref_writer": {
     "repository": "https://github.com/savorum/sref-writer.git",
-    "commit": "3f232f9dcef182d69c1d71acba5f5af2bcc7f0a4"
+    "commit": "a4a162f8a5d21b85fb0845512531062cf07032ee"
   }
 }
