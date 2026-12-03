@@ -532,7 +532,7 @@ func TestCompatibleFutureMembersSurviveStorageEditingAndExport(t *testing.T) {
 	t.Parallel()
 
 	future := []byte(`{
-		"sref":{"version":"0.6.0","unit_registry":"0.4.0","compatibility_notes":{"introduced_by":"0.6.0"}},
+		"sref":{"version":"0.7.0","unit_registry":"0.4.0","compatibility_notes":{"introduced_by":"0.7.0"}},
 		"id":"future","title":"Future recipe","publication":{"status":"draft","sequence":184467440737095516160},
 		"ingredient_sections":[{"id":"main","ingredients":[
 			{"id":"salt","name":"salt"},
@@ -595,7 +595,7 @@ func TestCompatibleFutureMembersSurviveStorageEditingAndExport(t *testing.T) {
 	}
 
 	header := mustType[map[string]any](output["sref"])
-	if header["version"] != "0.6.0" || header["unit_registry"] != "0.4.0" {
+	if header["version"] != "0.7.0" || header["unit_registry"] != "0.4.0" {
 		t.Fatalf("writer did not preserve the declared future versions: %s", written)
 	}
 
@@ -642,7 +642,7 @@ func TestAnUnknownUnitRequiresANewerCompatibleRegistry(t *testing.T) {
 func TestDetachedFutureDataMakesExportFail(t *testing.T) {
 	t.Parallel()
 
-	future := []byte(`{"sref":{"version":"0.6.0","unit_registry":"0.2.0"},"id":"r","title":"T","ingredient_sections":[{"id":"s","ingredients":[{"id":"keep","name":"salt"},{"id":"drop","name":"herbs","future_detail":true}]}],"instruction_sections":[{"id":"n","steps":[{"id":"p","text":"Wait."}]}]}`)
+	future := []byte(`{"sref":{"version":"0.7.0","unit_registry":"0.2.0"},"id":"r","title":"T","ingredient_sections":[{"id":"s","ingredients":[{"id":"keep","name":"salt"},{"id":"drop","name":"herbs","future_detail":true}]}],"instruction_sections":[{"id":"n","steps":[{"id":"p","text":"Wait."}]}]}`)
 
 	document, err := sref.Decode(future)
 	if err != nil {
@@ -1058,7 +1058,7 @@ func TestAMemberIsAdmittedByTheVersionThatDeclaresIt(t *testing.T) {
 
 		// The same member under a newer version in the same line is exactly
 		// what forward-compatible reading is for, and must survive.
-		mustType[map[string]any](shaped["sref"])["version"] = "0.6.0"
+		mustType[map[string]any](shaped["sref"])["version"] = "0.7.0"
 
 		newer, err := json.Marshal(shaped)
 		if err != nil {
@@ -1081,7 +1081,7 @@ func TestAMemberIsAdmittedByTheVersionThatDeclaresIt(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		if mustType[map[string]any](round["sref"])["version"] != "0.6.0" {
+		if mustType[map[string]any](round["sref"])["version"] != "0.7.0" {
 			t.Errorf("%s: the declared newer version was not preserved", name)
 		}
 
@@ -1301,7 +1301,7 @@ func mustType[T any](value any) T {
 func TestCompatibleCompoundAlternativeKeepsSupportedTermsAndUnknownMembers(t *testing.T) {
 	t.Parallel()
 
-	input := []byte(`{"sref":{"version":"0.6.0","unit_registry":"0.2.0"},"id":"future-compound","title":"Compound recipe",
+	input := []byte(`{"sref":{"version":"0.7.0","unit_registry":"0.2.0"},"id":"future-compound","title":"Compound recipe",
  "ingredient_sections":[{"id":"main","ingredients":[{"id":"oil","name":"oil","quantity":{"kind":"alternatives","options":[
  {"kind":"sum","terms":[{"kind":"simple","amount":{"value":"2"},"unit":"volume.tablespoon.us.customary"},{"kind":"simple","amount":{"value":"2"},"unit":"volume.teaspoon.us.customary"}],"future_note":{"blank":"","empty":[],"missing":null}},
  {"kind":"simple","amount":{"value":"40"},"unit":"volume.milliliter"}
@@ -1414,7 +1414,7 @@ func TestRegistryUpgradeRetainsNewerFormatAndUnknownData(t *testing.T) {
 	t.Parallel()
 
 	document, err := sref.Decode([]byte(`{
-		"sref":{"version":"0.5.1","unit_registry":"0.2.0","future_header":{"nested":["kept"]}},
+		"sref":{"version":"0.6.1","unit_registry":"0.2.0","future_header":{"nested":["kept"]}},
 		"id":"bread","title":"Bread","future_recipe":{"key":"value"},
 		"ingredient_sections":[{"id":"main","ingredients":[
 			{"id":"flour","name":"flour","quantity":{"kind":"simple","amount":{"value":"50"},"unit":"mass.gram"}}
@@ -1436,7 +1436,7 @@ func TestRegistryUpgradeRetainsNewerFormatAndUnknownData(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if got, want := declaredVersions(t, encoded), "0.5.1/"+sref.UnitRegistryVersion; got != want {
+	if got, want := declaredVersions(t, encoded), "0.6.1/"+sref.UnitRegistryVersion; got != want {
 		t.Fatalf("declared versions = %s, want %s", got, want)
 	}
 

@@ -26,7 +26,7 @@ import (
 // Version and related constants identify the SREF format and unit registry implemented here.
 const (
 	// Version is the recipe specification version this build reads and writes.
-	Version = "0.5.0"
+	Version = "0.6.0"
 	// UnitRegistryVersion is the registry against which unit IDs are read.
 	// Savorum's own catalog holds exactly the identities this registry names.
 	UnitRegistryVersion = "0.3.0"
@@ -340,7 +340,7 @@ func versionsForWrite(opaque map[string]any) (envelope, bool, error) {
 // admitting a release is a reviewed decision. Savorum's own exports before the
 // 0.2.0 registry declare 0.1.0, which removed one alias and no unit ID.
 var (
-	EarlierReadableFormats    = []string{"0.1.0", "0.2.0", "0.4.0"}
+	EarlierReadableFormats    = []string{"0.1.0", "0.2.0", "0.4.0", "0.5.0"}
 	EarlierReadableRegistries = []string{"0.1.0", "0.2.0"}
 )
 
