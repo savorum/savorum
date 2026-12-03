@@ -17,16 +17,23 @@ import (
 //go:embed locales/*.json
 var localizedLabelFiles embed.FS
 
-// LocalizedLabel contains cardinal forms and spacing for a known unit identity.
+// LocalizedLabel contains cardinal forms for a known unit identity.
 type LocalizedLabel struct {
 	Forms map[string]string `json:"forms"`
-	Tight bool              `json:"tight,omitempty"`
 }
 
 var localizedLabels, labelLocales, labelMatcher = readLocalizedLabels()
 
 var localizedLabelVersion = func() string {
-	data, err := json.Marshal(localizedLabels)
+	separators := map[string]string{}
+	for _, locale := range labelLocales {
+		separators[locale] = AmountSeparator(locale)
+	}
+
+	data, err := json.Marshal(struct {
+		Labels     any `json:"labels"`
+		Separators any `json:"separators"`
+	}{localizedLabels, separators})
 	if err != nil {
 		panic(err)
 	}
@@ -63,7 +70,7 @@ func readLocalizedLabels() (map[string]map[string]LocalizedLabel, []string, lang
 		locales = append(locales, locale)
 		catalog := map[string]LocalizedLabel{}
 
-		for id, source := range labels {
+		for id := range labels {
 			parts := strings.Split(id, ".")
 
 			forms := families[parts[1]]
@@ -71,7 +78,7 @@ func readLocalizedLabels() (map[string]map[string]LocalizedLabel, []string, lang
 				continue
 			}
 
-			catalog[id] = LocalizedLabel{Forms: forms, Tight: source.Tight || strings.HasPrefix(locale, "zh") || locale == "ja"}
+			catalog[id] = LocalizedLabel{Forms: forms}
 		}
 
 		catalogs[locale] = catalog
@@ -103,7 +110,7 @@ func LocalizedLabelCatalogs() map[string]map[string]LocalizedLabel {
 }
 
 // LabelForLocale translates presentation without changing unit identity or scale.
-func LabelForLocale(id string, amount *big.Rat, locale string) (string, bool) {
+func LabelForLocale(id string, amount *big.Rat, locale string) string {
 	_, index, confidence := labelMatcher.Match(language.Make(locale))
 	if confidence < language.High {
 		index = 0
@@ -112,15 +119,25 @@ func LabelForLocale(id string, amount *big.Rat, locale string) (string, bool) {
 	if label, found := localizedLabels[labelLocales[index]][id]; found {
 		form := PluralCategory(amount, locale)
 		if text := label.Forms[form]; text != "" {
-			return text, label.Tight
+			return text
 		}
 
-		return label.Forms["other"], label.Tight
+		return label.Forms["other"]
 	}
 
-	label, _ := LookupLabel(id)
+	return LabelFor(id, amount)
+}
 
-	return LabelFor(id, amount), label.Tight
+// AmountSeparator is written between an amount and its unit label: a narrow
+// no-break space, which keeps the two on one line, or nothing in Chinese and
+// Japanese.
+func AmountSeparator(locale string) string {
+	switch base, _ := language.Make(locale).Base(); base.String() {
+	case "zh", "ja":
+		return ""
+	default:
+		return "\u202f"
+	}
 }
 
 // PluralCategory uses decimal operands and CLDR cardinal rules.

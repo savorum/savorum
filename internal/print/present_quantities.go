@@ -282,10 +282,10 @@ func (p presenter) compose(values []*big.Rat, unit string, approximate bool) Pri
 }
 
 func (p presenter) joinLabel(unit string, amount *big.Rat) string {
-	label, tight := units.LabelForLocale(unit, amount, p.locale)
-	if label == "" || tight {
-		return label
+	label := units.LabelForLocale(unit, amount, p.locale)
+	if label == "" {
+		return ""
 	}
 
-	return " " + label
+	return units.AmountSeparator(p.locale) + label
 }

@@ -100,7 +100,7 @@ test("a line left as it was is not read again", async () => {
     onChange,
   )
   const field = screen.getByRole("textbox", { name: "Ingredient" }) as HTMLInputElement
-  expect(field.value).toBe("200 g Mehl")
+  expect(field.value).toBe("200\u202Fg Mehl")
 
   fireEvent.blur(field)
   await readingsSettled()

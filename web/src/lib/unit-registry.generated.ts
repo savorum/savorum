@@ -208,24 +208,22 @@ export const unitRegistry: readonly RegistryUnit[] = [
 
 /** How a unit is written beside an amount. */
 export interface UnitLabel {
-  /** Wording for an amount of one or less. */
+  /** Wording for an amount above zero and at most one. */
   one: string
   many: string
-  /** Written without a space between the amount and the label. */
-  tight?: boolean
 }
 
 export const unitLabels: Readonly<Record<UnitId, UnitLabel>> = {
-  'mass.gram': { one: "g", many: "g", tight: true },
-  'mass.decagram': { one: "dag", many: "dag", tight: true },
-  'mass.hectogram': { one: "hg", many: "hg", tight: true },
-  'mass.kilogram': { one: "kg", many: "kg", tight: true },
+  'mass.gram': { one: "g", many: "g" },
+  'mass.decagram': { one: "dag", many: "dag" },
+  'mass.hectogram': { one: "hg", many: "hg" },
+  'mass.kilogram': { one: "kg", many: "kg" },
   'mass.ounce.avoirdupois': { one: "oz", many: "oz" },
   'mass.pound.avoirdupois': { one: "lb", many: "lb" },
-  'volume.milliliter': { one: "ml", many: "ml", tight: true },
-  'volume.liter': { one: "l", many: "l", tight: true },
-  'volume.deciliter': { one: "dl", many: "dl", tight: true },
-  'volume.centiliter': { one: "cl", many: "cl", tight: true },
+  'volume.milliliter': { one: "ml", many: "ml" },
+  'volume.liter': { one: "l", many: "l" },
+  'volume.deciliter': { one: "dl", many: "dl" },
+  'volume.centiliter': { one: "cl", many: "cl" },
   'volume.teaspoon.us.legal': { one: "legal tsp", many: "legal tsp" },
   'volume.teaspoon.metric.culinary': { one: "tsp", many: "tsp" },
   'volume.tablespoon.us.legal': { one: "legal tbsp", many: "legal tbsp" },
@@ -253,11 +251,11 @@ export const unitLabels: Readonly<Record<UnitId, UnitLabel>> = {
   'volume.pint.imperial': { one: "pint", many: "pints" },
   'volume.quart.imperial': { one: "quart", many: "quarts" },
   'volume.gallon.imperial': { one: "gallon", many: "gallons" },
-  'length.millimeter': { one: "mm", many: "mm", tight: true },
-  'length.centimeter': { one: "cm", many: "cm", tight: true },
+  'length.millimeter': { one: "mm", many: "mm" },
+  'length.centimeter': { one: "cm", many: "cm" },
   'length.inch.international': { one: "in", many: "in" },
-  'temperature.celsius': { one: "°C", many: "°C", tight: true },
-  'temperature.fahrenheit': { one: "°F", many: "°F", tight: true },
+  'temperature.celsius': { one: "°C", many: "°C" },
+  'temperature.fahrenheit': { one: "°F", many: "°F" },
   'count.item': { one: "", many: "" },
   'count.serving': { one: "serving", many: "servings" },
   'count.egg': { one: "egg", many: "eggs" },

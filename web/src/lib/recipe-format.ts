@@ -7,11 +7,11 @@ import { parseAmount } from "./recipe-draft.ts"
 import type { UnitConvention } from "./units.ts"
 import {
   type MeasurementSystem,
+  amountWithUnit,
   convertAmount,
   convertToUnit,
   measurementConvention,
   namedByUnit,
-  unitIsTight,
   unitLabel,
   unitMatchesMeasurementSystem,
 } from "./units.ts"
@@ -89,12 +89,6 @@ interface Shown {
   options?: string[]
 }
 
-function joinAmountAndUnit(amount: string, unit: string | undefined, value?: Rational): string {
-  const label = unitLabel(unit, value)
-  if (!label) return amount
-  return unitIsTight(unit) ? `${amount} ${label}` : `${amount} ${label}`
-}
-
 function showAmount(
   amount: Amount | undefined,
   unit: string | undefined,
@@ -122,7 +116,7 @@ function showAmount(
     const value = converted?.amount ?? scaled
     const text = converted?.parts
       ? converted.parts
-          .map((part) => joinAmountAndUnit(cookNumber(part.amount), part.unit, part.amount))
+          .map((part) => amountWithUnit(cookNumber(part.amount), part.unit, part.amount))
           .join(" + ")
       : cookNumber(value)
     return { text, value, approximate: converted?.approximate ?? false }
@@ -135,7 +129,7 @@ function showAmount(
     return {
       text: converted?.parts
         ? shown.text
-        : joinAmountAndUnit(shown.text, converted?.unit ?? unit, shown.value),
+        : amountWithUnit(shown.text, converted?.unit ?? unit, shown.value),
       approximate: shown.approximate || Boolean(amount.approximate),
     }
   }
@@ -145,7 +139,7 @@ function showAmount(
     if (!low || !high) return undefined
     const converted = conversion(multiply(parseRational(amount.max)!, scale))
     return {
-      text: joinAmountAndUnit(`${low.text}–${high.text}`, converted?.unit ?? unit, high.value),
+      text: amountWithUnit(`${low.text}–${high.text}`, converted?.unit ?? unit, high.value),
       approximate: low.approximate || high.approximate || Boolean(amount.approximate),
     }
   }
@@ -596,7 +590,7 @@ export function temperatureLine(temperature: Temperature, system: MeasurementSys
   if (!parsed) return temperature.source_text ?? temperature.note ?? ""
   const converted = convertAmount(parsed, temperature.unit, system)
   const value = converted?.amount ?? parsed
-  const amount = `${cookNumber(value)}${unitLabel(converted?.unit ?? temperature.unit, value)}`
+  const amount = amountWithUnit(cookNumber(value), converted?.unit ?? temperature.unit, value)
   const purpose = temperaturePurposeText(temperature)
   return purpose ? `${amount} ${purpose}` : amount
 }

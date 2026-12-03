@@ -86,9 +86,15 @@ func cookNumber(value *big.Rat) string {
 	return sign + glyph
 }
 
+// decimalText writes hundredths. An amount too small to reach one hundredth
+// keeps its fraction rather than reading as zero.
 func decimalText(value *big.Rat) string {
-	text := strings.TrimRight(value.FloatString(2), "0")
-	return strings.TrimSuffix(text, ".")
+	text := strings.TrimSuffix(strings.TrimRight(value.FloatString(2), "0"), ".")
+	if strings.TrimPrefix(text, "-") == "0" {
+		return value.RatString()
+	}
+
+	return text
 }
 
 func rationalOf(value *big.Rat) (recipe.Rational, error) {

@@ -23,12 +23,12 @@ func TestOnlyAWholeRecipeStatementFollowsTheBatch(t *testing.T) {
 	}}
 
 	printed := newPresenter(units.DefaultCatalog(), units.MeasureAsWritten, big.NewRat(2, 1)).presentNutrition(document)
-	if printed[0].Values[0].Value != "800 kcal" || printed[0].AsWritten {
+	if printed[0].Values[0].Value != "800\u202fkcal" || printed[0].AsWritten {
 		t.Fatalf("whole recipe = %#v", printed[0])
 	}
 
 	for _, kept := range printed[1:] {
-		if kept.Values[0].Value != "400 kcal" || !kept.AsWritten {
+		if kept.Values[0].Value != "400\u202fkcal" || !kept.AsWritten {
 			t.Fatalf("a statement that does not follow the batch changed: %#v", kept)
 		}
 	}
@@ -54,7 +54,7 @@ func TestNutritionPreservesExactSmallValues(t *testing.T) {
 	p := newPresenter(units.DefaultCatalog(), units.MeasureAsWritten, nil)
 
 	for _, test := range []struct{ amount, want string }{
-		{"0", "0 mg"}, {"1/1000", "0.001 mg"}, {"1/3", "1/3 mg"}, {"2469/20", "123.45 mg"},
+		{"0", "0\u202fmg"}, {"1/1000", "0.001\u202fmg"}, {"1/3", "1/3\u202fmg"}, {"2469/20", "123.45\u202fmg"},
 	} {
 		amount := recipe.Rational(test.amount)
 

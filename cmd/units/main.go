@@ -216,11 +216,9 @@ func render(entries []units.Entry) []byte {
 func renderLabels(out *strings.Builder, entries []units.Entry) {
 	out.WriteString("/** How a unit is written beside an amount. */\n")
 	out.WriteString("export interface UnitLabel {\n")
-	out.WriteString("  /** Wording for an amount of one or less. */\n")
+	out.WriteString("  /** Wording for an amount above zero and at most one. */\n")
 	out.WriteString("  one: string\n")
 	out.WriteString("  many: string\n")
-	out.WriteString("  /** Written without a space between the amount and the label. */\n")
-	out.WriteString("  tight?: boolean\n")
 	out.WriteString("}\n\n")
 	out.WriteString("export const unitLabels: Readonly<Record<UnitId, UnitLabel>> = {\n")
 
@@ -231,10 +229,6 @@ func renderLabels(out *strings.Builder, entries []units.Entry) {
 		}
 
 		out.WriteString("  " + quote(entry.Unit.ID) + ": { one: " + text(label.One) + ", many: " + text(label.Many))
-
-		if label.Tight {
-			out.WriteString(", tight: true")
-		}
 
 		out.WriteString(" },\n")
 	}

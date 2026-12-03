@@ -48,7 +48,7 @@ type MicrowaveConditions struct {
 // MicrowavePower distinguishes selected watts, percentages, and opaque levels.
 type MicrowavePower struct {
 	Watts   int    `json:"watts,omitempty" minimum:"1" maximum:"1000000"`
-	Percent string `json:"percent,omitempty" pattern:"^(?:100|[1-9][0-9]?)$"`
+	Percent string `json:"percent,omitempty" pattern:"^([1-9][0-9]*|[1-9][0-9]*/[1-9][0-9]*)$" maxLength:"128"`
 	Text    string `json:"text,omitempty" maxLength:"1000"`
 }
 

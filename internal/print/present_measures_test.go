@@ -44,7 +44,7 @@ func TestPrintSetsTheSourcesEquivalentApart(t *testing.T) {
 	})
 
 	first, last := amount.Segments[0], amount.Segments[len(amount.Segments)-1]
-	if first.Alternative || !last.Alternative || amount.Text != "2 tbsp or 25g" {
+	if first.Alternative || !last.Alternative || amount.Text != "2\u202ftbsp or 25\u202fg" {
 		t.Fatalf("amount = %#v", amount)
 	}
 }

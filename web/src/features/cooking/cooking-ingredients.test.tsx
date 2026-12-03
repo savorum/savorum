@@ -59,10 +59,10 @@ test("a choice with different amounts is listed one ingredient to a line", () =>
   const lines = (item: Element) =>
     [...item.querySelectorAll("label > span > span")].map((line) => line.textContent)
   expect(lines(items[0])).toEqual([
-    "325 g wheat flour",
+    "325\u202Fg wheat flour",
     "or",
-    "165 g pastry flour",
+    "165\u202Fg pastry flour",
     "pastry flour for a softer version",
   ])
-  expect(lines(items[1])).toEqual(["200 g butter or margarine"])
+  expect(lines(items[1])).toEqual(["200\u202Fg butter or margarine"])
 })

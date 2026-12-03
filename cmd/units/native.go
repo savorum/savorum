@@ -64,7 +64,7 @@ func writeNativeCatalog(entries []units.Entry, check bool) error {
 		catalog.Units = append(catalog.Units, nativeUnit{
 			ID: entry.Unit.ID, Kind: string(entry.Unit.Kind), Dimension: string(entry.Unit.Dimension),
 			Convention: string(entry.Convention), Base: entry.BaseUnit, Factor: entry.Multiplier,
-			Offset: entry.Offset, Exact: entry.Exact, One: label.One, Many: label.Many, Tight: label.Tight,
+			Offset: entry.Offset, Exact: entry.Exact, One: label.One, Many: label.Many,
 		})
 	}
 

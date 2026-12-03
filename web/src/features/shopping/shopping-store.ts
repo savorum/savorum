@@ -8,12 +8,18 @@ import { isPageActive, watchPageActivity } from "@/lib/page-activity"
 import { uniqueID } from "@/lib/unique-id"
 
 import { m } from "../../lib/messages.ts"
+import {
+  type QueuedChange,
+  acknowledge,
+  overlay,
+  resolveConflict as settle,
+} from "./shopping-queue.ts"
 
 export type ShoppingList = components["schemas"]["ShoppingList"]
 export type ShoppingItem = components["schemas"]["ShoppingItem"]
 export type ShoppingChange = components["schemas"]["ShoppingChange"]
 type Addition = components["schemas"]["Addition"]
-type Pending = { change: ShoppingChange; additions?: Addition[]; created: number; after?: string }
+type Pending = QueuedChange
 
 const [selection, setSelection] = createSignal<{ owner: string; id: string }>()
 
@@ -42,7 +48,6 @@ export function shoppingScope(): string | undefined {
   return owner ? JSON.stringify({ ...owner, list: selectedShoppingList() }) : undefined
 }
 
-/** Whether anything on the selected list was added for this meal. */
 export async function mealOnShoppingList(mealID: string): Promise<boolean> {
   const scope = shoppingScope()
   if (!scope) return false
@@ -70,6 +75,7 @@ export function createShoppingStore(scope: string) {
   const [error, setError] = createSignal<string>()
   const [conflict, setConflict] = createSignal<Pending>()
   const [syncing, setSyncing] = createSignal(false)
+  let conflictItems: ShoppingItem[] | undefined
   let stopped = false
   let storageReadable = true
 
@@ -102,72 +108,17 @@ export function createShoppingStore(scope: string) {
   }
 
   function items(): ShoppingItem[] {
-    const rows = structuredClone(list()?.items ?? [])
-    for (const operation of pending()) {
-      for (const change of operation.additions?.map(
-        (item) =>
-          ({
-            id: operation.change.id,
-            kind: "add",
-            item_id: item.id,
-            name: item.name,
-            buy: item.buy,
-            note: item.note,
-            category: item.category,
-            base_revision: 0,
-          }) as ShoppingChange,
-      ) ?? [operation.change]) {
-        let item = rows.find((row) => row.id === change.item_id)
-        if (!item && change.kind === "add") {
-          item = {
-            id: change.item_id,
-            name: "",
-            buy: "",
-            needed: "",
-            note: "",
-            category: "",
-            bought: false,
-            deleted: false,
-            revision: 0,
-            fields: {},
-            sources: [],
-          }
-          rows.push(item)
-        }
-        if (!item) continue
-        if (change.kind === "move") {
-          rows.splice(rows.indexOf(item), 1)
-          const anchor = rows.findIndex((row) => row.id === change.after_item_id)
-          rows.splice(anchor + 1, 0, item)
-        } else if (change.kind === "merge") {
-          for (const id of change.merge_item_ids ?? []) {
-            const merged = rows.find((row) => row.id === id)
-            if (!merged) continue
-            item.sources = [...(item.sources ?? []), ...(merged.sources ?? [])]
-            item.buy = [item.buy, merged.buy].filter(Boolean).join(" + ")
-            item.needed = [item.needed, merged.needed].filter(Boolean).join(" + ")
-            item.note = [
-              ...new Set(
-                [...item.note.split("\n"), ...merged.note.split("\n")]
-                  .map((line) => line.trim())
-                  .filter(Boolean),
-              ),
-            ].join("\n")
-            merged.deleted = true
-          }
-        } else if (change.kind === "split") continue
-        else if (change.kind === "remove" || change.kind === "restore")
-          item.deleted = change.kind === "remove"
-        else {
-          if (change.name !== undefined) item.name = change.name
-          if (change.buy !== undefined) item.buy = change.buy
-          if (change.note !== undefined) item.note = change.note
-          if (change.category !== undefined) item.category = change.category
-          if (change.bought !== undefined) item.bought = change.bought
-        }
-      }
-    }
-    return rows
+    return overlay(list()?.items ?? [], pending())
+  }
+
+  function saveQueue(next: Pending[]) {
+    const kept = new Set(next.map((entry) => entry.change.id))
+    for (const entry of next)
+      localStorage.setItem(`${operationPrefix}${entry.change.id}`, JSON.stringify(entry))
+    for (const entry of pending())
+      if (!kept.has(entry.change.id))
+        localStorage.removeItem(`${operationPrefix}${entry.change.id}`)
+    reload()
   }
 
   function enqueue(change: Omit<ShoppingChange, "id">) {
@@ -175,13 +126,6 @@ export function createShoppingStore(scope: string) {
     const operation: Pending = {
       change: { ...change, id: uniqueID() },
       created: Math.max(Date.now(), ...pending().map((entry) => entry.created + 1)),
-      after: [...pending()]
-        .reverse()
-        .find(
-          (entry) =>
-            entry.change.item_id === change.item_id ||
-            entry.additions?.some((item) => item.id === change.item_id),
-        )?.change.id,
     }
     try {
       localStorage.setItem(`${operationPrefix}${operation.change.id}`, JSON.stringify(operation))
@@ -226,17 +170,22 @@ export function createShoppingStore(scope: string) {
       return false
     }
   }
+
+  async function fetchList() {
+    return unwrap(
+      await client.GET("/api/v1/shopping/lists/{list_id}", {
+        headers,
+        params: { path: { list_id: owner.list } },
+      }),
+      m.shopping_load_failed(),
+    )
+  }
+
   async function sync() {
     if (!storageReadable || stopped || syncing() || shoppingScope() !== scope || conflict()) return
     setSyncing(true)
     try {
-      const value = unwrap(
-        await client.GET("/api/v1/shopping/lists/{list_id}", {
-          headers,
-          params: { path: { list_id: owner.list } },
-        }),
-        m.shopping_load_failed(),
-      )
+      const value = await fetchList()
       if (stopped || shoppingScope() !== scope) return
       saveSnapshot(value)
       while (pending().length && !stopped && shoppingScope() === scope) {
@@ -261,23 +210,21 @@ export function createShoppingStore(scope: string) {
           )
           if (stopped || shoppingScope() !== scope) return
           saveSnapshot(updated)
-          for (const dependent of pending().filter(
-            (entry) => entry.after === operation.change.id,
-          )) {
-            dependent.change.base_revision =
-              updated.applied_revision ??
-              updated.items?.find((item) => item.id === dependent.change.item_id)?.revision ??
-              0
-            delete dependent.after
-            localStorage.setItem(
-              `${operationPrefix}${dependent.change.id}`,
-              JSON.stringify(dependent),
-            )
-          }
-          localStorage.removeItem(`${operationPrefix}${operation.change.id}`)
-          reload()
+          saveQueue(acknowledge(pending(), operation.change.id, updated))
         } catch (cause) {
-          if (cause instanceof ApiError && cause.status === 409) setConflict(operation)
+          if (
+            cause instanceof ApiError &&
+            cause.status === 409 &&
+            !stopped &&
+            shoppingScope() === scope
+          ) {
+            const draftItems = list()?.items ?? []
+            const current = await fetchList()
+            if (stopped || shoppingScope() !== scope) return
+            saveSnapshot(current)
+            conflictItems = draftItems
+            setConflict(operation)
+          }
           throw cause
         }
       }
@@ -291,37 +238,16 @@ export function createShoppingStore(scope: string) {
 
   function resolveConflict(keepMine: boolean) {
     const operation = conflict()
-    if (!operation) return
-    const row = list()?.items?.find((item) => item.id === operation.change.item_id)
-    if (keepMine && operation.additions) {
-      if (!enqueueAdditions(operation.additions.map((item) => ({ ...item, id: uniqueID() }))))
-        return
-    } else if (keepMine) {
-      const arranging = ["move", "merge", "split"].includes(operation.change.kind)
-      const change = {
-        ...operation.change,
-        base_revision: arranging ? (list()?.revision ?? 0) : (row?.revision ?? 0),
-      }
-      if (arranging && (!row || row.deleted)) {
-        localStorage.removeItem(`${operationPrefix}${operation.change.id}`)
-        setConflict(undefined)
-        reload()
-        return
-      }
-      if (!row || row.deleted) {
-        change.kind = "add"
-        change.item_id = uniqueID()
-        const draft = items().find((item) => item.id === operation.change.item_id)
-        change.name ??= draft?.name
-        change.buy ??= draft?.buy
-        change.note ??= draft?.note
-        change.category ??= draft?.category
-      }
-      if (!enqueue(change)) return
+    const current = list()
+    if (!operation || !current || stopped || shoppingScope() !== scope) return
+    try {
+      saveQueue(settle(pending(), operation.change.id, current, keepMine, uniqueID, conflictItems))
+    } catch {
+      setError(m.shopping_storage_failed())
+      return
     }
-    localStorage.removeItem(`${operationPrefix}${operation.change.id}`)
+    conflictItems = undefined
     setConflict(undefined)
-    reload()
     void sync()
   }
 

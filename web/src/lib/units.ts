@@ -1,4 +1,5 @@
-import { localizedUnitForms, localizedUnitLabel, localizedUnitTight } from "./localized-units.ts"
+import { presentationContext } from "./locale-format.ts"
+import { localizedUnitForms, localizedUnitLabel } from "./localized-units.ts"
 import {
   type Rational,
   add,
@@ -8,7 +9,6 @@ import {
   parseRational,
   rational,
   roundToStep,
-  toNumber,
 } from "./rational.ts"
 import {
   type LadderRung,
@@ -70,7 +70,9 @@ export function unitLabel(unit: string | undefined, amount?: Rational): string {
   if (localized !== undefined) return localized
   const definition = units[unit]
   if (!definition) return unit
-  const singular = amount !== undefined && compare(amount, rational(1n)) <= 0
+  // Singular for an amount above zero and at most one: "½ cup", "0 cups".
+  const singular =
+    amount !== undefined && amount.numerator > 0n && compare(amount, rational(1n)) <= 0
   return singular ? definition.one : definition.many
 }
 
@@ -83,12 +85,19 @@ export function namedByUnit(unit: string | undefined, name: string | undefined):
   )
 }
 
-export function unitIsTight(unit: string | undefined): boolean {
-  if (unit) {
-    const localized = localizedUnitTight(unit)
-    if (localized !== undefined) return localized
+/** Written between an amount and its unit label: a narrow no-break space, or nothing in Chinese and Japanese. */
+export function amountSeparator(locale = presentationContext().locale): string {
+  try {
+    const { language } = new Intl.Locale(locale)
+    return language === "zh" || language === "ja" ? "" : "\u202F"
+  } catch {
+    return "\u202F"
   }
-  return Boolean(unit && units[unit]?.tight)
+}
+
+export function amountWithUnit(amount: string, unit: string | undefined, value?: Rational): string {
+  const label = unitLabel(unit, value)
+  return label ? amount + amountSeparator() + label : amount
 }
 
 /** Full registry name, used only where precision genuinely matters. */
@@ -162,6 +171,16 @@ export function unitMatchesMeasurementSystem(
   const target = ladders[system][definition.dimension]?.[0]
   if (!target) return false
   return definition.convention === units[target.unit]?.convention
+}
+
+/**
+ * Whether converting between two units is exact. A unit converts to itself
+ * exactly; otherwise a registry definition that is itself a culinary
+ * approximation makes the conversion approximate. Matches the server.
+ */
+function conversionExact(source: string, target: string): boolean {
+  if (source === target) return true
+  return (units[source]?.exact ?? true) && (units[target]?.exact ?? true)
 }
 
 function toBase(amount: Rational, unit: string): Rational | undefined {
@@ -242,20 +261,37 @@ export function convertToUnit(
   if (!exact) return undefined
   const kitchenFraction = [1n, 2n, 3n, 4n, 6n, 8n].includes(exact.denominator)
   const rounded = kitchenFraction ? exact : roundToStep(exact, rational(1n, 100n))
-  const shown = rounded.numerator === 0n && exact.numerator !== 0n ? exact : rounded
+  const shown = keepsUnrounded(rounded, exact, to.dimension) ? exact : rounded
   return {
     amount: shown,
     unit: target,
-    approximate: compare(shown, exact) !== 0 || !from.exact || !to.exact,
+    approximate: compare(shown, exact) !== 0 || !conversionExact(source, target),
   }
+}
+
+/**
+ * Rounding a very small amount to zero would delete an ingredient's measure,
+ * so the unrounded value survives instead. Zero on a temperature scale is a
+ * reading, such as freezing, and is shown rounded.
+ */
+function keepsUnrounded(rounded: Rational, exact: Rational, dimension: Dimension): boolean {
+  return rounded.numerator === 0n && exact.numerator !== 0n && dimension !== "temperature"
 }
 
 interface VolumeCandidate {
   amount: Rational
   unit: string
   error: Rational
-  score: number
+  /** Exact, so every client breaks ties between plans identically. */
+  score: Rational
   parts?: readonly { amount: Rational; unit: string }[]
+}
+
+/** Keeps the lower score; an equal score keeps the smaller error, then the earlier plan. */
+function betterCandidate(candidate: VolumeCandidate, best: VolumeCandidate | undefined): boolean {
+  if (!best) return true
+  const order = compare(candidate.score, best.score)
+  return order < 0 || (order === 0 && compare(candidate.error, best.error) < 0)
 }
 
 function absoluteDifference(left: Rational, right: Rational): Rational {
@@ -418,19 +454,14 @@ function presentFriendlyVolume(
         amount: rounded,
         unit: candidateUnit,
         error,
-        score:
-          volumeScore(rounded, unitIndex) +
-          toNumber(relativeError(error, actual)) * toNumber(errorWeight),
+        score: add(
+          rational(BigInt(volumeScore(rounded, unitIndex))),
+          multiply(relativeError(error, actual), errorWeight),
+        ),
       }
-      const best = error.numerator === 0n ? bestExact : bestApproximate
-      if (
-        !best ||
-        candidate.score < best.score ||
-        (candidate.score === best.score && compare(candidate.error, best.error) < 0)
-      ) {
-        if (error.numerator === 0n) bestExact = candidate
-        else bestApproximate = candidate
-      }
+      if (error.numerator === 0n) {
+        if (betterCandidate(candidate, bestExact)) bestExact = candidate
+      } else if (betterCandidate(candidate, bestApproximate)) bestApproximate = candidate
     }
   }
   // The plans a cook would actually count out: so many of a larger measure and
@@ -464,30 +495,24 @@ function presentFriendlyVolume(
           amount: actual,
           unit: teaspoon,
           error,
-          score:
-            volumeScore(whole, larger) +
-            volumeScore(remainder, smaller) +
-            toNumber(relative) * toNumber(errorWeight),
+          score: add(
+            rational(BigInt(volumeScore(whole, larger) + volumeScore(remainder, smaller))),
+            multiply(relative, errorWeight),
+          ),
           parts: [
             { amount: whole, unit: candidates[larger] },
             { amount: remainder, unit: candidates[smaller] },
           ],
         }
-        const best = error.numerator === 0n ? bestExact : bestApproximate
-        if (
-          !best ||
-          candidate.score < best.score ||
-          (candidate.score === best.score && compare(candidate.error, best.error) < 0)
-        ) {
-          if (error.numerator === 0n) bestExact = candidate
-          else bestApproximate = candidate
-        }
+        if (error.numerator === 0n) {
+          if (betterCandidate(candidate, bestExact)) bestExact = candidate
+        } else if (betterCandidate(candidate, bestApproximate)) bestApproximate = candidate
       }
     }
   }
   const best =
     bestApproximate &&
-    (!bestExact || bestApproximate.score + toNumber(minimumGain) < bestExact.score)
+    (!bestExact || compare(add(bestApproximate.score, minimumGain), bestExact.score) < 0)
       ? bestApproximate
       : bestExact
   // Prefer rounded cups to large combinations of tablespoons and teaspoons.
@@ -502,15 +527,10 @@ function presentFriendlyVolume(
       amount: best.amount,
       unit: best.unit,
       parts: best.parts,
-      approximate:
-        best.error.numerator !== 0n || !definition.exact || !(units[best.unit]?.exact ?? true),
+      approximate: best.error.numerator !== 0n || !conversionExact(unit, teaspoon),
     }
   }
-  return {
-    amount: actual,
-    unit: teaspoon,
-    approximate: !definition.exact || !(units[teaspoon]?.exact ?? true),
-  }
+  return { amount: actual, unit: teaspoon, approximate: !conversionExact(unit, teaspoon) }
 }
 
 /**
@@ -546,14 +566,11 @@ export function convertAmount(
   if (!converted) return { amount, unit, approximate: false }
   const rounded = roundToStep(converted, step.step)
   const unrounded = compare(rounded, converted) === 0
-  const usable = toNumber(rounded) === 0 ? converted : rounded
-  // A registry definition that is itself a culinary approximation cannot
-  // produce an exact projection. Matches the server.
-  const faithful = definition.exact && (units[step.unit]?.exact ?? true)
+  const usable = keepsUnrounded(rounded, converted, definition.dimension) ? converted : rounded
   return {
     amount: usable,
     unit: step.unit,
-    approximate: !unrounded || !faithful,
+    approximate: !unrounded || !conversionExact(unit, step.unit),
   }
 }
 

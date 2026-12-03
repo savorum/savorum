@@ -2,7 +2,7 @@ import { presentationContext } from "./locale-format.ts"
 import { type Rational, toNumber } from "./rational.ts"
 import { unitLabelLoaders } from "./unit-locales.generated.ts"
 
-type Label = { forms: Partial<Record<Intl.LDMLPluralRule, string>>; tight?: boolean }
+type Label = { forms: Partial<Record<Intl.LDMLPluralRule, string>> }
 const catalogs = new Map<string, Record<string, Label>>()
 const pluralRules = new Map<string, Intl.PluralRules>()
 
@@ -23,11 +23,6 @@ export function localizedUnitLabel(unit: string, amount?: Rational): string | un
   }
   const category = amount ? rules.select(toNumber(amount)) : "other"
   return label.forms[category] ?? label.forms.other
-}
-
-export function localizedUnitTight(unit: string): boolean | undefined {
-  const label = catalogs.get(presentationContext().locale)?.[unit]
-  return label ? Boolean(label.tight) : undefined
 }
 
 export function localizedUnitForms(unit: string): string[] {

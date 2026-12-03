@@ -16,6 +16,13 @@ const assertion = (duration: TimingAssertion["duration"]): TimingAssertion => ({
   },
 })
 
+test("microwave estimates require positive target power", () => {
+  assert.equal(
+    estimateMicrowaveTime(assertion({ value: "PT2M" }), -1).reason,
+    "target_power_missing",
+  )
+})
+
 test("microwave estimate scales in the correct direction and preserves range endpoints", () => {
   assert.deepEqual(estimateMicrowaveTime(assertion({ value: "PT2M" }), 1250).estimated, {
     value: "PT1M36S",

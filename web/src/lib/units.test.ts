@@ -9,6 +9,7 @@ import { recipeMeasurementRegion } from "./recipe-format.ts"
 import { unitGroups } from "./unit-choices.ts"
 import { unitRegistry } from "./unit-registry.generated.ts"
 import {
+  amountSeparator,
   convertAmount,
   convertToUnit,
   isRegionallyAmbiguous,
@@ -17,6 +18,10 @@ import {
   unitDetail,
   unitLabel,
 } from "./units.ts"
+
+test("an empty locale uses the default amount separator", () => {
+  assert.equal(amountSeparator(""), "\u202F")
+})
 
 test("the presentation catalog covers exactly the registry the server publishes", () => {
   const registry = unitRegistry.map((entry) => entry.id)
