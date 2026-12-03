@@ -345,7 +345,21 @@ jobs:
           fetch-depth: 0
           path: .sref
           persist-credentials: false
-      - run: ./scripts/sref-drift.sh .sref
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: savorum/sref-reader
+          ref: main
+          fetch-depth: 0
+          path: .sref-reader
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: savorum/sref-writer
+          ref: main
+          fetch-depth: 0
+          path: .sref-writer
+          persist-credentials: false
+      - run: ./scripts/sref-drift.sh .sref .sref-reader .sref-writer
 
   document-import-fidelity:
     runs-on: ubuntu-26.04

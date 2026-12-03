@@ -127,16 +127,16 @@ sref-conformance sref_root="../sref":
     go build -o bin/srefadapter ./cmd/srefadapter
     python3 {{ sref_root }}/conformance/runner.py --adversarial --adapter "$PWD/bin/srefadapter"
 
-# What SREF revision this repository is tested against, and what the sibling
-# checkout has. `--write` moves the pin; the full matrix then runs against it.
-sref-pin sref_root="../sref" *flags:
-    ./scripts/sref-pin.sh {{ sref_root }} {{ flags }}
+[doc('Compare or update the three SREF integration pins')]
+sref-pin *args:
+    ./scripts/sref-pin.sh {{ args }}
 
-# How far the pin is behind upstream, and in which parts: a nonblocking
-# maintenance signal, also run by the scheduled CI job.
-sref-drift sref_root="../sref":
-    git -C {{ sref_root }} fetch origin main
-    ./scripts/sref-drift.sh {{ sref_root }}
+[doc('Fetch and compare all three SREF pins with their upstream main branches')]
+sref-drift sref="../sref" reader="../sref-reader" writer="../sref-writer":
+    git -C {{ quote(sref) }} fetch origin main
+    git -C {{ quote(reader) }} fetch origin main
+    git -C {{ quote(writer) }} fetch origin main
+    ./scripts/sref-drift.sh {{ quote(sref) }} {{ quote(reader) }} {{ quote(writer) }}
 
 # Chains Savorum with an independent implementation in both directions, for
 # recipe documents and then for packages and bundles, and compares every hop

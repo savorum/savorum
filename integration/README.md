@@ -9,20 +9,19 @@ reproducible.
 ## Run and update the pin
 
 ```sh
-just sref-pin ../sref            # what the pin is, and what upstream has
-just sref-pin ../sref --write    # move the pin to the sibling checkout's HEAD
-just check                       # stages and tests the exact declared inputs
+just sref-pin          # compare all three sibling checkout HEADs
+just sref-pin --verify # verify the declared commits and versions
+just sref-pin --write  # update all three pins together
+just sref-integration  # test the exact declared inputs
+just sref-drift        # fetch and compare all three upstream main branches
 ```
 
 `just check` stages temporary copies of the declared commits, so your sibling
 checkouts can stay on any branch. `just sref-integration`,
 `just sref-conformance`, and CI use the same declaration.
 
-Updating a pin is a reviewed change: edit the commit here, run the full
-integration matrix, and submit the result like any other change.
-
-A failing `sref-drift` job means the pin is behind upstream, not that your
-change is wrong.
+Review all three revisions and run the full integration matrix before merging
+a pin update. The scheduled `sref-drift` job reports upstream movement.
 
 Never put credentials in `sref.json`. CI fetches private siblings with its own
 short-lived credential.
