@@ -983,6 +983,7 @@
 /** @typedef {{}} Exports_Choose_At_Least_One_Recipe_To_ExportInputs */
 /** @typedef {{}} Exports_The_Export_Could_Not_Be_CompletedInputs */
 /** @typedef {{}} Help_ImportsInputs */
+/** @typedef {{}} Help_PantryInputs */
 /** @typedef {{}} Help_PlanInputs */
 /** @typedef {{}} Help_ShoppingInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Import_About_HoursInputs */
@@ -1665,21 +1666,25 @@
 /** @typedef {{ name: NonNullable<unknown> }} Page_Title_CookingInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Page_Title_EditingInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Page_Title_NamedInputs */
-/** @typedef {{}} Pantry_AddInputs */
 /** @typedef {{}} Pantry_AmountInputs */
 /** @typedef {{}} Pantry_Best_BeforeInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Pantry_Best_Before_ValueInputs */
 /** @typedef {{}} Pantry_CancelInputs */
 /** @typedef {{}} Pantry_EditInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Pantry_Edit_NamedInputs */
+/** @typedef {{}} Pantry_EmptyInputs */
 /** @typedef {{}} Pantry_FailedInputs */
 /** @typedef {{}} Pantry_Find_RecipesInputs */
-/** @typedef {{}} Pantry_HintInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Pantry_Find_Recipes_WithInputs */
 /** @typedef {{}} Pantry_LocationInputs */
+/** @typedef {{}} Pantry_Location_AllInputs */
+/** @typedef {{}} Pantry_Location_NoneInputs */
 /** @typedef {{ value: NonNullable<unknown> }} Pantry_May_HaveInputs */
-/** @typedef {{}} Pantry_NameInputs */
 /** @typedef {{}} Pantry_NoteInputs */
+/** @typedef {{}} Pantry_Page_TitleInputs */
 /** @typedef {{ date: NonNullable<unknown> }} Pantry_Past_Best_BeforeInputs */
 /** @typedef {{}} Pantry_RemoveInputs */
+/** @typedef {{ name: NonNullable<unknown> }} Pantry_Remove_NamedInputs */
 /** @typedef {{}} Pantry_RetryInputs */
 /** @typedef {{}} Pantry_ReviewInputs */
 /** @typedef {{}} Pantry_Review_HintInputs */
@@ -1937,6 +1942,11 @@
 /** @typedef {{}} Print_Print_Recipes_SavorumInputs */
 /** @typedef {{}} Print_The_Document_Could_Not_Be_GeneratedInputs */
 /** @typedef {{}} Print_Workspace_Download_PdfInputs */
+/** @typedef {{ range: NonNullable<unknown> }} Print_Workspace_Empty_Plan_BodyInputs */
+/** @typedef {{}} Print_Workspace_Empty_Plan_TitleInputs */
+/** @typedef {{}} Print_Workspace_Later_DatesInputs */
+/** @typedef {{}} Print_Workspace_Nothing_To_PrintInputs */
+/** @typedef {{}} Print_Workspace_Plan_MealsInputs */
 /** @typedef {{}} Print_Workspace_PrintInputs */
 /** @typedef {{}} Print_Workspace_Print_DocumentInputs */
 /** @typedef {{ value1: NonNullable<unknown> }} Print_Workspace_Print_NamedInputs */
@@ -2256,6 +2266,7 @@
 /** @typedef {{}} Shopping_List_NameInputs */
 /** @typedef {{}} Shopping_Load_FailedInputs */
 /** @typedef {{}} Shopping_LoadingInputs */
+/** @typedef {{}} Shopping_More_ActionsInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Shopping_Move_DownInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Shopping_Move_UpInputs */
 /** @typedef {{}} Shopping_NeededInputs */
@@ -6463,6 +6474,10 @@ export const help_imports = /** @type {(inputs: Help_ImportsInputs) => Localized
 	return /** @type {LocalizedString} */ (`Help with importing recipes`)
 };
 
+export const help_pantry = /** @type {(inputs: Help_PantryInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Help with the pantry`)
+};
+
 export const help_plan = /** @type {(inputs: Help_PlanInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Help with meal planning`)
 };
@@ -9379,16 +9394,12 @@ export const page_title_named = /** @type {(inputs: Page_Title_NamedInputs) => L
 	return /** @type {LocalizedString} */ (`${i?.name} · Savorum`)
 };
 
-export const pantry_add = /** @type {(inputs: Pantry_AddInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Add ingredient`)
-};
-
 export const pantry_amount = /** @type {(inputs: Pantry_AmountInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Approximate amount (optional)`)
+	return /** @type {LocalizedString} */ (`Amount`)
 };
 
 export const pantry_best_before = /** @type {(inputs: Pantry_Best_BeforeInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Best before (optional)`)
+	return /** @type {LocalizedString} */ (`Best before`)
 };
 
 export const pantry_best_before_value = /** @type {(inputs: Pantry_Best_Before_ValueInputs) => LocalizedString} */ (i) => {
@@ -9403,6 +9414,14 @@ export const pantry_edit = /** @type {(inputs: Pantry_EditInputs) => LocalizedSt
 	return /** @type {LocalizedString} */ (`Edit`)
 };
 
+export const pantry_edit_named = /** @type {(inputs: Pantry_Edit_NamedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Edit ${i?.name}`)
+};
+
+export const pantry_empty = /** @type {(inputs: Pantry_EmptyInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nothing in the pantry yet.`)
+};
+
 export const pantry_failed = /** @type {(inputs: Pantry_FailedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`The pantry could not be updated. Reload to check for household changes; your draft is still here.`)
 };
@@ -9411,24 +9430,32 @@ export const pantry_find_recipes = /** @type {(inputs: Pantry_Find_RecipesInputs
 	return /** @type {LocalizedString} */ (`Find recipes`)
 };
 
-export const pantry_hint = /** @type {(inputs: Pantry_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Keep a rough idea of what you have. Amounts are optional and never change automatically when you shop or cook.`)
+export const pantry_find_recipes_with = /** @type {(inputs: Pantry_Find_Recipes_WithInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Find recipes with ${i?.name}`)
 };
 
 export const pantry_location = /** @type {(inputs: Pantry_LocationInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Location (optional)`)
+	return /** @type {LocalizedString} */ (`Location`)
+};
+
+export const pantry_location_all = /** @type {(inputs: Pantry_Location_AllInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`All`)
+};
+
+export const pantry_location_none = /** @type {(inputs: Pantry_Location_NoneInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`No location`)
 };
 
 export const pantry_may_have = /** @type {(inputs: Pantry_May_HaveInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`May have: ${i?.value}`)
 };
 
-export const pantry_name = /** @type {(inputs: Pantry_NameInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Ingredient`)
+export const pantry_note = /** @type {(inputs: Pantry_NoteInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Note`)
 };
 
-export const pantry_note = /** @type {(inputs: Pantry_NoteInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Note (optional)`)
+export const pantry_page_title = /** @type {(inputs: Pantry_Page_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Pantry · Savorum`)
 };
 
 export const pantry_past_best_before = /** @type {(inputs: Pantry_Past_Best_BeforeInputs) => LocalizedString} */ (i) => {
@@ -9437,6 +9464,10 @@ export const pantry_past_best_before = /** @type {(inputs: Pantry_Past_Best_Befo
 
 export const pantry_remove = /** @type {(inputs: Pantry_RemoveInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Remove`)
+};
+
+export const pantry_remove_named = /** @type {(inputs: Pantry_Remove_NamedInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Remove ${i?.name}`)
 };
 
 export const pantry_retry = /** @type {(inputs: Pantry_RetryInputs) => LocalizedString} */ () => {
@@ -9460,7 +9491,7 @@ export const pantry_title = /** @type {(inputs: Pantry_TitleInputs) => Localized
 };
 
 export const pantry_unit = /** @type {(inputs: Pantry_UnitInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Unit (optional)`)
+	return /** @type {LocalizedString} */ (`Unit`)
 };
 
 export const pantry_use_soon = /** @type {(inputs: Pantry_Use_SoonInputs) => LocalizedString} */ (i) => {
@@ -10480,6 +10511,26 @@ export const print_the_document_could_not_be_generated = /** @type {(inputs: Pri
 
 export const print_workspace_download_pdf = /** @type {(inputs: Print_Workspace_Download_PdfInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Download PDF`)
+};
+
+export const print_workspace_empty_plan_body = /** @type {(inputs: Print_Workspace_Empty_Plan_BodyInputs) => LocalizedString} */ (i) => {
+	return /** @type {LocalizedString} */ (`Nothing is planned for ${i?.range}. Plan some meals, or choose later dates.`)
+};
+
+export const print_workspace_empty_plan_title = /** @type {(inputs: Print_Workspace_Empty_Plan_TitleInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`No meals planned`)
+};
+
+export const print_workspace_later_dates = /** @type {(inputs: Print_Workspace_Later_DatesInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Later dates`)
+};
+
+export const print_workspace_nothing_to_print = /** @type {(inputs: Print_Workspace_Nothing_To_PrintInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Nothing to print`)
+};
+
+export const print_workspace_plan_meals = /** @type {(inputs: Print_Workspace_Plan_MealsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Plan meals`)
 };
 
 export const print_workspace_print = /** @type {(inputs: Print_Workspace_PrintInputs) => LocalizedString} */ () => {
@@ -11763,6 +11814,10 @@ export const shopping_load_failed = /** @type {(inputs: Shopping_Load_FailedInpu
 
 export const shopping_loading = /** @type {(inputs: Shopping_LoadingInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Loading groceries…`)
+};
+
+export const shopping_more_actions = /** @type {(inputs: Shopping_More_ActionsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`More list actions`)
 };
 
 export const shopping_move_down = /** @type {(inputs: Shopping_Move_DownInputs) => LocalizedString} */ (i) => {

@@ -51,6 +51,14 @@ export function shifted(date: Date, days: number): Date {
   return result
 }
 
+/** The range of the same length that starts the day after this one ends. */
+export function followingRange(range: { from: string; to: string }): { from: string; to: string } {
+  const from = parseDate(range.from)!
+  const to = parseDate(range.to)!
+  const days = Math.round((to.getTime() - from.getTime()) / 86_400_000) + 1
+  return { from: iso(shifted(to, 1)), to: iso(shifted(to, days)) }
+}
+
 export function visibleDays(view: PlanView, anchor: Date): Date[] {
   let start = monday(anchor)
   let count = 7

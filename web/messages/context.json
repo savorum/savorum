@@ -103,5 +103,9 @@
   "recipe_compare_parts_differ": "{count} and {total} are formatted numbers of recipe parts, such as ingredients or photos.",
   "recipe_compare_only_in_this_recipe": "Read by screen readers after a line that the other recipe does not have.",
   "measurement_decisions_assumed": "Shown after importing a web page that did not say which country's cups and spoons it uses. {convention} is a measuring convention such as US customary; {host} is the site's address, such as kingarthurbaking.com.",
-  "pantry_best_before": "The date printed on food packaging after which quality may decline, as distinct from a safety use-by date. Use the wording on packaging in the language's region."
+  "pantry_best_before": "The date printed on food packaging after which quality may decline, as distinct from a safety use-by date. Use the wording on packaging in the language's region.",
+  "shopping_more_actions": "Accessible name of the icon button that opens a shopping list's menu: add from the plan, arrange items, print.",
+  "pantry_location_all": "Filter option that shows pantry entries in every location.",
+  "pantry_location_none": "Filter option for pantry entries that have no location recorded.",
+  "print_workspace_later_dates": "A button that moves the printed meal plan to the range of the same length that follows the current one."
 }

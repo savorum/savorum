@@ -22,6 +22,8 @@ Notable changes to Savorum Core. Each release publishes
 - Answer personal API token requests for unknown API routes or methods with 403.
 - Accept a rational microwave power percent, such as `100/3`, and compute estimates with exact arithmetic.
 - Separate amounts from their units with a narrow no-break space on web screens and in print, except in Chinese and Japanese: `325 g`, `180 °C`.
+- Simplify the web grocery list and pantry, and add pantry location filters.
+- Tidy print: preview status, empty meal plans, and book contents spacing.
 
 ### Fixed
 

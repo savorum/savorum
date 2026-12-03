@@ -6,6 +6,7 @@ import { css } from "styled-system/css"
 import type { PrintDocumentInfo } from "@/api/print"
 import { Callout } from "@/components/status"
 import { IconButton } from "@/components/ui/icon-button"
+import { Spinner } from "@/components/ui/spinner"
 import { formatNumber } from "@/lib/locale-format"
 import { PreviewWork, canvasesToEvict, constrainCanvas } from "@/lib/pdf-preview-budget"
 import { pdfViewerSecurityOptions } from "@/lib/pdf-viewer-security"
@@ -48,8 +49,18 @@ const styles = {
     paddingBlock: "2",
     paddingInline: "3",
   }),
-  count: css({ color: "fg.muted", fontSize: "xs", fontVariantNumeric: "tabular-nums" }),
-  zoom: css({ alignItems: "center", display: "flex", gap: "1.5" }),
+  summary: css({
+    alignItems: "center",
+    color: "fg.muted",
+    columnGap: "3",
+    display: "flex",
+    flexWrap: "wrap",
+    fontSize: "xs",
+    fontVariantNumeric: "tabular-nums",
+    minWidth: "0",
+  }),
+  working: css({ alignItems: "center", display: "inline-flex", gap: "1.5" }),
+  zoom: css({ alignItems: "center", display: "flex", flexShrink: "0", gap: "1.5" }),
   zoomValue: css({
     color: "fg.muted",
     fontSize: "xs",
@@ -96,18 +107,6 @@ const styles = {
   }),
   // Only where the panel sits: the panel itself is the shared alert.
   error: css({ margin: "5" }),
-  working: css({
-    background: "bg.surface",
-    borderRadius: "l1",
-    color: "fg.muted",
-    fontSize: "xs",
-    insetBlockStart: "3",
-    insetInlineEnd: "3",
-    paddingBlock: "1",
-    paddingInline: "2.5",
-    position: "absolute",
-    zIndex: "1",
-  }),
 }
 
 const zoomSteps = [0.5, 0.75, 1, 1.25, 1.5, 2, 3]
@@ -415,6 +414,8 @@ export function PDFPreview(props: PDFPreviewProps) {
     destroyLoadedDocument = undefined
   })
 
+  const busy = () => props.working || loading() || rendering()
+
   const stepZoom = (direction: number) => {
     const index = zoomSteps.indexOf(zoom())
     const next = zoomSteps[(index === -1 ? 2 : index) + direction]
@@ -424,8 +425,8 @@ export function PDFPreview(props: PDFPreviewProps) {
   return (
     <div class={styles.root}>
       <div class={styles.bar}>
-        <span class={styles.count} aria-live="polite">
-          <Show when={props.document} fallback={m.pdf_preview_no_document_yet()}>
+        <div class={styles.summary} aria-live="polite">
+          <Show when={props.document} fallback={busy() ? "" : m.pdf_preview_no_document_yet()}>
             {(info) => (
               <>
                 {m.pdf_preview_pages_count({
@@ -437,7 +438,13 @@ export function PDFPreview(props: PDFPreviewProps) {
               </>
             )}
           </Show>
-        </span>
+          <Show when={busy()}>
+            <span class={styles.working}>
+              <Spinner size="xs" color="fg.muted" aria-hidden="true" />
+              {m.pdf_preview_updating()}
+            </span>
+          </Show>
+        </div>
         <div class={styles.zoom} role="group" aria-label={m.pdf_preview_preview_size()}>
           <IconButton
             aria-label={m.pdf_preview_show_smaller()}
@@ -464,9 +471,6 @@ export function PDFPreview(props: PDFPreviewProps) {
         </div>
       </div>
 
-      <Show when={props.working || loading() || rendering()}>
-        <span class={styles.working}>{m.pdf_preview_updating()}</span>
-      </Show>
       <Show when={props.error ?? viewerError()}>
         {(message) => (
           <Callout class={styles.error} tone="danger">

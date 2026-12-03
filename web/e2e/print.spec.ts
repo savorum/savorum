@@ -176,3 +176,18 @@ test("a failure is reported in the view rather than in a message that disappears
   await expect(page.getByRole("alert")).toHaveCount(0)
   await expect(previewPages(page).first()).toBeVisible()
 })
+
+test("an empty meal plan range offers a way forward instead of an error", async ({ page }) => {
+  await page.goto("/print?planFrom=2099-01-05&planTo=2099-01-11")
+  await expect(page.getByRole("heading", { name: "No meals planned" })).toBeVisible()
+  await expect(page.getByText(/Nothing is planned for .*2099/)).toBeVisible()
+  await expect(page.getByRole("alert")).toHaveCount(0)
+  await expect(page.getByRole("link", { name: "Plan meals" })).toHaveAttribute(
+    "href",
+    /\/plan\?date=2099-01-05/,
+  )
+
+  await page.getByRole("link", { name: "Later dates" }).click()
+  await expect(page).toHaveURL(/planFrom=2099-01-12&planTo=2099-01-18/)
+  await expect(page.getByRole("heading", { name: "No meals planned" })).toBeVisible()
+})

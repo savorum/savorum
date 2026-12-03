@@ -2970,6 +2970,9 @@ export const exports_the_export_could_not_be_completed: Messages["exports_the_ex
 export const help_imports: Messages["help_imports"] = /* @__PURE__ */ localized("help_imports", () => {
 	return /** @type {LocalizedString} */ (`Help with importing recipes`)
 })
+export const help_pantry: Messages["help_pantry"] = /* @__PURE__ */ localized("help_pantry", () => {
+	return /** @type {LocalizedString} */ (`Help with the pantry`)
+})
 export const help_plan: Messages["help_plan"] = /* @__PURE__ */ localized("help_plan", () => {
 	return /** @type {LocalizedString} */ (`Help with meal planning`)
 })
@@ -5204,14 +5207,11 @@ export const page_title_editing: Messages["page_title_editing"] = /* @__PURE__ *
 export const page_title_named: Messages["page_title_named"] = /* @__PURE__ */ localized("page_title_named", (i) => {
 	return /** @type {LocalizedString} */ (`${i?.name} · Savorum`)
 })
-export const pantry_add: Messages["pantry_add"] = /* @__PURE__ */ localized("pantry_add", () => {
-	return /** @type {LocalizedString} */ (`Add ingredient`)
-})
 export const pantry_amount: Messages["pantry_amount"] = /* @__PURE__ */ localized("pantry_amount", () => {
-	return /** @type {LocalizedString} */ (`Approximate amount (optional)`)
+	return /** @type {LocalizedString} */ (`Amount`)
 })
 export const pantry_best_before: Messages["pantry_best_before"] = /* @__PURE__ */ localized("pantry_best_before", () => {
-	return /** @type {LocalizedString} */ (`Best before (optional)`)
+	return /** @type {LocalizedString} */ (`Best before`)
 })
 export const pantry_best_before_value: Messages["pantry_best_before_value"] = /* @__PURE__ */ localized("pantry_best_before_value", (i) => {
 	return /** @type {LocalizedString} */ (`Best before ${i?.date}`)
@@ -5222,32 +5222,47 @@ export const pantry_cancel: Messages["pantry_cancel"] = /* @__PURE__ */ localize
 export const pantry_edit: Messages["pantry_edit"] = /* @__PURE__ */ localized("pantry_edit", () => {
 	return /** @type {LocalizedString} */ (`Edit`)
 })
+export const pantry_edit_named: Messages["pantry_edit_named"] = /* @__PURE__ */ localized("pantry_edit_named", (i) => {
+	return /** @type {LocalizedString} */ (`Edit ${i?.name}`)
+})
+export const pantry_empty: Messages["pantry_empty"] = /* @__PURE__ */ localized("pantry_empty", () => {
+	return /** @type {LocalizedString} */ (`Nothing in the pantry yet.`)
+})
 export const pantry_failed: Messages["pantry_failed"] = /* @__PURE__ */ localized("pantry_failed", () => {
 	return /** @type {LocalizedString} */ (`The pantry could not be updated. Reload to check for household changes; your draft is still here.`)
 })
 export const pantry_find_recipes: Messages["pantry_find_recipes"] = /* @__PURE__ */ localized("pantry_find_recipes", () => {
 	return /** @type {LocalizedString} */ (`Find recipes`)
 })
-export const pantry_hint: Messages["pantry_hint"] = /* @__PURE__ */ localized("pantry_hint", () => {
-	return /** @type {LocalizedString} */ (`Keep a rough idea of what you have. Amounts are optional and never change automatically when you shop or cook.`)
+export const pantry_find_recipes_with: Messages["pantry_find_recipes_with"] = /* @__PURE__ */ localized("pantry_find_recipes_with", (i) => {
+	return /** @type {LocalizedString} */ (`Find recipes with ${i?.name}`)
 })
 export const pantry_location: Messages["pantry_location"] = /* @__PURE__ */ localized("pantry_location", () => {
-	return /** @type {LocalizedString} */ (`Location (optional)`)
+	return /** @type {LocalizedString} */ (`Location`)
+})
+export const pantry_location_all: Messages["pantry_location_all"] = /* @__PURE__ */ localized("pantry_location_all", () => {
+	return /** @type {LocalizedString} */ (`All`)
+})
+export const pantry_location_none: Messages["pantry_location_none"] = /* @__PURE__ */ localized("pantry_location_none", () => {
+	return /** @type {LocalizedString} */ (`No location`)
 })
 export const pantry_may_have: Messages["pantry_may_have"] = /* @__PURE__ */ localized("pantry_may_have", (i) => {
 	return /** @type {LocalizedString} */ (`May have: ${i?.value}`)
 })
-export const pantry_name: Messages["pantry_name"] = /* @__PURE__ */ localized("pantry_name", () => {
-	return /** @type {LocalizedString} */ (`Ingredient`)
-})
 export const pantry_note: Messages["pantry_note"] = /* @__PURE__ */ localized("pantry_note", () => {
-	return /** @type {LocalizedString} */ (`Note (optional)`)
+	return /** @type {LocalizedString} */ (`Note`)
+})
+export const pantry_page_title: Messages["pantry_page_title"] = /* @__PURE__ */ localized("pantry_page_title", () => {
+	return /** @type {LocalizedString} */ (`Pantry · Savorum`)
 })
 export const pantry_past_best_before: Messages["pantry_past_best_before"] = /* @__PURE__ */ localized("pantry_past_best_before", (i) => {
 	return /** @type {LocalizedString} */ (`Past best before: ${i?.date}`)
 })
 export const pantry_remove: Messages["pantry_remove"] = /* @__PURE__ */ localized("pantry_remove", () => {
 	return /** @type {LocalizedString} */ (`Remove`)
+})
+export const pantry_remove_named: Messages["pantry_remove_named"] = /* @__PURE__ */ localized("pantry_remove_named", (i) => {
+	return /** @type {LocalizedString} */ (`Remove ${i?.name}`)
 })
 export const pantry_retry: Messages["pantry_retry"] = /* @__PURE__ */ localized("pantry_retry", () => {
 	return /** @type {LocalizedString} */ (`Reload pantry`)
@@ -5265,7 +5280,7 @@ export const pantry_title: Messages["pantry_title"] = /* @__PURE__ */ localized(
 	return /** @type {LocalizedString} */ (`Pantry`)
 })
 export const pantry_unit: Messages["pantry_unit"] = /* @__PURE__ */ localized("pantry_unit", () => {
-	return /** @type {LocalizedString} */ (`Unit (optional)`)
+	return /** @type {LocalizedString} */ (`Unit`)
 })
 export const pantry_use_soon: Messages["pantry_use_soon"] = /* @__PURE__ */ localized("pantry_use_soon", (i) => {
 	return /** @type {LocalizedString} */ (`Use soon: best before ${i?.date}`)
@@ -6034,6 +6049,21 @@ export const print_the_document_could_not_be_generated: Messages["print_the_docu
 })
 export const print_workspace_download_pdf: Messages["print_workspace_download_pdf"] = /* @__PURE__ */ localized("print_workspace_download_pdf", () => {
 	return /** @type {LocalizedString} */ (`Download PDF`)
+})
+export const print_workspace_empty_plan_body: Messages["print_workspace_empty_plan_body"] = /* @__PURE__ */ localized("print_workspace_empty_plan_body", (i) => {
+	return /** @type {LocalizedString} */ (`Nothing is planned for ${i?.range}. Plan some meals, or choose later dates.`)
+})
+export const print_workspace_empty_plan_title: Messages["print_workspace_empty_plan_title"] = /* @__PURE__ */ localized("print_workspace_empty_plan_title", () => {
+	return /** @type {LocalizedString} */ (`No meals planned`)
+})
+export const print_workspace_later_dates: Messages["print_workspace_later_dates"] = /* @__PURE__ */ localized("print_workspace_later_dates", () => {
+	return /** @type {LocalizedString} */ (`Later dates`)
+})
+export const print_workspace_nothing_to_print: Messages["print_workspace_nothing_to_print"] = /* @__PURE__ */ localized("print_workspace_nothing_to_print", () => {
+	return /** @type {LocalizedString} */ (`Nothing to print`)
+})
+export const print_workspace_plan_meals: Messages["print_workspace_plan_meals"] = /* @__PURE__ */ localized("print_workspace_plan_meals", () => {
+	return /** @type {LocalizedString} */ (`Plan meals`)
 })
 export const print_workspace_print: Messages["print_workspace_print"] = /* @__PURE__ */ localized("print_workspace_print", () => {
 	return /** @type {LocalizedString} */ (`Print`)
@@ -6998,6 +7028,9 @@ export const shopping_load_failed: Messages["shopping_load_failed"] = /* @__PURE
 })
 export const shopping_loading: Messages["shopping_loading"] = /* @__PURE__ */ localized("shopping_loading", () => {
 	return /** @type {LocalizedString} */ (`Loading groceries…`)
+})
+export const shopping_more_actions: Messages["shopping_more_actions"] = /* @__PURE__ */ localized("shopping_more_actions", () => {
+	return /** @type {LocalizedString} */ (`More list actions`)
 })
 export const shopping_move_down: Messages["shopping_move_down"] = /* @__PURE__ */ localized("shopping_move_down", (i) => {
 	return /** @type {LocalizedString} */ (`Move ${i?.name} down`)

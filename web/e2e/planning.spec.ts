@@ -135,7 +135,8 @@ test("shopping items group by section, combine, and record who changed them", as
   await expect(page.getByRole("heading", { name: "Produce" })).toBeVisible()
   await expect(page.getByRole("heading", { name: "Dairy" })).toBeVisible()
 
-  await page.getByRole("button", { name: "Arrange items" }).click()
+  await page.getByRole("button", { name: "More list actions" }).click()
+  await page.getByRole("menuitem", { name: "Arrange items" }).click()
   await page.getByRole("button", { name: "Move Sliced onion up", exact: true }).click()
   await expect(page.getByRole("button", { name: /^(Diced|Sliced) onion$/ })).toHaveText([
     "Sliced onion",

@@ -6,7 +6,7 @@ import {
   screen as portal,
   waitFor,
 } from "@solidjs/testing-library"
-import type { JSX } from "solid-js"
+import { type JSX, splitProps } from "solid-js"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 import { setAccount } from "@/features/account/account-state"
@@ -20,7 +20,15 @@ import {
 } from "./shopping-store"
 
 vi.mock("@tanstack/solid-router", () => ({
-  Link: (props: { children?: JSX.Element }) => <a>{props.children}</a>,
+  Link: (props: { children?: JSX.Element; to?: string; search?: unknown }) => {
+    const [, rest] = splitProps(props, ["to", "search"])
+    return <a {...rest} />
+  },
+}))
+
+vi.mock("@/api/capabilities", async (original) => ({
+  ...(await original<typeof import("@/api/capabilities")>()),
+  supports: (feature: string) => feature === "pantry.presence",
 }))
 
 let server: ShoppingList
@@ -31,8 +39,9 @@ vi.mock("@/api/client", async (original) => {
   return {
     ...actual,
     client: {
-      GET: vi.fn(async () => {
+      GET: vi.fn(async (path: string) => {
         if (offline) throw new Error("Offline")
+        if (path === "/api/v1/pantry") return { data: [], response: new Response() }
         return { data: structuredClone(server), response: new Response() }
       }),
       POST: vi.fn(
@@ -165,7 +174,7 @@ async function type(
 }
 
 test("grocery entry and all edit fields preserve typing, composition and focus", async () => {
-  const view = render(() => <ShoppingPage />)
+  const view = render(() => <ShoppingPage view="list" />)
   await type(view, "Item name", "Milk")
   fireEvent.click(view.getByRole("button", { name: "Add item" }))
   await waitFor(() => expect(server.items).toHaveLength(1), { interval: 10 })
@@ -213,7 +222,7 @@ test("a viewer can tick shopping items but cannot edit their details", async () 
     active_library_id: "home",
     libraries: [{ id: "home", name: "Home", role: "viewer" }],
   })
-  const view = render(() => <ShoppingPage />)
+  const view = render(() => <ShoppingPage view="list" />)
   const check = (await view.findByRole("checkbox", { name: /Milk/ })) as HTMLInputElement
   expect(check.disabled).toBe(false)
   fireEvent.click(check)
@@ -263,7 +272,7 @@ test("unreadable saved changes are preserved instead of overwritten by sync", as
 })
 
 test("new list name preserves multi-character typing, composition and caret", async () => {
-  const view = render(() => <ShoppingPage />)
+  const view = render(() => <ShoppingPage view="list" />)
   fireEvent.click(await view.findByRole("button", { name: "Groceries" }))
   const newList = await portal.findByRole("menuitem", { name: "New list" })
   fireEvent.pointerDown(newList)
@@ -276,7 +285,7 @@ test("shopping opens and saves on HTTP origins without randomUUID", async () => 
   const original = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(crypto), "randomUUID")
   Object.defineProperty(crypto, "randomUUID", { value: undefined, configurable: true })
   try {
-    const view = render(() => <ShoppingPage />)
+    const view = render(() => <ShoppingPage view="list" />)
     fireEvent.input(view.getByRole("textbox", { name: "Item name" }), {
       target: { value: "HTTP groceries" },
     })
@@ -290,7 +299,7 @@ test("shopping opens and saves on HTTP origins without randomUUID", async () => 
 
 test("offline list discovery leaves groceries usable with a retry action", async () => {
   offline = true
-  const view = render(() => <ShoppingPage />)
+  const view = render(() => <ShoppingPage view="list" />)
   await waitFor(() => expect(view.getAllByRole("alert").length).toBeGreaterThan(0))
   fireEvent.input(view.getByRole("textbox", { name: "Item name" }), {
     target: { value: "Offline bread" },
@@ -330,7 +339,7 @@ test("repeated moves from an open editor use the current row revision", async ()
     fields: {},
     sources: [],
   }))
-  const view = render(() => <ShoppingPage />)
+  const view = render(() => <ShoppingPage view="list" />)
   fireEvent.click(await view.findByRole("button", { name: "Milk" }))
   const move = await portal.findByRole("button", { name: /Move Milk down/ })
   fireEvent.click(move)
@@ -339,4 +348,26 @@ test("repeated moves from an open editor use the current row revision", async ()
   fireEvent.click(move)
   await waitFor(() => expect(calls).toHaveLength(2))
   expect(calls[1].base_revision).toBe(2)
+})
+
+test("the list header keeps its actions quiet, and the pantry is a page of its own", async () => {
+  const list = render(() => <ShoppingPage view="list" />)
+  expect(await list.findByText("Pantry")).toBeTruthy()
+  expect(list.queryByText("Add from the plan")).toBeNull()
+  fireEvent.click(list.getByRole("button", { name: "More list actions" }))
+  expect(await portal.findByRole("menuitem", { name: "Add from the plan" })).toBeTruthy()
+  fireEvent.click(portal.getByRole("menuitem", { name: "Arrange items" }))
+  fireEvent.click(await list.findByRole("button", { name: "Done" }))
+  await waitFor(() => expect(list.queryByRole("button", { name: "Done" })).toBeNull())
+  list.unmount()
+
+  const pantry = render(() => <ShoppingPage view="pantry" />)
+  expect(pantry.getByRole("heading", { level: 1, name: "Pantry" })).toBeTruthy()
+  expect(await pantry.findByText("Nothing in the pantry yet.")).toBeTruthy()
+  expect(pantry.queryByRole("textbox", { name: "Item name" })).toBeNull()
+  expect(pantry.getByRole("link", { name: "Help with the pantry" })).toBeTruthy()
+  fireEvent.click(pantry.getByRole("button", { name: "Add item" }))
+  const dialog = within(await portal.findByRole("dialog", { name: "Add item" }))
+  expect(dialog.getByRole("textbox", { name: "Item name" })).toBeTruthy()
+  expect(dialog.getByRole("combobox", { name: "Location" })).toBeTruthy()
 })

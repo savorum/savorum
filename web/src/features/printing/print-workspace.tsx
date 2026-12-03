@@ -102,6 +102,26 @@ const styles = {
     margin: "0",
     paddingInlineStart: "4",
   }),
+  empty: css({
+    alignContent: "center",
+    background: "bg.muted",
+    borderRadius: "l2",
+    display: "grid",
+    gap: "3",
+    justifyItems: "center",
+    minHeight: { base: "20rem", md: "min(30rem, calc(100dvh - 15rem))" },
+    padding: "8",
+    textAlign: "center",
+  }),
+  emptyTitle: css({ fontFamily: "editorial", fontSize: "xl", fontWeight: "normal", margin: "0" }),
+  emptyText: css({ color: "fg.muted", margin: "0", maxWidth: "42ch", textWrap: "pretty" }),
+  emptyActions: css({
+    display: "flex",
+    flexWrap: "wrap",
+    gap: "3",
+    justifyContent: "center",
+    marginTop: "2",
+  }),
   frame: css({
     border: "0",
     height: "0",
@@ -128,6 +148,8 @@ export interface PrintWorkspaceProps {
   includeBought?: boolean
   onIncludeBoughtChange?: (next: boolean) => void
   empty?: boolean
+  /** Replaces the generic notice when the source has nothing to print. */
+  emptyState?: { title: string; description: string; actions?: JSX.Element }
   /** The specification the settings and the presentation resolve to. */
   request: () => Parameters<typeof generatePrintDocument>[1]
 }
@@ -141,6 +163,7 @@ export function PrintWorkspace(props: PrintWorkspaceProps) {
   const [document, setDocument] = createSignal<PrintDocumentInfo>()
   const [working, setWorking] = createSignal(true)
   const [error, setError] = createSignal<string>()
+  const [empty, setEmpty] = createSignal(false)
   const [openControls, setOpenControls] = createSignal(false)
   const wide = createMediaQuery("(min-width: 64em)")
 
@@ -151,6 +174,7 @@ export function PrintWorkspace(props: PrintWorkspaceProps) {
     if (props.empty) {
       setDocument(undefined)
       setError(m.api_problem_print_source_empty())
+      setEmpty(true)
       setWorking(false)
       return
     }
@@ -167,9 +191,13 @@ export function PrintWorkspace(props: PrintWorkspaceProps) {
           if (controller.signal.aborted) return
           setDocument(info)
           setError(undefined)
+          setEmpty(false)
         })
         .catch((failure: unknown) => {
           if (controller.signal.aborted) return
+          const nothing = failure instanceof ApiError && failure.kind === "print-source-empty"
+          if (nothing) setDocument(undefined)
+          setEmpty(nothing)
           setError(describe(failure))
         })
         .finally(() => {
@@ -252,31 +280,49 @@ export function PrintWorkspace(props: PrintWorkspaceProps) {
         </div>
 
         <div class={styles.preview}>
-          <PDFPreview document={document()} working={working()} error={error()} />
+          <Show
+            when={empty()}
+            fallback={
+              <>
+                <PDFPreview document={document()} working={working()} error={error()} />
 
-          <Show when={(document()?.warnings ?? []).length > 0}>
-            <ul class={styles.warnings}>
-              <For each={document()?.warnings ?? []}>{(warning) => <li>{warning}</li>}</For>
-            </ul>
+                <Show when={(document()?.warnings ?? []).length > 0}>
+                  <ul class={styles.warnings}>
+                    <For each={document()?.warnings ?? []}>{(warning) => <li>{warning}</li>}</For>
+                  </ul>
+                </Show>
+
+                <div class={styles.actions}>
+                  <Show when={document()}>
+                    {(info) => (
+                      <a
+                        class={buttonLink({ variant: "outline" })}
+                        href={printDocumentURL(info(), true)}
+                        download={info().filename}
+                      >
+                        <Download aria-hidden="true" size={16} />{" "}
+                        {m.print_workspace_download_pdf()}{" "}
+                      </a>
+                    )}
+                  </Show>
+                  <Button colorPalette="accent" disabled={!document()} onClick={print}>
+                    <Printer aria-hidden="true" size={16} />
+                    {m.print_workspace_print()}
+                  </Button>
+                </div>
+              </>
+            }
+          >
+            <section class={styles.empty}>
+              <h2 class={styles.emptyTitle}>
+                {props.emptyState?.title ?? m.print_workspace_nothing_to_print()}
+              </h2>
+              <p class={styles.emptyText}>{props.emptyState?.description ?? error()}</p>
+              <Show when={props.emptyState?.actions}>
+                <div class={styles.emptyActions}>{props.emptyState?.actions}</div>
+              </Show>
+            </section>
           </Show>
-
-          <div class={styles.actions}>
-            <Show when={document()}>
-              {(info) => (
-                <a
-                  class={buttonLink({ variant: "outline" })}
-                  href={printDocumentURL(info(), true)}
-                  download={info().filename}
-                >
-                  <Download aria-hidden="true" size={16} /> {m.print_workspace_download_pdf()}{" "}
-                </a>
-              )}
-            </Show>
-            <Button colorPalette="accent" disabled={!document()} onClick={print}>
-              <Printer aria-hidden="true" size={16} />
-              {m.print_workspace_print()}
-            </Button>
-          </div>
         </div>
       </div>
 

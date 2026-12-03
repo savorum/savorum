@@ -2,8 +2,11 @@ import { Link } from "@tanstack/solid-router"
 import { ArrowLeft } from "lucide-solid"
 import { Match, Switch } from "solid-js"
 
+import { buttonLink } from "@/components/ui/button-link"
 import { directionalIcon } from "@/components/ui/directional"
 import { PrintWorkspace } from "@/features/printing/print-workspace"
+import { formatLocalDays } from "@/lib/date-format"
+import { followingRange, parseDate } from "@/lib/plan-calendar"
 import { measurementSystem } from "@/lib/preferences"
 import {
   type PrintSearch,
@@ -71,27 +74,65 @@ export function SelectionPrintPage(props: {
         )}
       </Match>
       <Match when={planRange()}>
-        {(range) => (
-          <PrintWorkspace
-            mode="meal-plan"
-            title={m.plan_calendar_feed_default_name()}
-            backTo={
-              <Link
-                to="/plan"
-                search={{ view: props.search().planView, date: props.search().planDate }}
-                style={backLinkStyle}
-              >
-                <ArrowLeft class={directionalIcon} aria-hidden="true" size={16} /> {m.plan_title()}
-              </Link>
-            }
-            source={{ meal_plan: range() }}
-            settings={settings()}
-            onSettingsChange={props.onSettingsChange}
-            presentation={presentation()}
-            showScale={false}
-            request={() => fullPageRequestOptions(settings())}
-          />
-        )}
+        {(range) => {
+          const later = () => followingRange(range())
+          return (
+            <PrintWorkspace
+              mode="meal-plan"
+              title={m.plan_calendar_feed_default_name()}
+              backTo={
+                <Link
+                  to="/plan"
+                  search={{ view: props.search().planView, date: props.search().planDate }}
+                  style={backLinkStyle}
+                >
+                  <ArrowLeft class={directionalIcon} aria-hidden="true" size={16} />{" "}
+                  {m.plan_title()}
+                </Link>
+              }
+              source={{ meal_plan: range() }}
+              emptyState={{
+                title: m.print_workspace_empty_plan_title(),
+                description: m.print_workspace_empty_plan_body({
+                  range: formatLocalDays(parseDate(range().from)!, parseDate(range().to)!, {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                  }),
+                }),
+                actions: (
+                  <>
+                    <Link
+                      class={buttonLink({ colorPalette: "accent" })}
+                      to="/plan"
+                      search={{ view: props.search().planView, date: range().from }}
+                    >
+                      {m.print_workspace_plan_meals()}
+                    </Link>
+                    <Link
+                      class={buttonLink({ variant: "outline" })}
+                      to="/print"
+                      search={{
+                        ...props.search(),
+                        planFrom: later().from,
+                        planTo: later().to,
+                        planDate: later().from,
+                      }}
+                      replace
+                    >
+                      {m.print_workspace_later_dates()}
+                    </Link>
+                  </>
+                ),
+              }}
+              settings={settings()}
+              onSettingsChange={props.onSettingsChange}
+              presentation={presentation()}
+              showScale={false}
+              request={() => fullPageRequestOptions(settings())}
+            />
+          )
+        }}
       </Match>
       <Match when={recipes().length > 0}>
         <PrintWorkspace
