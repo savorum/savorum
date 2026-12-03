@@ -13,6 +13,7 @@ Notable changes to Savorum Core. Each release publishes
 
 ### Changed
 
+- Write SREF 0.6.0 and read SREF 0.5.0 documents as an earlier release.
 - Throttle browser session activity writes and skip idle webhook and automation maintenance writes.
 - Track stored asset and original totals incrementally, reconciling them with the disk periodically.
 - Back off integration workers when storage capacity is exhausted.
