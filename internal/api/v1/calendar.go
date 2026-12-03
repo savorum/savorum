@@ -10,14 +10,14 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/library"
-	"github.com/savorum/savorum/internal/mealcalendar"
+	"github.com/savorum/savorum/internal/meal/calendar"
 )
 
 // MealCalendarService publishes the plan to calendar applications.
 type MealCalendarService interface {
-	Create(ctx context.Context, name string) (mealcalendar.CalendarFeedSecret, error)
-	List(ctx context.Context) ([]mealcalendar.CalendarFeed, error)
-	Rotate(ctx context.Context, id string) (mealcalendar.CalendarFeedSecret, error)
+	Create(ctx context.Context, name string) (calendar.CalendarFeedSecret, error)
+	List(ctx context.Context) ([]calendar.CalendarFeed, error)
+	Rotate(ctx context.Context, id string) (calendar.CalendarFeedSecret, error)
 	Delete(ctx context.Context, id string) error
 	Export(ctx context.Context, from, to library.Date) ([]byte, error)
 }
@@ -39,12 +39,12 @@ type calendarFeedPath struct {
 
 type calendarFeedsOutput struct {
 	Body struct {
-		Items []mealcalendar.CalendarFeed `json:"items"`
+		Items []calendar.CalendarFeed `json:"items"`
 	}
 }
 
 type calendarSecretOutput struct {
-	Body mealcalendar.CalendarFeedSecret
+	Body calendar.CalendarFeedSecret
 }
 
 func registerMealCalendar(api huma.API, service MealCalendarService) {
@@ -92,21 +92,21 @@ func registerMealCalendar(api huma.API, service MealCalendarService) {
 		Description: "Creates a read-only feed of the selected library's plan. The response is the only time its URL is shown: anyone holding the URL can read the plan until the feed is rotated or revoked. The feed keeps working only while its creator can read the plan.",
 		Tags:        []string{"Plan"}, DefaultStatus: http.StatusCreated, Errors: []int{http.StatusNotFound, http.StatusUnprocessableEntity},
 	}, func(ctx context.Context, input *calendarFeedInput) (*calendarSecretOutput, error) {
-		secret, err := retryCreate(ctx, api, "create-calendar-feed", input, func(work context.Context) (mealcalendar.CalendarFeedSecret, error) {
+		secret, err := retryCreate(ctx, api, "create-calendar-feed", input, func(work context.Context) (calendar.CalendarFeedSecret, error) {
 			return service.Create(work, input.Body.Name)
-		}, func(work context.Context, id string) (mealcalendar.CalendarFeedSecret, error) {
+		}, func(work context.Context, id string) (calendar.CalendarFeedSecret, error) {
 			feeds, err := service.List(work)
 			if err != nil {
-				return mealcalendar.CalendarFeedSecret{}, err
+				return calendar.CalendarFeedSecret{}, err
 			}
 
 			for _, feed := range feeds {
 				if feed.ID == id {
-					return mealcalendar.CalendarFeedSecret{CalendarFeed: feed}, nil
+					return calendar.CalendarFeedSecret{CalendarFeed: feed}, nil
 				}
 			}
 
-			return mealcalendar.CalendarFeedSecret{}, mealcalendar.ErrNotFound
+			return calendar.CalendarFeedSecret{}, calendar.ErrNotFound
 		})
 		if err != nil {
 			return nil, mapCalendarError(err)
@@ -155,9 +155,9 @@ func mapCalendarError(err error) error {
 	}
 
 	switch {
-	case errors.Is(err, mealcalendar.ErrNotFound):
+	case errors.Is(err, calendar.ErrNotFound):
 		return problem(http.StatusNotFound, "calendar-feed-not-found", "This calendar feed does not exist or was revoked.")
-	case errors.Is(err, mealcalendar.ErrInvalid):
+	case errors.Is(err, calendar.ErrInvalid):
 		return problem(http.StatusUnprocessableEntity, "calendar-invalid", "Name the feed, or choose a range of at most a year that ends after it starts.")
 	default:
 		return problem(http.StatusInternalServerError, "internal-error", "The calendar could not be prepared.")

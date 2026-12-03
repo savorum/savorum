@@ -18,7 +18,7 @@ import (
 	"time"
 
 	"github.com/savorum/savorum/internal/access"
-	"github.com/savorum/savorum/internal/capacity"
+	"github.com/savorum/savorum/internal/administration/capacity"
 	"github.com/savorum/savorum/internal/storage/filepolicy"
 )
 

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"math/big"
 
-	"github.com/savorum/savorum/internal/codegen"
+	"github.com/savorum/savorum/internal/devtools/codegen"
 	"github.com/savorum/savorum/internal/units"
 )
 

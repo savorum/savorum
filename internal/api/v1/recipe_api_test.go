@@ -10,9 +10,9 @@ import (
 	"testing"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/savorum/savorum/internal/devtools/testfixture"
 	"github.com/savorum/savorum/internal/print"
 	"github.com/savorum/savorum/internal/recipecodec"
-	"github.com/savorum/savorum/internal/testfixture"
 	"github.com/savorum/savorum/internal/units"
 )
 

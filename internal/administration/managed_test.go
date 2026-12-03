@@ -11,8 +11,8 @@ import (
 
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/administration"
+	"github.com/savorum/savorum/internal/devtools/scalefixture"
 	"github.com/savorum/savorum/internal/hosting"
-	"github.com/savorum/savorum/internal/scalefixture"
 	"github.com/savorum/savorum/internal/storage/files"
 	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 )

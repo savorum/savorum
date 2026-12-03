@@ -20,9 +20,9 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/savorum/savorum/internal/administration/capacity"
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/buildinfo"
-	"github.com/savorum/savorum/internal/capacity"
 	"github.com/savorum/savorum/internal/diskspace"
 	"github.com/savorum/savorum/internal/memoryspace"
 	"github.com/savorum/savorum/internal/storage/filepolicy"

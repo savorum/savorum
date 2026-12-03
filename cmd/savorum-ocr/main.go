@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/savorum/savorum/internal/paddleocr"
+	"github.com/savorum/savorum/cmd/savorum-ocr/internal/paddleocr"
 )
 
 func main() {

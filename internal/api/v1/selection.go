@@ -8,16 +8,16 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/library"
-	"github.com/savorum/savorum/internal/selection"
+	"github.com/savorum/savorum/internal/meal"
 )
 
 // SelectionService supplies bounded projections without loading resource documents.
 type SelectionService interface {
 	SuggestRecipes(context.Context, string, int, int) ([]library.Summary, error)
 	LookupRecipes(context.Context, []string) ([]library.Summary, error)
-	SuggestBooks(context.Context, string, int, int) ([]selection.BookSelectionSummary, error)
-	LookupBooks(context.Context, []string) ([]selection.BookSelectionSummary, error)
-	SuggestSavedMeals(context.Context, string, int, int) ([]selection.SavedMealSummary, error)
+	SuggestBooks(context.Context, string, int, int) ([]library.BookSelectionSummary, error)
+	LookupBooks(context.Context, []string) ([]library.BookSelectionSummary, error)
+	SuggestSavedMeals(context.Context, string, int, int) ([]meal.SavedMealSummary, error)
 }
 type suggestionInput struct {
 	Query  string `query:"q" maxLength:"200"`
@@ -125,7 +125,7 @@ func registerSelections(api huma.API, service SelectionService, options Options)
 	registerSuggestions(api, "books", routecatalog.ScopeLibraryRead, options.SuggestionLimit, service.SuggestBooks)
 	registerSuggestions(api, "saved-meals", routecatalog.ScopeLibraryRead, options.SuggestionLimit, service.SuggestSavedMeals)
 	registerLookup(api, "recipes", routecatalog.ScopeRecipesRead, options.LookupLimit, recipeLookup, func(v RecipeSummary) string { return v.ID })
-	registerLookup(api, "books", routecatalog.ScopeLibraryRead, options.LookupLimit, service.LookupBooks, func(v selection.BookSelectionSummary) string { return v.ID })
+	registerLookup(api, "books", routecatalog.ScopeLibraryRead, options.LookupLimit, service.LookupBooks, func(v library.BookSelectionSummary) string { return v.ID })
 }
 
 func selectionRecipes(values []library.Summary) []RecipeSummary {

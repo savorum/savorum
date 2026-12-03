@@ -16,7 +16,7 @@ import (
 	jose "github.com/go-jose/go-jose/v4"
 	"github.com/go-jose/go-jose/v4/jwt"
 
-	"github.com/savorum/savorum/internal/backupstream"
+	"github.com/savorum/savorum/internal/hosting/backupstream"
 	"github.com/savorum/savorum/internal/storage/files"
 	"github.com/savorum/savorum/internal/storage/sqlite"
 	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"

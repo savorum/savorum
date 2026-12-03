@@ -18,7 +18,7 @@ mkdir -p "$output"
 output="$(cd "$output" && pwd)"
 fixture_root="$(mktemp -d "${TMPDIR:-/tmp}/savorum-scale.XXXXXX")"
 trap 'rm -rf "$fixture_root"' EXIT
-sizes="$(node -p "JSON.parse(require('fs').readFileSync('internal/scalefixture/contract.json','utf8')).sizes.join(' ')")"
+sizes="$(node -p "JSON.parse(require('fs').readFileSync('internal/devtools/scalefixture/contract.json','utf8')).sizes.join(' ')")"
 if [[ -n "$requested_size" ]]; then
   if [[ " $sizes " != *" $requested_size "* ]]; then
     echo "Recipe count must be one of: $sizes" >&2

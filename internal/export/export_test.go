@@ -14,11 +14,11 @@ import (
 
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/assets"
+	"github.com/savorum/savorum/internal/devtools/testfixture"
 	"github.com/savorum/savorum/internal/export"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/sref"
-	"github.com/savorum/savorum/internal/testfixture"
 )
 
 // fakeLibrary holds exactly what export reads, so a test can state the library

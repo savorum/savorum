@@ -1,4 +1,4 @@
-package mealcalendar
+package calendar
 
 import (
 	"context"

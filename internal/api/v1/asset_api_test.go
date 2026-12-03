@@ -12,9 +12,9 @@ import (
 	"testing"
 
 	"github.com/savorum/savorum/internal/assets"
+	"github.com/savorum/savorum/internal/devtools/testfixture"
 	"github.com/savorum/savorum/internal/diskspace"
 	"github.com/savorum/savorum/internal/recipe"
-	"github.com/savorum/savorum/internal/testfixture"
 )
 
 func TestAssetCapacityRefusalsAreControlledErrors(t *testing.T) {

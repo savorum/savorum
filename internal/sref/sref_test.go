@@ -11,11 +11,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/savorum/savorum/internal/devtools/srefcheckout"
+	"github.com/savorum/savorum/internal/devtools/testfixture"
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/recipecodec"
 	"github.com/savorum/savorum/internal/sref"
-	"github.com/savorum/savorum/internal/srefcheckout"
-	"github.com/savorum/savorum/internal/testfixture"
 	"github.com/savorum/savorum/internal/units"
 )
 

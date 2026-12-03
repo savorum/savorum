@@ -7,7 +7,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/savorum/savorum/internal/srefcheckout"
+	"github.com/savorum/savorum/internal/devtools/srefcheckout"
 )
 
 func TestTheEmbeddedEarlierRegistryMatchesItsRelease(t *testing.T) {

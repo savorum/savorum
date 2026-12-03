@@ -8,7 +8,7 @@ import (
 
 	"github.com/go-jose/go-jose/v4/jwt"
 
-	"github.com/savorum/savorum/internal/backupstream"
+	"github.com/savorum/savorum/internal/hosting/backupstream"
 )
 
 // Cloud signs a collection token valid for two minutes from its own clock, and

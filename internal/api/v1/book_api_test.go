@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/savorum/savorum/internal/testfixture"
+	"github.com/savorum/savorum/internal/devtools/testfixture"
 )
 
 func TestBookRevisionTracksMemberRecipeLifecycle(t *testing.T) {

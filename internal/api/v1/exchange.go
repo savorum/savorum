@@ -18,8 +18,8 @@ import (
 	"github.com/savorum/savorum/internal/importer"
 	"github.com/savorum/savorum/internal/importer/webrecipe"
 	"github.com/savorum/savorum/internal/library"
+	"github.com/savorum/savorum/internal/recipetext"
 	"github.com/savorum/savorum/internal/sref"
-	"github.com/savorum/savorum/internal/textutil"
 )
 
 // ImportInput carries SREF recipe documents, validated against SREF rather
@@ -335,10 +335,10 @@ func mapImportErrorAs[T any](err error, format importErrorFormatter[T]) T {
 
 	if failure, ok := errors.AsType[*webrecipe.Failure](err); ok {
 		if problemKind, known := webImportProblems[failure.Code]; known {
-			return format(problemKind.status, problemKind.kind, textutil.Capitalize(failure.Message), nil)
+			return format(problemKind.status, problemKind.kind, recipetext.Capitalize(failure.Message), nil)
 		}
 
-		message := textutil.Capitalize(failure.Message)
+		message := recipetext.Capitalize(failure.Message)
 
 		return format(http.StatusUnprocessableEntity, "import-invalid", message, map[string]any{"diagnostic": message})
 	}

@@ -10,7 +10,7 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/savorum/savorum/internal/codegen"
+	"github.com/savorum/savorum/internal/devtools/codegen"
 	"github.com/savorum/savorum/internal/library"
 )
 

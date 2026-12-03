@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/savorum/savorum/internal/contracttest"
+	"github.com/savorum/savorum/internal/devtools/contracttest"
 )
 
 type samlTestTransport func(*http.Request) (*http.Response, error)

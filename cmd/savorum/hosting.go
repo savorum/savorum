@@ -10,7 +10,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/savorum/savorum/internal/standby"
+	"github.com/savorum/savorum/internal/hosting/standby"
 
 	"github.com/spf13/cobra"
 

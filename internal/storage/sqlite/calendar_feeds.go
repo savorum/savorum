@@ -9,15 +9,15 @@ import (
 
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/identity"
-	"github.com/savorum/savorum/internal/mealcalendar"
+	"github.com/savorum/savorum/internal/meal/calendar"
 )
 
-var _ mealcalendar.Persistence = (*PlanningStore)(nil)
+var _ calendar.Persistence = (*PlanningStore)(nil)
 
 var calendarFeedColumns = `id, library_id, name, created_at, created_by, ` + actorDisplayFor("calendar_feeds.created_by") + `, rotated_at, last_read_at`
 
 // CreateCalendarFeed stores a feed for the selected library.
-func (s *PlanningStore) CreateCalendarFeed(ctx context.Context, feed mealcalendar.CalendarFeed, tokenHash string) error {
+func (s *PlanningStore) CreateCalendarFeed(ctx context.Context, feed calendar.CalendarFeed, tokenHash string) error {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return err
 	}
@@ -45,7 +45,7 @@ func (s *PlanningStore) CreateCalendarFeed(ctx context.Context, feed mealcalenda
 }
 
 // ListCalendarFeeds returns the reader's feeds, or all of them for an owner.
-func (s *PlanningStore) ListCalendarFeeds(ctx context.Context) ([]mealcalendar.CalendarFeed, error) {
+func (s *PlanningStore) ListCalendarFeeds(ctx context.Context) ([]calendar.CalendarFeed, error) {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
 		return nil, err
 	}
@@ -59,7 +59,7 @@ func (s *PlanningStore) ListCalendarFeeds(ctx context.Context) ([]mealcalendar.C
 	}
 	defer rows.Close()
 
-	feeds := []mealcalendar.CalendarFeed{}
+	feeds := []calendar.CalendarFeed{}
 
 	for rows.Next() {
 		feed, err := scanCalendarFeed(rows)
@@ -79,9 +79,9 @@ func (s *PlanningStore) ListCalendarFeeds(ctx context.Context) ([]mealcalendar.C
 }
 
 // RotateCalendarFeed replaces a feed's secret.
-func (s *PlanningStore) RotateCalendarFeed(ctx context.Context, id, tokenHash string, at time.Time) (mealcalendar.CalendarFeed, error) {
+func (s *PlanningStore) RotateCalendarFeed(ctx context.Context, id, tokenHash string, at time.Time) (calendar.CalendarFeed, error) {
 	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
-		return mealcalendar.CalendarFeed{}, err
+		return calendar.CalendarFeed{}, err
 	}
 
 	owner := s.authorizeScope(ctx, access.Owner) == nil
@@ -90,16 +90,16 @@ func (s *PlanningStore) RotateCalendarFeed(ctx context.Context, id, tokenHash st
 	result, err := s.db.ExecContext(ctx, `UPDATE calendar_feeds SET token_hash = ?, rotated_at = ? WHERE id = ? AND library_id = ? AND (? OR created_by = ?)`,
 		tokenHash, formatTime(at), id, scopeID(ctx), owner, actor)
 	if err != nil {
-		return mealcalendar.CalendarFeed{}, fmt.Errorf("rotate calendar feed: %w", err)
+		return calendar.CalendarFeed{}, fmt.Errorf("rotate calendar feed: %w", err)
 	}
 
 	if changed, _ := result.RowsAffected(); changed == 0 {
-		return mealcalendar.CalendarFeed{}, mealcalendar.ErrNotFound
+		return calendar.CalendarFeed{}, calendar.ErrNotFound
 	}
 
 	feed, err := scanCalendarFeed(s.db.QueryRowContext(ctx, `SELECT `+calendarFeedColumns+` FROM calendar_feeds WHERE id = ?`, id))
 	if err != nil {
-		return mealcalendar.CalendarFeed{}, err
+		return calendar.CalendarFeed{}, err
 	}
 
 	feed.Mine = feed.CreatedBy == actor
@@ -121,7 +121,7 @@ func (s *PlanningStore) DeleteCalendarFeed(ctx context.Context, id string) error
 	}
 
 	if changed, _ := result.RowsAffected(); changed == 0 {
-		return mealcalendar.ErrNotFound
+		return calendar.ErrNotFound
 	}
 
 	return nil
@@ -129,7 +129,7 @@ func (s *PlanningStore) DeleteCalendarFeed(ctx context.Context, id string) error
 
 // ResolveCalendarFeed finds a feed and its active creator. Membership is
 // checked when the plan is read as that creator.
-func (s *PlanningStore) ResolveCalendarFeed(ctx context.Context, tokenHash string, at time.Time) (mealcalendar.CalendarFeed, identity.Principal, error) {
+func (s *PlanningStore) ResolveCalendarFeed(ctx context.Context, tokenHash string, at time.Time) (calendar.CalendarFeed, identity.Principal, error) {
 	var principal identity.Principal
 
 	feed, err := scanCalendarFeed(s.db.QueryRowContext(ctx, `SELECT `+calendarFeedColumns+` FROM calendar_feeds WHERE token_hash = ?
@@ -148,16 +148,16 @@ func (s *PlanningStore) ResolveCalendarFeed(ctx context.Context, tokenHash strin
 	return feed, principal, nil
 }
 
-func scanCalendarFeed(row rowScanner) (mealcalendar.CalendarFeed, error) {
+func scanCalendarFeed(row rowScanner) (calendar.CalendarFeed, error) {
 	var (
-		feed              mealcalendar.CalendarFeed
+		feed              calendar.CalendarFeed
 		created           string
 		rotated, lastRead sql.NullString
 	)
 
 	if err := row.Scan(&feed.ID, &feed.LibraryID, &feed.Name, &created, &feed.CreatedBy, &feed.CreatedByName, &rotated, &lastRead); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return feed, mealcalendar.ErrNotFound
+			return feed, calendar.ErrNotFound
 		}
 
 		return feed, fmt.Errorf("scan calendar feed: %w", err)

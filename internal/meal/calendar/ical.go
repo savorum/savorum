@@ -1,5 +1,5 @@
-// Package mealcalendar publishes the meal plan as iCalendar (RFC 5545).
-package mealcalendar
+// Package calendar publishes the meal plan as iCalendar (RFC 5545).
+package calendar
 
 import (
 	"fmt"

@@ -10,10 +10,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/savorum/savorum/internal/devtools/testfixture"
 	"github.com/savorum/savorum/internal/importer"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/sref"
-	"github.com/savorum/savorum/internal/testfixture"
 	"golang.org/x/sys/unix"
 )
 

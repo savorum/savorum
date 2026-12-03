@@ -7,8 +7,8 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/savorum/savorum/internal/devtools/srefcheckout"
 	"github.com/savorum/savorum/internal/sref"
-	"github.com/savorum/savorum/internal/srefcheckout"
 )
 
 // TestScopedExtensionsSurviveAReadAndWriteCycle is the SREF round-trip

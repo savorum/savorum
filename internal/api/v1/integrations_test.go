@@ -16,7 +16,8 @@ import (
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/automation"
-	"github.com/savorum/savorum/internal/contracttest"
+	"github.com/savorum/savorum/internal/devtools/contracttest"
+	"github.com/savorum/savorum/internal/devtools/testfixture"
 	"github.com/savorum/savorum/internal/event"
 	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/export"
@@ -25,7 +26,6 @@ import (
 	"github.com/savorum/savorum/internal/importjob"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/sref"
-	"github.com/savorum/savorum/internal/testfixture"
 	"github.com/savorum/savorum/internal/units"
 	"github.com/savorum/savorum/internal/webhook"
 )

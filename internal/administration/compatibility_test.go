@@ -16,9 +16,9 @@ import (
 	"time"
 
 	"github.com/savorum/savorum/internal/access"
+	"github.com/savorum/savorum/internal/devtools/testfixture"
 	"github.com/savorum/savorum/internal/storage/sqlite"
 	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
-	"github.com/savorum/savorum/internal/testfixture"
 )
 
 func TestVerifyAcceptsOlderSchemaAndRestoreMigratesBeforeInstall(t *testing.T) {

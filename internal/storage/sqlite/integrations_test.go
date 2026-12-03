@@ -13,6 +13,7 @@ import (
 
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/automation"
+	"github.com/savorum/savorum/internal/devtools/testfixture"
 	"github.com/savorum/savorum/internal/event"
 	"github.com/savorum/savorum/internal/export"
 	"github.com/savorum/savorum/internal/idempotency"
@@ -20,7 +21,6 @@ import (
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/pantry"
 	"github.com/savorum/savorum/internal/sref"
-	"github.com/savorum/savorum/internal/testfixture"
 	"github.com/savorum/savorum/internal/units"
 	"github.com/savorum/savorum/internal/webhook"
 )

@@ -48,7 +48,7 @@ SREF_WRITER_CHECKOUT="$scratch/sref-writer" \
 SREF_REQUIRED=1 \
 SREF_REGISTRY_PATH="$scratch/sref/registry/units.json" \
 SREF_REGISTRY_REQUIRED=1 \
-    go test -count=1 ./internal/sref/... ./internal/units/ ./internal/ingredientparser/ ./internal/interop/...
+    go test -count=1 ./internal/sref/... ./internal/units/ ./internal/ingredientparser/ ./internal/devtools/interop/...
 
 mkdir -p bin
 # Removed first, so a failed build cannot leave a stale adapter to be tested.

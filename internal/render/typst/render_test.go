@@ -21,13 +21,13 @@ import (
 
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/configuration"
+	"github.com/savorum/savorum/internal/devtools/testfixture"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/preferences"
 	"github.com/savorum/savorum/internal/print"
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/render/pdfinspect"
 	"github.com/savorum/savorum/internal/render/typst"
-	"github.com/savorum/savorum/internal/testfixture"
 	"github.com/savorum/savorum/internal/units"
 )
 

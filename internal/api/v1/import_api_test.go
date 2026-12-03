@@ -10,11 +10,11 @@ import (
 	"testing"
 
 	"github.com/savorum/savorum/internal/access"
+	"github.com/savorum/savorum/internal/devtools/testfixture"
 	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/importer/webrecipe"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/sref"
-	"github.com/savorum/savorum/internal/testfixture"
 )
 
 func TestImportErrorsUseOneMapping(t *testing.T) {

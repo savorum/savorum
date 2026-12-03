@@ -1,5 +1,4 @@
-// Package textutil holds shared text helpers.
-package textutil
+package recipetext
 
 import "unicode"
 

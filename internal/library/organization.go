@@ -218,6 +218,19 @@ type Book struct {
 	PreviewEntryID  string        `json:"-"`
 }
 
+// BookSelectionSummary distinguishes a selection without loading book membership.
+type BookSelectionSummary struct {
+	ID           string `json:"id"`
+	Revision     uint64 `json:"revision"`
+	Kind         string `json:"kind"`
+	Title        string `json:"title"`
+	Subtitle     string `json:"subtitle,omitempty"`
+	Author       string `json:"author,omitempty"`
+	Editor       string `json:"editor,omitempty"`
+	Edition      string `json:"edition,omitempty"`
+	CoverAssetID string `json:"cover_asset_id,omitempty"`
+}
+
 // BookListItem is the bounded collection representation. Complete ordered
 // sections and entries belong only to the individual book resource.
 type BookListItem struct {

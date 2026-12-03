@@ -11,13 +11,13 @@ import (
 	"testing"
 
 	"github.com/savorum/savorum/internal/access"
+	"github.com/savorum/savorum/internal/devtools/interop/semanticdiff"
+	"github.com/savorum/savorum/internal/devtools/testfixture"
 	"github.com/savorum/savorum/internal/export"
 	"github.com/savorum/savorum/internal/importer"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
-	"github.com/savorum/savorum/internal/semanticdiff"
 	"github.com/savorum/savorum/internal/sref"
-	"github.com/savorum/savorum/internal/testfixture"
 )
 
 // The first level: SREF → Savorum storage → SREF. A document arrives, is
