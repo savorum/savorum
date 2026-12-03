@@ -27,6 +27,8 @@ Notable changes to Savorum Core. Each release publishes
 - Fix a re-uploaded asset keeping the grace period it had while orphaned.
 - Fix shutdown closing the database before printing, backup streaming, workers, and the maintenance socket stopped.
 - Fix archive preflight accepting a central directory whose records disagree with its declared size or count.
+- Fix SREF package import accepting an asset size that disagrees with the recipe.
+- Fix SREF import accepting unknown unit IDs in step ingredient quantities.
 - Fix requests rewritten to a loopback address being treated as Connect tunnel requests.
 - Fix PDF and photo import tools inheriting the server environment.
 - Fix the web client accepting failed responses without an error body as success.

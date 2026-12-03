@@ -310,7 +310,16 @@ jobs:
           .sref-venv/bin/pip install --disable-pip-version-check --quiet --require-hashes -r integration/requirements.txt
       - run: go test -count=1 ./internal/sref/... ./internal/units/ ./internal/ingredientparser/ ./internal/interop/...
       - run: go build -o bin/srefadapter ./cmd/srefadapter
-      - run: .sref-venv/bin/python .sref/conformance/runner.py --adapter "$PWD/bin/srefadapter" --json sref-conformance.json
+      - run: .sref-venv/bin/python .sref/conformance/runner.py --adversarial --adapter "$PWD/bin/srefadapter" --json sref-conformance.json
+      # Recipe documents, packages, and bundles each pass from Go to Python and
+      # from Python to Go.
+      - run: |
+          savorum="$PWD/bin/srefadapter"
+          python="python3 .sref-writer/tools/adapter.py --reader .sref-reader"
+          .sref-venv/bin/python .sref/conformance/roundtrip_audit.py --adapter "$savorum" --adapter "$python"
+          .sref-venv/bin/python .sref/conformance/roundtrip_audit.py --adapter "$python" --adapter "$savorum"
+          .sref-venv/bin/python .sref/conformance/roundtrip_audit.py --archives --adapter "$savorum" --adapter "$python"
+          .sref-venv/bin/python .sref/conformance/roundtrip_audit.py --archives --adapter "$python" --adapter "$savorum"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:

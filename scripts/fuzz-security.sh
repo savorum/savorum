@@ -15,6 +15,9 @@ while read -r package target; do
 done <<'TARGETS'
 ./internal/importer FuzzImportBytes
 ./internal/importer FuzzImageHeader
+./internal/importer/webrecipe/boundedhtml FuzzParse
+./internal/library FuzzParseSearchQuery
+./internal/sref/archivepolicy FuzzPreflight
 ./internal/sref/strictjson FuzzStrictJSON
 ./internal/ingredientparser FuzzIngredientLine
 ./internal/recipe FuzzRational
