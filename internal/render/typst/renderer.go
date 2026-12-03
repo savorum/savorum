@@ -33,14 +33,30 @@ type Renderer struct {
 	memoryLimit uint64
 	cache       string
 	idle        time.Duration
+	start       func(context.Context, compiler.Config) (documentCompiler, error)
 
 	mutex    sync.Mutex
 	settled  *sync.Cond
-	compiler *compiler.Compiler
+	compiler documentCompiler
 	// renders cancels each render holding the compiler, by acquisition number.
 	renders map[int]context.CancelFunc
 	next    int
 	closed  bool
+}
+
+type documentCompiler interface {
+	Compile(ctx context.Context, request compiler.CompileRequest) ([]byte, error)
+	Cached() bool
+	Close(ctx context.Context) error
+}
+
+func startCompiler(ctx context.Context, config compiler.Config) (documentCompiler, error) {
+	instance, err := compiler.NewCompiler(ctx, config)
+	if err != nil {
+		return nil, err
+	}
+
+	return instance, nil
 }
 
 // compilerIdle is how long a cached compiler stays loaded after its last use.
@@ -53,6 +69,7 @@ func New() *Renderer {
 	renderer := &Renderer{
 		memoryLimit: compilerMemoryLimit(print.MemoryBudget()),
 		idle:        compilerIdle,
+		start:       startCompiler,
 		renders:     map[int]context.CancelFunc{},
 	}
 	renderer.settled = sync.NewCond(&renderer.mutex)
@@ -164,7 +181,7 @@ func (r *Renderer) ready() error {
 
 // acquire returns the compiler, preparing it if needed, and a context that
 // Close cancels. The compiler is held until release is called.
-func (r *Renderer) acquire(ctx context.Context) (*compiler.Compiler, context.Context, func(), error) {
+func (r *Renderer) acquire(ctx context.Context) (documentCompiler, context.Context, func(), error) {
 	r.mutex.Lock()
 	defer r.mutex.Unlock()
 
@@ -173,7 +190,7 @@ func (r *Renderer) acquire(ctx context.Context) (*compiler.Compiler, context.Con
 	}
 
 	if r.compiler == nil {
-		instance, err := compiler.NewCompiler(ctx, compiler.Config{
+		instance, err := r.start(ctx, compiler.Config{
 			MemoryLimitPages:   uint32(r.memoryLimit / compiler.MemoryPageBytes), //nolint:gosec // compilerMemoryLimit caps this at 65536 pages
 			CloseOnContextDone: true,
 			CacheDirectory:     r.cache,
