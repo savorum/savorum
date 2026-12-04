@@ -221,7 +221,25 @@ func TestAnAdministratorManagesTokensLibrariesAndInvitations(t *testing.T) {
 		t.Fatalf("audit until %s includes the new token: %s", until, events.Body.String())
 	}
 
+	var audit struct {
+		Events []struct {
+			Action    string    `json:"action"`
+			CreatedAt time.Time `json:"created_at"`
+		} `json:"events"`
+	}
+	if err := json.Unmarshal(admin.send(http.MethodGet, "/api/v1/account/audit?category=token", nil).Body.Bytes(), &audit); err != nil || len(audit.Events) == 0 {
+		t.Fatalf("token audit events: %v", err)
+	}
+
+	recorded := audit.Events[0].CreatedAt
+
+	fractional := url.QueryEscape(recorded.Add(500 * time.Millisecond).Format(time.RFC3339Nano))
+	if events := admin.send(http.MethodGet, "/api/v1/account/audit?category=token&since="+fractional, nil); strings.Contains(events.Body.String(), recorded.Format(time.RFC3339)) {
+		t.Fatalf("audit since %s includes an event at %s: %s", fractional, recorded, events.Body.String())
+	}
+
 	admin.raw(http.MethodGet, "/api/v1/account/audit?since=1800000000", nil, "", http.StatusBadRequest)
+	admin.raw(http.MethodGet, "/api/v1/account/audit?until=1970-01-01T00:00:00.5Z", nil, "", http.StatusBadRequest)
 	admin.send(http.MethodGet, "/api/v1/account/tokens", nil)
 	admin.send(http.MethodDelete, "/api/v1/account/tokens/"+field[string](t, token.Body.Bytes(), "id"), nil)
 
