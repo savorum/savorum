@@ -9,6 +9,7 @@ Notable changes to Savorum Core. Each release publishes
 ### Changed
 
 - Use RFC 3339 timestamps in account, token, invitation, and audit responses and in the audit `since` and `until` filters.
+  Savorum for iOS 1.1.0 and earlier cannot show API tokens, invitations, assistant connections, or the audit log from this release. Python clients need aiosavorum 0.4.0 or later.
 - Rename generic OpenAPI schemas. JSON payloads are unchanged.
 
 ### Fixed
