@@ -15,13 +15,13 @@ import (
 )
 
 type tokenListResponse struct {
-	Tokens []identity.PersonalToken `json:"tokens"`
-	Policy identity.TokenPolicy     `json:"policy"`
+	Tokens []PersonalToken      `json:"tokens" nullable:"false"`
+	Policy identity.TokenPolicy `json:"policy"`
 }
 
 type (
 	assistantConnectionsResponse struct {
-		Connections []identity.Connection `json:"connections"`
+		Connections []connection `json:"connections" nullable:"false"`
 	}
 	assistantApprovalRequest struct {
 		Code      string `json:"code"`
@@ -46,7 +46,7 @@ type assistantApprovalResponse struct {
 }
 
 type auditResponse struct {
-	Events []identity.AuditEvent `json:"events"`
+	Events []auditEvent `json:"events" nullable:"false"`
 }
 
 type accountUser struct {
@@ -60,7 +60,7 @@ type accountState struct {
 	AuthEnabled           bool             `json:"auth_enabled"`
 	User                  *accountUser     `json:"user"`
 	CSRFToken             string           `json:"csrf_token"`
-	Libraries             []access.Library `json:"libraries"`
+	Libraries             []access.Library `json:"libraries" nullable:"false"`
 	ActiveLibraryID       string           `json:"active_library_id"`
 }
 type loginRequest struct {
@@ -98,24 +98,26 @@ type accountSession struct {
 }
 type (
 	sessionsResponse struct {
-		Sessions []accountSession `json:"sessions"`
+		Sessions []accountSession `json:"sessions" nullable:"false"`
 	}
 	managedUser struct {
-		accountUser
-		Disabled bool `json:"disabled"`
+		ID            string `json:"id"`
+		DisplayName   string `json:"display_name"`
+		InstanceAdmin bool   `json:"instance_admin"`
+		Disabled      bool   `json:"disabled"`
 	}
 )
 
 type (
 	usersResponse struct {
-		Users []managedUser `json:"users"`
+		Users []managedUser `json:"users" nullable:"false"`
 	}
 	createUserRequest struct {
 		Login       string      `json:"login"`
 		DisplayName string      `json:"display_name"`
 		Password    string      `json:"password" writeOnly:"true"`
 		LibraryID   string      `json:"library_id,omitempty"`
-		Role        access.Role `json:"role,omitempty" enum:"viewer,editor,owner"`
+		Role        access.Role `json:"role,omitempty"`
 	}
 )
 
@@ -125,7 +127,7 @@ type updateUserRequest struct {
 }
 type (
 	librariesResponse struct {
-		Libraries []access.Library `json:"libraries"`
+		Libraries []access.Library `json:"libraries" nullable:"false"`
 	}
 	createLibraryRequest struct {
 		Name string `json:"name"`
@@ -134,20 +136,13 @@ type (
 		Confirmation string `json:"confirmation"`
 	}
 	membersResponse struct {
-		Members []access.Member `json:"members"`
+		Members []access.Member `json:"members" nullable:"false"`
 	}
 	setMemberRequest struct {
-		Role access.Role `json:"role" enum:"viewer,editor,owner"`
+		Role access.Role `json:"role"`
 	}
 	recoverLibraryRequest struct {
 		UserID string `json:"user_id"`
-	}
-	accountProblem struct {
-		Code   string `json:"code"`
-		Title  string `json:"title"`
-		Status int    `json:"status"`
-		Type   string `json:"type"`
-		Detail string `json:"detail"`
 	}
 )
 
@@ -172,7 +167,7 @@ func accountRoutes() []route {
 		{http.MethodGet, "/api/v1/account/authorization", "get-assistant-authorization", "Assistant connections", "Read an approval request", "Requires the user_code returned by device authorization or the code in the browser approval URL. The code identifies a pending request, not an access credential.", nil, reflect.TypeFor[assistantApprovalDetails](), (*Handler).authorizationDetails, false, ""},
 		{http.MethodPost, "/api/v1/account/authorization", "update-assistant-authorization", "Assistant connections", "Approve or deny a connection", "Requires browser sign-in within five minutes and CSRF. Access is limited to the selected library and read/write choice. Remember permits rotating refresh credentials until the instance policy's expiry. The browser never receives access or refresh tokens.", reflect.TypeFor[assistantApprovalRequest](), reflect.TypeFor[assistantApprovalResponse](), (*Handler).authorizationApprove, false, ""},
 		{http.MethodGet, "/api/v1/account/tokens", "list-account-tokens", "API tokens", "List API tokens", "Returns safe metadata and the instance token policy, never a token secret.", nil, reflect.TypeFor[tokenListResponse](), (*Handler).tokenList, false, ""},
-		{http.MethodPost, "/api/v1/account/tokens", "create-account-token", "API tokens", "Create an API token", "Requires authentication within the last five minutes. The secret appears once in this response and cannot be retrieved again.", reflect.TypeFor[identity.TokenRequest](), reflect.TypeFor[identity.TokenGrant](), (*Handler).tokenCreate, false, ""},
+		{http.MethodPost, "/api/v1/account/tokens", "create-account-token", "API tokens", "Create an API token", "Requires authentication within the last five minutes. The secret appears once in this response and cannot be retrieved again.", reflect.TypeFor[identity.TokenRequest](), reflect.TypeFor[tokenGrant](), (*Handler).tokenCreate, false, ""},
 		{http.MethodDelete, "/api/v1/account/tokens/{id}", "revoke-account-token", "API tokens", "Revoke an API token", "Takes effect immediately; the token is not reissued.", nil, nil, (*Handler).tokenRevoke, false, ""},
 		{http.MethodGet, "/api/v1/account/audit", "list-audit-events", "Account", "List audit events", "Instance history for an administrator, or owned-library history for a library owner.", nil, reflect.TypeFor[auditResponse](), (*Handler).audit, false, ""},
 		{http.MethodGet, "/api/v1/account", "get-current-account", "Account", "Get the current account", "Includes the libraries this account can reach.", nil, reflect.TypeFor[accountState](), (*Handler).current, true, ""},
@@ -216,9 +211,15 @@ func accountRoutes() []route {
 				}
 
 				if entry.id == "list-audit-events" {
-					for _, name := range []string{"library", "actor", "category", "target", "since", "until", "before"} {
-						operation.Parameters = append(operation.Parameters, &huma.Param{Name: name, In: "query", Description: "Optional filter; times are Unix seconds and before is an exclusive event ID cursor. Results contain at most 100 events, newest first.", Schema: &huma.Schema{Type: huma.TypeString}})
+					for _, name := range []string{"library", "actor", "category", "target"} {
+						operation.Parameters = append(operation.Parameters, &huma.Param{Name: name, In: "query", Description: "Optional filter. Results contain at most 100 events, newest first.", Schema: &huma.Schema{Type: huma.TypeString}})
 					}
+
+					operation.Parameters = append(operation.Parameters,
+						&huma.Param{Name: "since", In: "query", Description: "Optional inclusive lower bound on the event time.", Schema: &huma.Schema{Type: huma.TypeString, Format: "date-time"}},
+						&huma.Param{Name: "until", In: "query", Description: "Optional inclusive upper bound on the event time.", Schema: &huma.Schema{Type: huma.TypeString, Format: "date-time"}},
+						&huma.Param{Name: "before", In: "query", Description: "Optional exclusive event ID cursor for the next page.", Schema: &huma.Schema{Type: huma.TypeInteger, Format: "int64", Minimum: new(0.0)}},
+					)
 				}
 
 				if entry.request != nil {
@@ -230,7 +231,7 @@ func accountRoutes() []route {
 					response = document.Components.Schemas.Schema(entry.response, true, entry.response.Name())
 				}
 
-				operation.Responses = map[string]*huma.Response{"200": {Description: "Operation completed.", Content: map[string]*huma.MediaType{"application/json": {Schema: response}}}, "default": {Description: "Stable account problem code; authentication, authority, validation or lifecycle conflict.", Content: map[string]*huma.MediaType{"application/problem+json": {Schema: document.Components.Schemas.Schema(reflect.TypeFor[accountProblem](), true, "AccountProblem")}}}}
+				operation.Responses = map[string]*huma.Response{"200": {Description: "Operation completed.", Content: map[string]*huma.MediaType{"application/json": {Schema: response}}}, "default": {Description: "Stable account problem code; authentication, authority, validation or lifecycle conflict.", Content: map[string]*huma.MediaType{"application/problem+json": {Schema: document.Components.Schemas.Schema(reflect.TypeFor[huma.ErrorModel](), true, "")}}}}
 
 				return operation
 			},

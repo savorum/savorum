@@ -29,7 +29,7 @@ var (
 type Input struct {
 	Name       string   `json:"name" minLength:"1" maxLength:"100"`
 	URL        string   `json:"url" minLength:"1" maxLength:"2048"`
-	EventTypes []string `json:"event_types" minItems:"1" maxItems:"50"`
+	EventTypes []string `json:"event_types" minItems:"1" nullable:"false" maxItems:"50"`
 	Enabled    bool     `json:"enabled"`
 }
 

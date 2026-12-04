@@ -15,7 +15,7 @@ import {
 function event(id: number, date: string): AuditEvent {
   return {
     id,
-    created_at: Date.parse(date) / 1000,
+    created_at: date,
     actor_id: "user",
     action: "auth.login.succeeded",
     target_type: "session",

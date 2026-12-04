@@ -30,7 +30,7 @@ type ImportContext struct {
 // ImportDiagnostic records a classified import warning and its occurrence count.
 type ImportDiagnostic struct {
 	Code    string `json:"code"`
-	Class   string `json:"class"`
+	Class   string `json:"class" enum:"blocking,actionable,informational"`
 	Area    string `json:"area,omitempty"`
 	Message string `json:"message"`
 	Count   int    `json:"count"`

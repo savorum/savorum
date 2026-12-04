@@ -71,7 +71,7 @@ type Yield struct {
 type IngredientSection struct {
 	ID          string       `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"`
 	Title       string       `json:"title,omitempty" maxLength:"1000"`
-	Ingredients []Ingredient `json:"ingredients" minItems:"1" maxItems:"10000"`
+	Ingredients []Ingredient `json:"ingredients" minItems:"1" nullable:"false" maxItems:"10000"`
 }
 
 // Variant is one authored alternate realization of the recipe. A reader must
@@ -127,7 +127,7 @@ type Normalization struct {
 type InstructionSection struct {
 	ID    string `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"`
 	Title string `json:"title,omitempty" maxLength:"1000"`
-	Steps []Step `json:"steps" minItems:"1" maxItems:"10000"`
+	Steps []Step `json:"steps" minItems:"1" nullable:"false" maxItems:"10000"`
 }
 
 // IngredientUse describes an ingredient use in a recipe.

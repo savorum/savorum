@@ -4,7 +4,7 @@ import type { components } from "@/api/schema"
 
 import { freshness, orderByFreshness } from "./pantry-freshness"
 
-type Entry = components["schemas"]["Entry"]
+type Entry = components["schemas"]["PantryEntry"]
 
 const entry = (id: string, bestBefore?: string): Entry => ({
   id,

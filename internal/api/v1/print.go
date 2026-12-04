@@ -59,8 +59,8 @@ type PrintOptions struct {
 
 // PrintMealPlanScope selects a date window of planned meals to print.
 type PrintMealPlanScope struct {
-	From               string `json:"from" pattern:"^[0-9]{4}-[0-9]{2}-[0-9]{2}$" doc:"Inclusive start date (YYYY-MM-DD)"`
-	To                 string `json:"to" pattern:"^[0-9]{4}-[0-9]{2}-[0-9]{2}$" doc:"Inclusive end date (YYYY-MM-DD)"`
+	From               string `json:"from" format:"date" pattern:"^[0-9]{4}-[0-9]{2}-[0-9]{2}$" doc:"Inclusive start date (YYYY-MM-DD)"`
+	To                 string `json:"to" format:"date" pattern:"^[0-9]{4}-[0-9]{2}-[0-9]{2}$" doc:"Inclusive end date (YYYY-MM-DD)"`
 	IncludeUnscheduled bool   `json:"include_unscheduled,omitempty" doc:"Also include unscheduled meals"`
 }
 

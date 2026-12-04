@@ -34,7 +34,7 @@ type (
 	suggestionOutput[T any] struct{ Body suggestionPage[T] }
 	lookupInput             struct {
 		Body struct {
-			IDs []string `json:"ids" minItems:"1"`
+			IDs []string `json:"ids" minItems:"1" nullable:"false"`
 		}
 	}
 	lookupOutput[T any] struct {

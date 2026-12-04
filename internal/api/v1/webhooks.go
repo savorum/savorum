@@ -190,22 +190,15 @@ func registerWebhookScope(api huma.API, service *webhook.Service, instance bool)
 
 		return &struct{ Body webhook.Detail }{v}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "create-" + prefix + "-redelivery", Method: http.MethodPost, Path: base + "/{id}/deliveries/{delivery_id}/redeliver", DefaultStatus: 202, Summary: "Retry " + label + " delivery", Tags: []string{"Webhooks"}}, func(ctx context.Context, in *webhookDeliveryPath) (*struct {
-		Body struct {
-			Queued bool `json:"queued"`
-		}
-	}, error,
-	) {
+	huma.Register(api, huma.Operation{OperationID: "create-" + prefix + "-redelivery", Method: http.MethodPost, Path: base + "/{id}/deliveries/{delivery_id}/redeliver", DefaultStatus: 202, Summary: "Retry " + label + " delivery", Tags: []string{"Webhooks"}}, func(ctx context.Context, in *webhookDeliveryPath) (*struct{ Body queuedResponse }, error) {
 		if err := service.Redeliver(ctx, scope(ctx), in.ID, in.DeliveryID); err != nil {
 			return nil, webhookProblem(err)
 		}
 
-		return &struct {
-			Body struct {
-				Queued bool `json:"queued"`
-			}
-		}{Body: struct {
-			Queued bool `json:"queued"`
-		}{true}}, nil
+		return &struct{ Body queuedResponse }{queuedResponse{Queued: true}}, nil
 	})
+}
+
+type queuedResponse struct {
+	Queued bool `json:"queued"`
 }

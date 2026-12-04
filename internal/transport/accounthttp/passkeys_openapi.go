@@ -10,7 +10,7 @@ import (
 )
 
 type passkeyListResponse struct {
-	Passkeys  []identity.Passkey `json:"passkeys"`
+	Passkeys  []identity.Passkey `json:"passkeys" nullable:"false"`
 	Available bool               `json:"available" doc:"Whether the current origin can register or use a passkey"`
 }
 type credentialLoginResponse struct {
@@ -23,7 +23,7 @@ type recoveryStatusResponse struct {
 	Allowed   bool `json:"allowed" doc:"Whether provider policy allows recovery codes for this account"`
 }
 type recoveryCodesResponse struct {
-	Codes []string `json:"codes" doc:"Shown once; only their hashes are stored"`
+	Codes []string `json:"codes" nullable:"false" doc:"Shown once; only their hashes are stored"`
 }
 
 // passkeyRoutes are the browser WebAuthn and recovery code routes.
@@ -99,7 +99,7 @@ func passkeyRoutes() []route {
 
 				op.Responses = map[string]*huma.Response{
 					"200":     {Description: "Completed.", Content: map[string]*huma.MediaType{"application/json": {Schema: response}}},
-					"default": {Description: "Authentication, policy, rate, or protocol validation failure.", Content: map[string]*huma.MediaType{"application/problem+json": {Schema: registry.Schema(reflect.TypeFor[accountProblem](), true, "AccountProblem")}}},
+					"default": {Description: "Authentication, policy, rate, or protocol validation failure.", Content: map[string]*huma.MediaType{"application/problem+json": {Schema: registry.Schema(reflect.TypeFor[huma.ErrorModel](), true, "")}}},
 				}
 
 				return op

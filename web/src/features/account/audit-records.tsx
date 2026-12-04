@@ -3,7 +3,7 @@ import { For, Show, createMemo, createSignal } from "solid-js"
 import { css } from "styled-system/css"
 
 import { CopyButton } from "@/components/ui/clipboard"
-import { formatDate } from "@/lib/date-format"
+import { formatDate, formatDateTime } from "@/lib/date-format"
 import { presentationContext } from "@/lib/locale-format"
 import { m } from "@/lib/messages"
 
@@ -16,7 +16,6 @@ import {
   groupAuditDays,
   type AuditEvent,
 } from "./audit-presentation"
-import { formatEpoch } from "./formats"
 
 type Names = Record<string, string>
 
@@ -133,7 +132,7 @@ function AuditRow(props: { event: AuditEvent; names: Names; libraries: AccountLi
         ? (props.libraries.find((entry) => entry.id === props.event.target_id)?.name ??
           compactAuditID(props.event.target_id))
         : compactAuditID(props.event.target_id)
-  const timestamp = () => new Date(props.event.created_at * 1000)
+  const timestamp = () => new Date(props.event.created_at)
   const time = () =>
     new Intl.DateTimeFormat(presentationContext().locale, {
       timeStyle: "short",
@@ -227,8 +226,8 @@ function AuditRow(props: { event: AuditEvent; names: Names; libraries: AccountLi
         >
           <time
             dateTime={timestamp().toISOString()}
-            title={formatEpoch(props.event.created_at)}
-            aria-label={formatEpoch(props.event.created_at)}
+            title={formatDateTime(props.event.created_at)}
+            aria-label={formatDateTime(props.event.created_at)}
           >
             {time()}
           </time>
@@ -247,7 +246,7 @@ function AuditRow(props: { event: AuditEvent; names: Names; libraries: AccountLi
             type="button"
             aria-expanded={expanded()}
             aria-controls={expanded() ? detailsID() : undefined}
-            aria-label={`${m.account_audit_details()}: ${auditActionLabel(props.event.action)}${target() ? ` · ${target()}` : ""} · ${formatEpoch(props.event.created_at)}`}
+            aria-label={`${m.account_audit_details()}: ${auditActionLabel(props.event.action)}${target() ? ` · ${target()}` : ""} · ${formatDateTime(props.event.created_at)}`}
             onClick={() => setExpanded(!expanded())}
             class={css({
               display: "inline-flex",

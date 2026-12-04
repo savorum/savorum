@@ -1,6 +1,7 @@
 import { For, Show, createResource, createSignal } from "solid-js"
 import { css } from "styled-system/css"
 
+import type { components } from "@/api/schema"
 import { Callout, ChangeError, Notice } from "@/components/status"
 import { Button } from "@/components/ui/button"
 import { CopyField } from "@/components/ui/clipboard"
@@ -8,6 +9,7 @@ import { Disclosure } from "@/components/ui/disclosure"
 import { FieldGroup, FormField, ToggleField } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
+import { formatDateTime } from "@/lib/date-format"
 import { isolate } from "@/lib/direction"
 import { formatNumber } from "@/lib/locale-format"
 import { settled } from "@/lib/settled"
@@ -15,19 +17,9 @@ import { settled } from "@/lib/settled"
 import { m } from "../../lib/messages.ts"
 import { AccountNav, accountStyles as styles } from "./account-layout"
 import { accountRequest, authEnabled, libraries } from "./account-state"
-import { formatEpoch } from "./formats"
 
-type Token = {
-  id: string
-  name: string
-  scopes: string[]
-  libraries: string[]
-  created_at: number
-  expires_at: number
-  last_used_at: number
-  revoked_at: number
-}
-type Policy = { default_days: number; maximum_days: number; allow_nonexpiring: boolean }
+type Token = components["schemas"]["PersonalToken"]
+type Policy = components["schemas"]["TokenPolicy"]
 
 const capabilities = [
   { id: "recipes:read", label: () => m.account_tokens_scope_recipes_read() },
@@ -58,8 +50,8 @@ export function TokensPage() {
 function tokenState(token: Token): string {
   if (token.revoked_at) return m.account_tokens_state_revoked()
   if (!token.expires_at) return m.account_tokens_state_permanent()
-  if (token.expires_at <= Date.now() / 1000) return m.account_tokens_state_expired()
-  return m.account_tokens_state_expires({ date: formatEpoch(token.expires_at) })
+  if (Date.parse(token.expires_at) <= Date.now()) return m.account_tokens_state_expired()
+  return m.account_tokens_state_expires({ date: formatDateTime(token.expires_at) })
 }
 
 export function TokenPanel() {
@@ -77,12 +69,14 @@ export function TokenPanel() {
   const [busy, setBusy] = createSignal(false)
   const activeTokens = () =>
     settled(data)?.tokens.filter(
-      (token) => !token.revoked_at && (!token.expires_at || token.expires_at > Date.now() / 1000),
+      (token) =>
+        !token.revoked_at && (!token.expires_at || Date.parse(token.expires_at) > Date.now()),
     ) ?? []
   const revokedTokens = () => settled(data)?.tokens.filter((token) => token.revoked_at) ?? []
   const expiredTokens = () =>
     settled(data)?.tokens.filter(
-      (token) => !token.revoked_at && !!token.expires_at && token.expires_at <= Date.now() / 1000,
+      (token) =>
+        !token.revoked_at && !!token.expires_at && Date.parse(token.expires_at) <= Date.now(),
     ) ?? []
   const canWrite = () => libraries().some((library) => library.role !== "viewer")
   function toggle(values: string[], id: string, checked: boolean) {
@@ -132,7 +126,7 @@ export function TokenPanel() {
             <p class={styles.muted}>
               {tokenState(token)} ·{" "}
               {token.last_used_at
-                ? m.account_tokens_last_used({ date: formatEpoch(token.last_used_at) })
+                ? m.account_tokens_last_used({ date: formatDateTime(token.last_used_at) })
                 : m.account_tokens_never_used()}
             </p>
             <p>
@@ -311,9 +305,10 @@ export function TokenPanel() {
 
 function TokenHistory(props: { tokens: Token[] }) {
   const [page, setPage] = createSignal(0)
+  const historyDate = (token: Token) => token.revoked_at ?? token.expires_at
   const ordered = () =>
     [...props.tokens].sort(
-      (a, b) => (b.revoked_at || b.expires_at) - (a.revoked_at || a.expires_at),
+      (a, b) => (Date.parse(historyDate(b) ?? "") || 0) - (Date.parse(historyDate(a) ?? "") || 0),
     )
   const current = () => Math.min(page(), Math.max(0, Math.ceil(props.tokens.length / 10) - 1))
   return (
@@ -331,7 +326,9 @@ function TokenHistory(props: { tokens: Token[] }) {
               })}
             >
               <strong>{token.name}</strong>
-              <p class={styles.muted}>{formatEpoch(token.revoked_at || token.expires_at)}</p>
+              <Show when={historyDate(token)}>
+                {(date) => <p class={styles.muted}>{formatDateTime(date())}</p>}
+              </Show>
             </li>
           )}
         </For>

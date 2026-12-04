@@ -3,7 +3,7 @@ import { m } from "@/lib/messages"
 
 export type AuditEvent = {
   id: number
-  created_at: number
+  created_at: string
   actor_id: string
   action: string
   target_type: string
@@ -94,7 +94,7 @@ export function compactAuditID(id: string): string {
 export function groupAuditDays(events: AuditEvent[]) {
   const groups: { key: number; date: string; events: AuditEvent[] }[] = []
   for (const event of events) {
-    const date = calendarDate(new Date(event.created_at * 1000))
+    const date = calendarDate(new Date(event.created_at))
     const previous = groups.at(-1)
     if (previous?.date === date) previous.events.push(event)
     else groups.push({ key: event.id, date, events: [event] })

@@ -36,7 +36,7 @@ import { m } from "../../lib/messages.ts"
 import { freshness, orderByFreshness } from "./pantry-freshness"
 import { locationKey, pantryLocations } from "./pantry-locations"
 
-type Entry = components["schemas"]["Entry"]
+type Entry = components["schemas"]["PantryEntry"]
 type Draft = components["schemas"]["PantryEntryInput"] & { id: string; revision: number }
 
 export async function loadPantry() {

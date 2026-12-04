@@ -6,7 +6,7 @@ import "github.com/savorum/savorum/internal/recipe"
 // Savorum does not calculate nutrition.
 type NutritionStatement struct {
 	Basis     NutritionBasis `json:"basis"`
-	Nutrients []Nutrient     `json:"nutrients" minItems:"1" maxItems:"200"`
+	Nutrients []Nutrient     `json:"nutrients" minItems:"1" nullable:"false" maxItems:"200"`
 	Note      string         `json:"note,omitempty" maxLength:"1000000" doc:"Authored qualification of the whole statement"`
 }
 

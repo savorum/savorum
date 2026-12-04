@@ -9,6 +9,7 @@ import { Dialog, DialogClose } from "@/components/ui/dialog"
 import { FormField } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
+import { formatDateTime } from "@/lib/date-format"
 import { isolate } from "@/lib/direction"
 import { settled } from "@/lib/settled"
 
@@ -25,7 +26,6 @@ import {
   type AccountLibrary,
 } from "./account-state"
 import { AuditView } from "./audit-view"
-import { formatEpoch } from "./formats"
 import { AddMemberDialog, InvitationLinkDialog } from "./library-sharing"
 import { hostingAccountURL, readManagedHosting } from "./managed-hosting"
 
@@ -35,9 +35,9 @@ type Invitation = {
   id: string
   role: AccountLibrary["role"]
   hint: string
-  expires_at: number
-  accepted_at?: number
-  revoked_at?: number
+  expires_at: string
+  accepted_at?: string | null
+  revoked_at?: string | null
 }
 
 /** Links Cloud created on this server; Cloud manages them. */
@@ -213,7 +213,7 @@ function InvitationLinks(props: { library: AccountLibrary }) {
         (item) =>
           !item.accepted_at &&
           !item.revoked_at &&
-          item.expires_at > Date.now() / 1000 &&
+          Date.parse(item.expires_at) > Date.now() &&
           !(managed && item.hint === cloudInvitationHint),
       ),
   )
@@ -263,7 +263,7 @@ function InvitationLinks(props: { library: AccountLibrary }) {
                   <span>{item.hint || m.account_invitations_unnamed()}</span>
                   <span class={styles.muted}>
                     {roleName(item.role)} ·{" "}
-                    {m.account_invitation_state_expires({ date: formatEpoch(item.expires_at) })}
+                    {m.account_invitation_state_expires({ date: formatDateTime(item.expires_at) })}
                   </span>
                 </div>
                 <Button

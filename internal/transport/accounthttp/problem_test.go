@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/identity"
 )
 
@@ -59,7 +60,7 @@ func TestProblemWritesCanonicalKind(t *testing.T) {
 
 	problem(response, 403, problemCSRFRequired)
 
-	var body accountProblem
+	var body huma.ErrorModel
 	if err := json.NewDecoder(response.Body).Decode(&body); err != nil {
 		t.Fatal(err)
 	}

@@ -4,12 +4,12 @@ import type { components } from "@/api/schema"
 import { ChangeError } from "@/components/status"
 import { Button } from "@/components/ui/button"
 import { CopyField } from "@/components/ui/clipboard"
+import { formatDateTime } from "@/lib/date-format"
 import { settled } from "@/lib/settled"
 
 import { m } from "../../lib/messages.ts"
 import { accountStyles as styles } from "./account-layout"
 import { accountRequest, libraries } from "./account-state"
-import { formatEpoch } from "./formats"
 
 type Connection = components["schemas"]["Connection"]
 
@@ -71,9 +71,14 @@ export function AssistantPanel() {
                     : m.account_assistant_access_read()}
                 </p>
                 <p class={styles.muted}>
-                  {m.account_tokens_state_expires({ date: formatEpoch(connection.expires_at) })} ·{" "}
+                  {connection.expires_at
+                    ? m.account_tokens_state_expires({
+                        date: formatDateTime(connection.expires_at),
+                      })
+                    : m.account_tokens_state_permanent()}{" "}
+                  ·{" "}
                   {connection.last_used_at
-                    ? m.account_tokens_last_used({ date: formatEpoch(connection.last_used_at) })
+                    ? m.account_tokens_last_used({ date: formatDateTime(connection.last_used_at) })
                     : m.account_tokens_never_used()}
                 </p>
                 <div class={styles.actions}>

@@ -142,7 +142,7 @@ func TestIntegrationHTTPContractsAndCapabilityPrivacy(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if withToken.Token == nil || len(withToken.Token.Scopes) != 1 || withToken.Token.Libraries[0] != "default" || withToken.Token.ExpiresAt != 1800000000 {
+	if withToken.Token == nil || len(withToken.Token.Scopes) != 1 || withToken.Token.Libraries[0] != "default" || withToken.Token.ExpiresAt == nil || withToken.Token.ExpiresAt.Unix() != 1800000000 {
 		t.Fatalf("token capabilities: %s", tokenResponse.Body.String())
 	}
 

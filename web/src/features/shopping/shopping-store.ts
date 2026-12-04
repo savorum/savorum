@@ -18,7 +18,7 @@ import {
 export type ShoppingList = components["schemas"]["ShoppingList"]
 export type ShoppingItem = components["schemas"]["ShoppingItem"]
 export type ShoppingChange = components["schemas"]["ShoppingChange"]
-type Addition = components["schemas"]["Addition"]
+type Addition = components["schemas"]["GroceryAddition"]
 type Pending = QueuedChange
 
 const [selection, setSelection] = createSignal<{ owner: string; id: string }>()

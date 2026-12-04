@@ -9,6 +9,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"reflect"
 	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -199,6 +200,8 @@ func New(service RecipeService, health HealthChecker, printer PrintService, opti
 
 	humaMux := http.NewServeMux()
 	config := huma.DefaultConfig("Savorum API", Version)
+	config.Components.Schemas = huma.NewMapRegistry("#/components/schemas/", schemaName)
+	config.Components.Schemas.RegisterTypeAlias(reflect.TypeFor[access.Role](), reflect.TypeFor[libraryRole]())
 	config.OpenAPIPath = ""
 	config.DocsPath = ""
 	config.SchemasPath = ""

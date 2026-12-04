@@ -94,6 +94,6 @@ func describeCredentialFailure(path string, operation *huma.Operation) {
 	}
 
 	operation.Responses[status] = &huma.Response{Description: description, Content: map[string]*huma.MediaType{
-		"application/problem+json": {Schema: &huma.Schema{Ref: "#/components/schemas/AccountProblem"}},
+		"application/problem+json": {Schema: &huma.Schema{Ref: "#/components/schemas/ErrorModel"}},
 	}}
 }

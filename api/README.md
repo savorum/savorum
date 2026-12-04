@@ -16,6 +16,8 @@ contract at `/openapi.json`.
 - Collections return summaries (`RecipeSummary`, `RecipeRevisionSummary`,
   `BookSummary`). Don't add a generic field-expansion option or embed complete
   recipe documents in a collection.
+- Response timestamps use RFC 3339 `date-time`. Unset timestamps are null or
+  absent according to their schema.
 
 ## Regenerate the contract
 
