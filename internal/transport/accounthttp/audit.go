@@ -12,19 +12,15 @@ func (h *Handler) audit(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 
 	f := identity.AuditFilter{LibraryID: q.Get("library"), ActorID: q.Get("actor"), Category: q.Get("category"), TargetID: q.Get("target")}
-	for key, dest := range map[string]*int64{"since": &f.Since, "until": &f.Until} {
-		if q.Get(key) == "" {
-			continue
-		}
+	since, sinceOK := auditBound(q.Get("since"), true)
 
-		value, err := time.Parse(time.RFC3339, q.Get(key))
-		if err != nil || value.Unix() < 0 {
-			problem(w, 400, problemInvalidAuditFilter)
-			return
-		}
-
-		*dest = value.Unix()
+	until, untilOK := auditBound(q.Get("until"), false)
+	if !sinceOK || !untilOK {
+		problem(w, 400, problemInvalidAuditFilter)
+		return
 	}
+
+	f.Since, f.Until = since, until
 
 	if before := q.Get("before"); before != "" {
 		value, err := strconv.ParseInt(before, 10, 64)
@@ -48,4 +44,25 @@ func (h *Handler) audit(w http.ResponseWriter, r *http.Request) {
 	}
 
 	respond(w, response)
+}
+
+// auditBound converts an inclusive RFC 3339 bound to whole Unix seconds, where
+// the store reads 0 as unbounded. A fractional lower bound rounds up, and an
+// upper bound must fall after the epoch's first second.
+func auditBound(text string, lower bool) (int64, bool) {
+	if text == "" {
+		return 0, true
+	}
+
+	value, err := time.Parse(time.RFC3339, text)
+	if err != nil {
+		return 0, false
+	}
+
+	seconds := value.Unix()
+	if lower && value.Nanosecond() > 0 {
+		seconds++
+	}
+
+	return seconds, seconds > 0 || lower && seconds == 0
 }
