@@ -178,7 +178,7 @@ func registerGroceryAdditions(api huma.API, service ShoppingService, maximum int
 		ShoppingListHeaders
 		IdempotencyKey string `header:"Idempotency-Key" required:"true" maxLength:"200"`
 		Body           struct {
-			Items []shopping.Addition `json:"items" minItems:"1"`
+			Items []shopping.Addition `json:"items" minItems:"1" nullable:"false"`
 		}
 	},
 	) (*shoppingOutput, error) {

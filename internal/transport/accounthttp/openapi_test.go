@@ -20,6 +20,17 @@ func TestEveryAccountRouteHasAnOpenAPIContract(t *testing.T) {
 	api := humago.New(http.NewServeMux(), huma.DefaultConfig("test", "1"))
 	RegisterOpenAPI(api)
 
+	managedUser := api.OpenAPI().Components.Schemas.Map()["ManagedUser"]
+	if managedUser == nil {
+		t.Fatal("ManagedUser schema is missing")
+	}
+
+	for _, field := range []string{"id", "display_name", "instance_admin", "disabled"} {
+		if managedUser.Properties[field] == nil {
+			t.Errorf("ManagedUser is missing %s", field)
+		}
+	}
+
 	routes := handler.routes.Routes()
 	if len(routes) == 0 {
 		t.Fatal("no account routes found")

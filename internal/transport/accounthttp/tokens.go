@@ -37,7 +37,12 @@ func (h *Handler) tokenList(w http.ResponseWriter, r *http.Request) {
 		policy.MaximumDays = 365
 	}
 
-	respond(w, map[string]any{"tokens": tokens, "policy": policy})
+	response := tokenListResponse{Tokens: make([]PersonalToken, 0, len(tokens)), Policy: policy}
+	for _, token := range tokens {
+		response.Tokens = append(response.Tokens, personalTokenResponse(token))
+	}
+
+	respond(w, response)
 }
 
 func (h *Handler) tokenCreate(w http.ResponseWriter, r *http.Request) {
@@ -62,7 +67,7 @@ func (h *Handler) tokenCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	respond(w, grant)
+	respond(w, tokenGrant{PersonalToken: personalTokenResponse(grant.PersonalToken), Secret: grant.Secret})
 }
 
 func (h *Handler) tokenRevoke(w http.ResponseWriter, r *http.Request) {

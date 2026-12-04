@@ -11,7 +11,7 @@ const sessionID = "b".repeat(64)
 const events: AuditEvent[] = [
   {
     id: 3,
-    created_at: 1800000000,
+    created_at: new Date(1800000000 * 1000).toISOString(),
     actor_id: "system",
     action: "auth.login.failed",
     target_type: "authentication",
@@ -21,7 +21,7 @@ const events: AuditEvent[] = [
   },
   {
     id: 2,
-    created_at: 1799999900,
+    created_at: new Date(1799999900 * 1000).toISOString(),
     actor_id: userID,
     action: "user.disabled",
     target_type: "user",
@@ -31,7 +31,7 @@ const events: AuditEvent[] = [
   },
   {
     id: 1,
-    created_at: 1799999800,
+    created_at: new Date(1799999800 * 1000).toISOString(),
     actor_id: userID,
     action: "library.member.role_changed",
     target_type: "user",

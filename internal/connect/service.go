@@ -46,11 +46,11 @@ func (s Setup) validate() error {
 
 // Status reports connection and certificate readiness.
 type Status struct {
-	Configured         bool   `json:"configured"`
-	State              string `json:"state"`
-	RemoteOrigin       string `json:"remote_origin,omitempty"`
-	CertificateReady   bool   `json:"certificate_ready"`
-	CertificateExpires string `json:"certificate_expires,omitempty"`
+	Configured         bool      `json:"configured"`
+	State              string    `json:"state"`
+	RemoteOrigin       string    `json:"remote_origin,omitempty"`
+	CertificateReady   bool      `json:"certificate_ready"`
+	CertificateExpires time.Time `json:"certificate_expires,omitzero"`
 }
 
 // Service manages saved enrollment and the Connect client.
@@ -315,7 +315,7 @@ func (s *Service) serve(ctx context.Context, setup *Setup, handler http.Handler)
 		s.update(setup, func(status *Status) {
 			status.CertificateReady = cert.Ready
 			if cert.Ready {
-				status.CertificateExpires = cert.NotAfter.UTC().Format(time.RFC3339)
+				status.CertificateExpires = cert.NotAfter.UTC()
 			}
 		})
 	}

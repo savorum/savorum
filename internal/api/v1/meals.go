@@ -39,11 +39,11 @@ type Meal struct {
 	ID            string     `json:"id"`
 	Name          string     `json:"name,omitempty" maxLength:"200"`
 	DisplayTitle  string     `json:"display_title" readOnly:"true"`
-	Date          *string    `json:"date,omitempty" pattern:"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"`
+	Date          *string    `json:"date,omitempty" format:"date" pattern:"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"`
 	MealType      string     `json:"meal_type,omitempty" enum:",breakfast,lunch,dinner,snack"`
 	Skipped       bool       `json:"skipped"`
 	Notes         string     `json:"notes,omitempty" maxLength:"10000"`
-	Dishes        []MealDish `json:"dishes" minItems:"1" maxItems:"50"`
+	Dishes        []MealDish `json:"dishes" minItems:"1" nullable:"false" maxItems:"50"`
 	Revision      uint64     `json:"revision" minimum:"1"`
 	CreatedAt     time.Time  `json:"created_at"`
 	UpdatedAt     time.Time  `json:"updated_at"`
@@ -56,11 +56,11 @@ type Meal struct {
 // MealInput is the writable form of a planned meal occurrence.
 type MealInput struct {
 	Name     string     `json:"name,omitempty" maxLength:"200"`
-	Date     *string    `json:"date,omitempty" pattern:"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"`
+	Date     *string    `json:"date,omitempty" format:"date" pattern:"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"`
 	MealType string     `json:"meal_type,omitempty" enum:",breakfast,lunch,dinner,snack"`
 	Skipped  bool       `json:"skipped,omitempty"`
 	Notes    string     `json:"notes,omitempty" maxLength:"10000"`
-	Dishes   []MealDish `json:"dishes" minItems:"1" maxItems:"50"`
+	Dishes   []MealDish `json:"dishes" minItems:"1" nullable:"false" maxItems:"50"`
 }
 
 // MealDish is one independently scaled recipe or plain-text dish in a meal.
@@ -71,7 +71,7 @@ type MealDish struct {
 	ShoppingChoices []string        `json:"shopping_choices,omitempty" readOnly:"true"`
 	LeftoverOf      string          `json:"leftover_of,omitempty" maxLength:"201" doc:"Source dish ID for leftovers. Omit entry_id on this dish to avoid repeating the recipe requirement."`
 	DisplayName     string          `json:"display_name" minLength:"1" maxLength:"200" doc:"A recipe dish named exactly as its recipe takes the recipe's new title when the recipe is renamed."`
-	Scale           *string         `json:"scale,omitempty" maxLength:"100" doc:"Positive rational string multiplying the recipe quantities, such as 1/2 for half a batch. This is not a serving count."`
+	Scale           *string         `json:"scale,omitempty" maxLength:"100" pattern:"^([1-9][0-9]*|[1-9][0-9]*/[1-9][0-9]*)$" doc:"Positive rational string multiplying the recipe quantities, such as 1/2 for half a batch. This is not a serving count."`
 	Notes           string          `json:"notes,omitempty" maxLength:"5000"`
 	PlainItems      []MealPlainItem `json:"plain_items,omitempty" maxItems:"100" doc:"Only for a dish without entry_id."`
 	RecipeStatus    string          `json:"recipe_status,omitempty" enum:"available,trashed,removed" readOnly:"true"`
@@ -90,7 +90,7 @@ type SavedMeal struct {
 	ID        string     `json:"id"`
 	Name      string     `json:"name" minLength:"1" maxLength:"200"`
 	Notes     string     `json:"notes,omitempty" maxLength:"10000"`
-	Dishes    []MealDish `json:"dishes" minItems:"1" maxItems:"50"`
+	Dishes    []MealDish `json:"dishes" minItems:"1" nullable:"false" maxItems:"50"`
 	Revision  uint64     `json:"revision" minimum:"1"`
 	CreatedAt time.Time  `json:"created_at"`
 	UpdatedAt time.Time  `json:"updated_at"`
@@ -100,7 +100,7 @@ type SavedMeal struct {
 type SavedMealInput struct {
 	Name   string     `json:"name" minLength:"1" maxLength:"200"`
 	Notes  string     `json:"notes,omitempty" maxLength:"10000"`
-	Dishes []MealDish `json:"dishes" minItems:"1" maxItems:"50"`
+	Dishes []MealDish `json:"dishes" minItems:"1" nullable:"false" maxItems:"50"`
 }
 
 type mealOutput struct {
@@ -149,7 +149,7 @@ type mealDeleteInput struct {
 	IfMatch string `header:"If-Match" doc:"The current response body revision in double quotes, such as \"4\". Do not use the GET response ETag or put revision in the body."`
 }
 type mealPlacementInput struct {
-	Date     *string `json:"date,omitempty" pattern:"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"`
+	Date     *string `json:"date,omitempty" format:"date" pattern:"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"`
 	MealType string  `json:"meal_type,omitempty" enum:",breakfast,lunch,dinner,snack"`
 }
 type copyMealInput struct {

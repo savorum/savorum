@@ -67,7 +67,7 @@ func streamImportPreview(service ExchangeService) http.HandlerFunc {
 type ImportPreviewCommitInput struct {
 	ItemIDs             []string                       `json:"item_ids,omitempty"`
 	Resolutions         []ImportPreviewResolutionInput `json:"resolutions,omitempty"`
-	OnDuplicate         string                         `json:"on_duplicate,omitempty"`
+	OnDuplicate         string                         `json:"on_duplicate,omitempty" enum:"reject,skip,replace"`
 	RetainSourceItemIDs []string                       `json:"retain_source_item_ids,omitempty" maxItems:"500" doc:"Uploaded preview item IDs whose original files should be retained with the imported revision"`
 }
 

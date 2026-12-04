@@ -3,6 +3,7 @@ package v1
 import (
 	"context"
 	"net/http"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/buildinfo"
@@ -64,9 +65,9 @@ type CapabilityLinks struct {
 
 // CapabilityToken is what the requesting token may do.
 type CapabilityToken struct {
-	Scopes    []string `json:"scopes"`
-	Libraries []string `json:"libraries" doc:"Library IDs the token is limited to; empty means every library its owner can reach"`
-	ExpiresAt int64    `json:"expires_at,omitempty" doc:"Unix time the token expires; absent when it does not expire"`
+	Scopes    []string   `json:"scopes"`
+	Libraries []string   `json:"libraries" doc:"Library IDs the token is limited to; empty means every library its owner can reach"`
+	ExpiresAt *time.Time `json:"expires_at,omitempty" doc:"Expiry of the token; omitted when it does not expire"`
 }
 
 // CapabilityLimits reports enforced bounds rather than internal configuration.
@@ -113,7 +114,7 @@ func registerCapabilities(api huma.API, options Options, printRecipes int) {
 		}
 
 		if token, ok := identity.PersonalTokenFromContext(ctx); ok {
-			value.Token = &CapabilityToken{Scopes: token.Scopes, Libraries: token.Libraries, ExpiresAt: token.ExpiresAt}
+			value.Token = &CapabilityToken{Scopes: token.Scopes, Libraries: token.Libraries, ExpiresAt: identity.OptionalTime(token.ExpiresAt)}
 			if value.Token.Libraries == nil {
 				value.Token.Libraries = []string{}
 			}

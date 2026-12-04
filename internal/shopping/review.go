@@ -22,7 +22,7 @@ type ShoppingPortion struct {
 	ID       string `json:"id" minLength:"1" maxLength:"100"`
 	RecipeID string `json:"recipe_id" minLength:"1" maxLength:"100"`
 	Revision uint64 `json:"revision,omitempty"`
-	Scale    string `json:"scale,omitempty" maxLength:"100"`
+	Scale    string `json:"scale,omitempty" maxLength:"100" doc:"Positive rational multiplier such as 1/2, 2, or 0.5; omitted uses 1"`
 }
 
 // ShoppingReviewInput names sources without modifying the grocery list.

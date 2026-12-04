@@ -19,17 +19,17 @@ import (
 
 // JobResource gives bulk, transfer and existing import jobs a common lifecycle.
 type JobResource struct {
-	ID          string `json:"id"`
-	Kind        string `json:"kind"`
-	State       string `json:"state"`
-	Revision    uint64 `json:"revision"`
-	CreatedAt   string `json:"created_at"`
-	ExpiresAt   string `json:"expires_at,omitempty"`
-	Finished    int    `json:"finished"`
-	Total       int    `json:"total"`
-	Code        string `json:"code,omitempty"`
-	ImportJobID string `json:"import_job_id,omitempty"`
-	DownloadURL string `json:"download_url,omitempty"`
+	ID          string    `json:"id"`
+	Kind        string    `json:"kind"`
+	State       string    `json:"state"`
+	Revision    uint64    `json:"revision"`
+	CreatedAt   time.Time `json:"created_at"`
+	ExpiresAt   time.Time `json:"expires_at,omitzero"`
+	Finished    int       `json:"finished"`
+	Total       int       `json:"total"`
+	Code        string    `json:"code,omitempty"`
+	ImportJobID string    `json:"import_job_id,omitempty"`
+	DownloadURL string    `json:"download_url,omitempty"`
 }
 
 // BulkItemResult carries independent status and structured details for one bulk or import item.
@@ -72,7 +72,7 @@ type (
 )
 
 func jobResource(job automation.Job) JobResource {
-	value := JobResource{ID: job.ID, Kind: job.Kind, State: job.State, Revision: job.Revision, CreatedAt: job.CreatedAt.Format("2006-01-02T15:04:05Z07:00"), ExpiresAt: job.ExpiresAt.Format("2006-01-02T15:04:05Z07:00"), Finished: job.Finished, Total: job.Total, Code: job.Code, ImportJobID: job.ImportJobID}
+	value := JobResource{ID: job.ID, Kind: job.Kind, State: job.State, Revision: job.Revision, CreatedAt: job.CreatedAt.UTC(), ExpiresAt: job.ExpiresAt.UTC(), Finished: job.Finished, Total: job.Total, Code: job.Code, ImportJobID: job.ImportJobID}
 	if job.DownloadHandle != "" && job.State == "completed" {
 		value.DownloadURL = "/api/v1/jobs/" + job.ID + "/downloads/" + job.DownloadHandle
 	}
@@ -119,9 +119,12 @@ func automationError(err error) error {
 }
 
 func registerAutomation(api huma.API, recipes RecipeService, options Options) {
-	for _, action := range []string{"read", "tags", "facets", "book", "trash", "restore"} {
-		registerBulk(api, recipes, options, action)
-	}
+	registerBulk[BulkRecipeTargets](api, recipes, options, "read")
+	registerBulk[bulkRecipeTagsRequest](api, recipes, options, "tags")
+	registerBulk[bulkRecipeFacetsRequest](api, recipes, options, "facets")
+	registerBulk[bulkRecipeBookRequest](api, recipes, options, "book")
+	registerBulk[BulkRecipeTargets](api, recipes, options, "trash")
+	registerBulk[BulkRecipeTargets](api, recipes, options, "restore")
 
 	registerGetJob(api, options)
 	registerListJobResults(api, options)
@@ -160,7 +163,7 @@ func importJobProjection(job importjob.Job) JobResource {
 	progress := job.Progress
 
 	return JobResource{
-		ID: job.ID, Kind: "import", State: string(job.State), CreatedAt: job.CreatedAt.Format(time.RFC3339),
+		ID: job.ID, Kind: "import", State: string(job.State), CreatedAt: job.CreatedAt.UTC(),
 		Total: job.TotalItems, Finished: progress.Imported + progress.Skipped + progress.Failed + progress.Cancelled,
 	}
 }
@@ -351,7 +354,52 @@ func registerDownloadJobArtifact(api huma.API, options Options) {
 	})
 }
 
-func registerBulk(api huma.API, recipes RecipeService, options Options, action string) {
+// bulkRecipeRequest is the request body of one bulk recipe action.
+type bulkRecipeRequest interface {
+	bulkRequest() automation.BulkRequest
+}
+
+// BulkRecipeTargets identifies the recipes in one bulk operation.
+type BulkRecipeTargets struct {
+	Items []automation.Target `json:"items" minItems:"1" maxItems:"10000" nullable:"false"`
+}
+
+func (r BulkRecipeTargets) bulkRequest() automation.BulkRequest {
+	return automation.BulkRequest{Items: r.Items}
+}
+
+type bulkRecipeTagsRequest struct {
+	BulkRecipeTargets
+	AddTags    []string `json:"add_tags,omitempty" maxItems:"100"`
+	RemoveTags []string `json:"remove_tags,omitempty" maxItems:"100"`
+}
+
+func (r bulkRecipeTagsRequest) bulkRequest() automation.BulkRequest {
+	return automation.BulkRequest{Items: r.Items, AddTags: r.AddTags, RemoveTags: r.RemoveTags}
+}
+
+type bulkRecipeFacetsRequest struct {
+	BulkRecipeTargets
+	AddFacets    []string `json:"add_facets,omitempty" maxItems:"100"`
+	RemoveFacets []string `json:"remove_facets,omitempty" maxItems:"100"`
+}
+
+func (r bulkRecipeFacetsRequest) bulkRequest() automation.BulkRequest {
+	return automation.BulkRequest{Items: r.Items, AddFacets: r.AddFacets, RemoveFacets: r.RemoveFacets}
+}
+
+type bulkRecipeBookRequest struct {
+	BulkRecipeTargets
+	BookID       string `json:"book_id" minLength:"1"`
+	BookRevision uint64 `json:"book_revision" minimum:"1"`
+	Member       bool   `json:"member,omitempty" doc:"True to add the recipes to the book, false or omitted to remove them"`
+}
+
+func (r bulkRecipeBookRequest) bulkRequest() automation.BulkRequest {
+	return automation.BulkRequest{Items: r.Items, BookID: r.BookID, BookRevision: r.BookRevision, Member: r.Member}
+}
+
+func registerBulk[T bulkRecipeRequest](api huma.API, recipes RecipeService, options Options, action string) {
 	service, ok := recipes.(automation.Library)
 	if !ok {
 		return
@@ -359,21 +407,12 @@ func registerBulk(api huma.API, recipes RecipeService, options Options, action s
 
 	huma.Register(api, huma.Operation{OperationID: "apply-bulk-" + action + "-recipes", Metadata: bulkOperation(action), Method: http.MethodPost, Path: "/api/v1/bulk/recipes/" + action, Summary: "Bulk " + action + " recipes", Description: "Partial success: each item uses normal resource authorization and its own revision. Tags, facets, and book use the organization's revision; trash/restore use the recipe revision. Book membership also requires the initial book revision, advanced only by this batch's successful items. Work above the advertised synchronous limit, or with an Idempotency-Key, returns 202 with a persistent job. No arbitrary operation names are accepted.", Tags: []string{"Bulk"}, Errors: []int{403, 409, 422, 429}}, func(ctx context.Context, input *struct {
 		IdempotencyKey string `header:"Idempotency-Key" maxLength:"200"`
-		Body           struct {
-			Items        []automation.Target `json:"items" minItems:"1" maxItems:"10000"`
-			AddTags      []string            `json:"add_tags,omitempty" maxItems:"100"`
-			RemoveTags   []string            `json:"remove_tags,omitempty" maxItems:"100"`
-			AddFacets    []string            `json:"add_facets,omitempty" maxItems:"100"`
-			RemoveFacets []string            `json:"remove_facets,omitempty" maxItems:"100"`
-			BookID       string              `json:"book_id,omitempty"`
-			BookRevision uint64              `json:"book_revision,omitempty"`
-			Member       bool                `json:"member,omitempty"`
-		}
+		Body           T
 	},
 	) (*bulkOutput, error) {
-		body := input.Body
+		request := input.Body.bulkRequest()
+		request.Action = action
 
-		request := automation.BulkRequest{Action: action, Items: body.Items, AddTags: body.AddTags, RemoveTags: body.RemoveTags, AddFacets: body.AddFacets, RemoveFacets: body.RemoveFacets, BookID: body.BookID, BookRevision: body.BookRevision, Member: body.Member}
 		if err := automation.ValidateBulk(request); err != nil {
 			return nil, automationError(err)
 		}

@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/app"
@@ -191,6 +192,36 @@ func TestAnAdministratorManagesTokensLibrariesAndInvitations(t *testing.T) {
 	admin.send(http.MethodGet, "/api/v1/account/connections", nil)
 
 	token := admin.send(http.MethodPost, "/api/v1/account/tokens", map[string]any{"name": "Script", "days": 30, "nonexpiring": false, "scopes": []string{"recipes:read"}, "libraries": []string{}})
+
+	var timestamps struct {
+		CreatedAt  time.Time       `json:"created_at"`
+		ExpiresAt  time.Time       `json:"expires_at"`
+		LastUsedAt json.RawMessage `json:"last_used_at"`
+		RevokedAt  json.RawMessage `json:"revoked_at"`
+	}
+	if err := json.Unmarshal(token.Body.Bytes(), &timestamps); err != nil {
+		t.Fatal(err)
+	}
+
+	if timestamps.CreatedAt.IsZero() || !timestamps.ExpiresAt.After(timestamps.CreatedAt) {
+		t.Fatalf("invalid token timestamps: created %s, expires %s", timestamps.CreatedAt, timestamps.ExpiresAt)
+	}
+
+	if string(timestamps.LastUsedAt) != "null" || string(timestamps.RevokedAt) != "null" {
+		t.Fatalf("unset token timestamps: last used %s, revoked %s", timestamps.LastUsedAt, timestamps.RevokedAt)
+	}
+
+	since := timestamps.CreatedAt.Add(-time.Minute).Format(time.RFC3339)
+	if events := admin.send(http.MethodGet, "/api/v1/account/audit?since="+since, nil); !strings.Contains(events.Body.String(), `"action":"token.created"`) {
+		t.Fatalf("audit since %s omits the new token: %s", since, events.Body.String())
+	}
+
+	until := timestamps.CreatedAt.Add(-time.Hour).Format(time.RFC3339)
+	if events := admin.send(http.MethodGet, "/api/v1/account/audit?until="+until, nil); strings.Contains(events.Body.String(), `"action":"token.created"`) {
+		t.Fatalf("audit until %s includes the new token: %s", until, events.Body.String())
+	}
+
+	admin.raw(http.MethodGet, "/api/v1/account/audit?since=1800000000", nil, "", http.StatusBadRequest)
 	admin.send(http.MethodGet, "/api/v1/account/tokens", nil)
 	admin.send(http.MethodDelete, "/api/v1/account/tokens/"+field[string](t, token.Body.Bytes(), "id"), nil)
 

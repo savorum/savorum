@@ -2,6 +2,7 @@ package federationhttp
 
 import (
 	"net/http"
+	"reflect"
 
 	"github.com/danielgtaylor/huma/v2"
 )
@@ -14,8 +15,11 @@ type route struct {
 
 // RegisterOpenAPI documents the provider routes from the table that serves them.
 func RegisterOpenAPI(api huma.API) {
+	document := api.OpenAPI()
+	_ = document.Components.Schemas.Schema(reflect.TypeFor[huma.ErrorModel](), true, "")
+
 	for _, route := range routes() {
-		api.OpenAPI().AddOperation(route.operation)
+		document.AddOperation(route.operation)
 	}
 }
 
@@ -33,7 +37,7 @@ func routes() []route {
 		"csrf_token":          str,
 		"invitation_accepted": {Type: huma.TypeBoolean},
 	}}
-	problem := map[string]*huma.MediaType{"application/problem+json": {Schema: &huma.Schema{Type: huma.TypeObject, Required: []string{"type", "title", "status", "code", "detail"}, Properties: map[string]*huma.Schema{"type": str, "title": str, "status": {Type: huma.TypeInteger}, "code": str, "detail": str}}}}
+	problem := map[string]*huma.MediaType{"application/problem+json": {Schema: &huma.Schema{Ref: "#/components/schemas/ErrorModel"}}}
 	signedIn := &huma.Response{Description: "Successful sign-in creates an ordinary secure session and opens account settings, or the library home for a managed provider. A sign-in or link started at the native entry instead redirects to its return target with `code` and `state`, or with `error` (`access_denied` or `authentication_failed`) and `state`, and sets no browser session. A link code changes nothing until `finish-native-provider-link` confirms it."}
 
 	var routes []route

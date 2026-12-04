@@ -35,7 +35,12 @@ func (h *Handler) listInvitations(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	respond(w, map[string]any{"invitations": items})
+	response := invitationListResponse{Invitations: make([]invitation, 0, len(items))}
+	for _, item := range items {
+		response.Invitations = append(response.Invitations, invitationResponse(item))
+	}
+
+	respond(w, response)
 }
 
 func (h *Handler) createInvitation(w http.ResponseWriter, r *http.Request) {
@@ -54,7 +59,7 @@ func (h *Handler) createInvitation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	respond(w, invitationCreateResponse{Invitation: v, Token: token, URL: h.invitationURL(r.Context(), token)})
+	respond(w, invitationCreateResponse{Invitation: invitationResponse(v), Token: token, URL: h.invitationURL(r.Context(), token)})
 }
 
 func (h *Handler) revokeInvitation(w http.ResponseWriter, r *http.Request) {

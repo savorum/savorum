@@ -4,6 +4,17 @@ Notable changes to Savorum Core. Each release publishes
 `ghcr.io/savorum/savorum` and, with PDF and photo import,
 `ghcr.io/savorum/savorum` with a `-documents` tag.
 
+## Unreleased
+
+### Changed
+
+- Use RFC 3339 timestamps in account, token, invitation, and audit responses and in the audit `since` and `until` filters.
+- Rename generic OpenAPI schemas. JSON payloads are unchanged.
+
+### Fixed
+
+- Fix missing fields, enums, patterns, and non-null lists in the OpenAPI document, and document account errors as `ErrorModel`.
+
 ## 0.9.0
 
 ### Added

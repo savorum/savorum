@@ -516,15 +516,15 @@ func (h *Handler) users(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	out := []map[string]any{}
-
+	response := usersResponse{Users: make([]managedUser, 0, len(users))}
 	for _, u := range users {
-		v := userJSON(u.Principal)
-		v["disabled"] = u.Status != "active"
-		out = append(out, v)
+		response.Users = append(response.Users, managedUser{
+			ID: u.UserID, DisplayName: u.DisplayName,
+			InstanceAdmin: u.InstanceAdmin, Disabled: u.Status != "active",
+		})
 	}
 
-	respond(w, map[string]any{"users": out})
+	respond(w, response)
 }
 
 func (h *Handler) createUser(w http.ResponseWriter, r *http.Request) {

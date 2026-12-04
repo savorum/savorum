@@ -16,9 +16,9 @@ type invitationCreateRequest struct {
 	Days int         `json:"days,omitempty" minimum:"1" maximum:"30"`
 }
 type invitationCreateResponse struct {
-	Invitation identity.Invitation `json:"invitation"`
-	Token      string              `json:"token"`
-	URL        string              `json:"url,omitempty" doc:"Link to share, built from the configured public URL. Absent when none is configured."`
+	Invitation invitation `json:"invitation"`
+	Token      string     `json:"token"`
+	URL        string     `json:"url,omitempty" doc:"Link to share, built from the configured public URL. Absent when none is configured."`
 }
 type invitationAcceptRequest struct {
 	Token string `json:"token" writeOnly:"true"`
@@ -30,16 +30,16 @@ type invitationRegisterRequest struct {
 	Password    string `json:"password" writeOnly:"true"`
 }
 type invitationListResponse struct {
-	Invitations []identity.Invitation `json:"invitations"`
+	Invitations []invitation `json:"invitations" nullable:"false"`
 }
 type signInMethodsResponse struct {
-	Methods []identity.SignInMethod `json:"methods"`
+	Methods []identity.SignInMethod `json:"methods" nullable:"false"`
 }
 type groupMappingsResponse struct {
-	Mappings []identity.GroupMapping `json:"mappings"`
+	Mappings []identity.GroupMapping `json:"mappings" nullable:"false"`
 }
 type providerDependenciesResponse struct {
-	Users []identity.User `json:"users"`
+	Users []identity.User `json:"users" nullable:"false"`
 }
 type revokedResponse struct {
 	Revoked bool `json:"revoked"`
@@ -105,7 +105,7 @@ func provisioningRoutes() []route {
 
 				op.Responses = map[string]*huma.Response{
 					"200":     {Description: "Completed", Content: map[string]*huma.MediaType{"application/json": {Schema: schema}}},
-					"default": {Description: "Stable account problem code; authentication, authority, validation or lifecycle conflict.", Content: map[string]*huma.MediaType{"application/problem+json": {Schema: document.Components.Schemas.Schema(reflect.TypeFor[accountProblem](), true, "AccountProblem")}}},
+					"default": {Description: "Stable account problem code; authentication, authority, validation or lifecycle conflict.", Content: map[string]*huma.MediaType{"application/problem+json": {Schema: document.Components.Schemas.Schema(reflect.TypeFor[huma.ErrorModel](), true, "")}}},
 				}
 
 				return op

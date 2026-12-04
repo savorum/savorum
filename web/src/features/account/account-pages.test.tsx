@@ -68,7 +68,7 @@ vi.mock("./account-state", async () => {
         }
       if (path === "/account/authorization") return { redirect_uri: "" }
       if (path === "/account/tokens" && method === "POST")
-        return { secret: "svt_example", expires_at: 1800000000 }
+        return { secret: "svt_example", expires_at: new Date(1800000000 * 1000).toISOString() }
       if (path === "/instance/connect")
         return { configured: false, state: "disabled", certificate_ready: false }
       if (path.includes("/audit?")) return { events: [] }
@@ -622,7 +622,7 @@ test("audit paging uses applied filters while a new filter is being drafted", as
   vi.mocked(accountRequest).mockResolvedValueOnce({
     events: Array.from({ length: 100 }, (_, index) => ({
       id: 100 - index,
-      created_at: 1800000000,
+      created_at: new Date(1800000000 * 1000).toISOString(),
       actor_id: "u1",
       target_type: "user",
       target_id: "u2",
@@ -701,10 +701,10 @@ test("inactive tokens use bounded history pages", async () => {
       name: `Old token ${i}`,
       scopes: ["recipes:read"],
       libraries: [],
-      created_at: 1,
-      expires_at: 0,
-      last_used_at: 0,
-      revoked_at: 100 + i,
+      created_at: new Date(1 * 1000).toISOString(),
+      expires_at: null,
+      last_used_at: null,
+      revoked_at: new Date((100 + i) * 1000).toISOString(),
     })),
     policy: { default_days: 90, maximum_days: 365, allow_nonexpiring: false },
   })
@@ -764,8 +764,8 @@ test("connections with nullable restrictions still render", async () => {
         name: "Assistant",
         scopes: null,
         libraries: null,
-        expires_at: 1800000000,
-        last_used_at: 0,
+        expires_at: new Date(1800000000 * 1000).toISOString(),
+        last_used_at: null,
       },
     ],
   })

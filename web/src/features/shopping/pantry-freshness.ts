@@ -1,6 +1,6 @@
 import type { components } from "@/api/schema"
 
-type Entry = components["schemas"]["Entry"]
+type Entry = components["schemas"]["PantryEntry"]
 
 export const useSoonDays = 7
 

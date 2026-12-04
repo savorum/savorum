@@ -72,10 +72,10 @@ const developer = {
   }),
 }
 
-type Subscription = components["schemas"]["Subscription"]
-type Delivery = components["schemas"]["Delivery"]
-type Detail = components["schemas"]["Detail"]
-type Input = components["schemas"]["Input"]
+type Subscription = components["schemas"]["WebhookSubscription"]
+type Delivery = components["schemas"]["WebhookDelivery"]
+type Detail = components["schemas"]["WebhookDeliveryDetail"]
+type Input = components["schemas"]["WebhookSubscriptionInput"]
 type Draft = Input & { id: string; revision: number }
 
 export function IntegrationsPage() {

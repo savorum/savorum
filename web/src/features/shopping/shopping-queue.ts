@@ -3,7 +3,7 @@ import type { components } from "@/api/schema"
 type ShoppingList = components["schemas"]["ShoppingList"]
 type ShoppingItem = components["schemas"]["ShoppingItem"]
 type ShoppingChange = components["schemas"]["ShoppingChange"]
-type Addition = components["schemas"]["Addition"]
+type Addition = components["schemas"]["GroceryAddition"]
 
 /**
  * Queue contract and shared vectors are in docs/reference/offline-grocery-queue.md.

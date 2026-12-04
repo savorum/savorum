@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/httpsecurity"
@@ -302,10 +303,17 @@ func TestAssistantOAuthApprovalAndMCPBoundary(t *testing.T) {
 	}
 
 	var connections struct {
-		Connections []identity.Connection `json:"connections"`
+		Connections []struct {
+			ID        string    `json:"id"`
+			ExpiresAt time.Time `json:"expires_at"`
+		} `json:"connections"`
 	}
-	if err = json.Unmarshal(response.Body.Bytes(), &connections); err != nil || len(connections.Connections) != 1 {
-		t.Fatal("missing connected assistant")
+	if err = json.Unmarshal(response.Body.Bytes(), &connections); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(connections.Connections) != 1 || connections.Connections[0].ExpiresAt.IsZero() {
+		t.Fatal("missing connected assistant or expiry")
 	}
 
 	if out := call("DELETE", "/api/v1/account/connections/"+url.PathEscape(connections.Connections[0].ID), "", "", true, true); out.Code != 200 {

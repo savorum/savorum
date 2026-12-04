@@ -69,8 +69,8 @@ export function AuditView(props: { library?: string }) {
       ? new URLSearchParams(query())
       : new URLSearchParams({ category: category(), actor: actor(), target: target() })
     if (!before) {
-      if (since()) params.set("since", String(Math.floor(new Date(since()).getTime() / 1000)))
-      if (until()) params.set("until", String(Math.floor(new Date(until()).getTime() / 1000)))
+      if (since()) params.set("since", new Date(since()).toISOString())
+      if (until()) params.set("until", new Date(until()).toISOString())
     }
     if (before) {
       params.set("before", String(before))

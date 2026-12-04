@@ -306,7 +306,12 @@ func (h *Handler) connectionList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	respond(w, assistantConnectionsResponse{Connections: rows})
+	response := assistantConnectionsResponse{Connections: make([]connection, 0, len(rows))}
+	for _, row := range rows {
+		response.Connections = append(response.Connections, connection{PersonalToken: personalTokenResponse(row.PersonalToken), ClientID: row.ClientID})
+	}
+
+	respond(w, response)
 }
 
 func (h *Handler) authorizationDetails(w http.ResponseWriter, r *http.Request) {

@@ -222,7 +222,7 @@ type Book struct {
 type BookSelectionSummary struct {
 	ID           string `json:"id"`
 	Revision     uint64 `json:"revision"`
-	Kind         string `json:"kind"`
+	Kind         string `json:"kind" enum:"personal,publication"`
 	Title        string `json:"title"`
 	Subtitle     string `json:"subtitle,omitempty"`
 	Author       string `json:"author,omitempty"`

@@ -26,8 +26,19 @@ import (
 // than restated in this API's schema. on_duplicate says what to do when a
 // document's identity is already in the library.
 type ImportInput struct {
-	Recipes     []json.RawMessage `json:"recipes" minItems:"1" maxItems:"500" doc:"SREF recipe documents, each carrying its own sref version member"`
-	OnDuplicate string            `json:"on_duplicate,omitempty" enum:"reject,skip,replace" doc:"Defaults to reject, which changes nothing and reports what was already here"`
+	Recipes     []srefImportDocument `json:"recipes" minItems:"1" nullable:"false" maxItems:"500" doc:"SREF recipe documents, each carrying its own sref version member"`
+	OnDuplicate string               `json:"on_duplicate,omitempty" enum:"reject,skip,replace" doc:"Defaults to reject, which changes nothing and reports what was already here"`
+}
+
+type srefImportDocument struct {
+	json.RawMessage
+}
+
+func (srefImportDocument) Schema(huma.Registry) *huma.Schema {
+	return &huma.Schema{
+		Type: huma.TypeObject, AdditionalProperties: true,
+		Description: "A portable recipe document governed by the SREF version it declares. See https://savorum.app/sref/.",
+	}
 }
 
 func streamExternalRecipeImport(service ExchangeService) http.HandlerFunc {
@@ -227,7 +238,7 @@ func registerExchange(api huma.API, exchanger ExchangeService) {
 	}, func(ctx context.Context, input *importInput) (*importOutput, error) {
 		documents := make([][]byte, 0, len(input.Body.Recipes))
 		for _, document := range input.Body.Recipes {
-			documents = append(documents, append([]byte(nil), document...))
+			documents = append(documents, append([]byte(nil), document.RawMessage...))
 		}
 
 		results, err := exchanger.ImportDocuments(ctx, documents, library.DuplicatePolicy(input.Body.OnDuplicate))

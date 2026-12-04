@@ -40,7 +40,7 @@ type exportBookInput struct {
 // ExportBundleInput names an ordered selection, which becomes the order of the
 // bundle's manifest.
 type ExportBundleInput struct {
-	Recipes []string `json:"recipes" minItems:"1" maxItems:"250" doc:"Library entries to export, in the order they should appear in the bundle"`
+	Recipes []string `json:"recipes" minItems:"1" nullable:"false" maxItems:"250" doc:"Library entries to export, in the order they should appear in the bundle"`
 }
 
 func registerExport(api huma.API, exporter ExportService) {
