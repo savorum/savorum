@@ -33,7 +33,7 @@ while IFS= read -r package; do
 	case "$package" in
 		*/internal/storage/sqlite) package_group=storage ;;
 		*/internal/administration) package_group=administration ;;
-		*/internal/app|*/internal/api/v1|*/internal/federation) package_group=contracts ;;
+		*/internal/app|*/internal/api/v1|*/internal/transport/federationhttp) package_group=contracts ;;
 		*) package_group=application ;;
 	esac
 	if [[ "$group" == all || "$group" == "$package_group" ]]; then
