@@ -254,6 +254,23 @@ func TestSocialPostFollowsRecipeLinkAndPreservesProvenance(t *testing.T) {
 	}
 }
 
+func TestShareLinkFollowsItsArticleRedirectToTheRecipe(t *testing.T) {
+	page := webrecipe.Load([]byte(`<title>Rice</title>`), "text/html", "https://share.example/channel?article_id=article")
+	pages := map[string]string{
+		"https://share.example/article": `<script>window.location.replace("https://cook.example/rice")</script>`,
+		"https://cook.example/rice":     `<script type="application/ld+json">{"@type":"Recipe","name":"Rice","recipeIngredient":["1 cup rice"],"recipeInstructions":["Boil."]}</script>`,
+	}
+
+	fetch := func(_ context.Context, address string) (*webrecipe.Page, error) {
+		return webrecipe.Load([]byte(pages[address]), "text/html", address), nil
+	}
+
+	batch, err := fetchSharedRecipe(context.Background(), page, fetch)
+	if err != nil || batch.Recipes[0].Document.Source.URL != "https://cook.example/rice" || batch.Recipes[0].Document.Notes[0] != "Shared from "+page.URL {
+		t.Fatalf("share link not followed: %#v %v", batch, err)
+	}
+}
+
 func TestSocialPostDoesNotRecursivelyFollowMorePosts(t *testing.T) {
 	page := webrecipe.Load([]byte(`<meta property="og:description" content="https://example.com/one https://example.com/two https://example.com/three https://example.com/four">`), "text/html", "https://www.reddit.com/r/recipes/post")
 	calls := 0

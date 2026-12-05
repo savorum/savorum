@@ -164,7 +164,10 @@ The other budgets are constants next to the code that enforces them.
 
 A social post import can request more than the post itself:
 
-- up to three links the post or its author's comments publish
+- up to three links the post or its author's comments publish, including the
+  links of a linked page that publishes no recipe. A link can also come from a
+  script that sends the browser to one other site, or from a query that names
+  a sibling path.
 - the post's canonical page, when the requested page omits its comments
 - when the post yields only a draft, the creator's profile page, then for up to
   two creator websites `robots.txt` and up to six sitemaps, and the one page

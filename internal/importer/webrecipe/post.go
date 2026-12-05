@@ -80,6 +80,9 @@ func ExtractPostContext(ctx context.Context, page *Page) (*Post, error) {
 		}
 	}
 
+	post.addLink(scriptRedirect(parsed.root, page.URL))
+	post.addLink(siblingArticleLink(page.URL))
+
 	post.readSocialMetadata(page.URL, canonical, kind, description)
 
 	authors := microdataAuthors(parsed)
@@ -214,7 +217,38 @@ func (p *Post) addLink(value string) {
 	p.Links = append(p.Links, value)
 }
 
-var postLinkPattern = regexp.MustCompile(`https?://[^\s<>"']+`)
+var (
+	postLinkPattern   = regexp.MustCompile(`https?://[^\s<>"']+`)
+	scriptRedirection = regexp.MustCompile(`location(?:\.href)?\s*=[^=]|location\.(?:replace|assign)\(`)
+	scriptAddress     = regexp.MustCompile(`["'](https?://[^"'\s]+)["']`)
+)
+
+// scriptRedirect returns the one off-site address that a page's scripts
+// navigate to, so a client-side redirect can be followed like a link.
+func scriptRedirect(root *html.Node, address string) string {
+	var target string
+
+	for _, script := range elementsByTag(root, "script") {
+		text := scriptData(script)
+		if !scriptRedirection.MatchString(text) {
+			continue
+		}
+
+		for _, match := range scriptAddress.FindAllStringSubmatch(text, -1) {
+			if sameHost(match[1], address) || match[1] == target {
+				continue
+			}
+
+			if target != "" {
+				return ""
+			}
+
+			target = match[1]
+		}
+	}
+
+	return target
+}
 
 func postLinks(text string) []string {
 	links := postLinkPattern.FindAllString(text, -1)
@@ -451,4 +485,19 @@ func profileKey(address string) string {
 	}
 
 	return strings.TrimPrefix(strings.ToLower(parsed.Hostname()), "www.") + strings.ToLower(strings.TrimRight(parsed.Path, "/"))
+}
+
+// Some share links name their article as a sibling path.
+func siblingArticleLink(pageURL string) string {
+	address, err := url.Parse(pageURL)
+	if err != nil {
+		return ""
+	}
+
+	articleID := address.Query().Get("article_id")
+	if articleID == "" || strings.Contains(articleID, "/") || articleID == "." || articleID == ".." {
+		return ""
+	}
+
+	return address.ResolveReference(&url.URL{Path: articleID}).String()
 }

@@ -277,7 +277,8 @@ func captionPartial(document *recipe.Document) bool {
 	return steps >= 2
 }
 
-// fetchSharedRecipe follows at most three explicit links from a public caption.
+// fetchSharedRecipe follows at most three links from a public caption, including
+// the links of a linked page that publishes no recipe.
 // Every request retains the normal outbound safety policy. Linked structured
 // recipes take priority over inferred captions and incomplete drafts.
 func fetchSharedRecipe(ctx context.Context, page *webrecipe.Page, fetch func(context.Context, string) (*webrecipe.Page, error)) (ImportBatch, error) {
@@ -335,10 +336,24 @@ func fetchSharedRecipe(ctx context.Context, page *webrecipe.Page, fetch func(con
 }
 
 func linkedRecipe(ctx context.Context, page *webrecipe.Page, post *webrecipe.Post, fetch func(context.Context, string) (*webrecipe.Page, error)) (ImportBatch, bool) {
-	for _, address := range post.Links {
-		if address == page.URL {
-			continue
+	seen := map[string]bool{page.URL: true}
+	links := make([]string, 0, len(post.Links))
+
+	appendUnique := func(candidates []string) {
+		for _, candidate := range candidates {
+			if candidate == "" || seen[candidate] {
+				continue
+			}
+
+			seen[candidate] = true
+			links = append(links, candidate)
 		}
+	}
+
+	appendUnique(post.Links)
+
+	for i := 0; i < len(links) && i < 3; i++ {
+		address := links[i]
 
 		if ctx.Err() != nil {
 			return ImportBatch{}, false
@@ -350,6 +365,12 @@ func linkedRecipe(ctx context.Context, page *webrecipe.Page, post *webrecipe.Pos
 		}
 
 		extracted, err := webrecipe.ExtractContext(ctx, linked)
+		if webrecipe.CodeOf(err) == webrecipe.NoRecipeStructuredData {
+			if forwarded, _ := webrecipe.ExtractPostContext(ctx, linked); forwarded != nil {
+				appendUnique(forwarded.Links)
+			}
+		}
+
 		if err != nil || !extracted.Usable() {
 			continue
 		}

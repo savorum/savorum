@@ -4,6 +4,12 @@ Notable changes to Savorum Core. Each release publishes
 `ghcr.io/savorum/savorum` and, with PDF and photo import,
 `ghcr.io/savorum/savorum` with a `-documents` tag.
 
+## Unreleased
+
+### Added
+
+- Follow share links through pages that link or redirect to the recipe.
+
 ## 0.10.0
 
 ### Changed
