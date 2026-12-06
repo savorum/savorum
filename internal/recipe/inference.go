@@ -16,7 +16,7 @@ var (
 	durationAmountPattern = `(?:\d+\s+\d+\s*/\s*\d+|\d+\s*/\s*\d+|\d+(?:[.,]\d+)|\d*\s*[¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]|\d+)`
 	// The connector is optional ("Bake 6 to 8 minutes"); the action verb is
 	// not, so a bare number is never read as a duration.
-	timedActionPattern          = regexp.MustCompile(`(?i)(?:^|[^A-Za-z0-9_À-ÖØ-öø-ÿ])(knead|whisk|stir|beat|mix|fold|shape|roll|chop|slice|saute|sauté|sear|fry|bake|roast|grill|broil|simmer|boil|cook|microwave|rest|rise|proof|prove|marinate|brine|soak|chill|refrigerate|freeze|cool|ferment|cure|drain)(?:$|[^A-Za-z0-9_À-ÖØ-öø-ÿ])[^.!?;\n]{0,80}?(?:\b(for|about|approximately|around|at least)\s+)?(` + durationAmountPattern + `)\s*(?:(?:-|–|—|to)\s*(` + durationAmountPattern + `)\s*)?(seconds?|secs?|minutes?|mins?|hours?|hrs?|days?)\b`)
+	timedActionPattern          = regexp.MustCompile(`(?i)(?:^|[^A-Za-z0-9_À-ÖØ-öø-ÿ])(knead|whisk|stir|beat|mix|fold|shape|roll|chop|slice|saute|sauté|sear|fry|brown|braise|stew|steam|poach|blanch|toast|caramelize|caramelise|reduce|warm|reheat|melt|steep|infuse|smoke|bake|roast|grill|broil|simmer|boil|cook|microwave|rest|rise|proof|prove|marinate|brine|soak|chill|refrigerate|freeze|cool|ferment|cure|drain)(?:$|[^A-Za-z0-9_À-ÖØ-öø-ÿ])[^.!?;\n]{0,140}?(?:\b(for|about|approximately|around|at least)\s+)?(` + durationAmountPattern + `)\s*(?:(?:-|–|—|to)\s*(` + durationAmountPattern + `)\s*)?(seconds?|secs?|minutes?|mins?|hours?|hrs?|days?)\b`)
 	afterPattern                = regexp.MustCompile(`(?i)\bafter\s+(about\s+|approximately\s+|around\s+)?(` + durationAmountPattern + `)\s*(?:(?:-|–|—|to)\s*(` + durationAmountPattern + `)\s*)?(seconds?|secs?|minutes?|mins?|hours?|hrs?|days?)\b`)
 	microwaveAlternativePattern = regexp.MustCompile(`(?i)([0-9][0-9,.]*)\s*(k?W|watts?)\s*:\s*(` + durationAmountPattern + `)\s*(seconds?|secs?|minutes?|mins?|hours?|hrs?)`)
 	microwaveRatedPattern       = regexp.MustCompile(`(?i)([0-9][0-9,.]*)\s*(k?W|watts?)\s+(?:microwave|oven)`)
@@ -219,10 +219,14 @@ func timingKindForAction(action string) (TimingKind, string) {
 	switch strings.ToLower(action) {
 	case "bake", "roast", "grill", "broil":
 		return TimingCook, "Bake"
+	case "braise", "stew":
+		return TimingCook, "Braise"
 	case "simmer", "boil":
 		return TimingCook, "Simmer"
-	case "cook", "saute", "sauté", "sear", "fry":
+	case "cook", "saute", "sauté", "sear", "fry", "brown", "steam", "poach", "blanch", "toast", "caramelize", "caramelise", "reduce", "warm", "reheat", "melt", "smoke":
 		return TimingCook, ""
+	case "steep", "infuse":
+		return TimingRest, ""
 	case "microwave":
 		return TimingCook, "Microwave"
 	case "rest":

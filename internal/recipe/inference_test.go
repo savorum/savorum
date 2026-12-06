@@ -190,3 +190,23 @@ func TestExtractTimingsIgnoresANumberNoActionClaims(t *testing.T) {
 		}
 	}
 }
+
+func TestExtractTimingsCoversBraiseAndLongerSingleSentenceClauses(t *testing.T) {
+	t.Parallel()
+
+	braise := recipe.ExtractTimings(recipe.Step{
+		ID:   "s3",
+		Text: "Return the beef with the beef stock and thyme. Cover and braise gently in a 160°C / 325°F oven for 2 hours until fork-tender.",
+	})
+	if len(braise) != 1 || braise[0].Duration.Value != "PT2H" || braise[0].Label != "Braise" {
+		t.Fatalf("braise = %#v, want 1 timing PT2H labelled Braise", braise)
+	}
+
+	brown := recipe.ExtractTimings(recipe.Step{
+		ID:   "s4",
+		Text: "Brown the halved mushrooms in a skillet with the remaining tablespoon of olive oil and ½ teaspoon salt for 8 minutes.",
+	})
+	if len(brown) != 1 || brown[0].Duration.Value != "PT8M" || brown[0].Kind != recipe.TimingCook {
+		t.Fatalf("brown = %#v, want 1 cook timing PT8M", brown)
+	}
+}
