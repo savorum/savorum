@@ -17,73 +17,57 @@ var _ meal.SavedMealPersistence = (*PlanningStore)(nil)
 
 // CreateSavedMeal stores a reusable meal combination and its dishes.
 func (s *PlanningStore) CreateSavedMeal(ctx context.Context, _ string, sm meal.SavedMeal) error {
-	if err := s.authorizeScope(ctx, access.Editor); err != nil {
-		return err
-	}
-
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin create saved meal: %w", err)
-	}
-	defer tx.Rollback()
-
-	if err := s.authorizeScopeWith(ctx, tx, access.Editor); err != nil {
-		return err
-	}
-
-	if err := recordCreation(ctx, tx, sm.ID); err != nil {
-		return err
-	}
-
-	libraryID := scopeID(ctx)
-	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO saved_meals (id, library_id, name, notes, revision, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		sm.ID, libraryID, sm.Name, sm.Notes, sm.Revision,
-		formatTime(sm.CreatedAt), formatTime(sm.UpdatedAt),
-	); err != nil {
-		return fmt.Errorf("insert saved meal: %w", err)
-	}
-
-	for _, d := range sm.Dishes {
-		var scaleValue any
-		if d.Scale != nil {
-			scaleValue = d.Scale.String()
-		}
-
-		var entryValue any
-		if d.EntryID != nil {
-			entryValue = string(*d.EntryID)
-		}
-
-		if err := checkDishReferences(ctx, tx, "saved_meal_dishes", "saved_meal_dish_plain_items", d.ID, d.EntryID, nil, d.PlainItems); err != nil {
+	return s.inAuthorizedTx(ctx, access.Editor, "commit create saved meal", func(tx *sql.Tx) error {
+		if err := recordCreation(ctx, tx, sm.ID); err != nil {
 			return err
 		}
 
+		libraryID := scopeID(ctx)
 		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO saved_meal_dishes (id, saved_meal_id, entry_id, display_name, scale, position, notes, recipe_dish)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-			d.ID, sm.ID, entryValue, d.DisplayName, scaleValue, d.Position, d.Notes, d.EntryID != nil,
+			INSERT INTO saved_meals (id, library_id, name, notes, revision, created_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?)`,
+			sm.ID, libraryID, sm.Name, sm.Notes, sm.Revision,
+			formatTime(sm.CreatedAt), formatTime(sm.UpdatedAt),
 		); err != nil {
-			return fmt.Errorf("insert saved dish: %w", err)
+			return fmt.Errorf("insert saved meal: %w", err)
 		}
 
-		for _, pi := range d.PlainItems {
+		for _, d := range sm.Dishes {
+			var scaleValue any
+			if d.Scale != nil {
+				scaleValue = d.Scale.String()
+			}
+
+			var entryValue any
+			if d.EntryID != nil {
+				entryValue = string(*d.EntryID)
+			}
+
+			if err := checkDishReferences(ctx, tx, "saved_meal_dishes", "saved_meal_dish_plain_items", d.ID, d.EntryID, nil, d.PlainItems); err != nil {
+				return err
+			}
+
 			if _, err := tx.ExecContext(ctx, `
-				INSERT INTO saved_meal_dish_plain_items (id, dish_id, name, quantity)
-				VALUES (?, ?, ?, ?)`,
-				pi.ID, d.ID, pi.Name, pi.Quantity,
+				INSERT INTO saved_meal_dishes (id, saved_meal_id, entry_id, display_name, scale, position, notes, recipe_dish)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+				d.ID, sm.ID, entryValue, d.DisplayName, scaleValue, d.Position, d.Notes, d.EntryID != nil,
 			); err != nil {
-				return fmt.Errorf("insert saved plain item: %w", err)
+				return fmt.Errorf("insert saved dish: %w", err)
+			}
+
+			for _, pi := range d.PlainItems {
+				if _, err := tx.ExecContext(ctx, `
+					INSERT INTO saved_meal_dish_plain_items (id, dish_id, name, quantity)
+					VALUES (?, ?, ?, ?)`,
+					pi.ID, d.ID, pi.Name, pi.Quantity,
+				); err != nil {
+					return fmt.Errorf("insert saved plain item: %w", err)
+				}
 			}
 		}
-	}
 
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit create saved meal: %w", err)
-	}
-
-	return nil
+		return nil
+	})
 }
 
 // GetSavedMeal retrieves a saved meal by ID with its dishes.

@@ -18,30 +18,18 @@ var calendarFeedColumns = `id, library_id, name, created_at, created_by, ` + act
 
 // CreateCalendarFeed stores a feed for the selected library.
 func (s *PlanningStore) CreateCalendarFeed(ctx context.Context, feed calendar.CalendarFeed, tokenHash string) error {
-	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
-		return err
-	}
+	return s.inAuthorizedTx(ctx, access.Viewer, "commit creation", func(tx *sql.Tx) error {
+		if err := recordCreation(ctx, tx, feed.ID); err != nil {
+			return err
+		}
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
+		if _, err := tx.ExecContext(ctx, `INSERT INTO calendar_feeds (id, library_id, name, token_hash, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+			feed.ID, scopeID(ctx), feed.Name, tokenHash, attributionActor(ctx), formatTime(feed.CreatedAt)); err != nil {
+			return fmt.Errorf("create calendar feed: %w", err)
+		}
 
-	if err := s.authorizeScopeWith(ctx, tx, access.Viewer); err != nil {
-		return err
-	}
-
-	if err := recordCreation(ctx, tx, feed.ID); err != nil {
-		return err
-	}
-
-	if _, err = tx.ExecContext(ctx, `INSERT INTO calendar_feeds (id, library_id, name, token_hash, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
-		feed.ID, scopeID(ctx), feed.Name, tokenHash, attributionActor(ctx), formatTime(feed.CreatedAt)); err != nil {
-		return fmt.Errorf("create calendar feed: %w", err)
-	}
-
-	return operationError("commit creation", tx.Commit())
+		return nil
+	})
 }
 
 // ListCalendarFeeds returns the reader's feeds, or all of them for an owner.
@@ -57,25 +45,17 @@ func (s *PlanningStore) ListCalendarFeeds(ctx context.Context) ([]calendar.Calen
 	if err != nil {
 		return nil, fmt.Errorf("list calendar feeds: %w", err)
 	}
-	defer rows.Close()
 
-	feeds := []calendar.CalendarFeed{}
-
-	for rows.Next() {
+	return scanRowsNonNil(rows, "calendar feeds", func(rows *sql.Rows) (calendar.CalendarFeed, error) {
 		feed, err := scanCalendarFeed(rows)
 		if err != nil {
-			return nil, err
+			return calendar.CalendarFeed{}, err
 		}
 
 		feed.Mine = feed.CreatedBy == actor
-		feeds = append(feeds, feed)
-	}
 
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate calendar feeds: %w", err)
-	}
-
-	return feeds, nil
+		return feed, nil
+	})
 }
 
 // RotateCalendarFeed replaces a feed's secret.

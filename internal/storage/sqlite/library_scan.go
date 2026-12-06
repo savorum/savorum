@@ -60,23 +60,19 @@ func scanSummaryTotal(source scanner, withTotal bool) (library.Summary, int, err
 
 	var err error
 
-	summary.CreatedAt, err = time.Parse(time.RFC3339Nano, createdAt)
+	summary.CreatedAt, err = parseTime(createdAt, "summary created_at")
 	if err != nil {
-		return library.Summary{}, 0, fmt.Errorf("parse summary created_at: %w", err)
+		return library.Summary{}, 0, err
 	}
 
-	summary.UpdatedAt, err = time.Parse(time.RFC3339Nano, updatedAt)
+	summary.UpdatedAt, err = parseTime(updatedAt, "summary updated_at")
 	if err != nil {
-		return library.Summary{}, 0, fmt.Errorf("parse summary updated_at: %w", err)
+		return library.Summary{}, 0, err
 	}
 
-	if deletedAt.Valid {
-		value, parseErr := time.Parse(time.RFC3339Nano, deletedAt.String)
-		if parseErr != nil {
-			return library.Summary{}, 0, fmt.Errorf("parse summary deleted_at: %w", parseErr)
-		}
-
-		summary.DeletedAt = &value
+	summary.DeletedAt, err = parseNullableTime(deletedAt, "summary deleted_at")
+	if err != nil {
+		return library.Summary{}, 0, err
 	}
 
 	if assetID.Valid {
@@ -110,9 +106,9 @@ func scanRevisionSummary(source scanner) (library.RevisionSummary, error) {
 
 	var err error
 
-	revision.CreatedAt, err = time.Parse(time.RFC3339Nano, createdAt)
+	revision.CreatedAt, err = parseTime(createdAt, "revision summary created_at")
 	if err != nil {
-		return library.RevisionSummary{}, fmt.Errorf("parse revision summary created_at: %w", err)
+		return library.RevisionSummary{}, err
 	}
 
 	return revision, nil
@@ -138,23 +134,19 @@ func scanEntry(source scanner) (library.Entry, error) {
 
 	entry.Recipe = document
 
-	entry.CreatedAt, err = time.Parse(time.RFC3339Nano, createdAt)
+	entry.CreatedAt, err = parseTime(createdAt, "created_at")
 	if err != nil {
-		return library.Entry{}, fmt.Errorf("parse created_at: %w", err)
+		return library.Entry{}, err
 	}
 
-	entry.UpdatedAt, err = time.Parse(time.RFC3339Nano, updatedAt)
+	entry.UpdatedAt, err = parseTime(updatedAt, "updated_at")
 	if err != nil {
-		return library.Entry{}, fmt.Errorf("parse updated_at: %w", err)
+		return library.Entry{}, err
 	}
 
-	if deletedAt.Valid {
-		value, err := time.Parse(time.RFC3339Nano, deletedAt.String)
-		if err != nil {
-			return library.Entry{}, fmt.Errorf("parse deleted_at: %w", err)
-		}
-
-		entry.DeletedAt = &value
+	entry.DeletedAt, err = parseNullableTime(deletedAt, "deleted_at")
+	if err != nil {
+		return library.Entry{}, err
 	}
 
 	return entry, nil

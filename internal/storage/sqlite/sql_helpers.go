@@ -1,10 +1,35 @@
 package sqlite
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"strings"
+
+	"github.com/savorum/savorum/internal/access"
 )
+
+func (s *core) inAuthorizedTx(ctx context.Context, required access.Role, commitOp string, fn func(*sql.Tx) error) error {
+	if err := s.authorizeScope(ctx, required); err != nil {
+		return err
+	}
+
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	if err := s.authorizeScopeWith(ctx, tx, required); err != nil {
+		return err
+	}
+
+	if err := fn(tx); err != nil {
+		return err
+	}
+
+	return operationError(commitOp, tx.Commit())
+}
 
 func sqlPlaceholders(n int) string {
 	return strings.TrimSuffix(strings.Repeat("?,", n), ",")

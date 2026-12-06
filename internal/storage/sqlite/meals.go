@@ -32,52 +32,36 @@ const dishRecipeImageSQL = `COALESCE((SELECT assets.id FROM library_recipes JOIN
 
 // CreateMeal persists a new meal and its dishes in one transaction.
 func (s *PlanningStore) CreateMeal(ctx context.Context, _ string, m meal.Meal) error {
-	if err := s.authorizeScope(ctx, access.Editor); err != nil {
-		return operationError("CreateMeal", err)
-	}
+	return s.inAuthorizedTx(ctx, access.Editor, "commit create meal", func(tx *sql.Tx) error {
+		if err := recordCreation(ctx, tx, m.ID); err != nil {
+			return err
+		}
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin create meal: %w", err)
-	}
-	defer tx.Rollback()
+		var dateValue any
+		if m.Date != nil {
+			dateValue = m.Date.String()
+		}
 
-	if err := s.authorizeScopeWith(ctx, tx, access.Editor); err != nil {
-		return err
-	}
+		libraryID := scopeID(ctx)
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO meals (id, library_id, name, date, meal_type, notes, revision, created_at, updated_at, skipped, created_by, updated_by)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			m.ID, libraryID, m.Name, dateValue, string(m.MealType), m.Notes, m.Revision,
+			formatTime(m.CreatedAt), formatTime(m.UpdatedAt), m.Skipped, attributionActor(ctx), attributionActor(ctx),
+		); err != nil {
+			return fmt.Errorf("insert meal: %w", err)
+		}
 
-	if err := recordCreation(ctx, tx, m.ID); err != nil {
-		return err
-	}
+		if err := insertDishes(ctx, tx, m.Dishes); err != nil {
+			return operationError("CreateMeal", err)
+		}
 
-	var dateValue any
-	if m.Date != nil {
-		dateValue = m.Date.String()
-	}
+		if err := appendDomainEvent(ctx, tx, "meal_plan.entry.created", scopeID(ctx), "meal", m.ID, event.Payload{Revision: m.Revision}); err != nil {
+			return operationError("CreateMeal", err)
+		}
 
-	libraryID := scopeID(ctx)
-	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO meals (id, library_id, name, date, meal_type, notes, revision, created_at, updated_at, skipped, created_by, updated_by)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		m.ID, libraryID, m.Name, dateValue, string(m.MealType), m.Notes, m.Revision,
-		formatTime(m.CreatedAt), formatTime(m.UpdatedAt), m.Skipped, attributionActor(ctx), attributionActor(ctx),
-	); err != nil {
-		return fmt.Errorf("insert meal: %w", err)
-	}
-
-	if err := insertDishes(ctx, tx, m.Dishes); err != nil {
-		return operationError("CreateMeal", err)
-	}
-
-	if err := appendDomainEvent(ctx, tx, "meal_plan.entry.created", scopeID(ctx), "meal", m.ID, event.Payload{Revision: m.Revision}); err != nil {
-		return operationError("CreateMeal", err)
-	}
-
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit create meal: %w", err)
-	}
-
-	return nil
+		return nil
+	})
 }
 
 // GetMeal retrieves a meal with its dishes.

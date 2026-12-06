@@ -29,50 +29,34 @@ func (s *LibraryStore) CreateBook(ctx context.Context, book library.Book) error 
 		}
 	}
 
-	if err := s.authorizeScope(ctx, access.Editor); err != nil {
-		return operationError("CreateBook", err)
-	}
-
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin book creation: %w", err)
-	}
-	defer tx.Rollback()
-
-	if err := s.authorizeScopeWith(ctx, tx, access.Editor); err != nil {
-		return err
-	}
-
-	if err := recordCreation(ctx, tx, book.ID); err != nil {
-		return err
-	}
-
-	encoded, version, err := bookcodec.Encode(book)
-	if err != nil {
-		return fmt.Errorf("encode new book: %w", err)
-	}
-
-	if _, err := tx.ExecContext(ctx, `INSERT INTO books (library_id,id,kind,title,subtitle,description,cover_asset_id,author,editor,edition,isbn,publisher,publication_date,book_json,book_schema_version,revision,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, scopeID(ctx), book.ID, book.Kind, book.Title, book.Subtitle, book.Description, nullableString(book.CoverAssetID), book.Author, book.Editor, book.Edition, book.ISBN, book.Publisher, book.PublicationDate, string(encoded), version, book.Revision, formatTime(book.CreatedAt), formatTime(book.UpdatedAt)); err != nil {
-		if isConstraint(err) {
-			return library.ErrConflict
+	return s.inAuthorizedTx(ctx, access.Editor, "commit book creation", func(tx *sql.Tx) error {
+		if err := recordCreation(ctx, tx, book.ID); err != nil {
+			return err
 		}
 
-		return fmt.Errorf("insert book: %w", err)
-	}
+		encoded, version, err := bookcodec.Encode(book)
+		if err != nil {
+			return fmt.Errorf("encode new book: %w", err)
+		}
 
-	if err := writeBookContents(ctx, tx, book, nil); err != nil {
-		return fmt.Errorf("write initial book contents: %w", err)
-	}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO books (library_id,id,kind,title,subtitle,description,cover_asset_id,author,editor,edition,isbn,publisher,publication_date,book_json,book_schema_version,revision,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, scopeID(ctx), book.ID, book.Kind, book.Title, book.Subtitle, book.Description, nullableString(book.CoverAssetID), book.Author, book.Editor, book.Edition, book.ISBN, book.Publisher, book.PublicationDate, string(encoded), version, book.Revision, formatTime(book.CreatedAt), formatTime(book.UpdatedAt)); err != nil {
+			if isConstraint(err) {
+				return library.ErrConflict
+			}
 
-	if err := insertBookRevision(ctx, tx, book.ID, library.RevisionMetadata{Cause: library.RevisionCauseAPI}, book.UpdatedAt); err != nil {
-		return fmt.Errorf("record initial book revision: %w", err)
-	}
+			return fmt.Errorf("insert book: %w", err)
+		}
 
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit book creation: %w", err)
-	}
+		if err := writeBookContents(ctx, tx, book, nil); err != nil {
+			return fmt.Errorf("write initial book contents: %w", err)
+		}
 
-	return nil
+		if err := insertBookRevision(ctx, tx, book.ID, library.RevisionMetadata{Cause: library.RevisionCauseAPI}, book.UpdatedAt); err != nil {
+			return fmt.Errorf("record initial book revision: %w", err)
+		}
+
+		return nil
+	})
 }
 
 // GetBook returns a book in the requested lifecycle state.
