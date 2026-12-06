@@ -1,8 +1,6 @@
 package federationhttp
 
 import (
-	"encoding/json"
-	"io"
 	"net/http"
 
 	"github.com/savorum/savorum/internal/federation"
@@ -17,13 +15,7 @@ func (h *Handler) managedNativeSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !h.originOK(r) {
-		httpsecurity.WriteProblem(w, http.StatusForbidden, "origin_required", "origin_required")
-		return
-	}
-
-	if err := h.store.CredentialRateLimit(r.Context(), "federation-managed-native", httpsecurity.ClientAddress(r).String(), 30); err != nil {
-		httpsecurity.WriteProblem(w, http.StatusTooManyRequests, "rate_limited", "rate_limited")
+	if !h.allowClientRequest(w, r, "federation-managed-native") {
 		return
 	}
 
@@ -31,12 +23,7 @@ func (h *Handler) managedNativeSession(w http.ResponseWriter, r *http.Request) {
 		Grant    string `json:"grant"`
 		Verifier string `json:"code_verifier"`
 	}
-
-	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, federation.ManagedMaxGrant+1024))
-	d.DisallowUnknownFields()
-
-	var extra any
-	if d.Decode(&in) != nil || d.Decode(&extra) != io.EOF {
+	if !decodeStrict(w, r, federation.ManagedMaxGrant+1024, &in) {
 		httpsecurity.WriteProblem(w, http.StatusBadRequest, "invalid_request", "invalid_request")
 		return
 	}

@@ -505,12 +505,8 @@ func revisionETag(revision uint64) string {
 // mapTrashError reports a mixed batch in the words of whichever object stopped
 // it. A book that library data still cites must not be described as a recipe.
 func mapTrashError(err error) error {
-	if exhausted := storageProblem(err); exhausted != nil {
-		return exhausted
-	}
-
-	if denied := accessProblem(err); denied != nil {
-		return denied
+	if mapped := commonProblem(err); mapped != nil {
+		return mapped
 	}
 
 	var book *library.BookPurgeError

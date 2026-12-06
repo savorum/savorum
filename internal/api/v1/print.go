@@ -660,12 +660,8 @@ func documentFilename(artifact print.Artifact) string {
 }
 
 func mapPrintError(err error) error {
-	if exhausted := storageProblem(err); exhausted != nil {
-		return exhausted
-	}
-
-	if denied := accessProblem(err); denied != nil {
-		return denied
+	if mapped := commonProblem(err); mapped != nil {
+		return mapped
 	}
 
 	switch {

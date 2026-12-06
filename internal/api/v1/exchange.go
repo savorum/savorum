@@ -43,38 +43,25 @@ func (srefImportDocument) Schema(huma.Registry) *huma.Schema {
 
 func streamExternalRecipeImport(service ExchangeService) http.HandlerFunc {
 	return func(response http.ResponseWriter, request *http.Request) {
-		request.Body = http.MaxBytesReader(response, request.Body, httpsecurity.ExternalImportBodyBytes)
-		if err := request.ParseMultipartForm(httpsecurity.ExternalImportBodyBytes); err != nil {
-			writeAssetHTTPError(response, http.StatusBadRequest, "recipe-import-invalid", "Choose a supported recipe export.")
+		uploads, _, ok := readMultipartUploads(
+			response,
+			request,
+			"Choose a supported recipe export.",
+			"One selected export could not be opened.",
+			"One selected export could not be read.",
+		)
+		if !ok {
 			return
 		}
-		defer func() { _ = request.MultipartForm.RemoveAll() }()
 
-		var inputs []importer.Input
-
-		for _, headers := range request.MultipartForm.File {
-			for _, header := range headers {
-				opened, err := header.Open()
-				if err != nil {
-					writeAssetHTTPError(response, http.StatusUnprocessableEntity, "recipe-import-invalid", "One selected export could not be opened.")
-					return
-				}
-
-				body, readErr := io.ReadAll(io.LimitReader(opened, 64<<20))
-				_ = opened.Close()
-
-				if readErr != nil {
-					writeAssetHTTPError(response, http.StatusUnprocessableEntity, "recipe-import-invalid", "One selected export could not be read.")
-					return
-				}
-
-				inputs = append(inputs, importer.Input{Name: header.Filename, Data: body})
-			}
-		}
-
-		if len(inputs) == 0 {
+		if len(uploads) == 0 {
 			writeAssetHTTPError(response, http.StatusBadRequest, "recipe-import-empty", "Choose at least one supported recipe export.")
 			return
+		}
+
+		inputs := make([]importer.Input, 0, len(uploads))
+		for _, upload := range uploads {
+			inputs = append(inputs, importer.Input{Name: upload.name, Data: upload.data})
 		}
 
 		selectedFormats, err := service.ProbeSources(request.Context(), inputs)
@@ -98,16 +85,12 @@ func streamExternalRecipeImport(service ExchangeService) http.HandlerFunc {
 
 		results, err := service.ImportSources(request.Context(), inputs, importer.Options{}, policy)
 		if err != nil {
-			status, kind, detail := importHTTPError(err)
-			writeAssetHTTPError(response, status, kind, detail)
-
+			writeImportError(response, err)
 			return
 		}
 
-		response.Header().Set("Content-Type", "application/json")
-
 		formatNames := uniqueFormatNames(selectedFormats)
-		_ = json.NewEncoder(response).Encode(map[string]any{"items": importResults(results).Body.Items, "formats": formatNames})
+		writeImportJSON(response, map[string]any{"items": importResults(results).Body.Items, "formats": formatNames})
 	}
 }
 
@@ -308,14 +291,11 @@ func streamPackageImport(exchanger ExchangeService) http.HandlerFunc {
 
 		results, err := exchanger.ImportPackage(request.Context(), data, policy)
 		if err != nil {
-			status, kind, detail := importHTTPError(err)
-			writeAssetHTTPError(response, status, kind, detail)
-
+			writeImportError(response, err)
 			return
 		}
 
-		response.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(response).Encode(importResults(results).Body)
+		writeImportJSON(response, importResults(results).Body)
 	}
 }
 

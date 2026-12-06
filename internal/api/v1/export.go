@@ -198,12 +198,8 @@ func contentDisposition(filename string) string {
 }
 
 func mapExportError(err error) error {
-	if exhausted := storageProblem(err); exhausted != nil {
-		return exhausted
-	}
-
-	if denied := accessProblem(err); denied != nil {
-		return denied
+	if mapped := commonProblem(err); mapped != nil {
+		return mapped
 	}
 
 	var unavailable *export.AssetError

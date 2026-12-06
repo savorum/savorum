@@ -1,7 +1,6 @@
 package v1
 
 import (
-	"encoding/json"
 	"net/http"
 
 	"github.com/savorum/savorum/internal/exchange"
@@ -11,9 +10,7 @@ func streamMeasurementResolutionGroup(service ExchangeService) http.HandlerFunc 
 	return func(response http.ResponseWriter, request *http.Request) {
 		detail, err := service.MeasurementResolutionGroup(request.Context(), request.PathValue("preview_id"), request.PathValue("group_id"))
 		if err != nil {
-			status, kind, message := importHTTPError(err)
-			writeAssetHTTPError(response, status, kind, message)
-
+			writeImportError(response, err)
 			return
 		}
 
@@ -25,22 +22,14 @@ func streamMeasurementResolutionGroup(service ExchangeService) http.HandlerFunc 
 			result.Occurrences = append(result.Occurrences, measurementResolutionOccurrence(occurrence))
 		}
 
-		response.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(response).Encode(result)
+		writeImportJSON(response, result)
 	}
 }
 
 func streamMeasurementResolutionPlan(service ExchangeService) http.HandlerFunc {
 	return func(response http.ResponseWriter, request *http.Request) {
-		request.Body = http.MaxBytesReader(response, request.Body, 1<<20)
-
 		var input MeasurementResolutionPlanInput
-
-		decoder := json.NewDecoder(request.Body)
-		decoder.DisallowUnknownFields()
-
-		if err := decoder.Decode(&input); err != nil {
-			writeAssetHTTPError(response, http.StatusBadRequest, "measurement-resolution-invalid", "Choose a valid measurement interpretation.")
+		if !decodeImportJSON(response, request, 1<<20, &input, "measurement-resolution-invalid", "Choose a valid measurement interpretation.") {
 			return
 		}
 
@@ -53,68 +42,45 @@ func streamMeasurementResolutionPlan(service ExchangeService) http.HandlerFunc {
 			ExpectedRevision: input.ExpectedPreviewRevision,
 		})
 		if err != nil {
-			status, kind, message := importHTTPError(err)
-			writeAssetHTTPError(response, status, kind, message)
-
+			writeImportError(response, err)
 			return
 		}
 
-		response.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(response).Encode(measurementResolutionPlanResponse(plan))
+		writeImportJSON(response, measurementResolutionPlanResponse(plan))
 	}
 }
 
 func streamMeasurementResolutionPlanApply(service ExchangeService) http.HandlerFunc {
 	return func(response http.ResponseWriter, request *http.Request) {
-		request.Body = http.MaxBytesReader(response, request.Body, 1<<20)
-
 		var input MeasurementResolutionPlanApplyInput
-
-		decoder := json.NewDecoder(request.Body)
-		decoder.DisallowUnknownFields()
-
-		if err := decoder.Decode(&input); err != nil {
-			writeAssetHTTPError(response, http.StatusBadRequest, "measurement-resolution-invalid", "The preview revision is required.")
+		if !decodeImportJSON(response, request, 1<<20, &input, "measurement-resolution-invalid", "The preview revision is required.") {
 			return
 		}
 
 		plan, err := service.ApplyMeasurementResolutionPlan(request.Context(), request.PathValue("preview_id"), request.PathValue("plan_id"), input.ExpectedPreviewRevision)
 		if err != nil {
-			status, kind, message := importHTTPError(err)
-			writeAssetHTTPError(response, status, kind, message)
-
+			writeImportError(response, err)
 			return
 		}
 
-		response.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(response).Encode(measurementResolutionPlanResponse(plan))
+		writeImportJSON(response, measurementResolutionPlanResponse(plan))
 	}
 }
 
 func streamMeasurementResolutionPlanRevert(service ExchangeService) http.HandlerFunc {
 	return func(response http.ResponseWriter, request *http.Request) {
-		request.Body = http.MaxBytesReader(response, request.Body, 1<<20)
-
 		var input MeasurementResolutionPlanApplyInput
-
-		decoder := json.NewDecoder(request.Body)
-		decoder.DisallowUnknownFields()
-
-		if err := decoder.Decode(&input); err != nil {
-			writeAssetHTTPError(response, http.StatusBadRequest, "measurement-resolution-invalid", "The preview revision is required.")
+		if !decodeImportJSON(response, request, 1<<20, &input, "measurement-resolution-invalid", "The preview revision is required.") {
 			return
 		}
 
 		preview, err := service.RevertMeasurementResolutionPlan(request.Context(), request.PathValue("preview_id"), request.PathValue("plan_id"), input.ExpectedPreviewRevision)
 		if err != nil {
-			status, kind, message := importHTTPError(err)
-			writeAssetHTTPError(response, status, kind, message)
-
+			writeImportError(response, err)
 			return
 		}
 
-		response.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(response).Encode(importPreviewResponse(preview))
+		writeImportJSON(response, importPreviewResponse(preview))
 	}
 }
 

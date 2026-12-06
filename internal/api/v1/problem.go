@@ -85,7 +85,7 @@ func storageProblem(err error) *Problem {
 	return nil
 }
 
-func mapError(err error) error {
+func commonProblem(err error) error {
 	if _, ok := errors.AsType[huma.StatusError](err); ok {
 		return err
 	}
@@ -96,6 +96,14 @@ func mapError(err error) error {
 
 	if denied := accessProblem(err); denied != nil {
 		return denied
+	}
+
+	return nil
+}
+
+func mapError(err error) error {
+	if mapped := commonProblem(err); mapped != nil {
+		return mapped
 	}
 
 	var (
