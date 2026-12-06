@@ -1142,6 +1142,14 @@ export interface components {
       id: string
       recipe: components["schemas"]["RecipeDocument"]
       revision: number
+      /** Explicit scalable mass and volume spans inside step prose, keyed by step ID */
+      readonly step_amounts?: {
+        [key: string]: components["schemas"]["StepAmount"][] | null
+      }
+      /** Derived ingredient references for steps without authored ingredient_uses, keyed by step ID */
+      readonly step_ingredients?: {
+        [key: string]: string[] | null
+      }
       time_summary: components["schemas"]["TimeSummary"]
       updated_at: string
       [key: string]: unknown
@@ -2185,6 +2193,13 @@ export interface components {
       timing_refs?: string[] | null
       /** Optional authored heading for this instruction */
       title?: string
+    }
+    StepAmount: {
+      end: number
+      ingredient_ref?: string
+      quantity: components["schemas"]["Quantity"]
+      start: number
+      [key: string]: unknown
     }
     SuggestionPageBookSelectionSummary: {
       has_more: boolean

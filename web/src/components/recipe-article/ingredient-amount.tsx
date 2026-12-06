@@ -20,21 +20,26 @@ export function IngredientAmount(props: {
 }) {
   let triggerElement: HTMLButtonElement | undefined
   let restoreFocus = false
-  const choices = () => {
+  const rawChoices = () => {
     const source = props.sourceUnit
     if (!source) return []
     const style = props.system === "original" ? styleOf([source], defaultStyle()) : props.system
     return unitGroups(style, source)
       .flatMap((group) => group.choices)
       .filter((choice) => convertToUnit(rational(1n), source, choice.value))
+  }
+  const sourceChoiceLabel = () =>
+    rawChoices().find((choice) => choice.value === props.sourceUnit)?.label
+  const choices = () =>
+    rawChoices()
+      .filter((choice) => !(props.system === "original" && choice.value === props.sourceUnit))
       .map((choice) => ({
         ...choice,
         label:
-          choice.value === source
+          choice.value === props.sourceUnit
             ? `${choice.label} · ${m.scale_controls_as_written()}`
             : choice.label,
       }))
-  }
   const shown = () => (
     <Show when={props.options && props.options.length > 1} fallback={props.amount}>
       {props.options![0]}
@@ -47,7 +52,7 @@ export function IngredientAmount(props: {
     </Show>
   )
   return (
-    <Show when={props.amount && choices().length > 1} fallback={shown()}>
+    <Show when={props.amount && rawChoices().length > 1} fallback={shown()}>
       <Menu
         positioning={{ placement: "bottom-start", gutter: 4 }}
         onSelect={() => {
@@ -87,7 +92,9 @@ export function IngredientAmount(props: {
           <MenuRadioItem value="">
             {
               {
-                original: m.scale_controls_as_written(),
+                original: sourceChoiceLabel()
+                  ? `${sourceChoiceLabel()} · ${m.scale_controls_as_written()}`
+                  : m.scale_controls_as_written(),
                 metric: m.scale_controls_metric(),
                 us: m.scale_controls_us(),
                 au: m.scale_controls_australian(),

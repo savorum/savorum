@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library"
-import { untrack } from "solid-js"
+import { createSignal, untrack } from "solid-js"
 import { createStore } from "solid-js/store"
 import { afterEach, expect, test, vi } from "vitest"
 
@@ -106,4 +106,67 @@ test("a reading follows its ingredient when rows move before the response", asyn
     quantity: { amount: { value: "2" } },
   })
   expect(untrack(() => draft.ingredient_sections?.[0].ingredients?.[0].name)).toBe("Milk")
+})
+
+test("choosing a measurement convention re-reads unresolved ingredient rows", async () => {
+  vi.mocked(readIngredientLine).mockReset()
+  vi.mocked(readIngredientLine).mockResolvedValue({
+    id: "parsed",
+    name: "butter",
+    source_text: "1/2 cup butter",
+    quantity: { kind: "simple", amount: { value: "1/2" }, unit: "volume.cup.us.customary" },
+    normalization: { method: "inferred" },
+  })
+  const [convention, setConvention] = createSignal<"" | "us">("")
+  const [draft, setDraft] = createStore<Recipe>({
+    id: "cornbread",
+    schema_version: 1,
+    title: "Cornbread",
+    instruction_sections: [],
+    ingredient_sections: [
+      {
+        id: "main",
+        ingredients: [
+          {
+            id: "butter",
+            name: "1/2 cup butter",
+            source_text: "1/2 cup butter",
+            normalization: { method: "unresolved" },
+          },
+          {
+            id: "salt",
+            name: "salt",
+            source_text: "5 g salt",
+            quantity: { kind: "simple", amount: { value: "5" }, unit: "mass.gram" },
+            normalization: { method: "inferred" },
+          },
+        ],
+      },
+    ],
+  })
+  render(() => (
+    <RecipeIngredientsEditor
+      draft={draft}
+      setDraft={setDraft}
+      style={measurementStyle}
+      convention={convention()}
+      onAnnounce={() => {}}
+      onFocus={() => {}}
+    />
+  ))
+
+  setConvention("us")
+  await readingsSettled()
+  await waitFor(() =>
+    expect(untrack(() => draft.ingredient_sections?.[0].ingredients?.[0].quantity?.unit)).toBe(
+      "volume.cup.us.customary",
+    ),
+  )
+  // Already-resolved rows are not re-sent.
+  expect(vi.mocked(readIngredientLine)).toHaveBeenCalledTimes(1)
+  expect(vi.mocked(readIngredientLine)).toHaveBeenCalledWith("1/2 cup butter", {
+    language: undefined,
+    sourceLocale: undefined,
+    convention: "us",
+  })
 })

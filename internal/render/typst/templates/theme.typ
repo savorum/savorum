@@ -303,15 +303,22 @@
     part => "\u{2068}" + part + "\u{2069}"
   }
   let parts = ()
+  let yields = ()
   let yield-value = printed.at("yield", default: none)
-  if yield-value != none { parts.push(isolated(yield-value.text)) }
-  for other in printed.at("other_yields", default: ()) { parts.push(isolated(other.text)) }
+  if yield-value != none { yields.push(isolated(yield-value.text)) }
+  for other in printed.at("other_yields", default: ()) { yields.push(isolated(other.text)) }
+  let batch = printed.at("batch", default: "")
+  if yields.len() > 0 {
+    let yield-line = yields.join(", ")
+    if batch != "" { yield-line = yield-line + " (" + isolated(batch) + ")" }
+    parts.push(yield-line)
+  } else if batch != "" {
+    parts.push(isolated(batch))
+  }
   for timing in printed.at("timings", default: ()) {
     parts.push(isolated(timing.label + " " + timing.value))
   }
   parts += printed.at("classifications", default: ()).map(isolated)
-  let batch = printed.at("batch", default: "")
-  if batch != "" { parts.push(isolated(batch)) }
   let convention = printed.at("convention", default: "")
   if convention != "" { parts.push(isolated(convention)) }
   if parts.len() == 0 { return none }

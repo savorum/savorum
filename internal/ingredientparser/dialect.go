@@ -34,6 +34,7 @@ type dialect struct {
 	unspaced        bool
 	prefixUnit      *regexp.Regexp
 	prefixUnitTail  *regexp.Regexp
+	prefixUnits     []string
 	approximateTail *regexp.Regexp
 	opaque          []string
 	impliedOne      []string
@@ -236,6 +237,9 @@ func compileDialect(spec dialectSpec) *dialect {
 	built.amount = regexp.MustCompile(`^(` + amountPattern + `)(?:(?:` + separators + `)(` + amountPattern + `))?(?:\s+|$)(.*)$`)
 
 	if len(spec.PrefixUnits) > 0 {
+		built.prefixUnits = append([]string(nil), spec.PrefixUnits...)
+		sort.Slice(built.prefixUnits, func(i, j int) bool { return len(built.prefixUnits[i]) > len(built.prefixUnits[j]) })
+
 		units := alternation(spec.PrefixUnits)
 		amounts := `(?:` + amountPattern + `)(?:(?:` + separators + `)(?:` + amountPattern + `))?`
 		built.prefixUnit = regexp.MustCompile(`^(` + units + `)\s*(` + amounts + `)(?:\s+(.*))?$`)

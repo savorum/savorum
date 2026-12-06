@@ -17,28 +17,44 @@ import { m } from "../../lib/messages.ts"
 
 const timerStyle = css({
   alignItems: "center",
-  background: "bg.muted",
-  borderRadius: "full",
-  color: "fg.muted",
+  background: "bg.surface",
+  borderColor: "border.default",
+  borderRadius: "l1",
+  borderStyle: "solid",
+  borderWidth: "1px",
+  color: "fg.default",
   cursor: "pointer",
   display: "inline-flex",
   fontSize: "xs",
-  gap: "1",
+  fontVariantNumeric: "lining-nums tabular-nums",
+  fontWeight: "medium",
+  gap: "1.5",
   lineHeight: "1",
-  // Keeps the chip above the minimum touch target.
-  minHeight: "1.5rem",
+  minHeight: { base: "9", sm: "7" },
   paddingBlock: "1.5",
-  paddingInline: "2",
-  _hover: { background: "accent.subtle.bg", color: "accent.default" },
+  paddingInline: "2.5",
+  transition: "background 150ms ease, border-color 150ms ease, color 150ms ease",
+  "@media (pointer: coarse)": { minHeight: "10", paddingInline: "3" },
+  _hover: {
+    background: "accent.subtle.bg",
+    borderColor: "accent.default",
+    color: "accent.default",
+  },
   _focusVisible: {
     outline: "2px solid",
     outlineColor: "accent.default",
     outlineOffset: "2px",
   },
   '&[data-running="true"]': {
+    background: "accent.subtle.bg",
+    borderColor: "accent.default",
     color: "accent.default",
-    fontVariantNumeric: "tabular-nums",
   },
+})
+
+const timerIcon = css({
+  color: "accent.default",
+  flexShrink: "0",
 })
 
 /**
@@ -172,7 +188,7 @@ export const StepTimer = (props: {
         aria-label={actionLabel()}
         title={actionLabel()}
       >
-        <Timer aria-hidden="true" size={13} />
+        <Timer aria-hidden="true" class={timerIcon} size={13} />
         {label()}
       </button>
     </>

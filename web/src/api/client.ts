@@ -221,5 +221,8 @@ export function assetURL(
 export function fallbackToOriginalImage(image: HTMLImageElement): void {
   const current = image.getAttribute("src") ?? ""
   const original = current.replace(/\/derivatives\/(card|reader|thumb)$/, "")
-  if (original !== current) image.src = original
+  if (original !== current) {
+    image.removeAttribute("srcset")
+    image.src = original
+  }
 }

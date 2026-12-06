@@ -15,9 +15,9 @@ import { Button } from "@/components/ui/button"
 import { FormField } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { isolate } from "@/lib/direction"
 import { LineReadingsContext, type LineReadings, createLineReadings } from "@/lib/line-readings"
 import { formatNumber } from "@/lib/locale-format"
+import { measurementSystem } from "@/lib/preferences"
 import { emptyIngredient, emptyStep } from "@/lib/recipe-draft"
 import { withNote, writtenLine } from "@/lib/recipe-format"
 import type { TrackedDraft } from "@/lib/tracked-draft"
@@ -108,7 +108,26 @@ export const RecipeEditor = (props: RecipeEditorProps) => {
   )
   const [stepDetails, setStepDetails] = createSignal<[number, number] | undefined>()
 
-  const [convention, setConvention] = createSignal<IngredientConvention>("")
+  // For a brand-new manual recipe without existing units, seed the authoring
+  // convention from the user's measurement preference or browser region so
+  // common measures like "1 cup" parse immediately. Saved and imported recipes
+  // keep their own authored convention untouched.
+  const initialConvention = (): IngredientConvention => {
+    if (untrack(() => props.entryID)) return ""
+    const hasStructuredUnits = (untrack(() => draft.ingredient_sections) ?? []).some((section) =>
+      (section.ingredients ?? []).some((ingredient) => Boolean(ingredient.quantity?.unit)),
+    )
+    if (hasStructuredUnits) return ""
+    const preferred = untrack(measurementSystem)
+    if (preferred === "us" || preferred === "metric") return preferred
+    if (typeof navigator !== "undefined") {
+      const region = navigator.language?.split("-")[1]?.toUpperCase()
+      if (region === "US") return "us"
+      if (region === "AU") return "au"
+    }
+    return ""
+  }
+  const [convention, setConvention] = createSignal<IngredientConvention>(initialConvention())
   // Until a convention is chosen, the editor offers the measures the recipe is written in.
   const style = (): MeasurementStyle => {
     const chosen = convention()
@@ -129,7 +148,7 @@ export const RecipeEditor = (props: RecipeEditorProps) => {
    */
   const ingredientChoices = createMemo(() =>
     (draft.ingredient_sections ?? []).flatMap((section) =>
-      (section.ingredients ?? []).flatMap((ingredient) => {
+      (section.ingredients ?? []).map((ingredient) => {
         // The row's reading, and a field label without the amount.
         const name =
           ingredient.name?.trim() ||
@@ -139,24 +158,12 @@ export const RecipeEditor = (props: RecipeEditorProps) => {
         const label = [section.title?.trim(), writtenLine(ingredient) || named]
           .filter(Boolean)
           .join(" · ")
-        return [
-          {
-            id: ingredient.id,
-            label,
-            name: named,
-            choice: Boolean(ingredient.alternatives?.length),
-          },
-          ...(ingredient.alternatives ?? []).map((branch) => ({
-            id: branch.id,
-            get label() {
-              return m.recipe_editor_when_included({
-                value1: isolate(writtenLine(branch) || (branch.name ?? "")),
-              })
-            },
-            name: branch.name ?? "",
-            choice: false,
-          })),
-        ]
+        return {
+          id: ingredient.id,
+          label,
+          name: named,
+          choice: Boolean(ingredient.alternatives?.length),
+        }
       }),
     ),
   )

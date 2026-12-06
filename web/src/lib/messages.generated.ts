@@ -4445,17 +4445,77 @@ export const library_results_recipe_pages: Messages["library_results_recipe_page
 export const library_results_show_all_recipes: Messages["library_results_show_all_recipes"] = /* @__PURE__ */ localized("library_results_show_all_recipes", () => {
 	return /** @type {LocalizedString} */ (`Show all recipes`)
 })
+export const library_results_start_clear_app: Messages["library_results_start_clear_app"] = /* @__PURE__ */ localized("library_results_start_clear_app", () => {
+	return /** @type {LocalizedString} */ (`Clear`)
+})
+export const library_results_start_drop_hint: Messages["library_results_start_drop_hint"] = /* @__PURE__ */ localized("library_results_start_drop_hint", () => {
+	return /** @type {LocalizedString} */ (`Drop files anywhere on this page, or choose an export, SREF file, PDF, or photo.`)
+})
+export const library_results_start_fewer_apps: Messages["library_results_start_fewer_apps"] = /* @__PURE__ */ localized("library_results_start_fewer_apps", () => {
+	return /** @type {LocalizedString} */ (`Fewer apps`)
+})
+export const library_results_start_guide_cookbookmanager: Messages["library_results_start_guide_cookbookmanager"] = /* @__PURE__ */ localized("library_results_start_guide_cookbookmanager", () => {
+	return /** @type {LocalizedString} */ (`Open Settings → Backup / Export recipes and keep the exported ZIP together.`)
+})
+export const library_results_start_guide_cooklang: Messages["library_results_start_guide_cooklang"] = /* @__PURE__ */ localized("library_results_start_guide_cooklang", () => {
+	return /** @type {LocalizedString} */ (`Select your .cook files or compress your recipe folder into a ZIP archive.`)
+})
+export const library_results_start_guide_crouton: Messages["library_results_start_guide_crouton"] = /* @__PURE__ */ localized("library_results_start_guide_crouton", () => {
+	return /** @type {LocalizedString} */ (`Select the recipes to move and export them as Crouton .crumb files or a ZIP archive.`)
+})
+export const library_results_start_guide_mealie: Messages["library_results_start_guide_mealie"] = /* @__PURE__ */ localized("library_results_start_guide_mealie", () => {
+	return /** @type {LocalizedString} */ (`Download a v3 ZIP export from Mealie’s data management tools.`)
+})
+export const library_results_start_guide_mela: Messages["library_results_start_guide_mela"] = /* @__PURE__ */ localized("library_results_start_guide_mela", () => {
+	return /** @type {LocalizedString} */ (`Export All from Mela to save one .melarecipes file. Photos, notes, and categories come across.`)
+})
+export const library_results_start_guide_other: Messages["library_results_start_guide_other"] = /* @__PURE__ */ localized("library_results_start_guide_other", () => {
+	return /** @type {LocalizedString} */ (`Export from your current app as a recipe archive, HTML, PDF, or SREF file.`)
+})
+export const library_results_start_guide_paprika: Messages["library_results_start_guide_paprika"] = /* @__PURE__ */ localized("library_results_start_guide_paprika", () => {
+	return /** @type {LocalizedString} */ (`In Paprika, open Settings → Export Recipes and choose Paprika Recipe Format. Recipes, photos, and categories come across.`)
+})
+export const library_results_start_guide_recipekeeper: Messages["library_results_start_guide_recipekeeper"] = /* @__PURE__ */ localized("library_results_start_guide_recipekeeper", () => {
+	return /** @type {LocalizedString} */ (`In Recipe Keeper settings, open Import/Export and export a Recipe Keeper ZIP.`)
+})
+export const library_results_start_guide_tandoor: Messages["library_results_start_guide_tandoor"] = /* @__PURE__ */ localized("library_results_start_guide_tandoor", () => {
+	return /** @type {LocalizedString} */ (`Use Tandoor’s recipe export and keep the resulting ZIP archive intact.`)
+})
 export const library_results_start_hint: Messages["library_results_start_hint"] = /* @__PURE__ */ localized("library_results_start_hint", () => {
 	return /** @type {LocalizedString} */ (`Write a family favorite or import a recipe you want to cook.`)
 })
 export const library_results_start_import: Messages["library_results_start_import"] = /* @__PURE__ */ localized("library_results_start_import", () => {
 	return /** @type {LocalizedString} */ (`Import existing recipes`)
 })
+export const library_results_start_import_from: Messages["library_results_start_import_from"] = /* @__PURE__ */ localized("library_results_start_import_from", (i) => {
+	return /** @type {LocalizedString} */ (`Import from ${i?.app}`)
+})
+export const library_results_start_more_apps: Messages["library_results_start_more_apps"] = /* @__PURE__ */ localized("library_results_start_more_apps", () => {
+	return /** @type {LocalizedString} */ (`More apps`)
+})
+export const library_results_start_moving_from: Messages["library_results_start_moving_from"] = /* @__PURE__ */ localized("library_results_start_moving_from", () => {
+	return /** @type {LocalizedString} */ (`Moving from another app?`)
+})
+export const library_results_start_or: Messages["library_results_start_or"] = /* @__PURE__ */ localized("library_results_start_or", () => {
+	return /** @type {LocalizedString} */ (`Or start with one recipe`)
+})
+export const library_results_start_other_app: Messages["library_results_start_other_app"] = /* @__PURE__ */ localized("library_results_start_other_app", () => {
+	return /** @type {LocalizedString} */ (`Another app`)
+})
+export const library_results_start_paste_text: Messages["library_results_start_paste_text"] = /* @__PURE__ */ localized("library_results_start_paste_text", () => {
+	return /** @type {LocalizedString} */ (`Paste recipe text`)
+})
+export const library_results_start_subtitle: Messages["library_results_start_subtitle"] = /* @__PURE__ */ localized("library_results_start_subtitle", () => {
+	return /** @type {LocalizedString} */ (`Every import opens for review before it joins your library.`)
+})
 export const library_results_start_title: Messages["library_results_start_title"] = /* @__PURE__ */ localized("library_results_start_title", () => {
-	return /** @type {LocalizedString} */ (`Start your recipe library`)
+	return /** @type {LocalizedString} */ (`Bring your recipes`)
+})
+export const library_results_start_website: Messages["library_results_start_website"] = /* @__PURE__ */ localized("library_results_start_website", () => {
+	return /** @type {LocalizedString} */ (`Save from a website`)
 })
 export const library_results_start_write: Messages["library_results_start_write"] = /* @__PURE__ */ localized("library_results_start_write", () => {
-	return /** @type {LocalizedString} */ (`Write a recipe`)
+	return /** @type {LocalizedString} */ (`Write one`)
 })
 export const library_search_field_narrow_the_library: Messages["library_search_field_narrow_the_library"] = /* @__PURE__ */ localized("library_search_field_narrow_the_library", () => {
 	return /** @type {LocalizedString} */ (`Narrow the library`)

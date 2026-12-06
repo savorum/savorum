@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test"
 
+import { seedRecipe } from "./library"
+
 test("a saved recipe opens, and its import stays discoverable through a reload", async ({
   page,
 }) => {
@@ -172,6 +174,7 @@ test("a slow final batch keeps elapsed time without an indefinite estimate", asy
 test("the bar is the places a cook reads from and the rest is grouped by what it is for", async ({
   page,
 }) => {
+  await seedRecipe(page.request, "Weeknight Pasta")
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto("/")
   const primary = page.getByRole("navigation", { name: "Primary" })

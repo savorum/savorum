@@ -369,6 +369,18 @@ export function CookingPage(props: CreateCookingOptions) {
                   actions={moreActions()}
                   recipe={current().snapshot!}
                   entryID={current().recipeID}
+                  stepAmounts={
+                    current().stepAmounts ??
+                    (cooking.entry()?.revision === current().recipeRevision
+                      ? cooking.entry()?.value.step_amounts
+                      : undefined)
+                  }
+                  stepIngredients={
+                    current().stepIngredients ??
+                    (cooking.entry()?.revision === current().recipeRevision
+                      ? cooking.entry()?.value.step_ingredients
+                      : undefined)
+                  }
                   session={current()}
                   onSession={cooking.setSession}
                   onExit={cooking.leave}

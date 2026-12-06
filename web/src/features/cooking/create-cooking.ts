@@ -54,12 +54,44 @@ export function createCooking(props: CreateCookingOptions) {
     async (input) => {
       if (!input.scope) return undefined
       const stored = activeCookingSession(input.id, input.scope)
-      if (stored?.snapshot)
-        return {
-          value: { id: stored.recipeID, recipe: stored.snapshot },
-          revision: stored.recipeRevision ?? 0,
-          scope: input.scope,
+      if (stored?.snapshot) {
+        if (stored.stepAmounts !== undefined || stored.stepIngredients !== undefined) {
+          return {
+            value: {
+              id: stored.recipeID,
+              recipe: stored.snapshot,
+              step_amounts: stored.stepAmounts,
+              step_ingredients: stored.stepIngredients,
+            },
+            revision: stored.recipeRevision ?? 0,
+            scope: input.scope,
+          }
         }
+        try {
+          const fresh = await getRecipe(input.id)
+          return {
+            value: {
+              id: stored.recipeID,
+              recipe: stored.snapshot,
+              step_amounts: fresh.value.step_amounts,
+              step_ingredients: fresh.value.step_ingredients,
+            },
+            revision: stored.recipeRevision ?? fresh.revision,
+            scope: input.scope,
+          }
+        } catch {
+          return {
+            value: {
+              id: stored.recipeID,
+              recipe: stored.snapshot,
+              step_amounts: undefined,
+              step_ingredients: undefined,
+            },
+            revision: stored.recipeRevision ?? 0,
+            scope: input.scope,
+          }
+        }
+      }
       return { ...(await getRecipe(input.id)), scope: input.scope }
     },
   )
@@ -130,6 +162,8 @@ export function createCooking(props: CreateCookingOptions) {
             loaded.value.recipe,
             loaded.revision,
             cookingDisplay(),
+            loaded.value.step_amounts,
+            loaded.value.step_ingredients,
           )
         }),
       )

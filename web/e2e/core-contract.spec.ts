@@ -265,7 +265,7 @@ test("scaling, measurement choices, and cooking timers perform their visible act
   await expect(ingredients).not.toHaveText(scaled)
   // The control names the phase it belongs to, so the step's writing does not
   // have to repeat what the button already says.
-  await page.getByRole("button", { name: "Simmer · Start 5 min timer", exact: true }).click()
+  await page.getByRole("button", { name: "Start 5 min timer", exact: true }).click()
   await expect(page.getByRole("button", { name: /^Timers:/ })).toContainText(/4:|5:/)
   await page.goto("/")
   await page.getByRole("button", { name: /^Timers:/ }).click()
@@ -514,7 +514,7 @@ test("ingredient units change this reading, follow the batch, and leave saved qu
   await servings.press("Tab")
   await expect(amount).toHaveText(/≈ 236\.59\u202Fml/i)
   await amount.click()
-  await page.getByRole("menuitemradio", { name: "As written", exact: true }).click()
+  await page.getByRole("menuitemradio", { name: "cups · As written", exact: true }).click()
   await expect(amount).toContainText("1 cup")
   await amount.click()
   await page.getByRole("menuitemradio", { name: /^ml$/i }).click()

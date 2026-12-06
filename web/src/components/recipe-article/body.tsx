@@ -1,5 +1,5 @@
 import { useRouterState } from "@tanstack/solid-router"
-import { Info } from "lucide-solid"
+import { Info, RotateCcw } from "lucide-solid"
 import { For, Show, createEffect, createMemo, createSignal, on, onCleanup } from "solid-js"
 import { css } from "styled-system/css"
 import { recipePage } from "styled-system/recipes"
@@ -12,10 +12,13 @@ import { formatSourceDate } from "@/lib/date-format"
 import { formatNumber } from "@/lib/locale-format"
 import {
   type Presentation,
+  type StepAmountMap,
   asWritten,
   ingredientLine,
   ingredientUnit,
+  projectStepText,
   stepAnchorID,
+  stepAmountsActive,
   showQuantity,
   visibleStepTitle,
 } from "@/lib/recipe-format"
@@ -62,11 +65,10 @@ const styles = {
   timers: css({
     // Top-aligned, so a microwave adjustment does not stretch its neighbours.
     alignItems: "flex-start",
-    display: "inline-flex",
+    display: "flex",
     flexWrap: "wrap",
-    gap: "1",
-    marginInlineStart: "2",
-    verticalAlign: "baseline",
+    gap: "2",
+    marginTop: "2",
   }),
   stepImages: css({
     display: "grid",
@@ -75,11 +77,19 @@ const styles = {
     marginTop: "3",
     maxWidth: "44rem",
   }),
+  stepImageFigure: css({ margin: "0" }),
   stepImage: css({
+    aspectRatio: "4 / 3",
     borderRadius: "l2",
+    display: "block",
     maxHeight: "18rem",
     objectFit: "cover",
     width: "100%",
+  }),
+  stepImageCaption: css({
+    color: "fg.muted",
+    fontSize: "xs",
+    marginTop: "1.5",
   }),
   notes: css({
     color: "fg.muted",
@@ -177,6 +187,40 @@ const styles = {
     overflowWrap: "anywhere",
     whiteSpace: "pre-wrap",
   }),
+  methodHeader: css({
+    alignItems: "center",
+    display: "flex",
+    gap: "2",
+  }),
+  stepOriginalToggle: css({
+    alignItems: "center",
+    background: "transparent",
+    borderRadius: "l1",
+    borderWidth: "0",
+    color: "fg.muted",
+    cursor: "pointer",
+    display: "inline-flex",
+    justifyContent: "center",
+    minHeight: "6",
+    minWidth: "6",
+    padding: "1",
+    transition: "color 150ms ease",
+    "@media (pointer: coarse)": { minHeight: "10", minWidth: "10" },
+    _hover: { color: "fg.default" },
+    _focusVisible: { outline: "2px solid", outlineColor: "accent.default", outlineOffset: "2px" },
+    "&[aria-pressed=true]": {
+      color: "accent.default",
+    },
+  }),
+  scaledStepAmount: css({
+    fontVariantNumeric: "lining-nums tabular-nums",
+    fontWeight: "medium",
+    textDecorationLine: "underline",
+    textDecorationStyle: "dotted",
+    textDecorationColor: "border.default",
+    textDecorationThickness: "1px",
+    textUnderlineOffset: "0.2em",
+  }),
 }
 
 function authoredMetadata(recipe: Recipe) {
@@ -212,12 +256,25 @@ export function RecipeArticleBody(props: {
   sectionIDs?: { ingredients: string; instructions: string }
   recipe: Recipe
   entryID?: string
+  stepAmounts?: StepAmountMap
   layout: RecipeLayout
   presentation: Presentation
   /** "auto" when the recipe's language is unknown, so each authored text finds its own direction. */
   textDir?: "auto"
   content?: { lang?: string; dir?: "ltr" | "rtl" }
 }) {
+  const [showOriginalSteps, setShowOriginalSteps] = createSignal(false)
+  const canToggleStepAmounts = createMemo(() =>
+    stepAmountsActive(props.stepAmounts, props.presentation),
+  )
+  createEffect(
+    on(
+      () => [props.recipe.id, canToggleStepAmounts()] as const,
+      () => {
+        setShowOriginalSteps(false)
+      },
+    ),
+  )
   const assetByID = (id: string) => props.recipe.assets?.find((asset) => asset.id === id)
   const methodSections = createMemo(() => props.recipe.instruction_sections ?? [])
   const methodIsSectioned = createMemo(() => methodSections().length > 1)
@@ -488,9 +545,23 @@ export function RecipeArticleBody(props: {
 
       <div class={props.layout.instructions}>
         <Show when={methodSections().length > 0}>
-          <h2 id={props.sectionIDs?.instructions} tabIndex={-1} class={props.layout.columnTitle}>
-            {m.body_method()}
-          </h2>
+          <div class={styles.methodHeader}>
+            <h2 id={props.sectionIDs?.instructions} tabIndex={-1} class={props.layout.columnTitle}>
+              {m.body_method()}
+            </h2>
+            <Show when={canToggleStepAmounts()}>
+              <button
+                type="button"
+                class={styles.stepOriginalToggle}
+                aria-pressed={showOriginalSteps()}
+                aria-label={m.scale_controls_as_written()}
+                title={m.scale_controls_as_written()}
+                onClick={() => setShowOriginalSteps((value) => !value)}
+              >
+                <RotateCcw aria-hidden="true" size={14} />
+              </button>
+            </Show>
+          </div>
         </Show>
         <For each={methodSections()}>
           {(section, sectionIndex) => (
@@ -524,7 +595,30 @@ export function RecipeArticleBody(props: {
                             })}
                             dir={props.textDir}
                           >
-                            {step.text}
+                            <For
+                              each={
+                                showOriginalSteps()
+                                  ? [{ kind: "text" as const, text: step.text ?? "" }]
+                                  : projectStepText(
+                                      step.text ?? "",
+                                      props.stepAmounts?.[step.id],
+                                      props.presentation,
+                                    )
+                              }
+                            >
+                              {(segment) =>
+                                segment.kind === "amount" ? (
+                                  <span
+                                    class={styles.scaledStepAmount}
+                                    title={`${m.scale_controls_as_written()}: ${segment.original}`}
+                                  >
+                                    {segment.text}
+                                  </span>
+                                ) : (
+                                  segment.text
+                                )
+                              }
+                            </For>
                           </p>
                         </Show>
                       </div>
@@ -549,7 +643,7 @@ export function RecipeArticleBody(props: {
                                   sectionNumber={
                                     methodIsSectioned() ? sectionIndex() + 1 : undefined
                                   }
-                                  named={timingIsNamed(phase)}
+                                  named={timeableFor(step.id).length > 1 && timingIsNamed(phase)}
                                 />
                               ) : (
                                 <StepTimer
@@ -564,7 +658,7 @@ export function RecipeArticleBody(props: {
                                   sectionNumber={
                                     methodIsSectioned() ? sectionIndex() + 1 : undefined
                                   }
-                                  named={timingIsNamed(phase)}
+                                  named={timeableFor(step.id).length > 1 && timingIsNamed(phase)}
                                 />
                               )
                             }
@@ -576,21 +670,36 @@ export function RecipeArticleBody(props: {
                           <For each={step.image_refs ?? []}>
                             {(imageID) => {
                               const asset = assetByID(imageID)
-                              return asset ? (
-                                <img
-                                  onError={(event) => fallbackToOriginalImage(event.currentTarget)}
-                                  class={styles.stepImage}
-                                  src={assetURL(
-                                    `sha256:${asset.sha256}`,
-                                    {
-                                      recipeID: props.entryID ?? "unavailable",
-                                    },
-                                    "thumb",
-                                  )}
-                                  alt={asset.alt ?? ""}
-                                  loading="lazy"
-                                />
-                              ) : null
+                              if (!asset) return null
+                              const reference = { recipeID: props.entryID ?? "unavailable" }
+                              const assetID = `sha256:${asset.sha256}`
+                              const cardURL = assetURL(assetID, reference, "card")
+                              const readerURL = assetURL(assetID, reference, "reader")
+                              const sizes =
+                                (step.image_refs?.length ?? 0) > 1
+                                  ? "(min-width: 48rem) 22rem, 100vw"
+                                  : "(min-width: 48rem) 44rem, 100vw"
+                              return (
+                                <figure class={styles.stepImageFigure}>
+                                  <img
+                                    onError={(event) =>
+                                      fallbackToOriginalImage(event.currentTarget)
+                                    }
+                                    class={styles.stepImage}
+                                    src={readerURL}
+                                    srcSet={`${cardURL} 640w, ${readerURL} 1600w`}
+                                    sizes={sizes}
+                                    alt={asset.alt ?? ""}
+                                    loading="lazy"
+                                    decoding="async"
+                                  />
+                                  <Show when={asset.caption}>
+                                    <figcaption class={styles.stepImageCaption}>
+                                      {asset.caption}
+                                    </figcaption>
+                                  </Show>
+                                </figure>
+                              )
                             }}
                           </For>
                         </div>

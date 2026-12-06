@@ -13,7 +13,7 @@ import type { Rational } from "@/lib/rational"
 import { m } from "../../lib/messages.ts"
 
 const styles = {
-  panel: css({ display: "grid", gap: "4", marginTop: "3", maxWidth: "28rem", minWidth: "16rem" }),
+  panel: css({ display: "grid", gap: "4", marginTop: "3", maxWidth: "32rem", minWidth: "18rem" }),
   group: css({
     borderTopColor: "border.default",
     borderTopWidth: "1px",
@@ -49,6 +49,7 @@ export function CookingOptions(props: {
 }) {
   const layout = recipePage()
   const [open, setOpen] = createSignal(false)
+  const [yieldIndex, setYieldIndex] = createSignal(0)
   return (
     <Popover
       title={m.cooking_options_cooking_options()}
@@ -66,6 +67,8 @@ export function CookingOptions(props: {
         <RecipeScaleControls
           class={layout.controls}
           recipe={props.recipe}
+          yieldIndex={yieldIndex()}
+          onYieldIndexChange={setYieldIndex}
           scale={props.scale}
           onScaleChange={props.onScaleChange}
         />

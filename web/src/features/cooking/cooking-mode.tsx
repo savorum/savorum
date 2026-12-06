@@ -26,7 +26,7 @@ import { keyTaken } from "@/lib/keyboard"
 import { shortcutsEnabled } from "@/lib/keyboard-shortcuts"
 import { measurementSystem } from "@/lib/preferences"
 import { formatRational, parseRational, rational } from "@/lib/rational"
-import type { Presentation } from "@/lib/recipe-format"
+import type { Presentation, StepAmountMap, StepIngredientMap } from "@/lib/recipe-format"
 
 import { m } from "../../lib/messages.ts"
 
@@ -117,6 +117,8 @@ export function CookingMode(props: {
   actions?: JSX.Element
   recipe: Recipe
   entryID: string
+  stepAmounts?: StepAmountMap
+  stepIngredients?: StepIngredientMap
   session: CookingSession
   onSession: (session: CookingSession) => void
   onExit: () => void
@@ -136,7 +138,14 @@ export function CookingMode(props: {
     scale: parseRational(props.session.scale) ?? rational(1n),
     language: props.recipe.language,
   })
-  const stepIngredientUses = createMemo(() => current()?.step.ingredient_uses ?? [])
+  const stepIngredientUses = createMemo(() => {
+    const step = current()?.step
+    if (!step) return []
+    if (step.ingredient_uses?.length) return step.ingredient_uses
+    const derived = props.stepIngredients?.[step.id]
+    if (!derived?.length) return []
+    return derived.map((ingredient_ref) => ({ ingredient_ref }))
+  })
   const last = () => {
     const entry = current()
     return !entry || entry.index >= plan().length - 1
@@ -308,6 +317,8 @@ export function CookingMode(props: {
             entryID={props.entryID}
             dishID={props.session.id}
             display={props.session.display}
+            presentation={presentation()}
+            stepAmounts={props.stepAmounts}
             plan={plan()}
             current={current()}
             completedStepIDs={props.session.completedStepIDs}
