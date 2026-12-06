@@ -67,7 +67,7 @@ func ExtractStepAmounts(document recipe.Document) map[string][]StepAmount {
 		return nil
 	}
 
-	volumeUnits := documentVolumeUnits(document)
+	volumeUnits := document.IngredientUnits()
 	convention := catalog.MeasurementConventionOf(volumeUnits)
 
 	recipeUnits := make(map[string]bool, len(volumeUnits))
@@ -144,45 +144,6 @@ func documentLocale(document recipe.Document) string {
 	}
 
 	return ""
-}
-
-func documentVolumeUnits(document recipe.Document) []string {
-	var out []string
-
-	add := func(unit string) {
-		if unit != "" {
-			out = append(out, unit)
-		}
-	}
-
-	for _, section := range document.IngredientSections {
-		entries := append([]recipe.Ingredient(nil), section.Ingredients...)
-		for _, ingredient := range section.Ingredients {
-			entries = append(entries, ingredient.Alternatives...)
-		}
-
-		for _, ingredient := range entries {
-			if ingredient.Quantity == nil {
-				continue
-			}
-
-			add(ingredient.Quantity.Unit)
-
-			for _, term := range ingredient.Quantity.Terms {
-				add(term.Unit)
-			}
-
-			for _, option := range ingredient.Quantity.Options {
-				add(option.Unit)
-
-				for _, term := range option.Terms {
-					add(term.Unit)
-				}
-			}
-		}
-	}
-
-	return out
 }
 
 type byteSpan struct {

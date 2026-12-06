@@ -426,16 +426,7 @@ func manifestJSONFailure(err error) error {
 		message = err.Error()
 	}
 
-	code := "malformed-package-json"
-
-	switch strictjson.Kind(err) {
-	case strictjson.Duplicate:
-		code = "duplicate-bundle-manifest-member"
-	case strictjson.Trailing:
-		code = "trailing-bundle-manifest-value"
-	}
-
-	return unsafeBundle(code, "the bundle manifest could not be read: %s", message)
+	return unsafeBundle(strictjson.ManifestFailureCode(err, "bundle"), "the bundle manifest could not be read: %s", message)
 }
 
 // clockMembers are the names a writer reaches for when it records when a
