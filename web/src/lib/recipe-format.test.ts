@@ -14,6 +14,8 @@ import {
   ingredientsKeptAsWritten,
   ingredientsWithUnscaledAmounts,
   madeYieldLine,
+  projectStepText,
+  stepAmountsActive,
   temperatureLine,
   visibleStepTitle,
   withNote,
@@ -919,4 +921,30 @@ test("another yield worded with a verb reads as what the recipe makes", () => {
     madeYieldLine({ text: "12 rolls" }, { system: "original", scale: rational(2n) }),
     "24 rolls",
   )
+})
+
+test("step amount spans project inline only when scaled or converted", () => {
+  const spans = [
+    {
+      start: 5,
+      end: 11,
+      quantity: {
+        kind: "simple" as const,
+        amount: { value: "2" },
+        unit: "volume.tablespoon.us.customary",
+      },
+    },
+  ]
+  const text = "Melt 2 tbsp butter."
+
+  assert.equal(stepAmountsActive({ s1: spans }, asWritten), false)
+  assert.deepEqual(projectStepText(text, spans, asWritten), [{ kind: "text", text }])
+
+  const doubled = { system: "original" as const, scale: rational(2n) }
+  assert.equal(stepAmountsActive({ s1: spans }, doubled), true)
+  assert.deepEqual(projectStepText(text, spans, doubled), [
+    { kind: "text", text: "Melt " },
+    { kind: "amount", text: "¼\u202Fcup", original: "2 tbsp" },
+    { kind: "text", text: " butter." },
+  ])
 })

@@ -1,5 +1,5 @@
 import { GripVertical } from "lucide-solid"
-import { Show, createEffect, createSignal, untrack } from "solid-js"
+import { Show, createEffect, createSignal, on, untrack } from "solid-js"
 import type { JSX } from "solid-js"
 import { css } from "styled-system/css"
 
@@ -108,9 +108,9 @@ export const IngredientRow = (props: IngredientRowProps) => {
     if (!requested && (!input || document.activeElement !== input)) setTyped(next)
   })
 
-  const commit = () => {
+  const commit = (force = false) => {
     const line = untrack(typed).trim()
-    if (line === writtenLine(props.ingredient) || line === requested?.line) return
+    if (!force && (line === writtenLine(props.ingredient) || line === requested?.line)) return
     if (line === "") {
       requested = undefined
       props.onChange({
@@ -141,6 +141,24 @@ export const IngredientRow = (props: IngredientRowProps) => {
     })
   }
 
+  // When the author sets a measurement convention or language after typing
+  // lines that stayed unresolved ("as written"), re-read those rows in place.
+  createEffect(
+    on(
+      () => {
+        const current = reading()
+        return `${current.language ?? ""}|${current.sourceLocale ?? ""}|${current.convention ?? ""}`
+      },
+      () => {
+        if (input && document.activeElement === input) return
+        if (untrack(() => props.ingredient.normalization?.method) !== "unresolved") return
+        if (!untrack(typed).trim()) return
+        commit(true)
+      },
+      { defer: true },
+    ),
+  )
+
   return (
     <>
       <div class={styles.row} data-editor-kind="ingredient" data-editor-id={props.ingredient.id}>
@@ -170,7 +188,7 @@ export const IngredientRow = (props: IngredientRowProps) => {
             }
             value={typed()}
             onInput={(event) => setTyped(event.currentTarget.value)}
-            onBlur={commit}
+            onBlur={() => commit()}
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.isComposing) commit()
             }}

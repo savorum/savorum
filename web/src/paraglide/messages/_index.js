@@ -1426,9 +1426,29 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Library_Results_Nothing_Matches_That_SearchInputs */
 /** @typedef {{}} Library_Results_Recipe_PagesInputs */
 /** @typedef {{}} Library_Results_Show_All_RecipesInputs */
+/** @typedef {{}} Library_Results_Start_Clear_AppInputs */
+/** @typedef {{}} Library_Results_Start_Drop_HintInputs */
+/** @typedef {{}} Library_Results_Start_Fewer_AppsInputs */
+/** @typedef {{}} Library_Results_Start_Guide_CookbookmanagerInputs */
+/** @typedef {{}} Library_Results_Start_Guide_CooklangInputs */
+/** @typedef {{}} Library_Results_Start_Guide_CroutonInputs */
+/** @typedef {{}} Library_Results_Start_Guide_MealieInputs */
+/** @typedef {{}} Library_Results_Start_Guide_MelaInputs */
+/** @typedef {{}} Library_Results_Start_Guide_OtherInputs */
+/** @typedef {{}} Library_Results_Start_Guide_PaprikaInputs */
+/** @typedef {{}} Library_Results_Start_Guide_RecipekeeperInputs */
+/** @typedef {{}} Library_Results_Start_Guide_TandoorInputs */
 /** @typedef {{}} Library_Results_Start_HintInputs */
 /** @typedef {{}} Library_Results_Start_ImportInputs */
+/** @typedef {{ app: NonNullable<unknown> }} Library_Results_Start_Import_FromInputs */
+/** @typedef {{}} Library_Results_Start_More_AppsInputs */
+/** @typedef {{}} Library_Results_Start_Moving_FromInputs */
+/** @typedef {{}} Library_Results_Start_OrInputs */
+/** @typedef {{}} Library_Results_Start_Other_AppInputs */
+/** @typedef {{}} Library_Results_Start_Paste_TextInputs */
+/** @typedef {{}} Library_Results_Start_SubtitleInputs */
 /** @typedef {{}} Library_Results_Start_TitleInputs */
+/** @typedef {{}} Library_Results_Start_WebsiteInputs */
 /** @typedef {{}} Library_Results_Start_WriteInputs */
 /** @typedef {{}} Library_Search_Field_Narrow_The_LibraryInputs */
 /** @typedef {{}} Library_Search_Field_Search_RecipesInputs */
@@ -61049,6 +61069,498 @@ export const library_results_show_all_recipes = /** @type {((inputs?: Library_Re
 /**
 * | output |
 * | --- |
+* | "Clear" |
+*
+* @param {Library_Results_Start_Clear_AppInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const library_results_start_clear_app = /** @type {((inputs?: Library_Results_Start_Clear_AppInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Library_Results_Start_Clear_AppInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.library_results_start_clear_app(inputs)
+	if (locale === "cs") return __cs.library_results_start_clear_app(inputs)
+	if (locale === "da") return __da.library_results_start_clear_app(inputs)
+	if (locale === "de") return __de.library_results_start_clear_app(inputs)
+	if (locale === "el") return __el.library_results_start_clear_app(inputs)
+	if (locale === "es") return __es.library_results_start_clear_app(inputs)
+	if (locale === "fi") return __fi.library_results_start_clear_app(inputs)
+	if (locale === "fr") return __fr.library_results_start_clear_app(inputs)
+	if (locale === "he") return __he.library_results_start_clear_app(inputs)
+	if (locale === "hu") return __hu.library_results_start_clear_app(inputs)
+	if (locale === "id") return __id.library_results_start_clear_app(inputs)
+	if (locale === "it") return __it.library_results_start_clear_app(inputs)
+	if (locale === "ja") return __ja.library_results_start_clear_app(inputs)
+	if (locale === "ko") return __ko.library_results_start_clear_app(inputs)
+	if (locale === "nb") return __nb.library_results_start_clear_app(inputs)
+	if (locale === "nl") return __nl.library_results_start_clear_app(inputs)
+	if (locale === "pl") return __pl.library_results_start_clear_app(inputs)
+	if (locale === "pt-BR") return __pt_br2.library_results_start_clear_app(inputs)
+	if (locale === "pt-PT") return __pt_pt2.library_results_start_clear_app(inputs)
+	if (locale === "ro") return __ro.library_results_start_clear_app(inputs)
+	if (locale === "ru") return __ru.library_results_start_clear_app(inputs)
+	if (locale === "sv") return __sv.library_results_start_clear_app(inputs)
+	if (locale === "th") return __th.library_results_start_clear_app(inputs)
+	if (locale === "tr") return __tr.library_results_start_clear_app(inputs)
+	if (locale === "uk") return __uk.library_results_start_clear_app(inputs)
+	if (locale === "vi") return __vi.library_results_start_clear_app(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.library_results_start_clear_app(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.library_results_start_clear_app(inputs)
+	return __en.library_results_start_clear_app(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Drop files anywhere on this page, or choose an export, SREF file, PDF, or photo." |
+*
+* @param {Library_Results_Start_Drop_HintInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const library_results_start_drop_hint = /** @type {((inputs?: Library_Results_Start_Drop_HintInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Library_Results_Start_Drop_HintInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.library_results_start_drop_hint(inputs)
+	if (locale === "cs") return __cs.library_results_start_drop_hint(inputs)
+	if (locale === "da") return __da.library_results_start_drop_hint(inputs)
+	if (locale === "de") return __de.library_results_start_drop_hint(inputs)
+	if (locale === "el") return __el.library_results_start_drop_hint(inputs)
+	if (locale === "es") return __es.library_results_start_drop_hint(inputs)
+	if (locale === "fi") return __fi.library_results_start_drop_hint(inputs)
+	if (locale === "fr") return __fr.library_results_start_drop_hint(inputs)
+	if (locale === "he") return __he.library_results_start_drop_hint(inputs)
+	if (locale === "hu") return __hu.library_results_start_drop_hint(inputs)
+	if (locale === "id") return __id.library_results_start_drop_hint(inputs)
+	if (locale === "it") return __it.library_results_start_drop_hint(inputs)
+	if (locale === "ja") return __ja.library_results_start_drop_hint(inputs)
+	if (locale === "ko") return __ko.library_results_start_drop_hint(inputs)
+	if (locale === "nb") return __nb.library_results_start_drop_hint(inputs)
+	if (locale === "nl") return __nl.library_results_start_drop_hint(inputs)
+	if (locale === "pl") return __pl.library_results_start_drop_hint(inputs)
+	if (locale === "pt-BR") return __pt_br2.library_results_start_drop_hint(inputs)
+	if (locale === "pt-PT") return __pt_pt2.library_results_start_drop_hint(inputs)
+	if (locale === "ro") return __ro.library_results_start_drop_hint(inputs)
+	if (locale === "ru") return __ru.library_results_start_drop_hint(inputs)
+	if (locale === "sv") return __sv.library_results_start_drop_hint(inputs)
+	if (locale === "th") return __th.library_results_start_drop_hint(inputs)
+	if (locale === "tr") return __tr.library_results_start_drop_hint(inputs)
+	if (locale === "uk") return __uk.library_results_start_drop_hint(inputs)
+	if (locale === "vi") return __vi.library_results_start_drop_hint(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.library_results_start_drop_hint(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.library_results_start_drop_hint(inputs)
+	return __en.library_results_start_drop_hint(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Fewer apps" |
+*
+* @param {Library_Results_Start_Fewer_AppsInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const library_results_start_fewer_apps = /** @type {((inputs?: Library_Results_Start_Fewer_AppsInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Library_Results_Start_Fewer_AppsInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.library_results_start_fewer_apps(inputs)
+	if (locale === "cs") return __cs.library_results_start_fewer_apps(inputs)
+	if (locale === "da") return __da.library_results_start_fewer_apps(inputs)
+	if (locale === "de") return __de.library_results_start_fewer_apps(inputs)
+	if (locale === "el") return __el.library_results_start_fewer_apps(inputs)
+	if (locale === "es") return __es.library_results_start_fewer_apps(inputs)
+	if (locale === "fi") return __fi.library_results_start_fewer_apps(inputs)
+	if (locale === "fr") return __fr.library_results_start_fewer_apps(inputs)
+	if (locale === "he") return __he.library_results_start_fewer_apps(inputs)
+	if (locale === "hu") return __hu.library_results_start_fewer_apps(inputs)
+	if (locale === "id") return __id.library_results_start_fewer_apps(inputs)
+	if (locale === "it") return __it.library_results_start_fewer_apps(inputs)
+	if (locale === "ja") return __ja.library_results_start_fewer_apps(inputs)
+	if (locale === "ko") return __ko.library_results_start_fewer_apps(inputs)
+	if (locale === "nb") return __nb.library_results_start_fewer_apps(inputs)
+	if (locale === "nl") return __nl.library_results_start_fewer_apps(inputs)
+	if (locale === "pl") return __pl.library_results_start_fewer_apps(inputs)
+	if (locale === "pt-BR") return __pt_br2.library_results_start_fewer_apps(inputs)
+	if (locale === "pt-PT") return __pt_pt2.library_results_start_fewer_apps(inputs)
+	if (locale === "ro") return __ro.library_results_start_fewer_apps(inputs)
+	if (locale === "ru") return __ru.library_results_start_fewer_apps(inputs)
+	if (locale === "sv") return __sv.library_results_start_fewer_apps(inputs)
+	if (locale === "th") return __th.library_results_start_fewer_apps(inputs)
+	if (locale === "tr") return __tr.library_results_start_fewer_apps(inputs)
+	if (locale === "uk") return __uk.library_results_start_fewer_apps(inputs)
+	if (locale === "vi") return __vi.library_results_start_fewer_apps(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.library_results_start_fewer_apps(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.library_results_start_fewer_apps(inputs)
+	return __en.library_results_start_fewer_apps(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Open Settings → Backup / Export recipes and keep the exported ZIP together." |
+*
+* @param {Library_Results_Start_Guide_CookbookmanagerInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const library_results_start_guide_cookbookmanager = /** @type {((inputs?: Library_Results_Start_Guide_CookbookmanagerInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Library_Results_Start_Guide_CookbookmanagerInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.library_results_start_guide_cookbookmanager(inputs)
+	if (locale === "cs") return __cs.library_results_start_guide_cookbookmanager(inputs)
+	if (locale === "da") return __da.library_results_start_guide_cookbookmanager(inputs)
+	if (locale === "de") return __de.library_results_start_guide_cookbookmanager(inputs)
+	if (locale === "el") return __el.library_results_start_guide_cookbookmanager(inputs)
+	if (locale === "es") return __es.library_results_start_guide_cookbookmanager(inputs)
+	if (locale === "fi") return __fi.library_results_start_guide_cookbookmanager(inputs)
+	if (locale === "fr") return __fr.library_results_start_guide_cookbookmanager(inputs)
+	if (locale === "he") return __he.library_results_start_guide_cookbookmanager(inputs)
+	if (locale === "hu") return __hu.library_results_start_guide_cookbookmanager(inputs)
+	if (locale === "id") return __id.library_results_start_guide_cookbookmanager(inputs)
+	if (locale === "it") return __it.library_results_start_guide_cookbookmanager(inputs)
+	if (locale === "ja") return __ja.library_results_start_guide_cookbookmanager(inputs)
+	if (locale === "ko") return __ko.library_results_start_guide_cookbookmanager(inputs)
+	if (locale === "nb") return __nb.library_results_start_guide_cookbookmanager(inputs)
+	if (locale === "nl") return __nl.library_results_start_guide_cookbookmanager(inputs)
+	if (locale === "pl") return __pl.library_results_start_guide_cookbookmanager(inputs)
+	if (locale === "pt-BR") return __pt_br2.library_results_start_guide_cookbookmanager(inputs)
+	if (locale === "pt-PT") return __pt_pt2.library_results_start_guide_cookbookmanager(inputs)
+	if (locale === "ro") return __ro.library_results_start_guide_cookbookmanager(inputs)
+	if (locale === "ru") return __ru.library_results_start_guide_cookbookmanager(inputs)
+	if (locale === "sv") return __sv.library_results_start_guide_cookbookmanager(inputs)
+	if (locale === "th") return __th.library_results_start_guide_cookbookmanager(inputs)
+	if (locale === "tr") return __tr.library_results_start_guide_cookbookmanager(inputs)
+	if (locale === "uk") return __uk.library_results_start_guide_cookbookmanager(inputs)
+	if (locale === "vi") return __vi.library_results_start_guide_cookbookmanager(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.library_results_start_guide_cookbookmanager(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.library_results_start_guide_cookbookmanager(inputs)
+	return __en.library_results_start_guide_cookbookmanager(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Select your .cook files or compress your recipe folder into a ZIP archive." |
+*
+* @param {Library_Results_Start_Guide_CooklangInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const library_results_start_guide_cooklang = /** @type {((inputs?: Library_Results_Start_Guide_CooklangInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Library_Results_Start_Guide_CooklangInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.library_results_start_guide_cooklang(inputs)
+	if (locale === "cs") return __cs.library_results_start_guide_cooklang(inputs)
+	if (locale === "da") return __da.library_results_start_guide_cooklang(inputs)
+	if (locale === "de") return __de.library_results_start_guide_cooklang(inputs)
+	if (locale === "el") return __el.library_results_start_guide_cooklang(inputs)
+	if (locale === "es") return __es.library_results_start_guide_cooklang(inputs)
+	if (locale === "fi") return __fi.library_results_start_guide_cooklang(inputs)
+	if (locale === "fr") return __fr.library_results_start_guide_cooklang(inputs)
+	if (locale === "he") return __he.library_results_start_guide_cooklang(inputs)
+	if (locale === "hu") return __hu.library_results_start_guide_cooklang(inputs)
+	if (locale === "id") return __id.library_results_start_guide_cooklang(inputs)
+	if (locale === "it") return __it.library_results_start_guide_cooklang(inputs)
+	if (locale === "ja") return __ja.library_results_start_guide_cooklang(inputs)
+	if (locale === "ko") return __ko.library_results_start_guide_cooklang(inputs)
+	if (locale === "nb") return __nb.library_results_start_guide_cooklang(inputs)
+	if (locale === "nl") return __nl.library_results_start_guide_cooklang(inputs)
+	if (locale === "pl") return __pl.library_results_start_guide_cooklang(inputs)
+	if (locale === "pt-BR") return __pt_br2.library_results_start_guide_cooklang(inputs)
+	if (locale === "pt-PT") return __pt_pt2.library_results_start_guide_cooklang(inputs)
+	if (locale === "ro") return __ro.library_results_start_guide_cooklang(inputs)
+	if (locale === "ru") return __ru.library_results_start_guide_cooklang(inputs)
+	if (locale === "sv") return __sv.library_results_start_guide_cooklang(inputs)
+	if (locale === "th") return __th.library_results_start_guide_cooklang(inputs)
+	if (locale === "tr") return __tr.library_results_start_guide_cooklang(inputs)
+	if (locale === "uk") return __uk.library_results_start_guide_cooklang(inputs)
+	if (locale === "vi") return __vi.library_results_start_guide_cooklang(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.library_results_start_guide_cooklang(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.library_results_start_guide_cooklang(inputs)
+	return __en.library_results_start_guide_cooklang(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Select the recipes to move and export them as Crouton .crumb files or a ZIP archive." |
+*
+* @param {Library_Results_Start_Guide_CroutonInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const library_results_start_guide_crouton = /** @type {((inputs?: Library_Results_Start_Guide_CroutonInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Library_Results_Start_Guide_CroutonInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.library_results_start_guide_crouton(inputs)
+	if (locale === "cs") return __cs.library_results_start_guide_crouton(inputs)
+	if (locale === "da") return __da.library_results_start_guide_crouton(inputs)
+	if (locale === "de") return __de.library_results_start_guide_crouton(inputs)
+	if (locale === "el") return __el.library_results_start_guide_crouton(inputs)
+	if (locale === "es") return __es.library_results_start_guide_crouton(inputs)
+	if (locale === "fi") return __fi.library_results_start_guide_crouton(inputs)
+	if (locale === "fr") return __fr.library_results_start_guide_crouton(inputs)
+	if (locale === "he") return __he.library_results_start_guide_crouton(inputs)
+	if (locale === "hu") return __hu.library_results_start_guide_crouton(inputs)
+	if (locale === "id") return __id.library_results_start_guide_crouton(inputs)
+	if (locale === "it") return __it.library_results_start_guide_crouton(inputs)
+	if (locale === "ja") return __ja.library_results_start_guide_crouton(inputs)
+	if (locale === "ko") return __ko.library_results_start_guide_crouton(inputs)
+	if (locale === "nb") return __nb.library_results_start_guide_crouton(inputs)
+	if (locale === "nl") return __nl.library_results_start_guide_crouton(inputs)
+	if (locale === "pl") return __pl.library_results_start_guide_crouton(inputs)
+	if (locale === "pt-BR") return __pt_br2.library_results_start_guide_crouton(inputs)
+	if (locale === "pt-PT") return __pt_pt2.library_results_start_guide_crouton(inputs)
+	if (locale === "ro") return __ro.library_results_start_guide_crouton(inputs)
+	if (locale === "ru") return __ru.library_results_start_guide_crouton(inputs)
+	if (locale === "sv") return __sv.library_results_start_guide_crouton(inputs)
+	if (locale === "th") return __th.library_results_start_guide_crouton(inputs)
+	if (locale === "tr") return __tr.library_results_start_guide_crouton(inputs)
+	if (locale === "uk") return __uk.library_results_start_guide_crouton(inputs)
+	if (locale === "vi") return __vi.library_results_start_guide_crouton(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.library_results_start_guide_crouton(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.library_results_start_guide_crouton(inputs)
+	return __en.library_results_start_guide_crouton(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Download a v3 ZIP export from Mealie’s data management tools." |
+*
+* @param {Library_Results_Start_Guide_MealieInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const library_results_start_guide_mealie = /** @type {((inputs?: Library_Results_Start_Guide_MealieInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Library_Results_Start_Guide_MealieInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.library_results_start_guide_mealie(inputs)
+	if (locale === "cs") return __cs.library_results_start_guide_mealie(inputs)
+	if (locale === "da") return __da.library_results_start_guide_mealie(inputs)
+	if (locale === "de") return __de.library_results_start_guide_mealie(inputs)
+	if (locale === "el") return __el.library_results_start_guide_mealie(inputs)
+	if (locale === "es") return __es.library_results_start_guide_mealie(inputs)
+	if (locale === "fi") return __fi.library_results_start_guide_mealie(inputs)
+	if (locale === "fr") return __fr.library_results_start_guide_mealie(inputs)
+	if (locale === "he") return __he.library_results_start_guide_mealie(inputs)
+	if (locale === "hu") return __hu.library_results_start_guide_mealie(inputs)
+	if (locale === "id") return __id.library_results_start_guide_mealie(inputs)
+	if (locale === "it") return __it.library_results_start_guide_mealie(inputs)
+	if (locale === "ja") return __ja.library_results_start_guide_mealie(inputs)
+	if (locale === "ko") return __ko.library_results_start_guide_mealie(inputs)
+	if (locale === "nb") return __nb.library_results_start_guide_mealie(inputs)
+	if (locale === "nl") return __nl.library_results_start_guide_mealie(inputs)
+	if (locale === "pl") return __pl.library_results_start_guide_mealie(inputs)
+	if (locale === "pt-BR") return __pt_br2.library_results_start_guide_mealie(inputs)
+	if (locale === "pt-PT") return __pt_pt2.library_results_start_guide_mealie(inputs)
+	if (locale === "ro") return __ro.library_results_start_guide_mealie(inputs)
+	if (locale === "ru") return __ru.library_results_start_guide_mealie(inputs)
+	if (locale === "sv") return __sv.library_results_start_guide_mealie(inputs)
+	if (locale === "th") return __th.library_results_start_guide_mealie(inputs)
+	if (locale === "tr") return __tr.library_results_start_guide_mealie(inputs)
+	if (locale === "uk") return __uk.library_results_start_guide_mealie(inputs)
+	if (locale === "vi") return __vi.library_results_start_guide_mealie(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.library_results_start_guide_mealie(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.library_results_start_guide_mealie(inputs)
+	return __en.library_results_start_guide_mealie(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Export All from Mela to save one .melarecipes file. Photos, notes, and categories come across." |
+*
+* @param {Library_Results_Start_Guide_MelaInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const library_results_start_guide_mela = /** @type {((inputs?: Library_Results_Start_Guide_MelaInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Library_Results_Start_Guide_MelaInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.library_results_start_guide_mela(inputs)
+	if (locale === "cs") return __cs.library_results_start_guide_mela(inputs)
+	if (locale === "da") return __da.library_results_start_guide_mela(inputs)
+	if (locale === "de") return __de.library_results_start_guide_mela(inputs)
+	if (locale === "el") return __el.library_results_start_guide_mela(inputs)
+	if (locale === "es") return __es.library_results_start_guide_mela(inputs)
+	if (locale === "fi") return __fi.library_results_start_guide_mela(inputs)
+	if (locale === "fr") return __fr.library_results_start_guide_mela(inputs)
+	if (locale === "he") return __he.library_results_start_guide_mela(inputs)
+	if (locale === "hu") return __hu.library_results_start_guide_mela(inputs)
+	if (locale === "id") return __id.library_results_start_guide_mela(inputs)
+	if (locale === "it") return __it.library_results_start_guide_mela(inputs)
+	if (locale === "ja") return __ja.library_results_start_guide_mela(inputs)
+	if (locale === "ko") return __ko.library_results_start_guide_mela(inputs)
+	if (locale === "nb") return __nb.library_results_start_guide_mela(inputs)
+	if (locale === "nl") return __nl.library_results_start_guide_mela(inputs)
+	if (locale === "pl") return __pl.library_results_start_guide_mela(inputs)
+	if (locale === "pt-BR") return __pt_br2.library_results_start_guide_mela(inputs)
+	if (locale === "pt-PT") return __pt_pt2.library_results_start_guide_mela(inputs)
+	if (locale === "ro") return __ro.library_results_start_guide_mela(inputs)
+	if (locale === "ru") return __ru.library_results_start_guide_mela(inputs)
+	if (locale === "sv") return __sv.library_results_start_guide_mela(inputs)
+	if (locale === "th") return __th.library_results_start_guide_mela(inputs)
+	if (locale === "tr") return __tr.library_results_start_guide_mela(inputs)
+	if (locale === "uk") return __uk.library_results_start_guide_mela(inputs)
+	if (locale === "vi") return __vi.library_results_start_guide_mela(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.library_results_start_guide_mela(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.library_results_start_guide_mela(inputs)
+	return __en.library_results_start_guide_mela(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Export from your current app as a recipe archive, HTML, PDF, or SREF file." |
+*
+* @param {Library_Results_Start_Guide_OtherInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const library_results_start_guide_other = /** @type {((inputs?: Library_Results_Start_Guide_OtherInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Library_Results_Start_Guide_OtherInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.library_results_start_guide_other(inputs)
+	if (locale === "cs") return __cs.library_results_start_guide_other(inputs)
+	if (locale === "da") return __da.library_results_start_guide_other(inputs)
+	if (locale === "de") return __de.library_results_start_guide_other(inputs)
+	if (locale === "el") return __el.library_results_start_guide_other(inputs)
+	if (locale === "es") return __es.library_results_start_guide_other(inputs)
+	if (locale === "fi") return __fi.library_results_start_guide_other(inputs)
+	if (locale === "fr") return __fr.library_results_start_guide_other(inputs)
+	if (locale === "he") return __he.library_results_start_guide_other(inputs)
+	if (locale === "hu") return __hu.library_results_start_guide_other(inputs)
+	if (locale === "id") return __id.library_results_start_guide_other(inputs)
+	if (locale === "it") return __it.library_results_start_guide_other(inputs)
+	if (locale === "ja") return __ja.library_results_start_guide_other(inputs)
+	if (locale === "ko") return __ko.library_results_start_guide_other(inputs)
+	if (locale === "nb") return __nb.library_results_start_guide_other(inputs)
+	if (locale === "nl") return __nl.library_results_start_guide_other(inputs)
+	if (locale === "pl") return __pl.library_results_start_guide_other(inputs)
+	if (locale === "pt-BR") return __pt_br2.library_results_start_guide_other(inputs)
+	if (locale === "pt-PT") return __pt_pt2.library_results_start_guide_other(inputs)
+	if (locale === "ro") return __ro.library_results_start_guide_other(inputs)
+	if (locale === "ru") return __ru.library_results_start_guide_other(inputs)
+	if (locale === "sv") return __sv.library_results_start_guide_other(inputs)
+	if (locale === "th") return __th.library_results_start_guide_other(inputs)
+	if (locale === "tr") return __tr.library_results_start_guide_other(inputs)
+	if (locale === "uk") return __uk.library_results_start_guide_other(inputs)
+	if (locale === "vi") return __vi.library_results_start_guide_other(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.library_results_start_guide_other(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.library_results_start_guide_other(inputs)
+	return __en.library_results_start_guide_other(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "In Paprika, open Settings → Export Recipes and choose Paprika Recipe Format. Recipes, photos, and categories come across." |
+*
+* @param {Library_Results_Start_Guide_PaprikaInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const library_results_start_guide_paprika = /** @type {((inputs?: Library_Results_Start_Guide_PaprikaInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Library_Results_Start_Guide_PaprikaInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.library_results_start_guide_paprika(inputs)
+	if (locale === "cs") return __cs.library_results_start_guide_paprika(inputs)
+	if (locale === "da") return __da.library_results_start_guide_paprika(inputs)
+	if (locale === "de") return __de.library_results_start_guide_paprika(inputs)
+	if (locale === "el") return __el.library_results_start_guide_paprika(inputs)
+	if (locale === "es") return __es.library_results_start_guide_paprika(inputs)
+	if (locale === "fi") return __fi.library_results_start_guide_paprika(inputs)
+	if (locale === "fr") return __fr.library_results_start_guide_paprika(inputs)
+	if (locale === "he") return __he.library_results_start_guide_paprika(inputs)
+	if (locale === "hu") return __hu.library_results_start_guide_paprika(inputs)
+	if (locale === "id") return __id.library_results_start_guide_paprika(inputs)
+	if (locale === "it") return __it.library_results_start_guide_paprika(inputs)
+	if (locale === "ja") return __ja.library_results_start_guide_paprika(inputs)
+	if (locale === "ko") return __ko.library_results_start_guide_paprika(inputs)
+	if (locale === "nb") return __nb.library_results_start_guide_paprika(inputs)
+	if (locale === "nl") return __nl.library_results_start_guide_paprika(inputs)
+	if (locale === "pl") return __pl.library_results_start_guide_paprika(inputs)
+	if (locale === "pt-BR") return __pt_br2.library_results_start_guide_paprika(inputs)
+	if (locale === "pt-PT") return __pt_pt2.library_results_start_guide_paprika(inputs)
+	if (locale === "ro") return __ro.library_results_start_guide_paprika(inputs)
+	if (locale === "ru") return __ru.library_results_start_guide_paprika(inputs)
+	if (locale === "sv") return __sv.library_results_start_guide_paprika(inputs)
+	if (locale === "th") return __th.library_results_start_guide_paprika(inputs)
+	if (locale === "tr") return __tr.library_results_start_guide_paprika(inputs)
+	if (locale === "uk") return __uk.library_results_start_guide_paprika(inputs)
+	if (locale === "vi") return __vi.library_results_start_guide_paprika(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.library_results_start_guide_paprika(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.library_results_start_guide_paprika(inputs)
+	return __en.library_results_start_guide_paprika(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "In Recipe Keeper settings, open Import/Export and export a Recipe Keeper ZIP." |
+*
+* @param {Library_Results_Start_Guide_RecipekeeperInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const library_results_start_guide_recipekeeper = /** @type {((inputs?: Library_Results_Start_Guide_RecipekeeperInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Library_Results_Start_Guide_RecipekeeperInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.library_results_start_guide_recipekeeper(inputs)
+	if (locale === "cs") return __cs.library_results_start_guide_recipekeeper(inputs)
+	if (locale === "da") return __da.library_results_start_guide_recipekeeper(inputs)
+	if (locale === "de") return __de.library_results_start_guide_recipekeeper(inputs)
+	if (locale === "el") return __el.library_results_start_guide_recipekeeper(inputs)
+	if (locale === "es") return __es.library_results_start_guide_recipekeeper(inputs)
+	if (locale === "fi") return __fi.library_results_start_guide_recipekeeper(inputs)
+	if (locale === "fr") return __fr.library_results_start_guide_recipekeeper(inputs)
+	if (locale === "he") return __he.library_results_start_guide_recipekeeper(inputs)
+	if (locale === "hu") return __hu.library_results_start_guide_recipekeeper(inputs)
+	if (locale === "id") return __id.library_results_start_guide_recipekeeper(inputs)
+	if (locale === "it") return __it.library_results_start_guide_recipekeeper(inputs)
+	if (locale === "ja") return __ja.library_results_start_guide_recipekeeper(inputs)
+	if (locale === "ko") return __ko.library_results_start_guide_recipekeeper(inputs)
+	if (locale === "nb") return __nb.library_results_start_guide_recipekeeper(inputs)
+	if (locale === "nl") return __nl.library_results_start_guide_recipekeeper(inputs)
+	if (locale === "pl") return __pl.library_results_start_guide_recipekeeper(inputs)
+	if (locale === "pt-BR") return __pt_br2.library_results_start_guide_recipekeeper(inputs)
+	if (locale === "pt-PT") return __pt_pt2.library_results_start_guide_recipekeeper(inputs)
+	if (locale === "ro") return __ro.library_results_start_guide_recipekeeper(inputs)
+	if (locale === "ru") return __ru.library_results_start_guide_recipekeeper(inputs)
+	if (locale === "sv") return __sv.library_results_start_guide_recipekeeper(inputs)
+	if (locale === "th") return __th.library_results_start_guide_recipekeeper(inputs)
+	if (locale === "tr") return __tr.library_results_start_guide_recipekeeper(inputs)
+	if (locale === "uk") return __uk.library_results_start_guide_recipekeeper(inputs)
+	if (locale === "vi") return __vi.library_results_start_guide_recipekeeper(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.library_results_start_guide_recipekeeper(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.library_results_start_guide_recipekeeper(inputs)
+	return __en.library_results_start_guide_recipekeeper(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Use Tandoor’s recipe export and keep the resulting ZIP archive intact." |
+*
+* @param {Library_Results_Start_Guide_TandoorInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const library_results_start_guide_tandoor = /** @type {((inputs?: Library_Results_Start_Guide_TandoorInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Library_Results_Start_Guide_TandoorInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.library_results_start_guide_tandoor(inputs)
+	if (locale === "cs") return __cs.library_results_start_guide_tandoor(inputs)
+	if (locale === "da") return __da.library_results_start_guide_tandoor(inputs)
+	if (locale === "de") return __de.library_results_start_guide_tandoor(inputs)
+	if (locale === "el") return __el.library_results_start_guide_tandoor(inputs)
+	if (locale === "es") return __es.library_results_start_guide_tandoor(inputs)
+	if (locale === "fi") return __fi.library_results_start_guide_tandoor(inputs)
+	if (locale === "fr") return __fr.library_results_start_guide_tandoor(inputs)
+	if (locale === "he") return __he.library_results_start_guide_tandoor(inputs)
+	if (locale === "hu") return __hu.library_results_start_guide_tandoor(inputs)
+	if (locale === "id") return __id.library_results_start_guide_tandoor(inputs)
+	if (locale === "it") return __it.library_results_start_guide_tandoor(inputs)
+	if (locale === "ja") return __ja.library_results_start_guide_tandoor(inputs)
+	if (locale === "ko") return __ko.library_results_start_guide_tandoor(inputs)
+	if (locale === "nb") return __nb.library_results_start_guide_tandoor(inputs)
+	if (locale === "nl") return __nl.library_results_start_guide_tandoor(inputs)
+	if (locale === "pl") return __pl.library_results_start_guide_tandoor(inputs)
+	if (locale === "pt-BR") return __pt_br2.library_results_start_guide_tandoor(inputs)
+	if (locale === "pt-PT") return __pt_pt2.library_results_start_guide_tandoor(inputs)
+	if (locale === "ro") return __ro.library_results_start_guide_tandoor(inputs)
+	if (locale === "ru") return __ru.library_results_start_guide_tandoor(inputs)
+	if (locale === "sv") return __sv.library_results_start_guide_tandoor(inputs)
+	if (locale === "th") return __th.library_results_start_guide_tandoor(inputs)
+	if (locale === "tr") return __tr.library_results_start_guide_tandoor(inputs)
+	if (locale === "uk") return __uk.library_results_start_guide_tandoor(inputs)
+	if (locale === "vi") return __vi.library_results_start_guide_tandoor(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.library_results_start_guide_tandoor(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.library_results_start_guide_tandoor(inputs)
+	return __en.library_results_start_guide_tandoor(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Write a family favorite or import a recipe you want to cook." |
 *
 * @param {Library_Results_Start_HintInputs} inputs
@@ -61131,7 +61643,294 @@ export const library_results_start_import = /** @type {((inputs?: Library_Result
 /**
 * | output |
 * | --- |
-* | "Start your recipe library" |
+* | "Import from {app}" |
+*
+* @param {Library_Results_Start_Import_FromInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const library_results_start_import_from = /** @type {((inputs: Library_Results_Start_Import_FromInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Library_Results_Start_Import_FromInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.library_results_start_import_from(inputs)
+	if (locale === "cs") return __cs.library_results_start_import_from(inputs)
+	if (locale === "da") return __da.library_results_start_import_from(inputs)
+	if (locale === "de") return __de.library_results_start_import_from(inputs)
+	if (locale === "el") return __el.library_results_start_import_from(inputs)
+	if (locale === "es") return __es.library_results_start_import_from(inputs)
+	if (locale === "fi") return __fi.library_results_start_import_from(inputs)
+	if (locale === "fr") return __fr.library_results_start_import_from(inputs)
+	if (locale === "he") return __he.library_results_start_import_from(inputs)
+	if (locale === "hu") return __hu.library_results_start_import_from(inputs)
+	if (locale === "id") return __id.library_results_start_import_from(inputs)
+	if (locale === "it") return __it.library_results_start_import_from(inputs)
+	if (locale === "ja") return __ja.library_results_start_import_from(inputs)
+	if (locale === "ko") return __ko.library_results_start_import_from(inputs)
+	if (locale === "nb") return __nb.library_results_start_import_from(inputs)
+	if (locale === "nl") return __nl.library_results_start_import_from(inputs)
+	if (locale === "pl") return __pl.library_results_start_import_from(inputs)
+	if (locale === "pt-BR") return __pt_br2.library_results_start_import_from(inputs)
+	if (locale === "pt-PT") return __pt_pt2.library_results_start_import_from(inputs)
+	if (locale === "ro") return __ro.library_results_start_import_from(inputs)
+	if (locale === "ru") return __ru.library_results_start_import_from(inputs)
+	if (locale === "sv") return __sv.library_results_start_import_from(inputs)
+	if (locale === "th") return __th.library_results_start_import_from(inputs)
+	if (locale === "tr") return __tr.library_results_start_import_from(inputs)
+	if (locale === "uk") return __uk.library_results_start_import_from(inputs)
+	if (locale === "vi") return __vi.library_results_start_import_from(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.library_results_start_import_from(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.library_results_start_import_from(inputs)
+	return __en.library_results_start_import_from(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "More apps" |
+*
+* @param {Library_Results_Start_More_AppsInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const library_results_start_more_apps = /** @type {((inputs?: Library_Results_Start_More_AppsInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Library_Results_Start_More_AppsInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.library_results_start_more_apps(inputs)
+	if (locale === "cs") return __cs.library_results_start_more_apps(inputs)
+	if (locale === "da") return __da.library_results_start_more_apps(inputs)
+	if (locale === "de") return __de.library_results_start_more_apps(inputs)
+	if (locale === "el") return __el.library_results_start_more_apps(inputs)
+	if (locale === "es") return __es.library_results_start_more_apps(inputs)
+	if (locale === "fi") return __fi.library_results_start_more_apps(inputs)
+	if (locale === "fr") return __fr.library_results_start_more_apps(inputs)
+	if (locale === "he") return __he.library_results_start_more_apps(inputs)
+	if (locale === "hu") return __hu.library_results_start_more_apps(inputs)
+	if (locale === "id") return __id.library_results_start_more_apps(inputs)
+	if (locale === "it") return __it.library_results_start_more_apps(inputs)
+	if (locale === "ja") return __ja.library_results_start_more_apps(inputs)
+	if (locale === "ko") return __ko.library_results_start_more_apps(inputs)
+	if (locale === "nb") return __nb.library_results_start_more_apps(inputs)
+	if (locale === "nl") return __nl.library_results_start_more_apps(inputs)
+	if (locale === "pl") return __pl.library_results_start_more_apps(inputs)
+	if (locale === "pt-BR") return __pt_br2.library_results_start_more_apps(inputs)
+	if (locale === "pt-PT") return __pt_pt2.library_results_start_more_apps(inputs)
+	if (locale === "ro") return __ro.library_results_start_more_apps(inputs)
+	if (locale === "ru") return __ru.library_results_start_more_apps(inputs)
+	if (locale === "sv") return __sv.library_results_start_more_apps(inputs)
+	if (locale === "th") return __th.library_results_start_more_apps(inputs)
+	if (locale === "tr") return __tr.library_results_start_more_apps(inputs)
+	if (locale === "uk") return __uk.library_results_start_more_apps(inputs)
+	if (locale === "vi") return __vi.library_results_start_more_apps(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.library_results_start_more_apps(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.library_results_start_more_apps(inputs)
+	return __en.library_results_start_more_apps(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Moving from another app?" |
+*
+* @param {Library_Results_Start_Moving_FromInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const library_results_start_moving_from = /** @type {((inputs?: Library_Results_Start_Moving_FromInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Library_Results_Start_Moving_FromInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.library_results_start_moving_from(inputs)
+	if (locale === "cs") return __cs.library_results_start_moving_from(inputs)
+	if (locale === "da") return __da.library_results_start_moving_from(inputs)
+	if (locale === "de") return __de.library_results_start_moving_from(inputs)
+	if (locale === "el") return __el.library_results_start_moving_from(inputs)
+	if (locale === "es") return __es.library_results_start_moving_from(inputs)
+	if (locale === "fi") return __fi.library_results_start_moving_from(inputs)
+	if (locale === "fr") return __fr.library_results_start_moving_from(inputs)
+	if (locale === "he") return __he.library_results_start_moving_from(inputs)
+	if (locale === "hu") return __hu.library_results_start_moving_from(inputs)
+	if (locale === "id") return __id.library_results_start_moving_from(inputs)
+	if (locale === "it") return __it.library_results_start_moving_from(inputs)
+	if (locale === "ja") return __ja.library_results_start_moving_from(inputs)
+	if (locale === "ko") return __ko.library_results_start_moving_from(inputs)
+	if (locale === "nb") return __nb.library_results_start_moving_from(inputs)
+	if (locale === "nl") return __nl.library_results_start_moving_from(inputs)
+	if (locale === "pl") return __pl.library_results_start_moving_from(inputs)
+	if (locale === "pt-BR") return __pt_br2.library_results_start_moving_from(inputs)
+	if (locale === "pt-PT") return __pt_pt2.library_results_start_moving_from(inputs)
+	if (locale === "ro") return __ro.library_results_start_moving_from(inputs)
+	if (locale === "ru") return __ru.library_results_start_moving_from(inputs)
+	if (locale === "sv") return __sv.library_results_start_moving_from(inputs)
+	if (locale === "th") return __th.library_results_start_moving_from(inputs)
+	if (locale === "tr") return __tr.library_results_start_moving_from(inputs)
+	if (locale === "uk") return __uk.library_results_start_moving_from(inputs)
+	if (locale === "vi") return __vi.library_results_start_moving_from(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.library_results_start_moving_from(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.library_results_start_moving_from(inputs)
+	return __en.library_results_start_moving_from(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Or start with one recipe" |
+*
+* @param {Library_Results_Start_OrInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const library_results_start_or = /** @type {((inputs?: Library_Results_Start_OrInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Library_Results_Start_OrInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.library_results_start_or(inputs)
+	if (locale === "cs") return __cs.library_results_start_or(inputs)
+	if (locale === "da") return __da.library_results_start_or(inputs)
+	if (locale === "de") return __de.library_results_start_or(inputs)
+	if (locale === "el") return __el.library_results_start_or(inputs)
+	if (locale === "es") return __es.library_results_start_or(inputs)
+	if (locale === "fi") return __fi.library_results_start_or(inputs)
+	if (locale === "fr") return __fr.library_results_start_or(inputs)
+	if (locale === "he") return __he.library_results_start_or(inputs)
+	if (locale === "hu") return __hu.library_results_start_or(inputs)
+	if (locale === "id") return __id.library_results_start_or(inputs)
+	if (locale === "it") return __it.library_results_start_or(inputs)
+	if (locale === "ja") return __ja.library_results_start_or(inputs)
+	if (locale === "ko") return __ko.library_results_start_or(inputs)
+	if (locale === "nb") return __nb.library_results_start_or(inputs)
+	if (locale === "nl") return __nl.library_results_start_or(inputs)
+	if (locale === "pl") return __pl.library_results_start_or(inputs)
+	if (locale === "pt-BR") return __pt_br2.library_results_start_or(inputs)
+	if (locale === "pt-PT") return __pt_pt2.library_results_start_or(inputs)
+	if (locale === "ro") return __ro.library_results_start_or(inputs)
+	if (locale === "ru") return __ru.library_results_start_or(inputs)
+	if (locale === "sv") return __sv.library_results_start_or(inputs)
+	if (locale === "th") return __th.library_results_start_or(inputs)
+	if (locale === "tr") return __tr.library_results_start_or(inputs)
+	if (locale === "uk") return __uk.library_results_start_or(inputs)
+	if (locale === "vi") return __vi.library_results_start_or(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.library_results_start_or(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.library_results_start_or(inputs)
+	return __en.library_results_start_or(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Another app" |
+*
+* @param {Library_Results_Start_Other_AppInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const library_results_start_other_app = /** @type {((inputs?: Library_Results_Start_Other_AppInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Library_Results_Start_Other_AppInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.library_results_start_other_app(inputs)
+	if (locale === "cs") return __cs.library_results_start_other_app(inputs)
+	if (locale === "da") return __da.library_results_start_other_app(inputs)
+	if (locale === "de") return __de.library_results_start_other_app(inputs)
+	if (locale === "el") return __el.library_results_start_other_app(inputs)
+	if (locale === "es") return __es.library_results_start_other_app(inputs)
+	if (locale === "fi") return __fi.library_results_start_other_app(inputs)
+	if (locale === "fr") return __fr.library_results_start_other_app(inputs)
+	if (locale === "he") return __he.library_results_start_other_app(inputs)
+	if (locale === "hu") return __hu.library_results_start_other_app(inputs)
+	if (locale === "id") return __id.library_results_start_other_app(inputs)
+	if (locale === "it") return __it.library_results_start_other_app(inputs)
+	if (locale === "ja") return __ja.library_results_start_other_app(inputs)
+	if (locale === "ko") return __ko.library_results_start_other_app(inputs)
+	if (locale === "nb") return __nb.library_results_start_other_app(inputs)
+	if (locale === "nl") return __nl.library_results_start_other_app(inputs)
+	if (locale === "pl") return __pl.library_results_start_other_app(inputs)
+	if (locale === "pt-BR") return __pt_br2.library_results_start_other_app(inputs)
+	if (locale === "pt-PT") return __pt_pt2.library_results_start_other_app(inputs)
+	if (locale === "ro") return __ro.library_results_start_other_app(inputs)
+	if (locale === "ru") return __ru.library_results_start_other_app(inputs)
+	if (locale === "sv") return __sv.library_results_start_other_app(inputs)
+	if (locale === "th") return __th.library_results_start_other_app(inputs)
+	if (locale === "tr") return __tr.library_results_start_other_app(inputs)
+	if (locale === "uk") return __uk.library_results_start_other_app(inputs)
+	if (locale === "vi") return __vi.library_results_start_other_app(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.library_results_start_other_app(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.library_results_start_other_app(inputs)
+	return __en.library_results_start_other_app(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Paste recipe text" |
+*
+* @param {Library_Results_Start_Paste_TextInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const library_results_start_paste_text = /** @type {((inputs?: Library_Results_Start_Paste_TextInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Library_Results_Start_Paste_TextInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.library_results_start_paste_text(inputs)
+	if (locale === "cs") return __cs.library_results_start_paste_text(inputs)
+	if (locale === "da") return __da.library_results_start_paste_text(inputs)
+	if (locale === "de") return __de.library_results_start_paste_text(inputs)
+	if (locale === "el") return __el.library_results_start_paste_text(inputs)
+	if (locale === "es") return __es.library_results_start_paste_text(inputs)
+	if (locale === "fi") return __fi.library_results_start_paste_text(inputs)
+	if (locale === "fr") return __fr.library_results_start_paste_text(inputs)
+	if (locale === "he") return __he.library_results_start_paste_text(inputs)
+	if (locale === "hu") return __hu.library_results_start_paste_text(inputs)
+	if (locale === "id") return __id.library_results_start_paste_text(inputs)
+	if (locale === "it") return __it.library_results_start_paste_text(inputs)
+	if (locale === "ja") return __ja.library_results_start_paste_text(inputs)
+	if (locale === "ko") return __ko.library_results_start_paste_text(inputs)
+	if (locale === "nb") return __nb.library_results_start_paste_text(inputs)
+	if (locale === "nl") return __nl.library_results_start_paste_text(inputs)
+	if (locale === "pl") return __pl.library_results_start_paste_text(inputs)
+	if (locale === "pt-BR") return __pt_br2.library_results_start_paste_text(inputs)
+	if (locale === "pt-PT") return __pt_pt2.library_results_start_paste_text(inputs)
+	if (locale === "ro") return __ro.library_results_start_paste_text(inputs)
+	if (locale === "ru") return __ru.library_results_start_paste_text(inputs)
+	if (locale === "sv") return __sv.library_results_start_paste_text(inputs)
+	if (locale === "th") return __th.library_results_start_paste_text(inputs)
+	if (locale === "tr") return __tr.library_results_start_paste_text(inputs)
+	if (locale === "uk") return __uk.library_results_start_paste_text(inputs)
+	if (locale === "vi") return __vi.library_results_start_paste_text(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.library_results_start_paste_text(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.library_results_start_paste_text(inputs)
+	return __en.library_results_start_paste_text(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Every import opens for review before it joins your library." |
+*
+* @param {Library_Results_Start_SubtitleInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const library_results_start_subtitle = /** @type {((inputs?: Library_Results_Start_SubtitleInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Library_Results_Start_SubtitleInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.library_results_start_subtitle(inputs)
+	if (locale === "cs") return __cs.library_results_start_subtitle(inputs)
+	if (locale === "da") return __da.library_results_start_subtitle(inputs)
+	if (locale === "de") return __de.library_results_start_subtitle(inputs)
+	if (locale === "el") return __el.library_results_start_subtitle(inputs)
+	if (locale === "es") return __es.library_results_start_subtitle(inputs)
+	if (locale === "fi") return __fi.library_results_start_subtitle(inputs)
+	if (locale === "fr") return __fr.library_results_start_subtitle(inputs)
+	if (locale === "he") return __he.library_results_start_subtitle(inputs)
+	if (locale === "hu") return __hu.library_results_start_subtitle(inputs)
+	if (locale === "id") return __id.library_results_start_subtitle(inputs)
+	if (locale === "it") return __it.library_results_start_subtitle(inputs)
+	if (locale === "ja") return __ja.library_results_start_subtitle(inputs)
+	if (locale === "ko") return __ko.library_results_start_subtitle(inputs)
+	if (locale === "nb") return __nb.library_results_start_subtitle(inputs)
+	if (locale === "nl") return __nl.library_results_start_subtitle(inputs)
+	if (locale === "pl") return __pl.library_results_start_subtitle(inputs)
+	if (locale === "pt-BR") return __pt_br2.library_results_start_subtitle(inputs)
+	if (locale === "pt-PT") return __pt_pt2.library_results_start_subtitle(inputs)
+	if (locale === "ro") return __ro.library_results_start_subtitle(inputs)
+	if (locale === "ru") return __ru.library_results_start_subtitle(inputs)
+	if (locale === "sv") return __sv.library_results_start_subtitle(inputs)
+	if (locale === "th") return __th.library_results_start_subtitle(inputs)
+	if (locale === "tr") return __tr.library_results_start_subtitle(inputs)
+	if (locale === "uk") return __uk.library_results_start_subtitle(inputs)
+	if (locale === "vi") return __vi.library_results_start_subtitle(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.library_results_start_subtitle(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.library_results_start_subtitle(inputs)
+	return __en.library_results_start_subtitle(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Bring your recipes" |
 *
 * @param {Library_Results_Start_TitleInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -61172,7 +61971,48 @@ export const library_results_start_title = /** @type {((inputs?: Library_Results
 /**
 * | output |
 * | --- |
-* | "Write a recipe" |
+* | "Save from a website" |
+*
+* @param {Library_Results_Start_WebsiteInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const library_results_start_website = /** @type {((inputs?: Library_Results_Start_WebsiteInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Library_Results_Start_WebsiteInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.library_results_start_website(inputs)
+	if (locale === "cs") return __cs.library_results_start_website(inputs)
+	if (locale === "da") return __da.library_results_start_website(inputs)
+	if (locale === "de") return __de.library_results_start_website(inputs)
+	if (locale === "el") return __el.library_results_start_website(inputs)
+	if (locale === "es") return __es.library_results_start_website(inputs)
+	if (locale === "fi") return __fi.library_results_start_website(inputs)
+	if (locale === "fr") return __fr.library_results_start_website(inputs)
+	if (locale === "he") return __he.library_results_start_website(inputs)
+	if (locale === "hu") return __hu.library_results_start_website(inputs)
+	if (locale === "id") return __id.library_results_start_website(inputs)
+	if (locale === "it") return __it.library_results_start_website(inputs)
+	if (locale === "ja") return __ja.library_results_start_website(inputs)
+	if (locale === "ko") return __ko.library_results_start_website(inputs)
+	if (locale === "nb") return __nb.library_results_start_website(inputs)
+	if (locale === "nl") return __nl.library_results_start_website(inputs)
+	if (locale === "pl") return __pl.library_results_start_website(inputs)
+	if (locale === "pt-BR") return __pt_br2.library_results_start_website(inputs)
+	if (locale === "pt-PT") return __pt_pt2.library_results_start_website(inputs)
+	if (locale === "ro") return __ro.library_results_start_website(inputs)
+	if (locale === "ru") return __ru.library_results_start_website(inputs)
+	if (locale === "sv") return __sv.library_results_start_website(inputs)
+	if (locale === "th") return __th.library_results_start_website(inputs)
+	if (locale === "tr") return __tr.library_results_start_website(inputs)
+	if (locale === "uk") return __uk.library_results_start_website(inputs)
+	if (locale === "vi") return __vi.library_results_start_website(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.library_results_start_website(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.library_results_start_website(inputs)
+	return __en.library_results_start_website(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Write one" |
 *
 * @param {Library_Results_Start_WriteInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options

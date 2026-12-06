@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, waitFor } from "@solidjs/testing-library"
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library"
 import { afterEach, expect, test, vi } from "vitest"
 
 import { uploadAsset } from "@/api/assets"
@@ -77,4 +77,65 @@ test("a photo that cannot be uploaded leaves the others attached and is named", 
   expect(await screen.findByText(/Not added: .*notes\.png.*The file is not an image/)).toBeTruthy()
   expect(uploadAsset).toHaveBeenCalledTimes(2)
   expect(screen.container.querySelectorAll("[data-photo-id]")).toHaveLength(1)
+})
+
+test("an ingredient with alternatives appears once in step ingredient selection", async () => {
+  const saved = vi.fn()
+  const view = render(() => (
+    <RecipeEditor
+      draft={createTrackedDraft<Recipe>({
+        id: "tart",
+        schema_version: 1,
+        title: "Tart",
+        ingredient_sections: [
+          {
+            id: "main",
+            ingredients: [
+              {
+                id: "cheese",
+                relation: "or",
+                alternatives: [
+                  { id: "goat-cheese", name: "goat cheese" },
+                  { id: "cheddar-cheese", name: "cheddar cheese" },
+                ],
+              },
+              { id: "salt", name: "salt" },
+            ],
+          },
+        ],
+        instruction_sections: [
+          {
+            id: "method",
+            steps: [{ id: "top", text: "Top with cheese and salt." }],
+          },
+        ],
+      })}
+      submitLabel="Save"
+      onSubmit={saved}
+      onCancel={() => {}}
+    />
+  ))
+
+  fireEvent.click(await screen.findByRole("button", { name: "More options for step 1" }))
+  const stepDetailsItem = await screen.findByRole("menuitem", {
+    name: /Ingredients, temperature, and photos/,
+  })
+  fireEvent.pointerDown(stepDetailsItem)
+  fireEvent.click(stepDetailsItem)
+
+  const dialog = await screen.findByRole("dialog")
+  const cheeseCheckbox = await within(dialog).findByRole("checkbox", {
+    name: "Use goat cheese or cheddar cheese",
+  })
+  const checkboxes = within(dialog).getAllByRole("checkbox", { name: /^Use / })
+  expect(checkboxes).toHaveLength(2)
+
+  fireEvent.click(cheeseCheckbox)
+  fireEvent.click(within(dialog).getByRole("button", { name: "Done" }))
+  fireEvent.submit(view.container.querySelector("form")!)
+
+  await waitFor(() => expect(saved).toHaveBeenCalledTimes(1))
+  expect(saved.mock.calls[0][0].instruction_sections?.[0].steps?.[0].ingredient_uses).toEqual([
+    { ingredient_ref: "cheese" },
+  ])
 })

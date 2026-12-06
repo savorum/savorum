@@ -88,7 +88,11 @@ async function login(page: Page, username: string) {
   await page.getByLabel("Login name", { exact: true }).pressSequentially(username)
   await page.getByLabel("Password", { exact: true }).fill(password)
   await page.getByRole("button", { name: "Sign in", exact: true }).click()
-  await expect(page.getByRole("combobox", { name: "Search recipes" })).toBeVisible()
+  await expect(
+    page
+      .getByRole("combobox", { name: "Search recipes" })
+      .or(page.getByRole("heading", { name: "Bring your recipes" })),
+  ).toBeVisible()
 }
 async function expectAccessible(page: Page) {
   const results = await new AxeBuilder({ page })
@@ -390,7 +394,11 @@ test("account management creates users, revokes sessions, changes passwords and 
     await member.getByLabel("Login name", { exact: true }).fill("lifecycle")
     await member.getByLabel("Password", { exact: true }).fill(newPassword)
     await member.getByRole("button", { name: "Sign in", exact: true }).click()
-    await expect(member.getByRole("combobox", { name: "Search recipes" })).toBeVisible()
+    await expect(
+      member
+        .getByRole("combobox", { name: "Search recipes" })
+        .or(member.getByRole("heading", { name: "Bring your recipes" })),
+    ).toBeVisible()
 
     // Hiding a control is never the check: administration refuses this member.
     const memberToken = await csrf(memberContext)

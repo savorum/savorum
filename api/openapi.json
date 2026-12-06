@@ -4860,6 +4860,34 @@
             "minimum": 1,
             "type": "integer"
           },
+          "step_amounts": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/StepAmount"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "description": "Explicit scalable mass and volume spans inside step prose, keyed by step ID",
+            "readOnly": true,
+            "type": "object"
+          },
+          "step_ingredients": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "description": "Derived ingredient references for steps without authored ingredient_uses, keyed by step ID",
+            "readOnly": true,
+            "type": "object"
+          },
           "time_summary": {
             "$ref": "#/components/schemas/TimeSummary"
           },
@@ -9507,6 +9535,34 @@
         },
         "required": [
           "id"
+        ],
+        "type": "object"
+      },
+      "StepAmount": {
+        "additionalProperties": true,
+        "properties": {
+          "end": {
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "ingredient_ref": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+            "type": "string"
+          },
+          "quantity": {
+            "$ref": "#/components/schemas/Quantity"
+          },
+          "start": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "quantity"
         ],
         "type": "object"
       },

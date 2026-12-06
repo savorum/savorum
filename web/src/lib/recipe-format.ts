@@ -25,6 +25,13 @@ type AlternativeOption = components["schemas"]["AlternativeOption"]
 type Recipe = components["schemas"]["RecipeDocument"]
 type Temperature = components["schemas"]["Temperature"]
 type Yield = components["schemas"]["Yield"]
+export type StepAmount = components["schemas"]["StepAmount"]
+export type StepAmountMap = Record<string, StepAmount[] | null | undefined>
+export type StepIngredientMap = Record<string, string[] | null | undefined>
+
+export type StepTextSegment =
+  | { kind: "text"; text: string }
+  | { kind: "amount"; text: string; original: string }
 
 export interface Presentation {
   system: MeasurementSystem
@@ -655,4 +662,54 @@ export function withNote(name: string, note?: string): string {
   if (!note) return name
   if (!name) return note
   return /^[([（［]/.test(note) ? `${name} ${note}` : `${name}, ${note}`
+}
+
+/** True when a recipe's batch scale or measure system transforms stated step amounts. */
+export function stepAmountsActive(
+  stepAmounts: StepAmountMap | undefined,
+  presentation: Presentation,
+): boolean {
+  if (!stepAmounts) return false
+  if (compare(presentation.scale, one) === 0 && presentation.system === "original") return false
+  return Object.values(stepAmounts).some((spans) => (spans?.length ?? 0) > 0)
+}
+
+/**
+ * Projects explicit mass and volume spans inside step prose for the active
+ * batch scale and measurement system without mutating stored text.
+ */
+export function projectStepText(
+  text: string,
+  spans: StepAmount[] | null | undefined,
+  presentation: Presentation,
+): StepTextSegment[] {
+  if (
+    !spans?.length ||
+    (compare(presentation.scale, one) === 0 && presentation.system === "original")
+  ) {
+    return [{ kind: "text", text }]
+  }
+
+  const runes = Array.from(text)
+  const segments: StepTextSegment[] = []
+  let cursor = 0
+
+  for (const span of spans) {
+    if (span.start < cursor || span.end > runes.length || span.start >= span.end) continue
+    const shown = showQuantity(span.quantity, presentation)
+    if (!shown) continue
+    const original = runes.slice(span.start, span.end).join("")
+    if (span.start > cursor) {
+      segments.push({ kind: "text", text: runes.slice(cursor, span.start).join("") })
+    }
+    const formatted = shown.approximate ? m.body_about_amount({ amount: shown.text }) : shown.text
+    segments.push({ kind: "amount", text: formatted, original })
+    cursor = span.end
+  }
+
+  if (segments.length === 0) return [{ kind: "text", text }]
+  if (cursor < runes.length) {
+    segments.push({ kind: "text", text: runes.slice(cursor).join("") })
+  }
+  return segments
 }

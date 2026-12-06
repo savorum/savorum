@@ -18,6 +18,7 @@ import { type Rational, rational } from "@/lib/rational"
 import { displayYield, otherYields } from "@/lib/recipe-facts"
 import {
   type Presentation,
+  type StepAmountMap,
   recipeMeasurementRegion,
   yieldAmount,
   madeYieldLine,
@@ -117,6 +118,7 @@ export interface RecipeArticleProps {
    * page; the recipe's own `id` names no route.
    */
   entryID?: string
+  stepAmounts?: StepAmountMap
   /** Navigation and actions rendered above the recipe. */
   toolbar?: JSX.Element
   /** Library organization rendered after the recipe. */
@@ -333,6 +335,7 @@ export const RecipeArticle = (props: RecipeArticleProps) => {
         textDir={textDir()}
         recipe={recipe()}
         entryID={props.entryID}
+        stepAmounts={props.stepAmounts}
         layout={layout()}
         presentation={presentation()}
       />
@@ -344,25 +347,30 @@ export const RecipeArticle = (props: RecipeArticleProps) => {
           {...content()}
         >
           <For each={galleryImages()}>
-            {(asset) => (
-              <figure class={`${styles.galleryItem} ${styles.imageFrame}`}>
-                <img
-                  onError={(event) => fallbackToOriginalImage(event.currentTarget)}
-                  class={styles.galleryImage}
-                  src={assetURL(
-                    `sha256:${asset.sha256}`,
-                    { recipeID: props.entryID ?? "unavailable" },
-                    "thumb",
-                  )}
-                  alt={asset.alt ?? ""}
-                  loading="lazy"
-                />
-                <MediaDetails asset={asset} class={styles.imageDetails} />
-                <Show when={asset.caption}>
-                  <figcaption class={styles.galleryCaption}>{asset.caption}</figcaption>
-                </Show>
-              </figure>
-            )}
+            {(asset) => {
+              const reference = { recipeID: props.entryID ?? "unavailable" }
+              const assetID = `sha256:${asset.sha256}`
+              const cardURL = assetURL(assetID, reference, "card")
+              const readerURL = assetURL(assetID, reference, "reader")
+              return (
+                <figure class={`${styles.galleryItem} ${styles.imageFrame}`}>
+                  <img
+                    onError={(event) => fallbackToOriginalImage(event.currentTarget)}
+                    class={styles.galleryImage}
+                    src={readerURL}
+                    srcSet={`${cardURL} 640w, ${readerURL} 1600w`}
+                    sizes="(min-width: 48rem) 22rem, 100vw"
+                    alt={asset.alt ?? ""}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <MediaDetails asset={asset} class={styles.imageDetails} />
+                  <Show when={asset.caption}>
+                    <figcaption class={styles.galleryCaption}>{asset.caption}</figcaption>
+                  </Show>
+                </figure>
+              )
+            }}
           </For>
         </section>
       </Show>

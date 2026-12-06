@@ -1,4 +1,5 @@
 import type { Recipe } from "@/api/client"
+import type { StepAmountMap, StepIngredientMap } from "@/lib/recipe-format"
 import type { MeasurementSystem } from "@/lib/units"
 
 import { formatRational, type Rational } from "../../lib/rational.ts"
@@ -24,6 +25,8 @@ export interface CookingSession {
   scope?: CookingScope
   storageID?: string
   snapshot?: Recipe
+  stepAmounts?: StepAmountMap
+  stepIngredients?: StepIngredientMap
   recipeRevision?: number
   shoppingChoices?: string[]
   display?: CookingDisplay
@@ -66,6 +69,8 @@ function read(recipeID: string, scope?: CookingScope): CookingSession | undefine
       scope: parsed.scope,
       storageID: parsed.storageID,
       snapshot: parsed.snapshot,
+      stepAmounts: parsed.stepAmounts,
+      stepIngredients: parsed.stepIngredients,
       recipeRevision: parsed.recipeRevision,
       shoppingChoices: parsed.shoppingChoices,
       display: parsed.display,
@@ -135,13 +140,22 @@ export function startCookingSession(
   snapshot?: Recipe,
   recipeRevision?: number,
   display?: CookingDisplay,
+  stepAmounts?: StepAmountMap,
+  stepIngredients?: StepIngredientMap,
 ): CookingSession {
   const existing = activeCookingSession(recipeID, scope)
   if (existing) {
-    if ((!existing.snapshot && snapshot) || (!existing.display && display))
+    if (
+      (!existing.snapshot && snapshot) ||
+      (!existing.display && display) ||
+      (!existing.stepAmounts && stepAmounts) ||
+      (!existing.stepIngredients && stepIngredients)
+    )
       return write({
         ...existing,
         snapshot: existing.snapshot ?? (snapshot ? structuredClone(snapshot) : undefined),
+        stepAmounts: existing.stepAmounts ?? stepAmounts,
+        stepIngredients: existing.stepIngredients ?? stepIngredients,
         recipeRevision: existing.recipeRevision ?? recipeRevision,
         display: existing.display ?? display,
       })
@@ -152,6 +166,8 @@ export function startCookingSession(
     userID: scope?.principal ?? cookingUserID,
     scope,
     snapshot: snapshot ? structuredClone(snapshot) : undefined,
+    stepAmounts,
+    stepIngredients,
     recipeRevision,
     display,
     recipeID,

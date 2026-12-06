@@ -8,14 +8,19 @@ Notable changes to Savorum Core. Each release publishes
 
 ### Added
 
+- Scale and convert mass and volume amounts in recipe steps across the reader, cooking mode, and print.
+- Highlight inferred step ingredients in cooking mode when steps lack authored ingredient links.
 - Follow share links through pages that link or redirect to the recipe.
 
 ### Changed
 
+- Lead an empty recipe library with app imports before manual entry and URL import.
+- Refine the recipe scaling bar, cooking options, step timers, and print metadata line.
 - Recognize more cooking verbs and longer clauses when inferring step timings.
 
 ### Fixed
 
+- Remove the duplicate authored-unit option from the per-ingredient unit menu.
 - Include the Mela, Crouton, Recipe Keeper, and Cooklang importers in the server.
 
 ## 0.10.0

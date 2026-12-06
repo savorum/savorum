@@ -86,6 +86,14 @@ export function LibraryPage(props: {
   const [dragging, setDragging] = createSignal(false)
   /** Whether a capture is under review, which hides the library until done. */
   const capturing = () => workflow.review.previewItems().length > 0
+  /** The first-run screen owns its entry points; search has nothing to find. */
+  const start = () =>
+    query.page.state === "ready" &&
+    !query.loading() &&
+    !query.error() &&
+    !query.narrowed() &&
+    query.entries().length === 0 &&
+    query.total() === 0
   let importInput: HTMLInputElement | undefined
   return (
     <main
@@ -141,25 +149,31 @@ export function LibraryPage(props: {
         fallback={
           <>
             <div class={styles.bar}>
-              <h1 class={styles.title}>{m.library_page_recipes()}</h1>
-              <LibrarySearchField
-                text={query.text}
-                editSearch={query.editSearch}
-                vocabulary={query.vocabulary}
-                filters={query.filters}
-                onNarrow={query.applyFilters}
-              />
-              <div class={styles.primaryActions}>
-                <ImportMenu
-                  busy={workflow.busy()}
-                  write
-                  variant="solid"
-                  onFiles={() => importInput?.click()}
-                  onURL={() => setURLImportOpen(true)}
-                  onText={() => setTextImportOpen(true)}
-                  onHistory={() => props.onHistory()}
+              <Show when={!start()}>
+                <h1 class={styles.title}>{m.library_page_recipes()}</h1>
+              </Show>
+              <div class={styles.search} data-empty={start() ? "" : undefined}>
+                <LibrarySearchField
+                  text={query.text}
+                  editSearch={query.editSearch}
+                  vocabulary={query.vocabulary}
+                  filters={query.filters}
+                  onNarrow={query.applyFilters}
                 />
               </div>
+              <Show when={!start()}>
+                <div class={styles.primaryActions}>
+                  <ImportMenu
+                    busy={workflow.busy()}
+                    write
+                    variant="solid"
+                    onFiles={() => importInput?.click()}
+                    onURL={() => setURLImportOpen(true)}
+                    onText={() => setTextImportOpen(true)}
+                    onHistory={() => props.onHistory()}
+                  />
+                </div>
+              </Show>
             </div>
             <Show when={dismissedRestore() ? undefined : props.trashed?.()}>
               {(trashed) => (
@@ -210,7 +224,6 @@ export function LibraryPage(props: {
                 onFiles: () => importInput?.click(),
                 onURL: () => setURLImportOpen(true),
                 onText: () => setTextImportOpen(true),
-                onHistory: () => props.onHistory(),
               }}
             />
             <LibraryContinuation query={query} />
@@ -284,6 +297,10 @@ const styles = {
       whiteSpace: "nowrap",
     }),
   ),
+  search: css({
+    display: "contents",
+    "&[data-empty]:not(:focus-within)": { display: "none" },
+  }),
   primaryActions: css({
     alignItems: "center",
     display: "flex",

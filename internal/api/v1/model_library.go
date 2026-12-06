@@ -3,9 +3,19 @@ package v1
 import (
 	"time"
 
+	"github.com/savorum/savorum/internal/ingredientparser"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
 )
+
+// StepAmount locates one explicit scalable mass or volume measure inside step
+// prose. Start and End are Unicode code point offsets into Step.Text.
+type StepAmount struct {
+	Start         int      `json:"start" minimum:"0"`
+	End           int      `json:"end" minimum:"1"`
+	Quantity      Quantity `json:"quantity"`
+	IngredientRef string   `json:"ingredient_ref,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"`
+}
 
 // LibraryEntry is the API representation of a stored recipe.
 type LibraryEntry struct {
@@ -15,10 +25,16 @@ type LibraryEntry struct {
 	// clock and any named phases. It is reported so every client answers "how
 	// much work" and "how long until we eat" the same way.
 	TimeSummary TimeSummary `json:"time_summary"`
-	Revision    uint64      `json:"revision" minimum:"1"`
-	CreatedAt   time.Time   `json:"created_at"`
-	UpdatedAt   time.Time   `json:"updated_at"`
-	DeletedAt   *time.Time  `json:"deleted_at,omitempty"`
+	// StepAmounts locates explicit scalable mass and volume measures inside
+	// step prose, keyed by step ID. Offsets are Unicode code points.
+	StepAmounts map[string][]StepAmount `json:"step_amounts,omitempty" readOnly:"true" doc:"Explicit scalable mass and volume spans inside step prose, keyed by step ID"`
+	// StepIngredients conservatively links steps without authored
+	// ingredient_uses to unambiguously named ingredients, keyed by step ID.
+	StepIngredients map[string][]string `json:"step_ingredients,omitempty" readOnly:"true" doc:"Derived ingredient references for steps without authored ingredient_uses, keyed by step ID"`
+	Revision        uint64              `json:"revision" minimum:"1"`
+	CreatedAt       time.Time           `json:"created_at"`
+	UpdatedAt       time.Time           `json:"updated_at"`
+	DeletedAt       *time.Time          `json:"deleted_at,omitempty"`
 }
 
 // AssetReference identifies an asset referenced by an API resource.
@@ -130,10 +146,46 @@ func fromLibrary(entry library.Entry) LibraryEntry {
 			Prep: fromDomainDuration(times.Prep), Cook: fromDomainDuration(times.Cook), Active: fromDomainDuration(times.Active),
 			Elapsed: fromDomainDuration(times.Elapsed), WrittenTotal: fromDomainDuration(times.WrittenTotal),
 		},
-		Revision:  entry.Revision,
-		CreatedAt: entry.CreatedAt, UpdatedAt: entry.UpdatedAt,
+		StepAmounts:     fromDomainStepAmounts(ingredientparser.ExtractStepAmounts(entry.Recipe)),
+		StepIngredients: ingredientparser.ExtractStepIngredients(entry.Recipe),
+		Revision:        entry.Revision,
+		CreatedAt:       entry.CreatedAt, UpdatedAt: entry.UpdatedAt,
 		DeletedAt: entry.DeletedAt,
 	}
+}
+
+func fromDomainStepAmounts(extracted map[string][]ingredientparser.StepAmount) map[string][]StepAmount {
+	if len(extracted) == 0 {
+		return nil
+	}
+
+	result := make(map[string][]StepAmount, len(extracted))
+	for stepID, spans := range extracted {
+		out := make([]StepAmount, 0, len(spans))
+		for _, span := range spans {
+			converted := fromDomainQuantity(&span.Quantity)
+			if converted == nil {
+				continue
+			}
+
+			out = append(out, StepAmount{
+				Start:         span.Start,
+				End:           span.End,
+				Quantity:      *converted,
+				IngredientRef: span.IngredientRef,
+			})
+		}
+
+		if len(out) > 0 {
+			result[stepID] = out
+		}
+	}
+
+	if len(result) == 0 {
+		return nil
+	}
+
+	return result
 }
 
 func fromSummary(summary library.Summary) RecipeSummary {

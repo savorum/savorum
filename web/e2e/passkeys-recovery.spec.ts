@@ -115,7 +115,11 @@ test("roaming discoverable passkey verifies real assertions, rejects tampering a
     await page.getByLabel("Login name", { exact: true }).fill("owner")
     await page.getByLabel("Password", { exact: true }).fill(password)
     await page.getByRole("button", { name: "Sign in", exact: true }).click()
-    await expect(page.getByRole("combobox", { name: "Search recipes" })).toBeVisible()
+    await expect(
+      page
+        .getByRole("combobox", { name: "Search recipes" })
+        .or(page.getByRole("heading", { name: "Bring your recipes" })),
+    ).toBeVisible()
     await page.goto(`${origin}/account/security`)
     const name = page.getByLabel("Passkey name", { exact: true })
     await name.fill("Roaming key")

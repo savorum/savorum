@@ -94,6 +94,28 @@ func TestPresentStepsSuppressesTextLinkedTimingButPrintsSupplementalTiming(t *te
 	}
 }
 
+func TestPresentStepsScalesStatedStepAmounts(t *testing.T) {
+	document := recipe.Document{
+		Language: "en-US",
+		InstructionSections: []recipe.InstructionSection{{
+			Steps: []recipe.Step{{
+				ID:   "s1",
+				Text: "Melt 2 tbsp butter in a 9-inch pan and bake for 10 minutes.",
+			}},
+		}},
+	}
+
+	atOne := newPresenter(units.DefaultCatalog(), units.MeasureAsWritten, big.NewRat(1, 1)).presentSteps(document)
+	if got, want := atOne[0].Steps[0].Text, "Melt 2 tbsp butter in a 9-inch pan and bake for 10 minutes."; got != want {
+		t.Fatalf("at 1x = %q, want %q", got, want)
+	}
+
+	atTwo := newPresenter(units.DefaultCatalog(), units.MeasureAsWritten, big.NewRat(2, 1)).presentSteps(document)
+	if got, want := atTwo[0].Steps[0].Text, "Melt ¼\u202fcup butter in a 9-inch pan and bake for 10 minutes."; got != want {
+		t.Fatalf("at 2x = %q, want %q", got, want)
+	}
+}
+
 func TestPresentIngredientsUsesFriendlyScaledVolumes(t *testing.T) {
 	value := recipe.Rational("1/2")
 	document := recipe.Document{IngredientSections: []recipe.IngredientSection{{

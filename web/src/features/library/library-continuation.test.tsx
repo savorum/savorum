@@ -134,8 +134,6 @@ function library() {
             busy: false,
             onFiles: () => {},
             onURL: () => {},
-            onText: () => {},
-            onHistory: () => {},
           }}
         />
         <LibraryContinuation query={query} />

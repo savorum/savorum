@@ -176,6 +176,8 @@ export function createRecipeReader(props: CreateRecipeReaderOptions) {
             latestUnlessFailed(entry)?.value.recipe,
             latestUnlessFailed(entry)?.revision,
             cookingDisplay(),
+            latestUnlessFailed(entry)?.value.step_amounts,
+            latestUnlessFailed(entry)?.value.step_ingredients,
           ),
         ),
       )

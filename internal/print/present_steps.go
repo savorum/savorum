@@ -5,17 +5,24 @@ import (
 	"strings"
 	"time"
 
+	"github.com/savorum/savorum/internal/ingredientparser"
 	"github.com/savorum/savorum/internal/recipe"
+	"github.com/savorum/savorum/internal/units"
 )
 
 func (p presenter) presentSteps(document recipe.Document) []PrintStepGroup {
 	groups := make([]PrintStepGroup, 0, len(document.InstructionSections))
 	phases := stepPhases(document)
 
+	var stepAmounts map[string][]ingredientparser.StepAmount
+	if p.scaled() || p.system != units.MeasureAsWritten {
+		stepAmounts = ingredientparser.ExtractStepAmounts(document)
+	}
+
 	for _, section := range document.InstructionSections {
 		group := PrintStepGroup{Title: strings.TrimSpace(section.Title)}
 		for index, step := range section.Steps {
-			group.Steps = append(group.Steps, p.presentStep(step, index+1, phases[step.ID]))
+			group.Steps = append(group.Steps, p.presentStep(step, index+1, phases[step.ID], stepAmounts[step.ID]...))
 		}
 
 		groups = append(groups, group)
@@ -48,7 +55,7 @@ func stepPhases(document recipe.Document) map[string][]recipe.TimingAssertion {
 	return phases
 }
 
-func (p presenter) presentStep(step recipe.Step, number int, phases []recipe.TimingAssertion) PrintStep {
+func (p presenter) presentStep(step recipe.Step, number int, phases []recipe.TimingAssertion, amounts ...ingredientparser.StepAmount) PrintStep {
 	var supplemental []string
 
 	for _, phase := range phases {
@@ -81,11 +88,49 @@ func (p presenter) presentStep(step recipe.Step, number int, phases []recipe.Tim
 		supplemental = append(supplemental, label)
 	}
 
+	text := p.projectStepText(step.Text, amounts)
+
 	return PrintStep{
 		Number: number, Title: visibleStepTitle(step.Title, step.Text),
-		Text:   strings.TrimSpace(step.Text),
+		Text:   strings.TrimSpace(text),
 		Phases: supplemental, NumberText: p.localizeNumber(strconv.Itoa(number)),
 	}
+}
+
+func (p presenter) projectStepText(text string, amounts []ingredientparser.StepAmount) string {
+	if len(amounts) == 0 {
+		return text
+	}
+
+	runes := []rune(text)
+
+	var out strings.Builder
+
+	cursor := 0
+
+	for _, span := range amounts {
+		if span.Start < cursor || span.End > len(runes) || span.Start >= span.End {
+			continue
+		}
+
+		shown := p.presentQuantity(span.Quantity)
+		if shown.Empty() {
+			continue
+		}
+
+		out.WriteString(string(runes[cursor:span.Start]))
+		out.WriteString(shown.Text)
+
+		cursor = span.End
+	}
+
+	if cursor == 0 {
+		return text
+	}
+
+	out.WriteString(string(runes[cursor:]))
+
+	return out.String()
 }
 
 func visibleStepTitle(title, text string) string {

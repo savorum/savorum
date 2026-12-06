@@ -10,7 +10,13 @@ import { Button } from "@/components/ui/button"
 import { Popover } from "@/components/ui/popover"
 import { formatNumber } from "@/lib/locale-format"
 import { temperatureSystem } from "@/lib/preferences"
-import { temperatureLine, visibleStepTitle } from "@/lib/recipe-format"
+import {
+  type Presentation,
+  type StepAmountMap,
+  projectStepText,
+  temperatureLine,
+  visibleStepTitle,
+} from "@/lib/recipe-format"
 import { timerEligible, timingsWorthStating } from "@/lib/timing"
 import { timingIsNamed, timingLine } from "@/lib/timing-summary"
 
@@ -88,6 +94,15 @@ const styles = {
     overflowWrap: "anywhere",
     whiteSpace: "pre-wrap",
   }),
+  scaledStepAmount: css({
+    fontVariantNumeric: "lining-nums tabular-nums",
+    fontWeight: "medium",
+    textDecorationLine: "underline",
+    textDecorationStyle: "dotted",
+    textDecorationColor: "border.default",
+    textDecorationThickness: "1px",
+    textUnderlineOffset: "0.2em",
+  }),
   facts: css({ color: "fg.muted", fontSize: "sm", margin: "0" }),
   // Top-aligned, so a microwave timing carrying an adjustment does not
   // stretch the step's other timers to its height.
@@ -139,6 +154,8 @@ export function CookingStep(props: {
   display?: CookingDisplay
   dishID?: string
   entryID: string
+  presentation?: Presentation
+  stepAmounts?: StepAmountMap
   plan: CookingStepEntry[]
   current?: CookingStepEntry
   completedStepIDs: string[]
@@ -291,7 +308,30 @@ export function CookingStep(props: {
             </Show>
             {/* Only the prose is live; the timers would announce every second. */}
             <p class={styles.text} aria-live="polite">
-              {stepText(entry())}
+              <For
+                each={
+                  props.presentation && entry().step.text?.trim()
+                    ? projectStepText(
+                        entry().step.text!,
+                        props.stepAmounts?.[entry().step.id],
+                        props.presentation,
+                      )
+                    : [{ kind: "text" as const, text: stepText(entry()) }]
+                }
+              >
+                {(segment) =>
+                  segment.kind === "amount" ? (
+                    <span
+                      class={styles.scaledStepAmount}
+                      title={`${m.scale_controls_as_written()}: ${segment.original}`}
+                    >
+                      {segment.text}
+                    </span>
+                  ) : (
+                    segment.text
+                  )
+                }
+              </For>
             </p>
             <Show when={facts()}>{(stated) => <p class={styles.facts}>{stated()}</p>}</Show>
             <Show when={timeable().length > 0}>
@@ -310,7 +350,7 @@ export function CookingStep(props: {
                         stepNumber={entry().number}
                         sectionTitle={props.sectioned ? entry().sectionTitle : undefined}
                         sectionNumber={props.sectioned ? entry().sectionNumber : undefined}
-                        named={timingIsNamed(phase)}
+                        named={timeable().length > 1 && timingIsNamed(phase)}
                       />
                     ) : (
                       <StepTimer
@@ -322,7 +362,7 @@ export function CookingStep(props: {
                         stepNumber={entry().number}
                         sectionTitle={props.sectioned ? entry().sectionTitle : undefined}
                         sectionNumber={props.sectioned ? entry().sectionNumber : undefined}
-                        named={timingIsNamed(phase)}
+                        named={timeable().length > 1 && timingIsNamed(phase)}
                       />
                     )
                   }

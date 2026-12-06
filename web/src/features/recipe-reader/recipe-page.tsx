@@ -200,6 +200,7 @@ export function RecipePage(props: CreateRecipeReaderOptions) {
           <RecipeArticle
             recipe={loaded().value.recipe}
             entryID={loaded().value.id}
+            stepAmounts={loaded().value.step_amounts}
             scale={scale()}
             onScaleChange={setScale}
             rememberedYield={rememberedYield()}

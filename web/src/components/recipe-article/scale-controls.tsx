@@ -1,4 +1,4 @@
-import { Info, Minus, Plus } from "lucide-solid"
+import { Info, Minus, Pin, Plus, RotateCcw } from "lucide-solid"
 import { type JSX, Show, createMemo } from "solid-js"
 import { css } from "styled-system/css"
 import { recipePage } from "styled-system/recipes"
@@ -37,12 +37,18 @@ const styles = {
     minWidth: "3.5rem",
     textAlign: "center",
   }),
-  yieldInput: css({ fontVariantNumeric: "tabular-nums", textAlign: "center", width: "4.5rem" }),
+  yieldInput: css({
+    fontVariantNumeric: "tabular-nums",
+    textAlign: "center",
+    width: "4.5rem",
+    "@media (pointer: coarse)": { minHeight: "11" },
+  }),
   yieldNoun: css({ color: "fg.default", fontSize: "sm" }),
   factor: css({
     color: "fg.muted",
     fontSize: "xs",
-    fontVariantNumeric: "tabular-nums",
+    fontVariantNumeric: "lining-nums tabular-nums",
+    marginInlineEnd: "0.5",
   }),
   kept: css({
     color: "fg.muted",
@@ -63,26 +69,60 @@ const styles = {
     _hover: { color: "fg.default" },
     _focusVisible: { outline: "2px solid", outlineColor: "accent.default", outlineOffset: "2px" },
   }),
-  batchGroup: css({ alignItems: "center", flexDirection: "row", columnGap: "3", rowGap: "1.5" }),
-  batchLine: css({ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "2" }),
+  batchGroup: css({ alignItems: "center", flexDirection: "row", columnGap: "2", rowGap: "1.5" }),
+  batchLine: css({ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "1.5" }),
   // The chooser reads as the noun after the amount, in the sentence's own type.
   yieldChooser: css({ "& [data-part=trigger]": { color: "fg.default", fontSize: "sm" } }),
   alsoMakes: css({ color: "fg.muted", fontSize: "xs", margin: "0" }),
-  measureGroup: css({ columnGap: "1" }),
+  secondaryBar: css({
+    alignItems: "center",
+    display: "flex",
+    flexWrap: "wrap",
+    columnGap: "2",
+    rowGap: "1",
+  }),
+  inlineRule: css({
+    background: "border.subtle",
+    display: "inline-block",
+    height: "0.875rem",
+    width: "1px",
+  }),
+  measureGroup: css({
+    alignItems: "center",
+    columnGap: "1",
+    display: "inline-flex",
+    flexWrap: "wrap",
+    // Pull the quiet select's inline padding back so its text aligns with the left rail when wrapped.
+    marginInlineStart: "-1.5",
+  }),
   remember: css({
+    alignItems: "center",
     background: "transparent",
+    borderRadius: "l1",
+    borderWidth: "0",
     color: "fg.muted",
     cursor: "pointer",
-    fontSize: "xs",
-    textDecoration: "underline",
-    textDecorationColor: "border.default",
-    textUnderlineOffset: "3px",
-    _hover: { color: "accent.default" },
+    display: "inline-flex",
+    justifyContent: "center",
+    minHeight: { base: "9", sm: "8" },
+    minWidth: { base: "9", sm: "8" },
+    opacity: "0.8",
+    padding: "1",
+    transition: "color 150ms ease, opacity 150ms ease",
+    "@media (pointer: coarse)": { minHeight: "10", minWidth: "9" },
+    _hover: { color: "accent.default", opacity: "1" },
     _focusVisible: {
+      opacity: "1",
       outline: "2px solid",
       outlineColor: "accent.default",
       outlineOffset: "2px",
     },
+    '&[aria-pressed="true"]': { color: "accent.default", opacity: "1" },
+  }),
+  batchActions: css({
+    alignItems: "center",
+    display: "inline-flex",
+    gap: "1.5",
   }),
 }
 
@@ -295,16 +335,10 @@ export function RecipeScaleControls(props: {
                 >
                   <Show when={stepped()}>
                     <span class={styles.yieldNoun}>{m.scale_controls_makes()}</span>
-                    <Show when={scaled()}>
-                      <span class={styles.factor} title={m.scale_controls_batch_size()}>
-                        {cookNumber(scale())}
-                        {m.common_times_symbol()}
-                      </span>
-                    </Show>
                   </Show>
                   <IconButton
                     aria-label={m.scale_controls_make_less()}
-                    size="xs"
+                    size="sm"
                     variant="outline"
                     disabled={scaleIndex() <= 0}
                     onClick={() => stepScale(-1)}
@@ -317,7 +351,7 @@ export function RecipeScaleControls(props: {
                   </span>
                   <IconButton
                     aria-label={m.scale_controls_make_more()}
-                    size="xs"
+                    size="sm"
                     variant="outline"
                     disabled={scaleIndex() >= scaleSteps.length - 1}
                     onClick={() => stepScale(1)}
@@ -337,15 +371,9 @@ export function RecipeScaleControls(props: {
                   aria-label={m.scale_yield_group({ yieldLabel: noun() })}
                 >
                   <span class={styles.yieldNoun}>{m.scale_controls_makes()}</span>
-                  <Show when={scaled()}>
-                    <span class={styles.factor} title={m.scale_controls_batch_size()}>
-                      {cookNumber(scale())}
-                      {m.common_times_symbol()}
-                    </span>
-                  </Show>
                   <IconButton
                     aria-label={m.scale_controls_one_fewer({ value1: noun() })}
-                    size="xs"
+                    size="sm"
                     variant="outline"
                     disabled={compare(wanted(), rational(1n)) <= 0}
                     onClick={() => stepYield(-1)}
@@ -367,7 +395,7 @@ export function RecipeScaleControls(props: {
                   />
                   <IconButton
                     aria-label={m.scale_controls_one_more({ value1: noun() })}
-                    size="xs"
+                    size="sm"
                     variant="outline"
                     onClick={() => stepYield(1)}
                   >
@@ -418,40 +446,85 @@ export function RecipeScaleControls(props: {
             </Popover>
           </span>
         </Show>
+      </div>
 
-        <Show when={props.onRemember && (scaled() || remembered())}>
-          <Show
-            when={!rememberedIsCurrent()}
-            fallback={
+      <div class={styles.secondaryBar}>
+        <Show
+          when={
+            ((wantedYield() || stepped()) && scaled()) ||
+            (scaled() && props.onScaleChange) ||
+            (props.onRemember && (scaled() || remembered()))
+          }
+        >
+          <span class={styles.batchActions}>
+            <Show when={(wantedYield() || stepped()) && scaled()}>
+              <span class={styles.factor} title={m.scale_controls_batch_size()}>
+                {cookNumber(scale())}
+                {m.common_times_symbol()}
+              </span>
+            </Show>
+            <Show when={scaled() && props.onScaleChange}>
               <button
                 type="button"
                 class={styles.remember}
-                onClick={() => props.onRemember?.(undefined)}
+                aria-label={m.scale_controls_back_to_what_the_recipe_makes()}
+                title={m.scale_controls_back_to_what_the_recipe_makes()}
+                onClick={() => props.onScaleChange?.(rational(1n))}
               >
-                {" "}
-                {m.scale_controls_back_to_what_the_recipe_makes()}{" "}
+                <RotateCcw aria-hidden="true" size={13} strokeWidth={1.75} />
               </button>
-            }
-          >
-            <button type="button" class={styles.remember} onClick={rememberCurrent}>
-              {scaled()
-                ? m.scale_controls_always_start_here()
-                : m.scale_controls_back_to_what_the_recipe_makes()}
-            </button>
-          </Show>
+            </Show>
+            <Show when={props.onRemember && (scaled() || remembered())}>
+              <Show
+                when={!rememberedIsCurrent()}
+                fallback={
+                  <button
+                    type="button"
+                    class={styles.remember}
+                    aria-pressed="true"
+                    aria-label={m.scale_controls_back_to_what_the_recipe_makes()}
+                    title={m.scale_controls_back_to_what_the_recipe_makes()}
+                    onClick={() => props.onRemember?.(undefined)}
+                  >
+                    <Pin aria-hidden="true" size={13} strokeWidth={1.75} />
+                  </button>
+                }
+              >
+                <button
+                  type="button"
+                  class={styles.remember}
+                  aria-pressed="false"
+                  aria-label={
+                    scaled()
+                      ? m.scale_controls_always_start_here()
+                      : m.scale_controls_back_to_what_the_recipe_makes()
+                  }
+                  title={
+                    scaled()
+                      ? m.scale_controls_always_start_here()
+                      : m.scale_controls_back_to_what_the_recipe_makes()
+                  }
+                  onClick={rememberCurrent}
+                >
+                  <Pin aria-hidden="true" size={13} strokeWidth={1.75} />
+                </button>
+              </Show>
+            </Show>
+          </span>
+          <span class={styles.inlineRule} aria-hidden="true" />
         </Show>
-      </div>
 
-      <div class={`${layout.controlGroup} ${styles.measureGroup}`}>
-        <Select
-          size="sm"
-          quiet
-          aria-label={m.scale_controls_measurements()}
-          value={measurementSystem() === written() ? "original" : measurementSystem()}
-          onValueChange={(value) => setMeasurementSystem(value as MeasurementSystem)}
-          items={measurementOptions(written())}
-        />
-        {props.languages}
+        <div class={styles.measureGroup}>
+          <Select
+            size="sm"
+            quiet
+            aria-label={m.scale_controls_measurements()}
+            value={measurementSystem() === written() ? "original" : measurementSystem()}
+            onValueChange={(value) => setMeasurementSystem(value as MeasurementSystem)}
+            items={measurementOptions(written())}
+          />
+          {props.languages}
+        </div>
       </div>
     </div>
   )
