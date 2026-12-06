@@ -6,8 +6,8 @@ import { css } from "styled-system/css"
 import type { Recipe } from "@/api/client"
 import type { components } from "@/api/schema"
 import { hasGroupContent } from "@/components/recipe-editor/group-content"
-import { RemoveGroup } from "@/components/recipe-editor/remove-group"
 import { RowActions } from "@/components/recipe-editor/row-actions"
+import { EditorSectionHeader, editorSectionStyles } from "@/components/recipe-editor/section-header"
 import { StepTimingEditor } from "@/components/recipe-editor/timing"
 import { Button } from "@/components/ui/button"
 import { IconButton } from "@/components/ui/icon-button"
@@ -25,28 +25,8 @@ import { m } from "../../lib/messages.ts"
 type Step = components["schemas"]["Step"]
 
 const styles = {
+  ...editorSectionStyles,
   stepText: css({ fieldSizing: "content", minHeight: "2.75rem" }),
-  block: css({ display: "grid", gap: "4" }),
-  nameGroup: css({ justifySelf: "start" }),
-  blockTitle: css({
-    color: "fg.default",
-    fontFamily: "editorial",
-    fontSize: "2xl",
-    fontWeight: "semibold",
-    margin: "0",
-  }),
-  section: css({ display: "grid", gap: "2", marginBottom: "5" }),
-  sectionHeader: css({ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "2" }),
-  sectionTitle: css({ maxWidth: "20rem" }),
-  groupActions: css({
-    alignItems: "center",
-    display: "flex",
-    flex: "1",
-    flexBasis: { base: "100%", sm: "0" },
-    gap: "2",
-    justifyContent: "flex-end",
-    minWidth: "0",
-  }),
   stepRow: css({
     alignItems: "start",
     borderRadius: "l1",
@@ -171,116 +151,56 @@ export function RecipeInstructionsEditor(props: {
             data-editor-id={section.id}
             {...reorder.group(sectionIndex, () => section.steps?.length ?? 0)}
           >
-            <Show
-              when={named().has(section.id) || (props.draft.instruction_sections?.length ?? 0) > 1}
-              fallback={
-                <Button
-                  id={`${headingID}-name-${section.id}`}
-                  data-focus="primary"
-                  aria-labelledby={`${headingID}-name-${section.id} ${headingID}`}
-                  size="xs"
-                  variant="plain"
-                  class={styles.nameGroup}
-                  onClick={() => revealName(section.id)}
-                >
-                  {m.editor_name_stage()}
-                </Button>
+            <EditorSectionHeader
+              headingID={headingID}
+              sectionID={section.id}
+              index={sectionIndex()}
+              count={props.draft.instruction_sections?.length ?? 0}
+              named={named().has(section.id)}
+              title={section.title ?? ""}
+              nameButtonLabel={m.editor_name_stage()}
+              inputLabel={m.instructions_stage_name()}
+              inputPlaceholder={m.instructions_stage_name_such_as_bake()}
+              moveUpLabel={m.instructions_move_stage_up({
+                value1: formatNumber(sectionIndex() + 1),
+              })}
+              moveDownLabel={m.instructions_move_stage_down({
+                value1: formatNumber(sectionIndex() + 1),
+              })}
+              removeLabel={m.instructions_remove_stage()}
+              removeWarning={m.editor_remove_instruction_group_warning()}
+              hasContent={hasGroupContent(section.steps)}
+              onRevealName={() => revealName(section.id)}
+              onTitleChange={(title) =>
+                props.setDraft("instruction_sections", sectionIndex(), "title", title)
               }
-            >
-              <div class={styles.sectionHeader}>
-                <Input
-                  class={styles.sectionTitle}
-                  data-focus="primary"
-                  size="sm"
-                  aria-label={m.instructions_stage_name()}
-                  placeholder={m.instructions_stage_name_such_as_bake()}
-                  value={section.title ?? ""}
-                  onKeyDown={(event) => {
-                    if (
-                      event.key !== "Enter" ||
-                      event.isComposing ||
-                      event.ctrlKey ||
-                      event.metaKey
-                    )
-                      return
-                    event.preventDefault()
-                    const first = section.steps?.[0]
-                    if (first) props.onFocus(first.id)
-                  }}
-                  onInput={(event) =>
-                    props.setDraft(
-                      "instruction_sections",
-                      sectionIndex(),
-                      "title",
-                      event.currentTarget.value,
-                    )
-                  }
-                />
-                <div class={styles.groupActions}>
-                  <IconButton
-                    aria-label={m.instructions_move_stage_up({
-                      value1: formatNumber(sectionIndex() + 1),
-                    })}
-                    size="xs"
-                    variant="plain"
-                    disabled={sectionIndex() === 0}
-                    onClick={() => {
-                      const position = untrack(sectionIndex) + -1
-                      props.setDraft("instruction_sections", (sections) =>
-                        moveItem(sections ?? [], untrack(sectionIndex), position),
-                      )
-                      props.onAnnounce(
-                        m.editor_stage_moved({ position: formatNumber(position + 1) }),
-                      )
-                      props.onFocus(section.id)
-                    }}
-                  >
-                    <ChevronUp aria-hidden="true" size={15} />
-                  </IconButton>
-                  <IconButton
-                    aria-label={m.instructions_move_stage_down({
-                      value1: formatNumber(sectionIndex() + 1),
-                    })}
-                    size="xs"
-                    variant="plain"
-                    disabled={
-                      sectionIndex() === (props.draft.instruction_sections?.length ?? 0) - 1
-                    }
-                    onClick={() => {
-                      const position = untrack(sectionIndex) + 1
-                      props.setDraft("instruction_sections", (sections) =>
-                        moveItem(sections ?? [], untrack(sectionIndex), position),
-                      )
-                      props.onAnnounce(
-                        m.editor_stage_moved({ position: formatNumber(position + 1) }),
-                      )
-                      props.onFocus(section.id)
-                    }}
-                  >
-                    <ChevronDown aria-hidden="true" size={15} />
-                  </IconButton>
-                  <RemoveGroup
-                    label={m.instructions_remove_stage()}
-                    warning={m.editor_remove_instruction_group_warning()}
-                    hasContent={hasGroupContent(section.steps)}
-                    onAnnounce={props.onAnnounce}
-                    onRemove={() => {
-                      const initialSection = untrack(sectionIndex)
-                      const sections = props.draft.instruction_sections ?? []
-                      const survivor = sections[initialSection + 1] ?? sections[initialSection - 1]
-                      props.setDraft("instruction_sections", (sections) =>
-                        removeAt(sections ?? [], initialSection),
-                      )
-                      props.onAnnounce(
-                        m.editor_stage_removed({ position: formatNumber(initialSection + 1) }),
-                      )
-                      if (survivor) props.onFocus(survivor.id)
-                      else queueMicrotask(() => document.getElementById("add-stage")?.focus())
-                    }}
-                  />
-                </div>
-              </div>
-            </Show>
+              onFocusFirstItem={() => {
+                const first = section.steps?.[0]
+                if (first) props.onFocus(first.id)
+              }}
+              onMove={(delta) => {
+                const position = untrack(sectionIndex) + delta
+                props.setDraft("instruction_sections", (sections) =>
+                  moveItem(sections ?? [], untrack(sectionIndex), position),
+                )
+                props.onAnnounce(m.editor_stage_moved({ position: formatNumber(position + 1) }))
+                props.onFocus(section.id)
+              }}
+              onRemove={() => {
+                const initialSection = untrack(sectionIndex)
+                const sections = props.draft.instruction_sections ?? []
+                const survivor = sections[initialSection + 1] ?? sections[initialSection - 1]
+                props.setDraft("instruction_sections", (sections) =>
+                  removeAt(sections ?? [], initialSection),
+                )
+                props.onAnnounce(
+                  m.editor_stage_removed({ position: formatNumber(initialSection + 1) }),
+                )
+                if (survivor) props.onFocus(survivor.id)
+                else queueMicrotask(() => document.getElementById("add-stage")?.focus())
+              }}
+              onAnnounce={props.onAnnounce}
+            />
             <For each={section.steps ?? []}>
               {(step, stepIndex) => (
                 <div

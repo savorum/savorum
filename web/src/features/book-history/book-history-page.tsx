@@ -1,9 +1,14 @@
 import { Link } from "@tanstack/solid-router"
 import { ArrowLeft } from "lucide-solid"
 import { For, Show } from "solid-js"
-import { css, cva, cx } from "styled-system/css"
-import { pageShell } from "styled-system/recipes"
+import { css, cx } from "styled-system/css"
 
+import {
+  revisionCauseLabels,
+  revisionHistoryStyles,
+  revisionItem as item,
+  revisionLayout as layout,
+} from "@/components/revision-history.styles"
 import { ChangeError, Loading, ResourceState } from "@/components/status"
 import { Button } from "@/components/ui/button"
 import { ConfirmDialog } from "@/components/ui/dialog"
@@ -17,69 +22,13 @@ import { BookVersion } from "./book-version"
 import { createBookHistory, type CreateBookHistoryOptions } from "./create-book-history"
 
 const causeLabels: Record<string, () => string> = {
+  ...revisionCauseLabels,
   api: () => m.book_history_created(),
-  manual_edit: () => m.recipe_history_page_edited(),
-  restore: () => m.recipe_history_page_restored(),
-  trash: () => m.recipe_history_page_moved_to_trash(),
-  recipe_lifecycle: () => m.recipe_history_page_a_recipe_in_it_changed(),
 }
 
-const item = cva({
-  base: {
-    background: "transparent",
-    borderColor: "transparent",
-    borderRadius: "l2",
-    borderWidth: "1px",
-    cursor: "pointer",
-    display: "block",
-    paddingBlock: "2.5",
-    paddingInline: "3",
-    textAlign: "start",
-    width: "100%",
-    _hover: { background: "bg.muted" },
-    _focusVisible: { outline: "2px solid", outlineColor: "accent.default", outlineOffset: "2px" },
-  },
-  variants: {
-    selected: { true: { background: "bg.muted", borderColor: "border.default" }, false: {} },
-  },
-})
-
-const layout = pageShell({ width: "wide" })
-
 const styles = {
-  title: cx(layout.title, css({ marginBottom: "6" })),
-  layout: css({
-    display: "grid",
-    gap: { base: "8", lg: "12" },
-    gridTemplateColumns: { base: "1fr", lg: "minmax(15rem, 0.5fr) minmax(0, 1.5fr)" },
-  }),
-  list: css({ listStyle: "none", margin: "0", padding: "0" }),
-  when: css({ color: "fg.default", display: "block", fontSize: "sm" }),
-  what: css({ color: "fg.muted", display: "block", fontSize: "xs", marginTop: "0.5" }),
-  current: css({
-    color: "accent.default",
-    display: "block",
-    fontSize: "xs",
-    fontWeight: "semibold",
-    marginTop: "0.5",
-  }),
-  preview: css({ minWidth: "0" }),
-  previewBar: css({
-    alignItems: "center",
-    display: "flex",
-    gap: "3",
-    justifyContent: "space-between",
-    marginBottom: "2",
-  }),
-  previewLabel: css({ color: "fg.muted", fontSize: "sm" }),
-  frame: css({
-    borderColor: "border.default",
-    borderRadius: "l2",
-    borderWidth: "1px",
-    overflow: "hidden",
-    padding: { base: "5", md: "7" },
-  }),
-  hint: css({ color: "fg.muted", fontSize: "sm", paddingBlock: "10" }),
+  ...revisionHistoryStyles,
+  frame: cx(revisionHistoryStyles.frame, css({ padding: { base: "5", md: "7" } })),
 }
 
 export function BookHistoryPage(props: CreateBookHistoryOptions) {

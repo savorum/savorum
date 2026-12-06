@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Plus } from "lucide-solid"
+import { Plus } from "lucide-solid"
 import { For, Show, createSignal, createUniqueId, untrack } from "solid-js"
 import type { JSX } from "solid-js"
 import { produce, type SetStoreFunction } from "solid-js/store"
@@ -10,10 +10,8 @@ import type { components } from "@/api/schema"
 import { IngredientChoice } from "@/components/ingredient-choice"
 import { IngredientReadingContext } from "@/components/ingredient-reading"
 import { hasGroupContent } from "@/components/recipe-editor/group-content"
-import { RemoveGroup } from "@/components/recipe-editor/remove-group"
+import { EditorSectionHeader, editorSectionStyles } from "@/components/recipe-editor/section-header"
 import { Button } from "@/components/ui/button"
-import { IconButton } from "@/components/ui/icon-button"
-import { Input } from "@/components/ui/input"
 import { createGroupedReorder, reorderRow } from "@/components/ui/reorder"
 import { isolate } from "@/lib/direction"
 import { removeAt } from "@/lib/lists"
@@ -26,15 +24,7 @@ import { m } from "../../lib/messages.ts"
 type Ingredient = components["schemas"]["Ingredient"]
 
 const styles = {
-  block: css({ display: "grid", gap: "4" }),
-  nameGroup: css({ justifySelf: "start" }),
-  blockTitle: css({
-    color: "fg.default",
-    fontFamily: "editorial",
-    fontSize: "2xl",
-    fontWeight: "semibold",
-    margin: "0",
-  }),
+  ...editorSectionStyles,
   blockHeader: css({
     alignItems: "end",
     display: "flex",
@@ -42,19 +32,6 @@ const styles = {
     gap: "2",
     justifyContent: "space-between",
   }),
-  section: css({ display: "grid", gap: "2", marginBottom: "5" }),
-  sectionHeader: css({ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "2" }),
-  sectionTitle: css({ maxWidth: "20rem" }),
-  groupActions: css({
-    alignItems: "center",
-    display: "flex",
-    flex: "1",
-    flexBasis: { base: "100%", sm: "0" },
-    gap: "2",
-    justifyContent: "flex-end",
-    minWidth: "0",
-  }),
-  inline: css({ display: "flex", flexWrap: "wrap", gap: "2" }),
 }
 
 export function RecipeIngredientsEditor(props: {
@@ -137,126 +114,62 @@ export function RecipeIngredientsEditor(props: {
               data-editor-id={section.id}
               {...reorder.group(sectionIndex, () => section.ingredients?.length ?? 0)}
             >
-              <Show
-                when={named().has(section.id) || (props.draft.ingredient_sections?.length ?? 0) > 1}
-                fallback={
-                  <Button
-                    id={`${headingID}-name-${section.id}`}
-                    data-focus="primary"
-                    // Named by its own words and the list it belongs to, so the
-                    // button under Ingredients and the one under Instructions
-                    // are not two buttons of the same name.
-                    aria-labelledby={`${headingID}-name-${section.id} ${headingID}`}
-                    size="xs"
-                    variant="plain"
-                    class={styles.nameGroup}
-                    onClick={() => revealName(section.id)}
-                  >
-                    {m.editor_name_group()}
-                  </Button>
+              <EditorSectionHeader
+                headingID={headingID}
+                sectionID={section.id}
+                index={sectionIndex()}
+                count={props.draft.ingredient_sections?.length ?? 0}
+                named={named().has(section.id)}
+                title={section.title ?? ""}
+                nameButtonLabel={m.editor_name_group()}
+                inputLabel={m.ingredients_group_name()}
+                inputPlaceholder={m.ingredients_group_name_such_as_dough()}
+                moveUpLabel={m.ingredients_move_group_up({
+                  value1: formatNumber(sectionIndex() + 1),
+                })}
+                moveDownLabel={m.ingredients_move_group_down({
+                  value1: formatNumber(sectionIndex() + 1),
+                })}
+                removeLabel={m.ingredients_remove_group()}
+                removeWarning={m.editor_remove_ingredient_group_warning()}
+                hasContent={hasGroupContent(section.ingredients)}
+                onRevealName={() => revealName(section.id)}
+                onTitleChange={(title) =>
+                  props.setDraft("ingredient_sections", sectionIndex(), "title", title)
                 }
-              >
-                <div class={styles.sectionHeader}>
-                  <Input
-                    class={styles.sectionTitle}
-                    data-focus="primary"
-                    size="sm"
-                    aria-label={m.ingredients_group_name()}
-                    placeholder={m.ingredients_group_name_such_as_dough()}
-                    value={section.title ?? ""}
-                    onKeyDown={(event) => {
-                      if (
-                        event.key !== "Enter" ||
-                        event.isComposing ||
-                        event.ctrlKey ||
-                        event.metaKey
+                onFocusFirstItem={() => {
+                  const first = section.ingredients?.[0]
+                  if (first) props.onFocus(first.id)
+                }}
+                onMove={(delta) => {
+                  const position = untrack(sectionIndex) + delta
+                  props.setDraft("ingredient_sections", (sections) =>
+                    moveItem(sections ?? [], untrack(sectionIndex), position),
+                  )
+                  props.onAnnounce(m.editor_group_moved({ position: formatNumber(position + 1) }))
+                  props.onFocus(section.id)
+                }}
+                onRemove={() => {
+                  const initialSection = untrack(sectionIndex)
+                  const sections = props.draft.ingredient_sections ?? []
+                  const survivor = sections[initialSection + 1] ?? sections[initialSection - 1]
+                  props.setDraft(
+                    produce((draft) => {
+                      forgetIngredientUses(draft, section.ingredients ?? [])
+                      draft.ingredient_sections = removeAt(
+                        draft.ingredient_sections ?? [],
+                        initialSection,
                       )
-                        return
-                      event.preventDefault()
-                      const first = section.ingredients?.[0]
-                      if (first) props.onFocus(first.id)
-                    }}
-                    onInput={(event) =>
-                      props.setDraft(
-                        "ingredient_sections",
-                        sectionIndex(),
-                        "title",
-                        event.currentTarget.value,
-                      )
-                    }
-                  />
-                  <div class={styles.groupActions}>
-                    <IconButton
-                      aria-label={m.ingredients_move_group_up({
-                        value1: formatNumber(sectionIndex() + 1),
-                      })}
-                      size="xs"
-                      variant="plain"
-                      disabled={sectionIndex() === 0}
-                      onClick={() => {
-                        const position = untrack(sectionIndex) + -1
-                        props.setDraft("ingredient_sections", (sections) =>
-                          moveItem(sections ?? [], untrack(sectionIndex), position),
-                        )
-                        props.onAnnounce(
-                          m.editor_group_moved({ position: formatNumber(position + 1) }),
-                        )
-                        props.onFocus(section.id)
-                      }}
-                    >
-                      <ChevronUp aria-hidden="true" size={15} />
-                    </IconButton>
-                    <IconButton
-                      aria-label={m.ingredients_move_group_down({
-                        value1: formatNumber(sectionIndex() + 1),
-                      })}
-                      size="xs"
-                      variant="plain"
-                      disabled={
-                        sectionIndex() === (props.draft.ingredient_sections?.length ?? 0) - 1
-                      }
-                      onClick={() => {
-                        const position = untrack(sectionIndex) + 1
-                        props.setDraft("ingredient_sections", (sections) =>
-                          moveItem(sections ?? [], untrack(sectionIndex), position),
-                        )
-                        props.onAnnounce(
-                          m.editor_group_moved({ position: formatNumber(position + 1) }),
-                        )
-                        props.onFocus(section.id)
-                      }}
-                    >
-                      <ChevronDown aria-hidden="true" size={15} />
-                    </IconButton>
-                    <RemoveGroup
-                      label={m.ingredients_remove_group()}
-                      warning={m.editor_remove_ingredient_group_warning()}
-                      hasContent={hasGroupContent(section.ingredients)}
-                      onAnnounce={props.onAnnounce}
-                      onRemove={() => {
-                        const initialSection = untrack(sectionIndex)
-                        const sections = props.draft.ingredient_sections ?? []
-                        const survivor =
-                          sections[initialSection + 1] ?? sections[initialSection - 1]
-                        props.setDraft(
-                          produce((draft) => {
-                            forgetIngredientUses(draft, section.ingredients ?? [])
-                            draft.ingredient_sections = removeAt(
-                              draft.ingredient_sections ?? [],
-                              initialSection,
-                            )
-                          }),
-                        )
-                        props.onAnnounce(
-                          m.editor_group_removed({ position: formatNumber(initialSection + 1) }),
-                        )
-                        if (survivor) props.onFocus(survivor.id)
-                        else queueMicrotask(() => document.getElementById("add-group")?.focus())
-                      }}
-                    />
-                  </div>
-                </div>
-              </Show>
+                    }),
+                  )
+                  props.onAnnounce(
+                    m.editor_group_removed({ position: formatNumber(initialSection + 1) }),
+                  )
+                  if (survivor) props.onFocus(survivor.id)
+                  else queueMicrotask(() => document.getElementById("add-group")?.focus())
+                }}
+                onAnnounce={props.onAnnounce}
+              />
               {/* Ingredient IDs preserve pending readings across row moves. */}
               <For each={(section.ingredients ?? []).map((item) => item.id)}>
                 {(id, ingredientIndex) => {
