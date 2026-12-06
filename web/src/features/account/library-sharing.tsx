@@ -10,6 +10,7 @@ import { Dialog } from "@/components/ui/dialog"
 import { FormField } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
+import { createAsyncAction } from "@/lib/create-async-action"
 import { isolate } from "@/lib/direction"
 import { settled } from "@/lib/settled"
 
@@ -144,27 +145,23 @@ function LinkCreator(props: {
   const [hint, setHint] = createSignal("")
   const [days, setDays] = createSignal("7")
   const [url, setURL] = createSignal("")
-  const [error, setError] = createSignal<unknown>()
-  const [busy, setBusy] = createSignal(false)
+  const { error, setError, busy, run } = createAsyncAction()
   createEffect(() => props.onBusy(busy()))
-  async function create(event: SubmitEvent) {
+  function create(event: SubmitEvent) {
     event.preventDefault()
-    setBusy(true)
-    setError(undefined)
-    try {
+    const libraryID = props.libraryID
+    const onCreated = props.onCreated
+    const payload = { role: role(), hint: hint(), days: Number(days()) }
+    return run(async () => {
       const result = await accountRequest<{ token: string; url?: string }>(
-        `/libraries/${encodeURIComponent(props.libraryID)}/invitations`,
+        `/libraries/${encodeURIComponent(libraryID)}/invitations`,
         "POST",
-        { role: role(), hint: hint(), days: Number(days()) },
+        payload,
       )
       setURL(result.url || `${window.location.origin}/join#${encodeURIComponent(result.token)}`)
       setHint("")
-      props.onCreated?.()
-    } catch (failure) {
-      setError(failure)
-    } finally {
-      setBusy(false)
-    }
+      onCreated?.()
+    })
   }
   async function share() {
     setError(undefined)

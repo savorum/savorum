@@ -9,6 +9,7 @@ import { Disclosure } from "@/components/ui/disclosure"
 import { FieldGroup, FormField, ToggleField } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
+import { createAsyncAction } from "@/lib/create-async-action"
 import { formatDateTime } from "@/lib/date-format"
 import { isolate } from "@/lib/direction"
 import { formatNumber } from "@/lib/locale-format"
@@ -64,9 +65,7 @@ export function TokenPanel() {
   const [chosen, setChosen] = createSignal<string[]>([])
   const [allLibraries, setAllLibraries] = createSignal(true)
   const [secret, setSecret] = createSignal("")
-  const [error, setError] = createSignal<unknown>()
-  const [notice, setNotice] = createSignal("")
-  const [busy, setBusy] = createSignal(false)
+  const { error, notice, busy, run } = createAsyncAction()
   const activeTokens = () =>
     settled(data)?.tokens.filter(
       (token) =>
@@ -82,40 +81,27 @@ export function TokenPanel() {
   function toggle(values: string[], id: string, checked: boolean) {
     return checked ? [...values, id] : values.filter((value) => value !== id)
   }
-  async function create(event: SubmitEvent) {
+  function create(event: SubmitEvent) {
     event.preventDefault()
-    setBusy(true)
-    setError(undefined)
-    setNotice("")
-    try {
-      const grant = await accountRequest<{ secret: string }>("/account/tokens", "POST", {
-        name: name(),
-        days: Number(days()) || 0,
-        nonexpiring: days() === "never",
-        scopes: scopes(),
-        libraries: allLibraries() ? [] : chosen(),
-      })
+    const payload = {
+      name: name(),
+      days: Number(days()) || 0,
+      nonexpiring: days() === "never",
+      scopes: scopes(),
+      libraries: allLibraries() ? [] : chosen(),
+    }
+    return run(async () => {
+      const grant = await accountRequest<{ secret: string }>("/account/tokens", "POST", payload)
       setSecret(grant.secret)
       setName("")
       await refetch()
-    } catch (failure) {
-      setError(failure)
-    } finally {
-      setBusy(false)
-    }
+    })
   }
-  async function revoke(id: string) {
-    setBusy(true)
-    setError(undefined)
-    try {
+  function revoke(id: string) {
+    return run(async () => {
       await accountRequest(`/account/tokens/${encodeURIComponent(id)}`, "DELETE")
       await refetch()
-      setNotice(m.account_tokens_revoked())
-    } catch (failure) {
-      setError(failure)
-    } finally {
-      setBusy(false)
-    }
+    }, m.account_tokens_revoked())
   }
   const TokenList = (props: { tokens: Token[] }) => (
     <ul class={styles.list}>

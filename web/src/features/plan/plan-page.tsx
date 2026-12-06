@@ -8,7 +8,6 @@ import {
   createResource,
   createSignal,
   on,
-  onCleanup,
   untrack,
 } from "solid-js"
 import { css } from "styled-system/css"
@@ -28,6 +27,7 @@ import { cookingOwner } from "@/features/cooking/cooking-owner"
 import { ShoppingReview } from "@/features/shopping/shopping-review"
 import { mealOnShoppingList } from "@/features/shopping/shopping-store"
 import { createAsyncAction } from "@/lib/create-async-action"
+import { createMediaQuery } from "@/lib/media-query"
 import {
   type PlanSearch,
   type PlanView,
@@ -83,16 +83,6 @@ const styles = {
   }),
 }
 
-function useWide(query: string): () => boolean {
-  if (typeof window === "undefined") return () => false
-  const media = window.matchMedia(query)
-  const [matches, setMatches] = createSignal(media.matches)
-  const update = () => setMatches(media.matches)
-  media.addEventListener("change", update)
-  onCleanup(() => media.removeEventListener("change", update))
-  return matches
-}
-
 export function PlanPage(props: {
   search: () => PlanSearch
   onSearch: (next: PlanSearch) => void
@@ -118,8 +108,8 @@ export function PlanPage(props: {
   const setAnchor = (date: Date) =>
     props.onSearch({ ...props.search(), date: iso(date), shop: undefined })
   const calendarView = () => (isCalendarView(view()) ? view() : "week")
-  const wideWeek = useWide("(min-width: 100rem)")
-  const wideMonth = useWide("(min-width: 48rem)")
+  const wideWeek = createMediaQuery("(min-width: 100rem)", false)
+  const wideMonth = createMediaQuery("(min-width: 48rem)", false)
   const [feedsOpen, setFeedsOpen] = createSignal(false)
   const [changedMeal, setChangedMeal] = createSignal<Meal>()
   /** Offers a shopping update only for a meal whose ingredients are on the list. */

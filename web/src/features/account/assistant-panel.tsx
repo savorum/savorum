@@ -1,9 +1,10 @@
-import { For, Show, createResource, createSignal } from "solid-js"
+import { For, Show, createResource } from "solid-js"
 
 import type { components } from "@/api/schema"
 import { ChangeError } from "@/components/status"
 import { Button } from "@/components/ui/button"
 import { CopyField } from "@/components/ui/clipboard"
+import { createAsyncAction } from "@/lib/create-async-action"
 import { formatDateTime } from "@/lib/date-format"
 import { settled } from "@/lib/settled"
 
@@ -18,21 +19,14 @@ export function AssistantPanel() {
     accountRequest<{ connections: Connection[] | null }>("/account/connections"),
   )
   const connections = () => settled(data)?.connections ?? []
-  const [error, setError] = createSignal<unknown>()
-  const [busy, setBusy] = createSignal(false)
+  const { error, busy, run } = createAsyncAction()
   const prompt = () =>
     m.account_assistant_setup_prompt({ guide: `${window.location.origin}/llms.txt` })
-  async function disconnect(id: string) {
-    setBusy(true)
-    setError(undefined)
-    try {
+  function disconnect(id: string) {
+    return run(async () => {
       await accountRequest(`/account/connections/${encodeURIComponent(id)}`, "DELETE")
       await refetch()
-    } catch (failure) {
-      setError(failure)
-    } finally {
-      setBusy(false)
-    }
+    })
   }
   return (
     <section class={styles.section} aria-label={m.account_assistant_heading()}>

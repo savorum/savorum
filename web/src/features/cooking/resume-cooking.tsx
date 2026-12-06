@@ -10,7 +10,12 @@ import { isolate } from "@/lib/direction"
 import { m } from "@/lib/messages.ts"
 
 import { cookingOwner } from "./cooking-owner"
-import { activeCookingDishes, type CookingSession, finishCookingSession } from "./cooking-session"
+import {
+  activeCookingDishes,
+  type CookingSession,
+  finishCookingSession,
+  onCookingSessionChange,
+} from "./cooking-session"
 
 export function ResumeCooking() {
   const [dish, setDish] = createSignal<CookingSession>()
@@ -21,12 +26,7 @@ export function ResumeCooking() {
   }
   createEffect(refresh)
   onMount(() => {
-    window.addEventListener("storage", refresh)
-    window.addEventListener("savorum-cooking-changed", refresh)
-    onCleanup(() => {
-      window.removeEventListener("storage", refresh)
-      window.removeEventListener("savorum-cooking-changed", refresh)
-    })
+    onCleanup(onCookingSessionChange(refresh))
   })
   return (
     <Show when={dish()}>

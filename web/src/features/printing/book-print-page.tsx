@@ -41,11 +41,7 @@ export function BookPrintPage(props: {
           <PrintWorkspace
             title={loaded().value.title}
             backTo={
-              <Link
-                to="/books/$bookId"
-                params={{ bookId: props.bookId() }}
-                style={{ display: "inline-flex", "align-items": "center", gap: "0.5rem" }}
-              >
+              <Link to="/books/$bookId" params={{ bookId: props.bookId() }}>
                 <ArrowLeft class={directionalIcon} aria-hidden="true" size={16} />
                 {loaded().value.title}
               </Link>

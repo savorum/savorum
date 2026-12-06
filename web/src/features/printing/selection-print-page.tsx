@@ -18,8 +18,6 @@ import {
 
 import { m } from "../../lib/messages.ts"
 
-const backLinkStyle = { display: "inline-flex", "align-items": "center", gap: "0.5rem" } as const
-
 /**
  * Shared print workspace for recipe selections, shopping lists, and meal-plan
  * date windows. Every source renders through the same preview, download, and
@@ -59,7 +57,7 @@ export function SelectionPrintPage(props: {
             onIncludeBoughtChange={props.onIncludeBoughtChange}
             title={m.shopping_list()}
             backTo={
-              <Link to="/shopping" search={{}} style={backLinkStyle}>
+              <Link to="/shopping" search={{}}>
                 <ArrowLeft class={directionalIcon} aria-hidden="true" size={16} />{" "}
                 {m.shopping_title()}
               </Link>
@@ -84,7 +82,6 @@ export function SelectionPrintPage(props: {
                 <Link
                   to="/plan"
                   search={{ view: props.search().planView, date: props.search().planDate }}
-                  style={backLinkStyle}
                 >
                   <ArrowLeft class={directionalIcon} aria-hidden="true" size={16} />{" "}
                   {m.plan_title()}
@@ -138,7 +135,7 @@ export function SelectionPrintPage(props: {
         <PrintWorkspace
           title={m.selection_print_page_recipes({ count: recipes().length })}
           backTo={
-            <Link to="/" style={backLinkStyle}>
+            <Link to="/">
               <ArrowLeft class={directionalIcon} aria-hidden="true" size={16} />{" "}
               {m.selection_print_page_recipes_heading()}{" "}
             </Link>

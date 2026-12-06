@@ -5,7 +5,11 @@ import { createLiveRefresh } from "@/api/live-events"
 import { getRecipe, trashRecipe } from "@/api/recipes"
 import { withCookingLock } from "@/features/cooking/cooking-lock"
 import { cookingDisplay, cookingOwner } from "@/features/cooking/cooking-owner"
-import { activeCookingSession, startCookingSession } from "@/features/cooking/cooking-session"
+import {
+  activeCookingSession,
+  onCookingSessionChange,
+  startCookingSession,
+} from "@/features/cooking/cooking-session"
 import { cookingWakeLock } from "@/features/cooking/wake-lock"
 import { createOrganizationController } from "@/features/recipe-organization/create-organization-controller"
 import type { LibraryReturnLocation, TrashedRecipe } from "@/lib/library-return"
@@ -143,15 +147,7 @@ export function createRecipeReader(props: CreateRecipeReaderOptions) {
     compare(scale(), rational(1n)) === 0 ? undefined : formatRational(scale())
   // Sessions live in browser storage, so the label rereads it when one changes.
   const [cookingVersion, setCookingVersion] = createSignal(0)
-  if (typeof window !== "undefined") {
-    const changed = () => setCookingVersion((value) => value + 1)
-    window.addEventListener("savorum-cooking-changed", changed)
-    window.addEventListener("storage", changed)
-    onCleanup(() => {
-      window.removeEventListener("savorum-cooking-changed", changed)
-      window.removeEventListener("storage", changed)
-    })
-  }
+  onCleanup(onCookingSessionChange(() => setCookingVersion((value) => value + 1)))
   const cookingActionLabel = () => {
     cookingVersion()
     return activeCookingSession(props.recipeID(), cookingOwner())

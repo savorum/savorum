@@ -35,6 +35,7 @@ import { account } from "@/features/account/account-state"
 import { isolate } from "@/lib/direction"
 import { interfaceAttributes } from "@/lib/i18n"
 import { shortcutAria } from "@/lib/keyboard-shortcuts"
+import { createMediaQuery } from "@/lib/media-query"
 import { shoppingQuantity } from "@/lib/shopping-quantity"
 import { uniqueID } from "@/lib/unique-id"
 
@@ -185,16 +186,6 @@ const styles = {
     minHeight: "14",
   }),
   skeletonBox: css({ flexShrink: "0", paddingInline: "1", width: "8" }),
-}
-
-function createMediaQuery(query: string) {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return () => true
-  const list = window.matchMedia(query)
-  const [matches, setMatches] = createSignal(list.matches)
-  const update = (event: MediaQueryListEvent) => setMatches(event.matches)
-  list.addEventListener("change", update)
-  onCleanup(() => list.removeEventListener("change", update))
-  return matches
 }
 
 function ShoppingSkeleton() {
