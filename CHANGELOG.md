@@ -10,6 +10,10 @@ Notable changes to Savorum Core. Each release publishes
 
 - Follow share links through pages that link or redirect to the recipe.
 
+### Changed
+
+- Recognize more cooking verbs and longer clauses when inferring step timings.
+
 ### Fixed
 
 - Include the Mela, Crouton, Recipe Keeper, and Cooklang importers in the server.
