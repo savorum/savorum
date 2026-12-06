@@ -12,7 +12,7 @@ import type { MeasurementStyle } from "@/lib/unit-choices"
 
 import { m } from "../../lib/messages.ts"
 import { styles } from "./ingredient-details.styles"
-import { blankSimple } from "./sum-terms-editor"
+import { blankSimple, SumTermsEditor } from "./sum-terms-editor"
 import { UnitSelect } from "./unit-select"
 
 type SimpleQuantity = components["schemas"]["SimpleQuantity"]
@@ -149,101 +149,31 @@ export function AlternativesEditor(props: {
                 </Show>
 
                 <Show when={option().kind === "sum"}>
-                  <div class={styles.parts}>
-                    <Index each={option().terms ?? []}>
-                      {(term, termIndex) => (
-                        <div class={styles.partRow}>
-                          <Input
-                            size="sm"
-                            aria-label={m.editor_alternative_position_amount_termposition({
-                              position: formatNumber(optionIndex + 1),
-                              termPosition: formatNumber(termIndex + 1),
-                            })}
-                            value={formatAmountInput(term().amount?.value)}
-                            onChange={(event) => {
-                              const value = parseAmount(event.currentTarget.value)
-                              props.onOptionsChange(
-                                props.options.map((entry, position) =>
-                                  position === optionIndex
-                                    ? {
-                                        ...entry,
-                                        terms: (entry.terms ?? []).map((part, partIndex) =>
-                                          partIndex === termIndex
-                                            ? { ...part, amount: { ...part.amount, value } }
-                                            : part,
-                                        ),
-                                      }
-                                    : entry,
-                                ),
-                              )
-                            }}
-                          />
-                          <UnitSelect
-                            value={term().unit}
-                            label={m.editor_alternative_position_measure_termposition({
-                              position: formatNumber(optionIndex + 1),
-                              termPosition: formatNumber(termIndex + 1),
-                            })}
-                            style={props.style}
-                            onChange={(partUnit) =>
-                              props.onOptionsChange(
-                                props.options.map((entry, position) =>
-                                  position === optionIndex
-                                    ? {
-                                        ...entry,
-                                        terms: (entry.terms ?? []).map((part, partIndex) =>
-                                          partIndex === termIndex
-                                            ? { ...part, unit: partUnit }
-                                            : part,
-                                        ),
-                                      }
-                                    : entry,
-                                ),
-                              )
-                            }
-                          />
-                          <Button
-                            size="sm"
-                            variant="plain"
-                            disabled={(option().terms?.length ?? 0) <= 2}
-                            onClick={() =>
-                              props.onOptionsChange(
-                                props.options.map((entry, position) =>
-                                  position === optionIndex
-                                    ? {
-                                        ...entry,
-                                        terms: (entry.terms ?? []).filter(
-                                          (_, partIndex) => partIndex !== termIndex,
-                                        ),
-                                      }
-                                    : entry,
-                                ),
-                              )
-                            }
-                          >
-                            {m.ingredient_details_remove()}
-                          </Button>
-                        </div>
-                      )}
-                    </Index>
-                    <div>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() =>
-                          props.onOptionsChange(
-                            props.options.map((entry, position) =>
-                              position === optionIndex
-                                ? { ...entry, terms: [...(entry.terms ?? []), blankSimple()] }
-                                : entry,
-                            ),
-                          )
-                        }
-                      >
-                        {m.ingredient_details_add_term()}
-                      </Button>
-                    </div>
-                  </div>
+                  <SumTermsEditor
+                    terms={option().terms ?? []}
+                    style={props.style}
+                    fieldLabel={null}
+                    amountLabel={(termIndex) =>
+                      m.editor_alternative_position_amount_termposition({
+                        position: formatNumber(optionIndex + 1),
+                        termPosition: formatNumber(termIndex + 1),
+                      })
+                    }
+                    measureLabel={(termIndex) =>
+                      m.editor_alternative_position_measure_termposition({
+                        position: formatNumber(optionIndex + 1),
+                        termPosition: formatNumber(termIndex + 1),
+                      })
+                    }
+                    addLabel={m.ingredient_details_add_term()}
+                    onChange={(terms) =>
+                      props.onOptionsChange(
+                        props.options.map((entry, position) =>
+                          position === optionIndex ? { ...entry, terms } : entry,
+                        ),
+                      )
+                    }
+                  />
                 </Show>
               </div>
             )}
