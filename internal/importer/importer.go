@@ -273,7 +273,15 @@ func NewRegistry(adapters ...Adapter) Registry {
 // DefaultRegistry is the composition point for source-specific adapters.
 // Adding another importer does not change HTTP, CLI, or library services.
 func DefaultRegistry() Registry {
-	return NewRegistry(newSREFAdapter(), plainTextAdapter{}, webRecipeAdapter{}, cookbookManagerAdapter{}, paprikaAdapter{}, mealieAdapter{}, tandoorAdapter{}, melaAdapter{}, cooklangAdapter{}, croutonAdapter{}, recipeKeeperAdapter{}, documentAdapter{})
+	return defaultRegistry(newSREFAdapter())
+}
+
+func defaultRegistry(sref srefAdapter) Registry {
+	return NewRegistry(
+		sref, plainTextAdapter{}, webRecipeAdapter{}, cookbookManagerAdapter{}, paprikaAdapter{},
+		mealieAdapter{}, tandoorAdapter{}, melaAdapter{}, cooklangAdapter{}, croutonAdapter{},
+		recipeKeeperAdapter{}, documentAdapter{},
+	)
 }
 
 // WithPageFetcher returns a registry whose web page adapter retrieves pages

@@ -10,6 +10,10 @@ Notable changes to Savorum Core. Each release publishes
 
 - Follow share links through pages that link or redirect to the recipe.
 
+### Fixed
+
+- Include the Mela, Crouton, Recipe Keeper, and Cooklang importers in the server.
+
 ## 0.10.0
 
 ### Changed

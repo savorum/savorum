@@ -28,10 +28,7 @@ func newSREFAdapter() srefAdapter {
 // application's archive policy. Format interpretation remains in adapters;
 // the orchestrator still owns admission, preview, and commit.
 func DefaultRegistryWithSREFLimits(packageLimits sref.Limits, bundleLimits bundle.Limits) Registry {
-	return NewRegistry(
-		srefAdapter{packageLimits: packageLimits, bundleLimits: bundleLimits},
-		plainTextAdapter{}, webRecipeAdapter{}, cookbookManagerAdapter{}, paprikaAdapter{}, mealieAdapter{}, tandoorAdapter{}, documentAdapter{},
-	)
+	return defaultRegistry(srefAdapter{packageLimits: packageLimits, bundleLimits: bundleLimits})
 }
 
 func (srefAdapter) Format() Format {
