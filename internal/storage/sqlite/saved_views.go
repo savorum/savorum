@@ -13,34 +13,22 @@ import (
 
 // CreateSavedView stores a new saved view.
 func (s *LibraryStore) CreateSavedView(ctx context.Context, view library.SavedView) error {
-	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
-		return err
-	}
-
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-
-	if err := s.authorizeScopeWith(ctx, tx, access.Viewer); err != nil {
-		return err
-	}
-
-	if err := recordCreation(ctx, tx, view.ID); err != nil {
-		return err
-	}
-
-	_, err = tx.ExecContext(ctx, "INSERT INTO saved_views (library_id,user_id,id,title,query,sort,revision,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)", scopeID(ctx), currentUserID(ctx), view.ID, view.Title, view.Query, view.Sort, view.Revision, formatTime(view.CreatedAt), formatTime(view.UpdatedAt))
-	if err != nil {
-		if isConstraint(err) {
-			return library.ErrConflict
+	return s.inAuthorizedTx(ctx, access.Viewer, "commit creation", func(tx *sql.Tx) error {
+		if err := recordCreation(ctx, tx, view.ID); err != nil {
+			return err
 		}
 
-		return fmt.Errorf("insert saved view: %w", err)
-	}
+		_, err := tx.ExecContext(ctx, "INSERT INTO saved_views (library_id,user_id,id,title,query,sort,revision,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)", scopeID(ctx), currentUserID(ctx), view.ID, view.Title, view.Query, view.Sort, view.Revision, formatTime(view.CreatedAt), formatTime(view.UpdatedAt))
+		if err != nil {
+			if isConstraint(err) {
+				return library.ErrConflict
+			}
 
-	return operationError("commit creation", tx.Commit())
+			return fmt.Errorf("insert saved view: %w", err)
+		}
+
+		return nil
+	})
 }
 
 // GetSavedView returns the saved view identified by id.
@@ -66,24 +54,15 @@ func (s *LibraryStore) ListSavedViews(ctx context.Context) ([]library.SavedView,
 	if err != nil {
 		return nil, fmt.Errorf("query saved views: %w", err)
 	}
-	defer rows.Close()
 
-	result := []library.SavedView{}
-
-	for rows.Next() {
+	return scanRowsNonNil(rows, "saved views", func(rows *sql.Rows) (library.SavedView, error) {
 		item, err := readSavedView(rows)
 		if err != nil {
-			return nil, fmt.Errorf("scan saved view: %w", err)
+			return library.SavedView{}, fmt.Errorf("scan saved view: %w", err)
 		}
 
-		result = append(result, item)
-	}
-
-	if err := rows.Err(); err != nil {
-		return result, fmt.Errorf("iterate saved views: %w", err)
-	}
-
-	return result, nil
+		return item, nil
+	})
 }
 
 // ReplaceSavedView updates a view when its revision matches expected.

@@ -3,6 +3,7 @@ package sqlite
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -29,6 +30,28 @@ func nullableSessionID(value *string) any {
 
 func formatTime(value time.Time) string {
 	return value.UTC().Format(time.RFC3339Nano)
+}
+
+func parseTime(raw, field string) (time.Time, error) {
+	parsed, err := time.Parse(time.RFC3339Nano, raw)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("parse %s: %w", field, err)
+	}
+
+	return parsed, nil
+}
+
+func parseNullableTime(raw sql.NullString, field string) (*time.Time, error) {
+	if !raw.Valid {
+		return nil, nil
+	}
+
+	parsed, err := time.Parse(time.RFC3339Nano, raw.String)
+	if err != nil {
+		return nil, fmt.Errorf("parse %s: %w", field, err)
+	}
+
+	return &parsed, nil
 }
 
 func nullableUint64(value *uint64) any {

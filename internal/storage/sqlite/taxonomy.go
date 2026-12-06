@@ -14,38 +14,26 @@ import (
 
 // CreateTag stores a new tag.
 func (s *LibraryStore) CreateTag(ctx context.Context, tag library.Tag) error {
-	if err := s.authorizeScope(ctx, access.Editor); err != nil {
-		return err
-	}
-
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-
-	if err := s.authorizeScopeWith(ctx, tx, access.Editor); err != nil {
-		return err
-	}
-
-	if err := recordCreation(ctx, tx, tag.ID); err != nil {
-		return err
-	}
-
-	_, err = tx.ExecContext(ctx, `
-		INSERT INTO tags (library_id,id, name, normalized_name, color, revision, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-		scopeID(ctx), tag.ID, tag.Name, library.NormalizeName(tag.Name), nullableString(tag.Color), tag.Revision,
-		formatTime(tag.CreatedAt), formatTime(tag.UpdatedAt))
-	if err != nil {
-		if isConstraint(err) {
-			return tagConflict(ctx, tx, tag)
+	return s.inAuthorizedTx(ctx, access.Editor, "commit creation", func(tx *sql.Tx) error {
+		if err := recordCreation(ctx, tx, tag.ID); err != nil {
+			return err
 		}
 
-		return fmt.Errorf("insert tag: %w", err)
-	}
+		_, err := tx.ExecContext(ctx, `
+			INSERT INTO tags (library_id,id, name, normalized_name, color, revision, created_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+			scopeID(ctx), tag.ID, tag.Name, library.NormalizeName(tag.Name), nullableString(tag.Color), tag.Revision,
+			formatTime(tag.CreatedAt), formatTime(tag.UpdatedAt))
+		if err != nil {
+			if isConstraint(err) {
+				return tagConflict(ctx, tx, tag)
+			}
 
-	return operationError("commit creation", tx.Commit())
+			return fmt.Errorf("insert tag: %w", err)
+		}
+
+		return nil
+	})
 }
 
 // GetTag returns the tag identified by id.
@@ -205,38 +193,26 @@ func (s *LibraryStore) MergeTag(ctx context.Context, id string, expectedRevision
 
 // CreateFacet stores a new facet.
 func (s *LibraryStore) CreateFacet(ctx context.Context, facet library.Facet) error {
-	if err := s.authorizeScope(ctx, access.Editor); err != nil {
-		return err
-	}
-
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-
-	if err := s.authorizeScopeWith(ctx, tx, access.Editor); err != nil {
-		return err
-	}
-
-	if err := recordCreation(ctx, tx, facet.ID); err != nil {
-		return err
-	}
-
-	_, err = tx.ExecContext(ctx, `
-		INSERT INTO facets (library_id,id, kind, name, normalized_name, revision, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-		scopeID(ctx), facet.ID, facet.Kind, facet.Value, library.NormalizeName(facet.Value), facet.Revision,
-		formatTime(facet.CreatedAt), formatTime(facet.UpdatedAt))
-	if err != nil {
-		if isConstraint(err) {
-			return facetConflict(ctx, tx, facet)
+	return s.inAuthorizedTx(ctx, access.Editor, "commit creation", func(tx *sql.Tx) error {
+		if err := recordCreation(ctx, tx, facet.ID); err != nil {
+			return err
 		}
 
-		return fmt.Errorf("insert facet: %w", err)
-	}
+		_, err := tx.ExecContext(ctx, `
+			INSERT INTO facets (library_id,id, kind, name, normalized_name, revision, created_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+			scopeID(ctx), facet.ID, facet.Kind, facet.Value, library.NormalizeName(facet.Value), facet.Revision,
+			formatTime(facet.CreatedAt), formatTime(facet.UpdatedAt))
+		if err != nil {
+			if isConstraint(err) {
+				return facetConflict(ctx, tx, facet)
+			}
 
-	return operationError("commit creation", tx.Commit())
+			return fmt.Errorf("insert facet: %w", err)
+		}
+
+		return nil
+	})
 }
 
 // GetFacet returns the facet identified by id.
