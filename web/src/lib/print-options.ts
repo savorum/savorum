@@ -311,3 +311,11 @@ export function searchFromSettings(settings: PrintSettings): Partial<PrintSearch
     microwave: changed("microwave") as PrintMicrowaveChoice | undefined,
   }
 }
+
+/** Merges partial print settings into the current route search parameters. */
+export function mergePrintSearch(current: PrintSearch, next: Partial<PrintSettings>): PrintSearch {
+  return {
+    ...current,
+    ...searchFromSettings({ ...settingsFromSearch(current), ...next }),
+  }
+}

@@ -1,6 +1,7 @@
 import { ArrowLeft, Download, Printer } from "lucide-solid"
 import { For, type JSX, Show, createEffect, createSignal, onCleanup } from "solid-js"
-import { css } from "styled-system/css"
+import { css, cx } from "styled-system/css"
+import { pageShell } from "styled-system/recipes"
 
 import { ApiError } from "@/api/client"
 import {
@@ -15,6 +16,7 @@ import { Disclosure } from "@/components/ui/disclosure"
 import { PDFPreview } from "@/features/printing/pdf-preview"
 import { PrintControls, type PrintControlsMode } from "@/features/printing/print-controls"
 import { isolate } from "@/lib/direction"
+import { createMediaQuery } from "@/lib/media-query"
 import {
   type CurrentPresentation,
   type PrintSettings,
@@ -40,17 +42,13 @@ const styles = {
     justifyItems: "start",
     marginBottom: "5",
   }),
-  back: css({
-    alignItems: "center",
-    borderRadius: "l1",
-    color: "fg.muted",
-    display: "inline-flex",
-    fontSize: "sm",
-    gap: "2",
-    textDecoration: "none",
-    _hover: { color: "accent.default" },
-    _focusVisible: { outline: "2px solid", outlineColor: "accent.default", outlineOffset: "4px" },
-  }),
+  back: cx(
+    pageShell().back,
+    css({
+      marginBottom: "0",
+      "& a": { display: "inline-flex", alignItems: "center", gap: "2" },
+    }),
+  ),
   title: css({
     fontFamily: "editorial",
     fontSize: { base: "xl", md: "2xl" },
@@ -336,23 +334,6 @@ export function PrintWorkspace(props: PrintWorkspaceProps) {
       />
     </main>
   )
-}
-
-/**
- * Reports whether the viewport is wide enough for the inspector to stand
- * beside the preview. It is asked once rather than answered twice in CSS,
- * because two copies of a control are two things to tab through.
- */
-function createMediaQuery(query: string) {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
-    return () => true
-  }
-  const list = window.matchMedia(query)
-  const [matches, setMatches] = createSignal(list.matches)
-  const update = (event: MediaQueryListEvent) => setMatches(event.matches)
-  list.addEventListener("change", update)
-  onCleanup(() => list.removeEventListener("change", update))
-  return matches
 }
 
 function describe(failure: unknown): string {

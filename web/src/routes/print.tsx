@@ -1,12 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/solid-router"
 
 import { SelectionPrintPage } from "@/features/printing/selection-print-page"
-import {
-  type PrintSearch,
-  parsePrintSearch,
-  searchFromSettings,
-  settingsFromSearch,
-} from "@/lib/print-options"
+import { type PrintSearch, mergePrintSearch, parsePrintSearch } from "@/lib/print-options"
 
 import { m } from "../lib/messages.ts"
 export const Route = createFileRoute("/print")({
@@ -22,10 +17,7 @@ function SelectionPrintRoute() {
       search={search}
       onSettingsChange={(next) => {
         void navigate({
-          search: (current: PrintSearch) => ({
-            ...current,
-            ...searchFromSettings({ ...settingsFromSearch(current), ...next }),
-          }),
+          search: (current: PrintSearch) => mergePrintSearch(current, next),
           replace: true,
         })
       }}

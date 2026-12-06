@@ -9,6 +9,7 @@ import { Dialog, DialogClose } from "@/components/ui/dialog"
 import { FormField } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
+import { createAsyncAction } from "@/lib/create-async-action"
 import { formatDateTime } from "@/lib/date-format"
 import { isolate } from "@/lib/direction"
 import { settled } from "@/lib/settled"
@@ -107,21 +108,13 @@ function SectionHeader(props: { title: string; action: JSX.Element }) {
 
 /** Runs one change at a time and reports its failure in place. */
 function createChange(onChanged: () => void) {
-  const [error, setError] = createSignal<unknown>()
-  const [busy, setBusy] = createSignal(false)
-  async function run(path: string, method: string, body?: unknown) {
-    setBusy(true)
-    setError(undefined)
-    try {
+  const action = createAsyncAction()
+  const run = (path: string, method: string, body?: unknown) =>
+    action.run(async () => {
       await accountRequest(path, method, body)
       onChanged()
-    } catch (failure) {
-      setError(failure)
-    } finally {
-      setBusy(false)
-    }
-  }
-  return { error, busy, run }
+    })
+  return { error: action.error, busy: action.busy, run }
 }
 
 function Members(props: { library: AccountLibrary }) {

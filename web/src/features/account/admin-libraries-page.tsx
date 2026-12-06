@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { FormField } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
+import { createAsyncAction } from "@/lib/create-async-action"
 import { isolate } from "@/lib/direction"
 import { settled } from "@/lib/settled"
 
@@ -24,9 +25,7 @@ export function AdminLibrariesPage() {
 
 function CreateLibrary() {
   const [name, setName] = createSignal("")
-  const [error, setError] = createSignal<unknown>()
-  const [notice, setNotice] = createSignal("")
-  const [busy, setBusy] = createSignal(false)
+  const { error, notice, busy, run } = createAsyncAction()
   return (
     <section class={styles.section}>
       <h2>{m.account_admin_create_library_heading()}</h2>
@@ -37,18 +36,15 @@ function CreateLibrary() {
         class={styles.form}
         onSubmit={(event) => {
           event.preventDefault()
-          setBusy(true)
-          setError(undefined)
-          setNotice("")
           const staticName = name()
-          void accountRequest("/libraries", "POST", { name: staticName })
-            .then(async () => {
+          void run(
+            async () => {
+              await accountRequest("/libraries", "POST", { name: staticName })
               setName("")
-              setNotice(m.account_admin_library_created({ library: isolate(staticName) }))
               await refreshAccount()
-            })
-            .catch((failure: unknown) => setError(failure))
-            .finally(() => setBusy(false))
+            },
+            m.account_admin_library_created({ library: isolate(staticName) }),
+          )
         }}
       >
         <FormField label={m.account_admin_library_name()} required>
@@ -77,9 +73,7 @@ function RecoverOwnership() {
   )
   const [library, setLibrary] = createSignal("")
   const [owner, setOwner] = createSignal("")
-  const [error, setError] = createSignal<unknown>()
-  const [notice, setNotice] = createSignal("")
-  const [busy, setBusy] = createSignal(false)
+  const { error, notice, busy, run } = createAsyncAction()
   return (
     <section class={styles.section}>
       <h2>{m.account_admin_recover_heading()}</h2>
@@ -90,18 +84,12 @@ function RecoverOwnership() {
         class={styles.form}
         onSubmit={(event) => {
           event.preventDefault()
-          setBusy(true)
-          setError(undefined)
-          setNotice("")
-          void accountRequest(`/libraries/${encodeURIComponent(library())}/recover`, "POST", {
-            user_id: owner(),
-          })
-            .then(async () => {
-              setNotice(m.account_admin_recovered())
-              await refreshAccount()
+          void run(async () => {
+            await accountRequest(`/libraries/${encodeURIComponent(library())}/recover`, "POST", {
+              user_id: owner(),
             })
-            .catch((failure: unknown) => setError(failure))
-            .finally(() => setBusy(false))
+            await refreshAccount()
+          }, m.account_admin_recovered())
         }}
       >
         <FormField

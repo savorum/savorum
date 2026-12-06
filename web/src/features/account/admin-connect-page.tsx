@@ -7,6 +7,7 @@ import { ChangeError } from "@/components/status"
 import { Button } from "@/components/ui/button"
 import { FormField } from "@/components/ui/field"
 import { Textarea } from "@/components/ui/textarea"
+import { createAsyncAction } from "@/lib/create-async-action"
 import { m } from "@/lib/messages"
 import { settled } from "@/lib/settled"
 
@@ -34,8 +35,7 @@ function ConnectSettings() {
     accountRequest<ConnectStatus>("/instance/connect"),
   )
   const [setup, setSetup] = createSignal("")
-  const [busy, setBusy] = createSignal(false)
-  const [error, setError] = createSignal<unknown>()
+  const { busy, error, run } = createAsyncAction()
   onMount(() => {
     const timer = setInterval(() => {
       if (administers() && !busy()) void refetch()
@@ -64,37 +64,26 @@ function ConnectSettings() {
         return m.connect_disabled()
     }
   }
-  async function save(event: SubmitEvent) {
+  function save(event: SubmitEvent) {
     event.preventDefault()
-    setBusy(true)
-    setError(undefined)
-    try {
+    const rawSetup = setup()
+    return run(async () => {
       let document: unknown
       try {
-        document = JSON.parse(setup())
+        document = JSON.parse(rawSetup)
       } catch {
         throw new Error(m.connect_invalid_setup())
       }
       await accountRequest("/instance/connect", "PUT", document)
       setSetup("")
       await refetch()
-    } catch (failure) {
-      setError(failure)
-    } finally {
-      setBusy(false)
-    }
+    })
   }
-  async function disconnect() {
-    setBusy(true)
-    setError(undefined)
-    try {
+  function disconnect() {
+    return run(async () => {
       await accountRequest("/instance/connect", "DELETE")
       await refetch()
-    } catch (failure) {
-      setError(failure)
-    } finally {
-      setBusy(false)
-    }
+    })
   }
   return (
     <div class={css({ display: "grid", gap: "6" })}>

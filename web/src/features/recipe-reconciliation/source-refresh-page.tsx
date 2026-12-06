@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/solid-router"
 import { ArrowLeft } from "lucide-solid"
 import { Show, createEffect, createResource, createSignal } from "solid-js"
-import { css } from "styled-system/css"
+import { css, cx } from "styled-system/css"
+import { pageShell } from "styled-system/recipes"
 
 import { ApiError } from "@/api/client"
 import { applySourceRefresh, previewSourceRefreshURL } from "@/api/recipe-reconciliation"
@@ -25,17 +26,7 @@ const styles = {
     paddingBlock: "10",
     paddingInline: { base: "5", md: "8" },
   }),
-  back: css({
-    alignItems: "center",
-    color: "fg.muted",
-    display: "inline-flex",
-    fontSize: "sm",
-    gap: "2",
-    justifySelf: "start",
-    textDecoration: "none",
-    _hover: { color: "accent.default" },
-    _focusVisible: { outline: "2px solid", outlineColor: "accent.default", outlineOffset: "4px" },
-  }),
+  back: cx(pageShell().back, css({ justifySelf: "start", marginBottom: "0" })),
   title: css({ margin: "0" }),
   hint: css({ color: "fg.muted", fontSize: "sm", margin: "0", maxWidth: "44rem" }),
   form: css({ display: "grid", gap: "3", justifyItems: "start", maxWidth: "36rem" }),

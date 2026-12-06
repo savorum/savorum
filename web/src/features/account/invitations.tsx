@@ -6,6 +6,7 @@ import { ChangeError } from "@/components/status"
 import { Button } from "@/components/ui/button"
 import { FormField } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { createAsyncAction } from "@/lib/create-async-action"
 import { latestUnlessFailed } from "@/lib/settled"
 
 import { m } from "../../lib/messages.ts"
@@ -128,8 +129,7 @@ function LocalInvitationAcceptance() {
     mutate: updatePreview,
   } = createInvitationPreview()
   const [switching, setSwitching] = createSignal(false)
-  const [error, setError] = createSignal<unknown>()
-  const [busy, setBusy] = createSignal(false)
+  const { error, busy, run } = createAsyncAction()
   let acceptanceUncertain = false
 
   async function ensureAccepted(target: InvitationPreview): Promise<InvitationPreview> {
@@ -156,10 +156,8 @@ function LocalInvitationAcceptance() {
     return target
   }
 
-  async function accept() {
-    setBusy(true)
-    setError(undefined)
-    try {
+  function accept() {
+    return run(async () => {
       const invitation = current()
       if (!invitation) return
       const target = await ensureAccepted(invitation)
@@ -167,11 +165,7 @@ function LocalInvitationAcceptance() {
       await refreshAccount()
       forgetInvitation()
       setToken("")
-    } catch (failure) {
-      setError(failure)
-    } finally {
-      setBusy(false)
-    }
+    })
   }
   return (
     <Show when={token() && account()?.user}>

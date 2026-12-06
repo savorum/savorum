@@ -69,11 +69,7 @@ export function RecipePrintPage(props: {
           <PrintWorkspace
             title={loaded().value.recipe.title}
             backTo={
-              <Link
-                to="/recipes/$recipeId"
-                params={{ recipeId: props.recipeId() }}
-                style={{ display: "inline-flex", "align-items": "center", gap: "0.5rem" }}
-              >
+              <Link to="/recipes/$recipeId" params={{ recipeId: props.recipeId() }}>
                 <ArrowLeft class={directionalIcon} aria-hidden="true" size={16} />
                 {loaded().value.recipe.title}
               </Link>

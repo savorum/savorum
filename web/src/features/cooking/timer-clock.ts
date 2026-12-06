@@ -8,6 +8,7 @@ import {
   type TimerAlerts,
   reconcileTimers,
 } from "@/lib/timers"
+import { uniqueID } from "@/lib/unique-id"
 
 import { withCookingLock } from "./cooking-lock"
 
@@ -270,11 +271,6 @@ export function useTimerClock(): void {
   })
 }
 
-function newTimerID(): string {
-  if (browser && typeof crypto?.randomUUID === "function") return crypto.randomUUID()
-  return `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`
-}
-
 /** Starts a new timer. Each call is a new instance, never a replacement. */
 export function startTimer(input: StartTimerInput): CookTimer | undefined {
   if (!storageKey()) return undefined
@@ -283,7 +279,7 @@ export function startTimer(input: StartTimerInput): CookTimer | undefined {
   primeSound()
   const startedAt = Date.now()
   const timer: CookTimer = {
-    id: newTimerID(),
+    id: uniqueID(),
     label: input.label.trim() || m.timer_default_label(),
     seconds,
     kind: input.kind,

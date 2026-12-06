@@ -3,6 +3,7 @@ import type { StepAmountMap, StepIngredientMap } from "@/lib/recipe-format"
 import type { MeasurementSystem } from "@/lib/units"
 
 import { formatRational, type Rational } from "../../lib/rational.ts"
+import { uniqueID } from "../../lib/unique-id.ts"
 
 export const cookingUserID = "local"
 
@@ -106,14 +107,21 @@ function write(session: CookingSession): CookingSession {
   return session
 }
 
+const cookingChangedEvent = "savorum-cooking-changed"
+
 function notifyCookingChanged(): void {
-  if (typeof window !== "undefined") window.dispatchEvent(new Event("savorum-cooking-changed"))
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(cookingChangedEvent))
 }
 
-function newID(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function")
-    return crypto.randomUUID()
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+/** Subscribes to local and cross-tab cooking session changes; returns an unsubscribe function. */
+export function onCookingSessionChange(listener: () => void): () => void {
+  if (typeof window === "undefined") return () => {}
+  window.addEventListener(cookingChangedEvent, listener)
+  window.addEventListener("storage", listener)
+  return () => {
+    window.removeEventListener(cookingChangedEvent, listener)
+    window.removeEventListener("storage", listener)
+  }
 }
 
 export function activeCookingSession(
@@ -162,7 +170,7 @@ export function startCookingSession(
     return existing
   }
   return write({
-    id: newID(),
+    id: uniqueID(),
     userID: scope?.principal ?? cookingUserID,
     scope,
     snapshot: snapshot ? structuredClone(snapshot) : undefined,
@@ -216,7 +224,7 @@ export function updateCookingSession(
           sequence = Math.max(sequence, Number(key.slice(prefix.length).split(":")[0]) || 0)
       }
     storage?.setItem(
-      `${prefix}${String(sequence + 1).padStart(12, "0")}:${newID()}`,
+      `${prefix}${String(sequence + 1).padStart(12, "0")}:${uniqueID()}`,
       JSON.stringify(changes),
     )
     notifyCookingChanged()
@@ -238,7 +246,7 @@ export function newCookingSession(
   display?: CookingDisplay,
 ): CookingSession {
   return write({
-    id: newID(),
+    id: uniqueID(),
     userID: scope?.principal ?? cookingUserID,
     scope,
     snapshot: snapshot ? structuredClone(snapshot) : undefined,
@@ -276,7 +284,7 @@ export function activeCookingDishes(scope: CookingScope): CookingSession[] {
 
 /** A deliberate second batch has independent progress and history identity. */
 export function addCookingBatch(session: CookingSession): CookingSession {
-  const id = newID()
+  const id = uniqueID()
   return write({
     ...session,
     id,
@@ -347,7 +355,7 @@ export function startPlannedCookingDish(
   const existing = read(storageID, scope)
   if (existing && !existing.finishedAt) return existing
   return write({
-    id: newID(),
+    id: uniqueID(),
     storageID,
     recipeID,
     userID: scope.principal,
