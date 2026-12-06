@@ -635,22 +635,7 @@ func manifestJSONFailure(err error, container string) error {
 		message = err.Error()
 	}
 
-	code := "malformed-package-json"
-
-	switch strictjson.Kind(err) {
-	case strictjson.Duplicate:
-		code = "duplicate-package-manifest-member"
-		if container == "bundle" {
-			code = "duplicate-bundle-manifest-member"
-		}
-	case strictjson.Trailing:
-		code = "trailing-package-manifest-value"
-		if container == "bundle" {
-			code = "trailing-bundle-manifest-value"
-		}
-	}
-
-	return unsafePackage(code, "the %s manifest could not be read: %s", container, message)
+	return unsafePackage(strictjson.ManifestFailureCode(err, container), "the %s manifest could not be read: %s", container, message)
 }
 
 // isMalformedJSON reports a failure that happened before the bytes became a

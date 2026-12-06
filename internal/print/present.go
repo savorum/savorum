@@ -91,7 +91,7 @@ func (p presenter) present(snapshot RecipeSnapshot, content Content) PrintRecipe
 	// A recipe written in a regional set of measures says so once, rather than
 	// qualifying every line, and only while it is being read as written.
 	if p.system == units.MeasureAsWritten {
-		switch p.catalog.MeasurementConventionOf(volumeUnitsOf(document)) {
+		switch p.catalog.MeasurementConventionOf(document.IngredientUnits()) {
 		case units.ConventionUS:
 			out.Convention = p.label("us_measures")
 		case units.ConventionAU:
@@ -128,23 +128,12 @@ func anyRetained(groups []PrintIngredientGroup) bool {
 
 func presentClassifications(document recipe.Document, locales ...string) []string {
 	var result []string
-	if values := nonemptyLabels(document.Courses); len(values) > 0 {
+	if values := trimmedList(document.Courses); len(values) > 0 {
 		result = append(result, printMessage("course", locales...)+strings.Join(values, ", "))
 	}
 
-	if values := nonemptyLabels(document.Cuisines); len(values) > 0 {
+	if values := trimmedList(document.Cuisines); len(values) > 0 {
 		result = append(result, printMessage("cuisine", locales...)+strings.Join(values, ", "))
-	}
-
-	return result
-}
-
-func nonemptyLabels(values []string) []string {
-	result := make([]string, 0, len(values))
-	for _, value := range values {
-		if value = strings.TrimSpace(value); value != "" {
-			result = append(result, value)
-		}
 	}
 
 	return result
@@ -156,47 +145,6 @@ func trimmedList(values []string) []string {
 	for _, value := range values {
 		if trimmed := strings.TrimSpace(value); trimmed != "" {
 			out = append(out, trimmed)
-		}
-	}
-
-	return out
-}
-
-// volumeUnitsOf collects the measures a recipe's ingredients are written in,
-// which is how the convention it was written in is recognised.
-func volumeUnitsOf(document recipe.Document) []string {
-	var out []string
-
-	add := func(unit string) {
-		if unit != "" {
-			out = append(out, unit)
-		}
-	}
-
-	for _, section := range document.IngredientSections {
-		entries := append([]recipe.Ingredient(nil), section.Ingredients...)
-		for _, ingredient := range section.Ingredients {
-			entries = append(entries, ingredient.Alternatives...)
-		}
-
-		for _, ingredient := range entries {
-			if ingredient.Quantity == nil {
-				continue
-			}
-
-			add(ingredient.Quantity.Unit)
-
-			for _, term := range ingredient.Quantity.Terms {
-				add(term.Unit)
-			}
-
-			for _, option := range ingredient.Quantity.Options {
-				add(option.Unit)
-
-				for _, term := range option.Terms {
-					add(term.Unit)
-				}
-			}
 		}
 	}
 

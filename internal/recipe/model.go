@@ -671,3 +671,44 @@ const (
 	AssetRoleSource AssetRole = "source"
 	AssetRoleOther  AssetRole = "other"
 )
+
+// IngredientUnits returns every non-empty unit referenced by the document's
+// ingredient quantities, including alternatives, sum terms, and choice options.
+func (d Document) IngredientUnits() []string {
+	var out []string
+
+	add := func(unit string) {
+		if unit != "" {
+			out = append(out, unit)
+		}
+	}
+
+	for _, section := range d.IngredientSections {
+		entries := append([]Ingredient(nil), section.Ingredients...)
+		for _, ingredient := range section.Ingredients {
+			entries = append(entries, ingredient.Alternatives...)
+		}
+
+		for _, ingredient := range entries {
+			if ingredient.Quantity == nil {
+				continue
+			}
+
+			add(ingredient.Quantity.Unit)
+
+			for _, term := range ingredient.Quantity.Terms {
+				add(term.Unit)
+			}
+
+			for _, option := range ingredient.Quantity.Options {
+				add(option.Unit)
+
+				for _, term := range option.Terms {
+					add(term.Unit)
+				}
+			}
+		}
+	}
+
+	return out
+}

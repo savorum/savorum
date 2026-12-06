@@ -39,3 +39,24 @@ func Kind(err error) string {
 
 	return ""
 }
+
+// ManifestFailureCode names the SREF manifest requirement violated by err for a
+// package or bundle container.
+func ManifestFailureCode(err error, container string) string {
+	switch Kind(err) {
+	case Duplicate:
+		if container == "bundle" {
+			return "duplicate-bundle-manifest-member"
+		}
+
+		return "duplicate-package-manifest-member"
+	case Trailing:
+		if container == "bundle" {
+			return "trailing-bundle-manifest-value"
+		}
+
+		return "trailing-package-manifest-value"
+	default:
+		return "malformed-package-json"
+	}
+}
