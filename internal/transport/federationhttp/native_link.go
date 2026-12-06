@@ -27,6 +27,20 @@ func (h *Handler) currentSession(r *http.Request) (identity.Principal, identity.
 	return user, session, e == nil
 }
 
+func (h *Handler) allowClientRequest(w http.ResponseWriter, r *http.Request, bucket string) bool {
+	if !h.originOK(r) {
+		httpsecurity.WriteProblem(w, http.StatusForbidden, "origin_required", "origin_required")
+		return false
+	}
+
+	if err := h.store.CredentialRateLimit(r.Context(), bucket, httpsecurity.ClientAddress(r).String(), 30); err != nil {
+		httpsecurity.WriteProblem(w, http.StatusTooManyRequests, "rate_limited", "rate_limited")
+		return false
+	}
+
+	return true
+}
+
 func decodeStrict(w http.ResponseWriter, r *http.Request, limit int64, v any) bool {
 	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
 	d.DisallowUnknownFields()
@@ -45,13 +59,7 @@ func (h *Handler) nativeLinkTicket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !h.originOK(r) {
-		httpsecurity.WriteProblem(w, http.StatusForbidden, "origin_required", "origin_required")
-		return
-	}
-
-	if err := h.store.CredentialRateLimit(r.Context(), "federation-client:"+p.ID, httpsecurity.ClientAddress(r).String(), 30); err != nil {
-		httpsecurity.WriteProblem(w, http.StatusTooManyRequests, "rate_limited", "rate_limited")
+	if !h.allowClientRequest(w, r, "federation-client:"+p.ID) {
 		return
 	}
 
@@ -134,13 +142,7 @@ func (h *Handler) rejectLink(w http.ResponseWriter, r *http.Request, status int,
 // nativeLinkFinish links a held identity to the confirming session's account
 // and replaces that session, as linking revokes the account's sessions.
 func (h *Handler) nativeLinkFinish(w http.ResponseWriter, r *http.Request) {
-	if !h.originOK(r) {
-		httpsecurity.WriteProblem(w, http.StatusForbidden, "origin_required", "origin_required")
-		return
-	}
-
-	if err := h.store.CredentialRateLimit(r.Context(), "federation-native", httpsecurity.ClientAddress(r).String(), 30); err != nil {
-		httpsecurity.WriteProblem(w, http.StatusTooManyRequests, "rate_limited", "rate_limited")
+	if !h.allowClientRequest(w, r, "federation-native") {
 		return
 	}
 

@@ -14,52 +14,105 @@ import (
 	"github.com/savorum/savorum/internal/recipe"
 )
 
+type multipartUpload struct {
+	name string
+	data []byte
+}
+
+func readMultipartUploads(response http.ResponseWriter, request *http.Request, invalidDetail, openDetail, readDetail string) ([]multipartUpload, map[string][]string, bool) {
+	request.Body = http.MaxBytesReader(response, request.Body, httpsecurity.ExternalImportBodyBytes)
+	if err := request.ParseMultipartForm(httpsecurity.ExternalImportBodyBytes); err != nil {
+		writeAssetHTTPError(response, http.StatusBadRequest, "recipe-import-invalid", invalidDetail)
+		return nil, nil, false
+	}
+	defer func() { _ = request.MultipartForm.RemoveAll() }()
+
+	var uploads []multipartUpload
+
+	for _, headers := range request.MultipartForm.File {
+		for _, header := range headers {
+			opened, err := header.Open()
+			if err != nil {
+				writeAssetHTTPError(response, http.StatusUnprocessableEntity, "recipe-import-invalid", openDetail)
+				return nil, nil, false
+			}
+
+			body, readErr := io.ReadAll(io.LimitReader(opened, httpsecurity.ExternalImportBodyBytes+1))
+			_ = opened.Close()
+
+			if readErr != nil || int64(len(body)) > httpsecurity.ExternalImportBodyBytes {
+				writeAssetHTTPError(response, http.StatusUnprocessableEntity, "recipe-import-invalid", readDetail)
+				return nil, nil, false
+			}
+
+			uploads = append(uploads, multipartUpload{name: header.Filename, data: body})
+		}
+	}
+
+	return uploads, request.MultipartForm.Value, true
+}
+
+func decodeImportJSON(response http.ResponseWriter, request *http.Request, limit int64, dst any, kind, detail string) bool {
+	request.Body = http.MaxBytesReader(response, request.Body, limit)
+
+	decoder := json.NewDecoder(request.Body)
+	decoder.DisallowUnknownFields()
+
+	var extra any
+	if err := decoder.Decode(dst); err != nil || decoder.Decode(&extra) != io.EOF {
+		writeAssetHTTPError(response, http.StatusBadRequest, kind, detail)
+		return false
+	}
+
+	return true
+}
+
+func writeImportError(response http.ResponseWriter, err error) {
+	status, kind, detail := importHTTPError(err)
+	writeAssetHTTPError(response, status, kind, detail)
+}
+
+func writeImportJSON(response http.ResponseWriter, value any) {
+	body, err := json.Marshal(value)
+	if err != nil {
+		writeAssetHTTPError(response, http.StatusInternalServerError, "internal-error", "The response could not be encoded.")
+		return
+	}
+
+	response.Header().Set("Content-Type", "application/json")
+	_, _ = response.Write(append(body, '\n'))
+}
+
 func streamImportPreview(service ExchangeService) http.HandlerFunc {
 	return func(response http.ResponseWriter, request *http.Request) {
-		request.Body = http.MaxBytesReader(response, request.Body, httpsecurity.ExternalImportBodyBytes)
-		if err := request.ParseMultipartForm(httpsecurity.ExternalImportBodyBytes); err != nil {
-			writeAssetHTTPError(response, http.StatusBadRequest, "recipe-import-invalid", "Choose one or more supported recipe files.")
+		rawUploads, values, ok := readMultipartUploads(
+			response,
+			request,
+			"Choose one or more supported recipe files.",
+			"One selected file could not be opened.",
+			"One selected file could not be read safely.",
+		)
+		if !ok {
 			return
 		}
-		defer func() { _ = request.MultipartForm.RemoveAll() }()
 
 		ocrLanguage := ""
-		if values := request.MultipartForm.Value["ocr_language"]; len(values) > 0 {
-			ocrLanguage = strings.TrimSpace(values[0])
+		if langs := values["ocr_language"]; len(langs) > 0 {
+			ocrLanguage = strings.TrimSpace(langs[0])
 		}
 
-		var uploads []exchange.UploadedImport
-
-		for _, headers := range request.MultipartForm.File {
-			for _, header := range headers {
-				opened, err := header.Open()
-				if err != nil {
-					writeAssetHTTPError(response, http.StatusUnprocessableEntity, "recipe-import-invalid", "One selected file could not be opened.")
-					return
-				}
-
-				body, readErr := io.ReadAll(io.LimitReader(opened, httpsecurity.ExternalImportBodyBytes+1))
-				_ = opened.Close()
-
-				if readErr != nil || int64(len(body)) > httpsecurity.ExternalImportBodyBytes {
-					writeAssetHTTPError(response, http.StatusUnprocessableEntity, "recipe-import-invalid", "One selected file could not be read safely.")
-					return
-				}
-
-				uploads = append(uploads, exchange.UploadedImport{Filename: header.Filename, Data: body, OCRLanguage: ocrLanguage})
-			}
+		uploads := make([]exchange.UploadedImport, 0, len(rawUploads))
+		for _, upload := range rawUploads {
+			uploads = append(uploads, exchange.UploadedImport{Filename: upload.name, Data: upload.data, OCRLanguage: ocrLanguage})
 		}
 
 		preview, err := service.PreviewFiles(request.Context(), uploads)
 		if err != nil {
-			status, kind, detail := importHTTPError(err)
-			writeAssetHTTPError(response, status, kind, detail)
-
+			writeImportError(response, err)
 			return
 		}
 
-		response.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(response).Encode(importPreviewResponse(preview))
+		writeImportJSON(response, importPreviewResponse(preview))
 	}
 }
 
@@ -80,15 +133,8 @@ type ImportPreviewResolutionInput struct {
 
 func streamImportPreviewCommit(service ExchangeService) http.HandlerFunc {
 	return func(response http.ResponseWriter, request *http.Request) {
-		request.Body = http.MaxBytesReader(response, request.Body, 1<<20)
-
 		var input ImportPreviewCommitInput
-
-		decoder := json.NewDecoder(request.Body)
-		decoder.DisallowUnknownFields()
-
-		if err := decoder.Decode(&input); err != nil {
-			writeAssetHTTPError(response, http.StatusBadRequest, "import-preview-invalid", "Choose the recipes to import.")
+		if !decodeImportJSON(response, request, 1<<20, &input, "import-preview-invalid", "Choose the recipes to import.") {
 			return
 		}
 
@@ -131,9 +177,7 @@ func streamImportPreviewCommit(service ExchangeService) http.HandlerFunc {
 		}
 
 		if err != nil {
-			status, kind, detail := importHTTPError(err)
-			writeAssetHTTPError(response, status, kind, detail)
-
+			writeImportError(response, err)
 			return
 		}
 
@@ -143,17 +187,14 @@ func streamImportPreviewCommit(service ExchangeService) http.HandlerFunc {
 			result.Remaining = &remaining
 		}
 
-		response.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(response).Encode(result)
+		writeImportJSON(response, result)
 	}
 }
 
 func streamImportPreviewCancel(service ExchangeService) http.HandlerFunc {
 	return func(response http.ResponseWriter, request *http.Request) {
 		if err := service.CancelPreviewScoped(request.Context(), request.PathValue("preview_id")); err != nil {
-			status, kind, detail := importHTTPError(err)
-			writeAssetHTTPError(response, status, kind, detail)
-
+			writeImportError(response, err)
 			return
 		}
 
@@ -165,14 +206,11 @@ func streamStagedImportPreview(service ExchangeService) http.HandlerFunc {
 	return func(response http.ResponseWriter, request *http.Request) {
 		preview, err := service.Preview(request.Context(), request.PathValue("preview_id"))
 		if err != nil {
-			status, kind, detail := importHTTPError(err)
-			writeAssetHTTPError(response, status, kind, detail)
-
+			writeImportError(response, err)
 			return
 		}
 
-		response.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(response).Encode(importPreviewResponse(preview))
+		writeImportJSON(response, importPreviewResponse(preview))
 	}
 }
 
@@ -180,9 +218,7 @@ func streamImportPreviewImage(service ExchangeService) http.HandlerFunc {
 	return func(response http.ResponseWriter, request *http.Request) {
 		asset, err := service.PreviewImage(request.Context(), request.PathValue("preview_id"), request.PathValue("item_id"))
 		if err != nil {
-			status, kind, detail := importHTTPError(err)
-			writeAssetHTTPError(response, status, kind, detail)
-
+			writeImportError(response, err)
 			return
 		}
 
@@ -213,28 +249,18 @@ func streamImportPreviewText(service ExchangeService) http.HandlerFunc {
 			return
 		}
 
-		request.Body = http.MaxBytesReader(response, request.Body, 8<<20)
-
 		var input importPreviewTextInput
-
-		decoder := json.NewDecoder(request.Body)
-		decoder.DisallowUnknownFields()
-
-		if err := decoder.Decode(&input); err != nil {
-			writeAssetHTTPError(response, http.StatusBadRequest, "import-preview-invalid", "Enter the corrected recipe text.")
+		if !decodeImportJSON(response, request, 8<<20, &input, "import-preview-invalid", "Enter the corrected recipe text.") {
 			return
 		}
 
 		preview, err := editable.EditPreviewText(request.Context(), request.PathValue("preview_id"), request.PathValue("item_id"), input.Text)
 		if err != nil {
-			status, kind, detail := importHTTPError(err)
-			writeAssetHTTPError(response, status, kind, detail)
-
+			writeImportError(response, err)
 			return
 		}
 
-		response.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(response).Encode(importPreviewResponse(preview))
+		writeImportJSON(response, importPreviewResponse(preview))
 	}
 }
 

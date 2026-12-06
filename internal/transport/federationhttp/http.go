@@ -10,7 +10,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -267,28 +266,12 @@ func (h *Handler) begin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !h.originOK(r) {
-		httpsecurity.WriteProblem(w, http.StatusForbidden, "origin_required", "origin_required")
-		return
-	}
-
-	if err := h.store.CredentialRateLimit(r.Context(), "federation-client:"+p.ID, httpsecurity.ClientAddress(r).String(), 30); err != nil {
-		httpsecurity.WriteProblem(w, http.StatusTooManyRequests, "rate_limited", "rate_limited")
+	if !h.allowClientRequest(w, r, "federation-client:"+p.ID) {
 		return
 	}
 
 	var in loginInput
-
-	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16384))
-	d.DisallowUnknownFields()
-
-	if d.Decode(&in) != nil {
-		httpsecurity.WriteProblem(w, http.StatusBadRequest, "invalid_request", "invalid_request")
-		return
-	}
-
-	var extra any
-	if d.Decode(&extra) != io.EOF {
+	if !decodeStrict(w, r, 16384, &in) {
 		httpsecurity.WriteProblem(w, http.StatusBadRequest, "invalid_request", "invalid_request")
 		return
 	}

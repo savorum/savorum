@@ -177,16 +177,8 @@ func parseRevisionPrecondition(value, noun string) (uint64, error) {
 }
 
 func mapOrganizationError(err error, entity string) error {
-	if _, ok := errors.AsType[huma.StatusError](err); ok {
-		return err
-	}
-
-	if exhausted := storageProblem(err); exhausted != nil {
-		return exhausted
-	}
-
-	if denied := accessProblem(err); denied != nil {
-		return denied
+	if mapped := commonProblem(err); mapped != nil {
+		return mapped
 	}
 
 	switch {

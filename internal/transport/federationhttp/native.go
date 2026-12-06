@@ -4,9 +4,7 @@ import (
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/base64"
-	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
 	"net/url"
 	"slices"
@@ -134,13 +132,7 @@ func verifierMatches(verifier, challenge string) bool {
 
 // nativeRedeem exchanges a code and its verifier for an ordinary instance session.
 func (h *Handler) nativeRedeem(w http.ResponseWriter, r *http.Request) {
-	if !h.originOK(r) {
-		httpsecurity.WriteProblem(w, http.StatusForbidden, "origin_required", "origin_required")
-		return
-	}
-
-	if err := h.store.CredentialRateLimit(r.Context(), "federation-native", httpsecurity.ClientAddress(r).String(), 30); err != nil {
-		httpsecurity.WriteProblem(w, http.StatusTooManyRequests, "rate_limited", "rate_limited")
+	if !h.allowClientRequest(w, r, "federation-native") {
 		return
 	}
 
@@ -149,12 +141,7 @@ func (h *Handler) nativeRedeem(w http.ResponseWriter, r *http.Request) {
 		CodeVerifier string `json:"code_verifier"`
 		RedirectURI  string `json:"redirect_uri"`
 	}
-
-	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
-	d.DisallowUnknownFields()
-
-	var extra any
-	if d.Decode(&in) != nil || d.Decode(&extra) != io.EOF || in.Code == "" {
+	if !decodeStrict(w, r, 4096, &in) || in.Code == "" {
 		httpsecurity.WriteProblem(w, http.StatusBadRequest, "invalid_request", "invalid_request")
 		return
 	}

@@ -98,8 +98,8 @@ func automationError(err error) error {
 		return value
 	}
 
-	if denied := accessProblem(err); denied != nil {
-		return denied
+	if mapped := commonProblem(err); mapped != nil {
+		return mapped
 	}
 
 	switch {

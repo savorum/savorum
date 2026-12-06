@@ -115,12 +115,8 @@ func registerCookings(api huma.API, service OrganizationService) {
 }
 
 func mapCookingError(err error, entity string) error {
-	if _, ok := errors.AsType[huma.StatusError](err); ok {
-		return err
-	}
-
-	if exhausted := storageProblem(err); exhausted != nil {
-		return exhausted
+	if mapped := commonProblem(err); mapped != nil {
+		return mapped
 	}
 
 	if errors.Is(err, library.ErrInvalidOrganization) {

@@ -97,25 +97,7 @@ func assetHTTPError(err error) (int, string, string) {
 }
 
 func writeAssetHTTPError(response http.ResponseWriter, status int, kind, detail string) {
-	type problem struct {
-		Type   string `json:"type"`
-		Title  string `json:"title"`
-		Status int    `json:"status"`
-		Detail string `json:"detail"`
-	}
-
-	response.Header().Set("Content-Type", "application/problem+json")
-	response.WriteHeader(status)
-
-	body, err := json.Marshal(problem{
-		Type: "urn:savorum:problem:" + kind, Title: http.StatusText(status),
-		Status: status, Detail: detail,
-	})
-	if err != nil {
-		return
-	}
-
-	_, _ = response.Write(append(body, '\n'))
+	httpsecurity.WriteProblem(response, status, kind, detail)
 }
 
 type assetBlob struct {
@@ -580,8 +562,8 @@ func setAssetHeaders(stream huma.Context, headers assetDownloadHeaders) {
 }
 
 func mapAssetError(err error) error {
-	if denied := accessProblem(err); denied != nil {
-		return denied
+	if mapped := commonProblem(err); mapped != nil {
+		return mapped
 	}
 
 	status, kind, detail := assetHTTPError(err)
