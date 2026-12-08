@@ -273,10 +273,6 @@ func writeSealed(ctx context.Context, file *os.File, recipient age.Recipient, ar
 		return fmt.Errorf("write backup: %w", err)
 	}
 
-	if err := file.Sync(); err != nil {
-		return fmt.Errorf("sync backup: %w", err)
-	}
-
 	return nil
 }
 
@@ -596,6 +592,16 @@ func copySealedFile(reader io.Reader, root *os.Root, path string, size int64) er
 	return nil
 }
 
+func checkEmptyKeyDirectory(target string) error {
+	if existing, err := os.ReadDir(target); err == nil && len(existing) > 0 {
+		return errors.New("webhook signing key directory already holds keys")
+	} else if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("inspect webhook signing keys: %w", err)
+	}
+
+	return nil
+}
+
 // InstallWebhookSecrets copies opened webhook signing keys into a new
 // directory beside a restored database. An existing non-empty directory is
 // left untouched.
@@ -605,10 +611,8 @@ func InstallWebhookSecrets(opened *Opened, target string) error {
 		return fmt.Errorf("read opened webhook keys: %w", err)
 	}
 
-	if existing, err := os.ReadDir(target); err == nil && len(existing) > 0 {
-		return errors.New("webhook signing key directory already holds keys")
-	} else if err != nil && !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("inspect webhook signing keys: %w", err)
+	if err := checkEmptyKeyDirectory(target); err != nil {
+		return err
 	}
 
 	if err := os.MkdirAll(target, 0o700); err != nil {

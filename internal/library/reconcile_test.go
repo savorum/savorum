@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -242,6 +243,35 @@ func TestThreeWayRefreshReportsConflictingStableReorders(t *testing.T) {
 	if len(conflicts) != 1 || conflicts[0].Path != "ingredient_sections[main].ingredients" {
 		t.Fatalf("conflicting reorder=%#v", conflicts)
 	}
+
+	local.IngredientSections[0].Ingredients[2].Name = "local salt"
+	remote.IngredientSections[0].Ingredients[1].Name = "source salt"
+	repository := &refreshBaselineRepository{memoryRepository: &memoryRepository{created: Entry{ID: "soup-entry", Recipe: local, Revision: 2}}, baseline: base}
+
+	service, err := NewService(repository, units.DefaultCatalog())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	preview, err := service.CheckSourceUpdates(t.Context(), "soup-entry", remote, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	entry, err := service.ApplySourceRefresh(t.Context(), preview, []RefreshResolution{
+		{Path: "ingredient_sections[main].ingredients", Choice: RefreshUseRemote},
+		{Path: "ingredient_sections[main].ingredients[salt].name", Choice: RefreshUseLocal},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := slices.Clone(remote.IngredientSections[0].Ingredients)
+
+	want[1].Name = "local salt"
+	if got := entry.Recipe.IngredientSections[0].Ingredients; !reflect.DeepEqual(got, want) {
+		t.Fatalf("committed ingredients = %#v, want %#v", got, want)
+	}
 }
 
 func TestThreeWayRefreshReportsConcurrentConflict(t *testing.T) {
@@ -293,7 +323,10 @@ func TestRefreshChoiceCanResolveNestedStableObject(t *testing.T) {
 		t.Fatalf("conflicts=%#v", conflicts)
 	}
 
-	if err := setDocumentPath(&merged, conflicts[0].Path, true, local, remote); err != nil {
+	preview := SourceRefreshPreview{Merged: merged, Local: local, Remote: remote, Conflicts: conflicts}
+
+	merged, err := preview.resolve(map[string]RefreshChoice{conflicts[0].Path: RefreshUseRemote})
+	if err != nil {
 		t.Fatal(err)
 	}
 
@@ -313,7 +346,10 @@ func TestRefreshRemoteDeletionRemovesOnlyNestedStableObject(t *testing.T) {
 		t.Fatalf("conflicts=%#v", conflicts)
 	}
 
-	if err := setDocumentPath(&merged, conflicts[0].Path, true, local, remote); err != nil {
+	preview := SourceRefreshPreview{Merged: merged, Local: local, Remote: remote, Conflicts: conflicts}
+
+	merged, err := preview.resolve(map[string]RefreshChoice{conflicts[0].Path: RefreshUseRemote})
+	if err != nil {
 		t.Fatal(err)
 	}
 
@@ -333,7 +369,10 @@ func TestRefreshLocalChoiceKeepsAWholeStableObjectTheSourceDeleted(t *testing.T)
 		t.Fatalf("conflicts=%#v", conflicts)
 	}
 
-	if err := setDocumentPath(&merged, conflicts[0].Path, false, local, remote); err != nil {
+	preview := SourceRefreshPreview{Merged: merged, Local: local, Remote: remote, Conflicts: conflicts}
+
+	merged, err := preview.resolve(map[string]RefreshChoice{conflicts[0].Path: RefreshUseLocal})
+	if err != nil {
 		t.Fatal(err)
 	}
 
@@ -370,7 +409,10 @@ func TestRefreshRemoteDeletionRemovesNestedField(t *testing.T) {
 		t.Fatalf("conflicts=%#v", conflicts)
 	}
 
-	if err := setDocumentPath(&merged, conflicts[0].Path, true, local, remote); err != nil {
+	preview := SourceRefreshPreview{Merged: merged, Local: local, Remote: remote, Conflicts: conflicts}
+
+	merged, err := preview.resolve(map[string]RefreshChoice{conflicts[0].Path: RefreshUseRemote})
+	if err != nil {
 		t.Fatal(err)
 	}
 

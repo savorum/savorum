@@ -16,6 +16,7 @@ import (
 	"strings"
 
 	"github.com/savorum/savorum/internal/storage/filepolicy"
+	"github.com/savorum/savorum/internal/storage/stagedfile"
 )
 
 // VolumeFile pins the exact bytes downloaded onto the replacement volume.
@@ -47,10 +48,7 @@ type VolumeReceipt struct {
 	State          *StateReport `json:"state,omitempty"`
 }
 
-var (
-	volumeIdentifier = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$`)
-	volumeDigest     = regexp.MustCompile(`^[a-f0-9]{64}$`)
-)
+var volumeIdentifier = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$`)
 
 func (r VolumeRequest) validate() error {
 	if err := (Limits{MaximumExpandedBytes: r.MaximumBytes, MaximumFiles: r.MaximumFiles, MaximumManifestBytes: r.MaximumManifestBytes}).validate(); err != nil {
@@ -65,7 +63,7 @@ func (r VolumeRequest) validate() error {
 
 	for name, f := range r.Files {
 		valid := name == "instance.savorum-backup" || name == "tenant.json" || name == "state.json" || strings.HasPrefix(name, "webhook-secrets/") && volumeIdentifier.MatchString(strings.TrimPrefix(name, "webhook-secrets/"))
-		if !valid || f.Size < 0 || f.Size > r.MaximumBytes-size || !volumeDigest.MatchString(f.SHA256) {
+		if !valid || f.Size < 0 || f.Size > r.MaximumBytes-size || !validSHA256(f.SHA256) {
 			return errors.New("invalid volume recovery file")
 		}
 
@@ -154,7 +152,7 @@ func prepareVolumeJournal(root string) (string, string, error) {
 	}
 
 	info, err := os.Lstat(root)
-	if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+	if err != nil || !info.IsDir() {
 		return "", "", errors.New("recovery volume must be an existing directory")
 	}
 
@@ -169,7 +167,7 @@ func prepareVolumeJournal(root string) (string, string, error) {
 	}
 
 	info, err = os.Lstat(journal)
-	if err != nil || !info.IsDir() || info.Mode().Perm()&0o077 != 0 || info.Mode()&os.ModeSymlink != 0 {
+	if err != nil || !info.IsDir() || info.Mode().Perm()&0o077 != 0 {
 		return "", "", errors.New("unsafe recovery journal")
 	}
 
@@ -233,13 +231,13 @@ func volumeFilePath(journal, name string) (string, error) {
 		}
 
 		info, err := os.Lstat(dir)
-		if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+		if err != nil || !info.IsDir() {
 			return "", errors.New("unsafe webhook directory")
 		}
 	}
 
 	path := filepath.Join(journal, name)
-	if info, err := os.Lstat(path); err == nil && (!info.Mode().IsRegular() || info.Mode()&os.ModeSymlink != 0) {
+	if info, err := os.Lstat(path); err == nil && !info.Mode().IsRegular() {
 		return "", errors.New("unsafe transfer file")
 	} else if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return "", fmt.Errorf("volume path: %w", err)
@@ -268,46 +266,41 @@ func volumeOffset(journal, name string, maximum int64) (int64, error) {
 
 func volumeWrite(path string, data []byte) error { return volumeAtomicWrite(path, data, nil) }
 func volumeAtomicWrite(path string, data []byte, beforePublish func() error) error {
-	dir := filepath.Dir(path)
+	err := stagedfile.Write(path, 0o600, func(file *os.File) error {
+		if _, err := file.Write(data); err != nil {
+			return fmt.Errorf("write recovery journal: %w", err)
+		}
 
-	f, err := os.CreateTemp(dir, ".recovery-write-*")
+		return nil
+	}, func(temporary, path string) error {
+		if beforePublish != nil {
+			if err := beforePublish(); err != nil {
+				return err
+			}
+		}
+
+		if err := os.Link(temporary, path); err != nil {
+			if !errors.Is(err, os.ErrExist) {
+				return fmt.Errorf("publish recovery journal: %w", err)
+			}
+
+			old, err := volumeRead(path)
+			if err != nil {
+				return err
+			}
+
+			if !bytes.Equal(old, data) {
+				return errors.New("published recovery journal differs")
+			}
+		}
+
+		return nil
+	})
 	if err != nil {
-		return fmt.Errorf("stage recovery journal: %w", err)
-	}
-
-	temporary := f.Name()
-	defer func() { _ = os.Remove(temporary) }()
-
-	_, writeErr := f.Write(data)
-	syncErr := f.Sync()
-
-	closeErr := f.Close()
-	if err := errors.Join(writeErr, syncErr, closeErr); err != nil {
 		return fmt.Errorf("write recovery journal: %w", err)
 	}
 
-	if beforePublish != nil {
-		if err := beforePublish(); err != nil {
-			return err
-		}
-	}
-
-	if err := os.Link(temporary, path); err != nil {
-		if !errors.Is(err, os.ErrExist) {
-			return fmt.Errorf("publish recovery journal: %w", err)
-		}
-
-		old, err := volumeRead(path)
-		if err != nil {
-			return err
-		}
-
-		if !bytes.Equal(old, data) {
-			return errors.New("published recovery journal differs")
-		}
-	}
-
-	return syncDirectory(dir)
+	return syncDirectory(filepath.Dir(path))
 }
 
 //nolint:gocognit // Validate every recorded byte before the offline restore and readiness receipt.
@@ -384,7 +377,7 @@ func volumeInstall(ctx context.Context, root, journal string, r VolumeRequest) (
 	}
 
 	info, err := os.Lstat(keyRoot)
-	if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+	if err != nil || !info.IsDir() {
 		return result, errors.New("unsafe installed key directory")
 	}
 
@@ -427,13 +420,15 @@ func volumeInstall(ctx context.Context, root, journal string, r VolumeRequest) (
 	return result, nil
 }
 
+const maximumVolumeFileRead = 8 << 20
+
 func volumeRead(path string) ([]byte, error) {
 	info, err := os.Lstat(path)
 	if err != nil {
 		return nil, fmt.Errorf("inspect volume file: %w", err)
 	}
 
-	if !info.Mode().IsRegular() || info.Mode().Perm()&0o077 != 0 || info.Size() > 8<<20 {
+	if !info.Mode().IsRegular() || info.Mode().Perm()&0o077 != 0 || info.Size() > maximumVolumeFileRead {
 		return nil, errors.New("unsafe private volume file")
 	}
 
@@ -475,29 +470,41 @@ func volumeVerify(ctx context.Context, root string, r VolumeRequest) (VolumeRece
 		return result, errors.New("installed semantic inventory differs")
 	}
 
-	if len(r.Expected.WebhookSecrets) > 0 {
-		if err := VerifyWebhookSecrets(state, keyRoot); err != nil {
-			return result, fmt.Errorf("volume recovery: %w", err)
-		}
-	}
-
-	for _, ref := range r.Expected.WebhookSecrets {
-		data, err := volumeRead(filepath.Join(keyRoot, ref))
-		if err != nil {
-			return result, err
-		}
-
-		want := r.Files["webhook-secrets/"+ref]
-
-		sum := sha256.Sum256(data)
-		if int64(len(data)) != want.Size || hex.EncodeToString(sum[:]) != want.SHA256 {
-			return result, errors.New("installed webhook key differs from pinned bytes")
-		}
+	if err := verifyInstalledKeys(ctx, keyRoot, r); err != nil {
+		return result, err
 	}
 
 	result.State = &state
 
 	return result, nil
+}
+
+func verifyInstalledKeys(ctx context.Context, directory string, request VolumeRequest) error {
+	if len(request.Expected.WebhookSecrets) == 0 {
+		return nil
+	}
+
+	root, err := os.OpenRoot(directory)
+	if err != nil {
+		return fmt.Errorf("open installed webhook keys: %w", err)
+	}
+	defer root.Close()
+
+	for _, ref := range request.Expected.WebhookSecrets {
+		data, err := readWebhookKey(ctx, root, ref, maximumVolumeFileRead)
+		if err != nil {
+			return err
+		}
+
+		want := request.Files["webhook-secrets/"+ref]
+
+		sum := sha256.Sum256(data)
+		if int64(len(data)) != want.Size || hex.EncodeToString(sum[:]) != want.SHA256 {
+			return errors.New("installed webhook key differs from pinned bytes")
+		}
+	}
+
+	return nil
 }
 
 // volumeVerifyAssets verifies every physically stored asset against the database

@@ -90,6 +90,7 @@ var packages = map[string]layer{
 	"sref/bundle":                    model,
 	"sref/strictjson":                model,
 	"storage/filepolicy":             model,
+	"storage/stagedfile":             model,
 	"units":                          model,
 	"assets":                         service,
 	"automation":                     service,

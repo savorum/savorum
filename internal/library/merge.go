@@ -3,7 +3,6 @@ package library
 import (
 	"context"
 	"fmt"
-	"sort"
 	"strings"
 	"time"
 
@@ -115,8 +114,10 @@ func (s *Service) MergeRecipes(ctx context.Context, request RecipeMergeRequest) 
 	}
 
 	_, conflicts := twoWayMerge(left.Recipe, right.Recipe)
+
+	fields := semanticFields(request.Recipe)
 	for _, conflict := range conflicts {
-		value := semanticFields(request.Recipe)[conflict.Path]
+		value := fields[conflict.Path]
 		if semanticAnyEqual(value, conflict.Left) || semanticAnyEqual(value, conflict.Right) {
 			continue
 		}
@@ -138,27 +139,17 @@ func (s *Service) MergeRecipes(ctx context.Context, request RecipeMergeRequest) 
 func twoWayMerge(left, right recipe.Document) (recipe.Document, []MergeConflict) {
 	merged := left
 	lf, rf := semanticFields(left), semanticFields(right)
-	keys := make([]string, 0, len(lf)+len(rf))
-	seen := map[string]bool{}
 
-	for k := range lf {
-		if k != "id" && k != "schema_version" {
-			seen[k] = true
-			keys = append(keys, k)
+	var (
+		conflicts []MergeConflict
+		rawRight  map[string]any
+	)
+
+	for _, k := range sortedFieldNames(lf, rf) {
+		if k == "id" || k == "schema_version" {
+			continue
 		}
-	}
 
-	for k := range rf {
-		if !seen[k] && k != "id" && k != "schema_version" {
-			keys = append(keys, k)
-		}
-	}
-
-	sort.Strings(keys)
-
-	var conflicts []MergeConflict
-
-	for _, k := range keys {
 		l, r := lf[k], rf[k]
 		if semanticAnyEqual(l, r) {
 			continue
@@ -167,7 +158,11 @@ func twoWayMerge(left, right recipe.Document) (recipe.Document, []MergeConflict)
 		if isEmptyValue(l) && !isEmptyValue(r) {
 			// Preserve the source side's original order; canonicalization is
 			// only for comparison.
-			_ = setDocumentFieldValue(&merged, k, rawDocumentFields(right)[k])
+			if rawRight == nil {
+				rawRight = rawDocumentFields(right)
+			}
+
+			_ = setDocumentFieldValue(&merged, k, rawRight[k])
 
 			continue
 		}

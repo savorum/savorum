@@ -154,20 +154,9 @@ func (s *Service) ApplySourceRefresh(ctx context.Context, preview SourceRefreshP
 		choices[resolution.Path] = resolution.Choice
 	}
 
-	document := preview.Merged
-	for _, conflict := range preview.Conflicts {
-		choice, ok := choices[conflict.Path]
-		if !ok {
-			return Entry{}, fmt.Errorf("%w: conflict %s requires a choice", ErrConflict, conflict.Path)
-		}
-
-		if choice != RefreshUseLocal && choice != RefreshUseRemote {
-			return Entry{}, fmt.Errorf("%w: invalid refresh choice for %s", ErrInvalidOrganization, conflict.Path)
-		}
-
-		if err := setDocumentPath(&document, conflict.Path, choice == RefreshUseRemote, preview.Local, preview.Remote); err != nil {
-			return Entry{}, err
-		}
+	document, err := preview.resolve(choices)
+	if err != nil {
+		return Entry{}, err
 	}
 
 	if err := s.validate(document, s.units); err != nil {
@@ -191,80 +180,121 @@ func (s *Service) ApplySourceRefresh(ctx context.Context, preview SourceRefreshP
 	return changed[0], nil
 }
 
-func setDocumentPath(document *recipe.Document, path string, useRemote bool, local, remote recipe.Document) error {
-	if !strings.ContainsAny(path, "[.") {
-		return setDocumentField(document, path, useRemote, local, remote)
+func (preview *SourceRefreshPreview) resolve(choices map[string]RefreshChoice) (recipe.Document, error) {
+	document := preview.Merged
+	if len(preview.Conflicts) == 0 {
+		return document, nil
 	}
 
-	segments, err := refreshPathSegments(path)
-	if err != nil {
-		return err
-	}
+	local, remote := rawDocumentFields(preview.Local), rawDocumentFields(preview.Remote)
+	current := rawDocumentFields(document)
+	changed := map[string]bool{}
 
-	current, source := rawDocumentFields(*document), rawDocumentFields(local)
-	if useRemote {
-		source = rawDocumentFields(remote)
-	}
+	for _, conflict := range preview.Conflicts {
+		path := conflict.Path
 
-	value, ok := findDocumentPath(source, segments)
-	if ok && value != nil {
-		if !assignDocumentPath(current, segments, value) {
-			return fmt.Errorf("%w: refresh path %q is unavailable", ErrInvalidOrganization, path)
+		var source map[string]any
+
+		switch choices[path] {
+		case RefreshUseLocal:
+			source = local
+		case RefreshUseRemote:
+			source = remote
+		default:
+			if _, ok := choices[path]; !ok {
+				return recipe.Document{}, fmt.Errorf("%w: conflict %s requires a choice", ErrConflict, path)
+			}
+
+			return recipe.Document{}, fmt.Errorf("%w: invalid refresh choice for %s", ErrInvalidOrganization, path)
 		}
 
-		return replaceDocumentFromMap(document, current)
+		segments, err := refreshPathSegments(path)
+		if err != nil {
+			return recipe.Document{}, err
+		}
+
+		key := segments[0].key
+
+		value, ok := resolveDocumentPath(current[key], source[key], segments[1:])
+		if !ok {
+			return recipe.Document{}, fmt.Errorf("%w: refresh path %q is unavailable", ErrInvalidOrganization, path)
+		}
+
+		current[key], changed[key] = value, true
 	}
 
-	if !removeDocumentPath(current, segments) {
-		return fmt.Errorf("%w: refresh path %q is unavailable", ErrInvalidOrganization, path)
+	for key := range changed {
+		if err := setDocumentFieldValue(&document, key, current[key]); err != nil {
+			return recipe.Document{}, err
+		}
 	}
 
-	// current came from this document and goes straight back into it, so the
-	// round trip cannot fail on shape.
-	_ = replaceDocumentFromMap(document, current)
-
-	return nil
+	return document, nil
 }
 
-// findDocumentPath returns the value a conflict path selects from one side of
-// the comparison. A missing field reports false; a present null value reports
-// true with nil.
-func findDocumentPath(value map[string]any, segments []refreshPathSegment) (any, bool) {
-	if len(segments) == 0 {
-		return value, true
+// resolveDocumentPath walks the merged field and the chosen field together.
+// A missing chosen leaf deletes the corresponding field or stable-ID member.
+func resolveDocumentPath(current, chosen any, path []refreshPathSegment) (any, bool) {
+	if len(path) == 0 {
+		return chosen, true
 	}
 
-	if segments[0].id {
-		return nil, false
+	step := path[0]
+	if step.id {
+		items, ok := current.([]any)
+		if !ok {
+			return nil, false
+		}
+
+		matches := func(value any) bool {
+			item, ok := value.(map[string]any)
+			return ok && fmt.Sprint(item["id"]) == step.key
+		}
+		source, _ := chosen.([]any)
+
+		var member any
+		if i := slices.IndexFunc(source, matches); i >= 0 {
+			member = source[i]
+		}
+
+		items = slices.Clone(items)
+
+		i := slices.IndexFunc(items, matches)
+		if i < 0 {
+			if len(path) == 1 && member != nil {
+				return append(items, member), true
+			}
+
+			return nil, false
+		}
+
+		if len(path) == 1 && member == nil {
+			return slices.Delete(items, i, i+1), true
+		}
+
+		items[i], ok = resolveDocumentPath(items[i], member, path[1:])
+
+		return items, ok
 	}
 
-	next, ok := value[segments[0].key]
+	fields, ok := current.(map[string]any)
 	if !ok {
 		return nil, false
 	}
 
-	if len(segments) == 1 {
-		return next, true
+	fields = maps.Clone(fields)
+
+	source, _ := chosen.(map[string]any)
+	if len(path) == 1 && source[step.key] == nil {
+		_, exists := fields[step.key]
+		delete(fields, step.key)
+
+		return fields, exists
 	}
 
-	switch container := next.(type) {
-	case map[string]any:
-		return findDocumentPath(container, segments[1:])
-	case []any:
-		member := segments[1]
-		if !member.id {
-			return nil, false
-		}
+	fields[step.key], ok = resolveDocumentPath(fields[step.key], source[step.key], path[1:])
 
-		for _, candidate := range container {
-			item, ok := candidate.(map[string]any)
-			if ok && fmt.Sprint(item["id"]) == member.key {
-				return findDocumentPath(item, segments[2:])
-			}
-		}
-	}
-
-	return nil, false
+	return fields, ok
 }
 
 // refreshPathSegment is one step of a conflict path: a field name, or the
@@ -335,146 +365,11 @@ func refreshPathSegments(path string) ([]refreshPathSegment, error) {
 	return segments, nil
 }
 
-func replaceDocumentFromMap(document *recipe.Document, value map[string]any) error {
-	encoded, err := json.Marshal(value)
-	if err != nil {
-		return fmt.Errorf("encode refreshed recipe fields: %w", err)
-	}
-
-	var replacement recipe.Document
-	if err := decodeDocumentJSON(encoded, &replacement); err != nil {
-		return fmt.Errorf("decode refreshed recipe fields: %w", err)
-	}
-
-	*document = replacement
-
-	return nil
-}
-
-func assignDocumentPath(root map[string]any, segments []refreshPathSegment, value any) bool {
-	if len(segments) == 0 || segments[0].id {
-		return false
-	}
-
-	if len(segments) == 1 {
-		root[segments[0].key] = value
-		return true
-	}
-
-	next, ok := root[segments[0].key]
-	if !ok {
-		return false
-	}
-
-	if child, ok := next.(map[string]any); ok {
-		return assignDocumentPath(child, segments[1:], value)
-	}
-
-	if list, ok := next.([]any); ok {
-		member := segments[1]
-		if !member.id {
-			return false
-		}
-
-		for index, candidate := range list {
-			item, ok := candidate.(map[string]any)
-			if !ok || fmt.Sprint(item["id"]) != member.key {
-				continue
-			}
-
-			if len(segments) == 2 {
-				list[index] = value
-				return true
-			}
-
-			return assignDocumentPath(item, segments[2:], value)
-		}
-
-		// The chosen side kept an element this document no longer has.
-		if len(segments) == 2 {
-			root[segments[0].key] = append(list, value)
-			return true
-		}
-	}
-
-	return false
-}
-
-// removeDocumentPath removes a missing remote/local leaf, or its containing
-// stable-ID object when the object itself was deleted on that side.
-func removeDocumentPath(root map[string]any, segments []refreshPathSegment) bool {
-	if len(segments) == 0 || segments[0].id {
-		return false
-	}
-
-	if len(segments) == 1 {
-		if _, ok := root[segments[0].key]; ok {
-			delete(root, segments[0].key)
-			return true
-		}
-
-		return false
-	}
-
-	next, ok := root[segments[0].key]
-	if !ok {
-		return false
-	}
-
-	if child, ok := next.(map[string]any); ok {
-		return removeDocumentPath(child, segments[1:])
-	}
-
-	if list, ok := next.([]any); ok {
-		member := segments[1]
-		if !member.id {
-			return false
-		}
-
-		for index, candidate := range list {
-			item, ok := candidate.(map[string]any)
-			if !ok || fmt.Sprint(item["id"]) != member.key {
-				continue
-			}
-
-			if len(segments) == 2 {
-				root[segments[0].key] = append(list[:index], list[index+1:]...)
-				return true
-			}
-
-			return removeDocumentPath(item, segments[2:])
-		}
-	}
-
-	return false
-}
-
 func threeWayDocument(base, local, remote recipe.Document) (recipe.Document, []RefreshConflict, []string) {
 	merged := local
 	baseFields, localFields, remoteFields := semanticFields(base), semanticFields(local), semanticFields(remote)
 	rawBase, rawLocal, rawRemote := rawDocumentFields(base), rawDocumentFields(local), rawDocumentFields(remote)
-	keys := make([]string, 0, len(remoteFields))
-
-	seen := map[string]bool{}
-	for key := range baseFields {
-		seen[key] = true
-		keys = append(keys, key)
-	}
-
-	for key := range localFields {
-		if !seen[key] {
-			seen[key] = true
-			keys = append(keys, key)
-		}
-	}
-
-	for key := range remoteFields {
-		if !seen[key] {
-			keys = append(keys, key)
-		}
-	}
-
-	sort.Strings(keys)
+	keys := sortedFieldNames(baseFields, localFields, remoteFields)
 
 	var (
 		conflicts []RefreshConflict
@@ -510,13 +405,25 @@ func threeWayDocument(base, local, remote recipe.Document) (recipe.Document, []R
 		case lc && !rc:
 			summary = append(summary, "kept local "+key)
 		case lc && rc && !semanticAnyEqual(l, r):
-			conflicts = append(conflicts, RefreshConflict{Path: key, Area: fieldArea(key), Base: b, Local: l, Remote: r})
+			conflicts = append(conflicts, RefreshConflict{Path: key, Area: DocumentArea(key), Base: b, Local: l, Remote: r})
 		case lc && rc:
 			_ = setDocumentFieldValue(&merged, key, r)
 		}
 	}
 
 	return merged, conflicts, summary
+}
+
+func sortedFieldNames(objects ...map[string]any) []string {
+	keys := map[string]struct{}{}
+
+	for _, object := range objects {
+		for key := range object {
+			keys[key] = struct{}{}
+		}
+	}
+
+	return slices.Sorted(maps.Keys(keys))
 }
 
 func rawDocumentFields(document recipe.Document) map[string]any {
@@ -568,7 +475,7 @@ func mergeStableJSON(base, local, remote any, path string) (any, []RefreshConfli
 
 		rm, rok := remote.(map[string]any)
 		if !lok || !rok {
-			return local, []RefreshConflict{{Path: path, Area: fieldArea(path), Base: base, Local: local, Remote: remote}}
+			return local, []RefreshConflict{{Path: path, Area: DocumentArea(path), Base: base, Local: local, Remote: remote}}
 		}
 
 		result := map[string]any{}
@@ -576,27 +483,7 @@ func mergeStableJSON(base, local, remote any, path string) (any, []RefreshConfli
 
 		var conflicts []RefreshConflict
 
-		keys := map[string]bool{}
-		for k := range bm {
-			keys[k] = true
-		}
-
-		for k := range lm {
-			keys[k] = true
-		}
-
-		for k := range rm {
-			keys[k] = true
-		}
-
-		ordered := make([]string, 0, len(keys))
-		for k := range keys {
-			ordered = append(ordered, k)
-		}
-
-		sort.Strings(ordered)
-
-		for _, k := range ordered {
+		for _, k := range sortedFieldNames(bm, lm, rm) {
 			value, c := mergeStableJSON(bm[k], lm[k], rm[k], path+"."+k)
 			result[k] = value
 
@@ -611,17 +498,17 @@ func mergeStableJSON(base, local, remote any, path string) (any, []RefreshConfli
 
 		ra, rok := remote.([]any)
 		if !lok || !rok {
-			return local, []RefreshConflict{{Path: path, Area: fieldArea(path), Base: base, Local: local, Remote: remote}}
+			return local, []RefreshConflict{{Path: path, Area: DocumentArea(path), Base: base, Local: local, Remote: remote}}
 		}
 
 		if stableArray(ba) && stableArray(la) && stableArray(ra) {
 			return mergeStableArray(ba, la, ra, path)
 		}
 
-		return local, []RefreshConflict{{Path: path, Area: fieldArea(path), Base: base, Local: local, Remote: remote}}
+		return local, []RefreshConflict{{Path: path, Area: DocumentArea(path), Base: base, Local: local, Remote: remote}}
 	}
 
-	return local, []RefreshConflict{{Path: path, Area: fieldArea(path), Base: base, Local: local, Remote: remote}}
+	return local, []RefreshConflict{{Path: path, Area: DocumentArea(path), Base: base, Local: local, Remote: remote}}
 }
 
 func stableArray(values []any) bool {
@@ -649,7 +536,7 @@ func mergeStableArray(base, local, remote []any, path string) ([]any, []RefreshC
 
 	var conflicts []RefreshConflict
 	if localChanged && remoteChanged && !sharedStableOrderEqual(local, remote) {
-		conflicts = append(conflicts, RefreshConflict{Path: path, Area: fieldArea(path), Base: base, Local: local, Remote: remote})
+		conflicts = append(conflicts, RefreshConflict{Path: path, Area: DocumentArea(path), Base: base, Local: local, Remote: remote})
 	}
 
 	for _, id := range combinedStableOrder(chosenOrder, otherOrder) {
@@ -763,49 +650,12 @@ func stableOrderEqual(left, right []any) bool {
 }
 
 func semanticFields(document recipe.Document) map[string]any {
-	// Public merge and refresh boundaries validate the document's generic JSON
-	// representation before semantic comparison reaches this private helper.
-	canonical := canonicalDocument(document)
-
-	encoded, err := json.Marshal(canonical)
-	if err != nil {
-		return nil
-	}
-
-	result := map[string]any{}
-	if err := decodeDocumentJSON(encoded, &result); err != nil {
-		return nil
-	}
-
-	return result
+	return rawDocumentFields(canonicalDocument(document))
 }
 
 // semanticAnyEqual compares generic JSON values. Numbers are equal when they
 // denote the same value, however each side spells it.
 func semanticAnyEqual(a, b any) bool {
-	ea, err := json.Marshal(a)
-	if err != nil {
-		return false
-	}
-
-	eb, err := json.Marshal(b)
-	if err != nil {
-		return false
-	}
-
-	if bytes.Equal(ea, eb) {
-		return true
-	}
-
-	var va, vb any
-	if decodeDocumentJSON(ea, &va) != nil || decodeDocumentJSON(eb, &vb) != nil {
-		return false
-	}
-
-	return jsonValueEqual(va, vb)
-}
-
-func jsonValueEqual(a, b any) bool {
 	switch a := a.(type) {
 	case map[string]any:
 		b, ok := b.(map[string]any)
@@ -815,7 +665,7 @@ func jsonValueEqual(a, b any) bool {
 
 		for key, value := range a {
 			other, present := b[key]
-			if !present || !jsonValueEqual(value, other) {
+			if !present || !semanticAnyEqual(value, other) {
 				return false
 			}
 		}
@@ -824,11 +674,11 @@ func jsonValueEqual(a, b any) bool {
 	case []any:
 		b, ok := b.([]any)
 
-		return ok && slices.EqualFunc(a, b, jsonValueEqual)
+		return ok && slices.EqualFunc(a, b, semanticAnyEqual)
 	case json.Number:
 		b, ok := b.(json.Number)
 
-		return ok && canonicalNumber(a) == canonicalNumber(b)
+		return ok && (a == b || canonicalNumber(a) == canonicalNumber(b))
 	default:
 		return a == b
 	}
@@ -894,21 +744,14 @@ func validateDocumentEncoding(documents ...recipe.Document) error {
 	return nil
 }
 
-func canonicalDocument(document recipe.Document) recipe.Document {
-	encoded, err := json.Marshal(document)
-	if err != nil {
-		return document
-	}
-
-	var out recipe.Document
-
-	if err := decodeDocumentJSON(encoded, &out); err != nil {
-		return document
-	}
-
+func canonicalDocument(out recipe.Document) recipe.Document {
+	out.IngredientSections = slices.Clone(out.IngredientSections)
+	out.InstructionSections = slices.Clone(out.InstructionSections)
+	out.Assets = slices.Clone(out.Assets)
 	sort.SliceStable(out.IngredientSections, func(i, j int) bool { return out.IngredientSections[i].ID < out.IngredientSections[j].ID })
 
 	for i := range out.IngredientSections {
+		out.IngredientSections[i].Ingredients = slices.Clone(out.IngredientSections[i].Ingredients)
 		sort.SliceStable(out.IngredientSections[i].Ingredients, func(a, b int) bool {
 			return out.IngredientSections[i].Ingredients[a].ID < out.IngredientSections[i].Ingredients[b].ID
 		})
@@ -917,6 +760,7 @@ func canonicalDocument(document recipe.Document) recipe.Document {
 	sort.SliceStable(out.InstructionSections, func(i, j int) bool { return out.InstructionSections[i].ID < out.InstructionSections[j].ID })
 
 	for i := range out.InstructionSections {
+		out.InstructionSections[i].Steps = slices.Clone(out.InstructionSections[i].Steps)
 		sort.SliceStable(out.InstructionSections[i].Steps, func(a, b int) bool {
 			return out.InstructionSections[i].Steps[a].ID < out.InstructionSections[i].Steps[b].ID
 		})
@@ -924,8 +768,9 @@ func canonicalDocument(document recipe.Document) recipe.Document {
 
 	sort.SliceStable(out.Assets, func(i, j int) bool { return out.Assets[i].ID < out.Assets[j].ID })
 
-	for _, values := range [][]string{out.Categories, out.Courses, out.Keywords, out.Cuisines, out.CookingMethods} {
-		sort.Strings(values)
+	for _, values := range []*[]string{&out.Categories, &out.Courses, &out.Keywords, &out.Cuisines, &out.CookingMethods} {
+		*values = slices.Clone(*values)
+		sort.Strings(*values)
 	}
 
 	return out
@@ -1000,9 +845,17 @@ func DocumentArea(path string) string {
 	return AreaOther
 }
 
-func fieldArea(path string) string {
-	return DocumentArea(path)
-}
+var documentFieldIndexes = func() map[string]int {
+	fields := map[string]int{}
+
+	typ := reflect.TypeFor[recipe.Document]()
+	for i := range typ.NumField() {
+		tag, _, _ := strings.Cut(typ.Field(i).Tag.Get("json"), ",")
+		fields[tag] = i
+	}
+
+	return fields
+}()
 
 func setDocumentFieldValue(document *recipe.Document, path string, value any) error {
 	encoded, err := json.Marshal(value)
@@ -1010,37 +863,19 @@ func setDocumentFieldValue(document *recipe.Document, path string, value any) er
 		return fmt.Errorf("encode refreshed field %q: %w", path, err)
 	}
 
-	return setDocumentFieldJSON(document, path, encoded)
-}
-
-func setDocumentField(document *recipe.Document, path string, remote bool, local, rem recipe.Document) error {
-	fields := rawDocumentFields(local)
-	if !remote {
-		return setDocumentFieldValue(document, path, fields[path])
+	index, ok := documentFieldIndexes[path]
+	if !ok {
+		return fmt.Errorf("%w: refresh field %q is unsupported", ErrInvalidOrganization, path)
 	}
 
-	return setDocumentFieldValue(document, path, rawDocumentFields(rem)[path])
-}
+	target := reflect.ValueOf(document).Elem().Field(index)
 
-func setDocumentFieldJSON(document *recipe.Document, path string, encoded []byte) error {
-	v := reflect.ValueOf(document).Elem()
-
-	typ := v.Type()
-	for i := 0; i < typ.NumField(); i++ {
-		tag, _, _ := strings.Cut(typ.Field(i).Tag.Get("json"), ",")
-		if tag == path {
-			target := v.Field(i)
-
-			value := reflect.New(target.Type())
-			if err := decodeDocumentJSON(encoded, value.Interface()); err != nil {
-				return fmt.Errorf("decode refreshed field %q: %w", path, err)
-			}
-
-			target.Set(value.Elem())
-
-			return nil
-		}
+	replacement := reflect.New(target.Type())
+	if err := decodeDocumentJSON(encoded, replacement.Interface()); err != nil {
+		return fmt.Errorf("decode refreshed field %q: %w", path, err)
 	}
 
-	return fmt.Errorf("%w: refresh field %q is unsupported", ErrInvalidOrganization, path)
+	target.Set(replacement.Elem())
+
+	return nil
 }

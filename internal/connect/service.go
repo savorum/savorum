@@ -14,6 +14,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/savorum/savorum/internal/storage/stagedfile"
 )
 
 // Setup contains enrollment credentials from the relay operator.
@@ -149,9 +151,8 @@ func (s *Service) Configure(setup Setup) error {
 		return fmt.Errorf("create Connect state: %w", err)
 	}
 
-	info, err := os.Lstat(s.directory)
-	if err != nil || !info.IsDir() || info.Mode().Perm()&0o077 != 0 {
-		return errors.New("connect state directory must be private")
+	if err := checkStateDirectory(s.directory); err != nil {
+		return err
 	}
 
 	claimed, err := s.claimCredential(context.Background(), setup)
@@ -180,21 +181,14 @@ func (s *Service) Configure(setup Setup) error {
 		return fmt.Errorf("encode Connect setup: %w", err)
 	}
 
-	file, err := os.CreateTemp(s.directory, ".setup-*")
+	err = stagedfile.Write(filepath.Join(s.directory, "setup.json"), 0o600, func(file *os.File) error {
+		if _, err := file.Write(data); err != nil {
+			return fmt.Errorf("write Connect setup: %w", err)
+		}
+
+		return nil
+	}, os.Rename)
 	if err != nil {
-		return fmt.Errorf("create Connect setup: %w", err)
-	}
-	defer func() { _ = os.Remove(file.Name()) }()
-
-	_, writeErr := file.Write(data)
-	syncErr := file.Sync()
-
-	closeErr := file.Close()
-	if err = errors.Join(writeErr, syncErr, closeErr); err != nil {
-		return fmt.Errorf("write Connect setup: %w", err)
-	}
-
-	if err = os.Rename(file.Name(), filepath.Join(s.directory, "setup.json")); err != nil {
 		return fmt.Errorf("save Connect setup: %w", err)
 	}
 
@@ -337,14 +331,22 @@ func (s *Service) serve(ctx context.Context, setup *Setup, handler http.Handler)
 	}
 }
 
-func readSetup(directory string) ([]byte, error) {
+func checkStateDirectory(directory string) error {
 	info, err := os.Lstat(directory)
 	if err != nil {
-		return nil, fmt.Errorf("inspect Connect state: %w", err)
+		return fmt.Errorf("inspect Connect state: %w", err)
 	}
 
 	if !info.IsDir() || info.Mode().Perm()&0o077 != 0 {
-		return nil, errors.New("connect state directory must be private")
+		return errors.New("connect state directory must be private")
+	}
+
+	return nil
+}
+
+func readSetup(directory string) ([]byte, error) {
+	if err := checkStateDirectory(directory); err != nil {
+		return nil, err
 	}
 
 	root, err := os.OpenRoot(directory)
@@ -353,7 +355,7 @@ func readSetup(directory string) ([]byte, error) {
 	}
 	defer root.Close()
 
-	info, err = root.Lstat("setup.json")
+	info, err := root.Lstat("setup.json")
 	if err != nil {
 		return nil, fmt.Errorf("inspect Connect setup: %w", err)
 	}
