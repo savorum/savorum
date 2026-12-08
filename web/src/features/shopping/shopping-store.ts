@@ -21,6 +21,8 @@ export type ShoppingChange = components["schemas"]["ShoppingChange"]
 type Addition = components["schemas"]["GroceryAddition"]
 type Pending = QueuedChange
 
+const RESOLVABLE_STATUSES = new Set([403, 404, 409, 422])
+
 const [selection, setSelection] = createSignal<{ owner: string; id: string }>()
 
 export function selectedShoppingList(): string {
@@ -214,14 +216,19 @@ export function createShoppingStore(scope: string) {
         } catch (cause) {
           if (
             cause instanceof ApiError &&
-            cause.status === 409 &&
+            RESOLVABLE_STATUSES.has(cause.status) &&
             !stopped &&
             shoppingScope() === scope
           ) {
             const draftItems = list()?.items ?? []
-            const current = await fetchList()
+            try {
+              const current = await fetchList()
+              if (stopped || shoppingScope() !== scope) return
+              saveSnapshot(current)
+            } catch {
+              /* Keep the last snapshot so the user can still discard a rejected change. */
+            }
             if (stopped || shoppingScope() !== scope) return
-            saveSnapshot(current)
             conflictItems = draftItems
             setConflict(operation)
           }

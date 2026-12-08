@@ -74,7 +74,7 @@ func TestChangeMarkerFollowsCommittedRowChanges(t *testing.T) {
 	}
 }
 
-func TestUnfencedOpenReplacesChangeMarker(t *testing.T) {
+func TestUnfencedOpenReplacesChangeMarkerOnEachCommit(t *testing.T) {
 	ctx := access.SystemContext(t.Context())
 	path := filepath.Join(t.TempDir(), "savorum.db")
 
@@ -96,8 +96,31 @@ func TestUnfencedOpenReplacesChangeMarker(t *testing.T) {
 
 	t.Cleanup(func() { _ = store.Close() })
 
-	if marker(t, store) == fenced {
-		t.Fatal("a writer that does not record changes kept the change marker")
+	if marker(t, store) != fenced {
+		t.Fatal("reopening an unchanged database without a capacity fence replaced the change marker")
+	}
+
+	principal, err := store.LocalPrincipal(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	libCtx := access.WithLibrary(identity.WithPrincipal(ctx, principal), "default")
+	if _, err := store.CreateLibrary(libCtx, "Second"); err != nil {
+		t.Fatal(err)
+	}
+
+	first := marker(t, store)
+	if first == fenced {
+		t.Fatal("first committed write on unfenced writer kept the change marker")
+	}
+
+	if _, err := store.CreateLibrary(libCtx, "Third"); err != nil {
+		t.Fatal(err)
+	}
+
+	if second := marker(t, store); second == first {
+		t.Fatal("second committed write on unfenced writer kept the change marker")
 	}
 }
 

@@ -72,7 +72,7 @@ type (
 )
 
 func jobResource(job automation.Job) JobResource {
-	value := JobResource{ID: job.ID, Kind: job.Kind, State: job.State, Revision: job.Revision, CreatedAt: job.CreatedAt.UTC(), ExpiresAt: job.ExpiresAt.UTC(), Finished: job.Finished, Total: job.Total, Code: job.Code, ImportJobID: job.ImportJobID}
+	value := JobResource{ID: job.ID, Kind: job.Kind, State: job.State, Revision: job.Revision, CreatedAt: job.CreatedAt.UTC().Truncate(time.Second), ExpiresAt: job.ExpiresAt.UTC().Truncate(time.Second), Finished: job.Finished, Total: job.Total, Code: job.Code, ImportJobID: job.ImportJobID}
 	if job.DownloadHandle != "" && job.State == "completed" {
 		value.DownloadURL = "/api/v1/jobs/" + job.ID + "/downloads/" + job.DownloadHandle
 	}
@@ -163,7 +163,7 @@ func importJobProjection(job importjob.Job) JobResource {
 	progress := job.Progress
 
 	return JobResource{
-		ID: job.ID, Kind: "import", State: string(job.State), CreatedAt: job.CreatedAt.UTC(),
+		ID: job.ID, Kind: "import", State: string(job.State), CreatedAt: job.CreatedAt.UTC().Truncate(time.Second),
 		Total: job.TotalItems, Finished: progress.Imported + progress.Skipped + progress.Failed + progress.Cancelled,
 	}
 }

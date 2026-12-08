@@ -181,6 +181,88 @@ describe("shopping-store", () => {
     expect(localStorage.getItem("savorum.shopping.v1:test-key")).toBeNull()
   })
 
+  test.each([
+    { status: 403, code: "forbidden", refreshFails: false },
+    { status: 404, code: "not-found", refreshFails: false },
+    { status: 404, code: "not-found", refreshFails: true },
+    { status: 422, code: "invalid", refreshFails: false },
+  ])(
+    "sync treats $status (refreshFails=$refreshFails) as resolvable instead of retrying forever",
+    async ({ status, code, refreshFails }) => {
+      vi.useFakeTimers()
+      const scope = shoppingScope()!
+      const list = { id: "groceries", revision: 1, items: [] }
+      const reads = vi
+        .spyOn(client, "GET")
+        .mockResolvedValueOnce({ data: list } as any)
+        .mockResolvedValueOnce({ data: list } as any)
+      if (refreshFails) {
+        reads.mockRejectedValueOnce(new ApiError(code, status, code))
+      }
+      reads.mockResolvedValue({ data: list } as any)
+
+      const writes = vi
+        .spyOn(client, "POST")
+        .mockRejectedValueOnce(new ApiError(code, status, code))
+        .mockResolvedValue({ data: { id: "groceries", revision: 2, items: [] } } as any)
+
+      const store = createShoppingStore(scope)
+      try {
+        await vi.advanceTimersByTimeAsync(1)
+        store.enqueue({ item_id: "bad-item", kind: "edit", base_revision: 1, name: "Stale" })
+        store.enqueue({ item_id: "next-item", kind: "add", base_revision: 0, name: "Apples" })
+        await vi.advanceTimersByTimeAsync(1)
+
+        expect(store.conflict()?.change.item_id).toBe("bad-item")
+        expect(writes).toHaveBeenCalledTimes(1)
+
+        // Subsequent poll ticks do not retry the rejected change while paused.
+        await vi.advanceTimersByTimeAsync(30_000)
+        expect(writes).toHaveBeenCalledTimes(1)
+
+        // Discarding the rejected change unblocks the queued change behind it.
+        store.resolveConflict(false)
+        await vi.advanceTimersByTimeAsync(1)
+        expect(store.conflict()).toBeUndefined()
+        expect(store.pending()).toHaveLength(0)
+        expect(writes).toHaveBeenCalledTimes(2)
+      } finally {
+        store.dispose()
+        vi.useRealTimers()
+      }
+    },
+  )
+
+  test("sync keeps retrying transient 503 errors without flagging a conflict", async () => {
+    vi.useFakeTimers()
+    const scope = shoppingScope()!
+    vi.spyOn(client, "GET").mockResolvedValue({
+      data: { id: "groceries", revision: 1, items: [] },
+    } as any)
+    const writes = vi
+      .spyOn(client, "POST")
+      .mockRejectedValueOnce(new ApiError("unavailable", 503, "unavailable"))
+      .mockResolvedValue({ data: { id: "groceries", revision: 2, items: [] } } as any)
+
+    const store = createShoppingStore(scope)
+    try {
+      await vi.advanceTimersByTimeAsync(1)
+      store.enqueue({ item_id: "retry-item", kind: "add", base_revision: 0, name: "Oats" })
+      await vi.advanceTimersByTimeAsync(1)
+
+      expect(store.conflict()).toBeUndefined()
+      expect(store.pending()).toHaveLength(1)
+      expect(writes).toHaveBeenCalledTimes(1)
+
+      await vi.advanceTimersByTimeAsync(10_000)
+      expect(writes).toHaveBeenCalledTimes(2)
+      expect(store.pending()).toHaveLength(0)
+    } finally {
+      store.dispose()
+      vi.useRealTimers()
+    }
+  })
+
   test("idle shopping retries pending edits, then pauses reads until input", async () => {
     vi.useFakeTimers()
     vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible")
