@@ -65,7 +65,7 @@ func TestFontSelectionRetainsNeededFamilies(t *testing.T) {
 func TestReadableTextIncludesLocalizedAndSecondaryText(t *testing.T) {
 	document := print.PrintDocument{Digits: "٠١٢٣٤٥٦٧٨٩", Labels: map[string]string{"ingredients": "材料"}, Recipes: []print.PrintRecipe{{KeptAsWritten: "כתב", Equipment: []print.PrintIngredient{{Text: "อุปกรณ์", AsWritten: "معدات"}}, StepGroups: []print.PrintStepGroup{{Steps: []print.PrintStep{{NumberText: "①"}}}}}}}
 
-	text := readableText(document)
+	text := document.ContentText()
 	for _, expected := range []string{"٠١٢٣٤٥٦٧٨٩", "材料", "כתב", "อุปกรณ์", "معدات", "①"} {
 		if !bytes.Contains([]byte(text), []byte(expected)) {
 			t.Errorf("missing %s", expected)

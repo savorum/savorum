@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/savorum/savorum/internal/contextio"
+
 	"github.com/savorum/savorum/internal/devtools/testfixture"
 	"github.com/savorum/savorum/internal/importer"
 	"github.com/savorum/savorum/internal/library"
@@ -152,7 +154,7 @@ func TestExchangeCancelledReadStopsBeforeFileAccess(t *testing.T) {
 
 	ctx, cancel = context.WithCancel(t.Context())
 
-	_, err := io.ReadAll(exchangeContextReader{ctx: ctx, reader: cancellingExchangeReader{cancel: cancel}})
+	_, err := io.ReadAll(contextio.Reader(ctx, cancellingExchangeReader{cancel: cancel}))
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("cancellation during read: %v", err)
 	}

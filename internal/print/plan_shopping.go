@@ -2,9 +2,6 @@ package print
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
-	"encoding/json"
 	"fmt"
 	"math/big"
 	"slices"
@@ -67,22 +64,12 @@ func (s *Service) RenderShoppingList(ctx context.Context, input ShoppingListInpu
 	ctx, cancel := context.WithTimeout(ctx, s.workload.RequestTimeout)
 	defer cancel()
 
-	normalized, err := options.Normalize()
+	doc, err := fullPageDocument(options, "shopping lists")
 	if err != nil {
 		return Artifact{}, err
 	}
 
-	if normalized.Size.Family() != FamilyFullPage {
-		return Artifact{}, fmt.Errorf("%w: shopping lists print on full-page sizes", ErrInvalidOptions)
-	}
-
-	format, err := formatOf(normalized)
-	if err != nil {
-		return Artifact{}, err
-	}
-
-	locale := normalized.Locale
-	labels := printMessages(locale)
+	labels := doc.Labels
 
 	title := strings.TrimSpace(input.Name)
 	if title == "" {
@@ -94,22 +81,10 @@ func (s *Service) RenderShoppingList(ctx context.Context, input ShoppingListInpu
 		return Artifact{}, ErrEmptyShoppingList
 	}
 
-	doc := PrintDocument{
-		Title:     title,
-		Labels:    labels,
-		Direction: labelDirection(locale),
-		Language:  locale,
-		Digits:    (presenter{locale: locale}).localizeNumber("0123456789"),
-		Format:    format,
-		Options:   normalized,
-		Assets:    map[string][]byte{},
-		ShoppingList: &PrintShoppingList{
-			Title:  title,
-			Groups: groups,
-		},
-	}
+	doc.Title = title
+	doc.ShoppingList = &PrintShoppingList{Title: title, Groups: groups}
 
-	return s.renderPrebuilt(callerContext, ctx, SourceIdentity{Kind: "shopping_list", ID: input.ID, Revision: input.Revision, Title: title}, normalized, doc)
+	return s.renderPrebuilt(callerContext, ctx, SourceIdentity{Kind: "shopping_list", ID: input.ID, Revision: input.Revision, Title: title}, doc)
 }
 
 // RenderMealPlan renders a meal plan window through the shared Typst pipeline.
@@ -119,76 +94,55 @@ func (s *Service) RenderMealPlan(ctx context.Context, input MealPlanInput, optio
 	ctx, cancel := context.WithTimeout(ctx, s.workload.RequestTimeout)
 	defer cancel()
 
-	normalized, err := options.Normalize()
+	doc, err := fullPageDocument(options, "meal plans")
 	if err != nil {
 		return Artifact{}, err
 	}
 
-	if normalized.Size.Family() != FamilyFullPage {
-		return Artifact{}, fmt.Errorf("%w: meal plans print on full-page sizes", ErrInvalidOptions)
-	}
-
-	format, err := formatOf(normalized)
-	if err != nil {
-		return Artifact{}, err
-	}
-
-	locale := normalized.Locale
-	labels := printMessages(locale)
+	labels := doc.Labels
 	title := labels["meal_plan"]
 
-	plan := buildPrintMealPlan(input, title, locale, labels)
+	plan := buildPrintMealPlan(input, title, doc.Language, labels)
 	if len(plan.Days) == 0 && len(plan.Unscheduled) == 0 {
 		return Artifact{}, ErrEmptyMealPlan
 	}
 
-	doc := PrintDocument{
-		Title:     title,
-		Labels:    labels,
-		Direction: labelDirection(locale),
-		Language:  locale,
-		Digits:    (presenter{locale: locale}).localizeNumber("0123456789"),
-		Format:    format,
-		Options:   normalized,
-		Assets:    map[string][]byte{},
-		MealPlan:  &plan,
-	}
+	doc.Title = title
+	doc.MealPlan = &plan
 
 	id := strings.TrimSpace(input.From) + ":" + strings.TrimSpace(input.To)
 
-	return s.renderPrebuilt(callerContext, ctx, SourceIdentity{Kind: "meal_plan", ID: id, Title: title}, normalized, doc)
+	return s.renderPrebuilt(callerContext, ctx, SourceIdentity{Kind: "meal_plan", ID: id, Title: title}, doc)
 }
 
-func (s *Service) renderPrebuilt(callerContext, ctx context.Context, source SourceIdentity, options Options, doc PrintDocument) (Artifact, error) {
-	scope := s.requestScope(ctx)
-	signature := prebuiltSignature(s.renderer.Version(), scope, source, options, doc)
-
-	if cached, found, err := s.cache.get(signature, scope); err != nil {
-		return Artifact{}, err
-	} else if found {
-		return cached, nil
+func fullPageDocument(options Options, kind string) (PrintDocument, error) {
+	normalized, err := options.Normalize()
+	if err != nil {
+		return PrintDocument{}, err
 	}
 
-	copied := doc
+	if normalized.Size.Family() != FamilyFullPage {
+		return PrintDocument{}, fmt.Errorf("%w: %s print on full-page sizes", ErrInvalidOptions, kind)
+	}
 
-	job, err := s.admit(renderRequest{
+	return baseDocument(normalized.Locale, normalized)
+}
+
+func (s *Service) renderPrebuilt(callerContext, ctx context.Context, source SourceIdentity, doc PrintDocument) (Artifact, error) {
+	scope := s.requestScope(ctx)
+	signature := prebuiltSignature(s.renderer.Version(), scope, source, doc)
+
+	return s.renderJob(callerContext, ctx, renderRequest{
 		signature: signature,
 		scope:     scope,
 		authority: captureRenderAuthority(ctx),
 		title:     doc.Title,
-		options:   options,
-		prebuilt:  &copied,
+		options:   doc.Options,
+		prebuilt:  &doc,
 	})
-	if err != nil {
-		return Artifact{}, err
-	}
-
-	artifact, err := s.await(ctx, job)
-
-	return artifact, s.requestError(callerContext, ctx, err)
 }
 
-func prebuiltSignature(version, scope string, source SourceIdentity, options Options, doc PrintDocument) string {
+func prebuiltSignature(version, scope string, source SourceIdentity, doc PrintDocument) string {
 	payload := struct {
 		Version  string         `json:"version"`
 		Scope    string         `json:"scope"`
@@ -199,18 +153,11 @@ func prebuiltSignature(version, scope string, source SourceIdentity, options Opt
 		Version:  version + "+prebuilt-v1+" + printMessageVersion() + "+" + units.LocalizedLabelVersion(),
 		Scope:    scope,
 		Source:   source,
-		Options:  options,
+		Options:  doc.Options,
 		Document: doc,
 	}
 
-	encoded, err := json.Marshal(payload)
-	if err != nil {
-		encoded = []byte(version + "-unencodable")
-	}
-
-	sum := sha256.Sum256(encoded)
-
-	return hex.EncodeToString(sum[:])
+	return hashSignature(version, payload)
 }
 
 func buildShoppingGroups(input ShoppingListInput, fallbackGroup string) []PrintShoppingGroup {

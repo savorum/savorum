@@ -10,6 +10,8 @@ import (
 	"os"
 	"time"
 
+	"github.com/savorum/savorum/internal/storage/sqlite"
+
 	"github.com/savorum/savorum/internal/hosting/standby"
 
 	"github.com/spf13/cobra"
@@ -52,11 +54,13 @@ func newHostingBootstrapCommand(savorum *application) *cobra.Command {
 				return err
 			}
 
-			store, closeStore, err := savorum.openInstance(maintenanceContext(cmd), database)
+			db, _, err := savorum.openDatabase(maintenanceContext(cmd), database)
 			if err != nil {
 				return err
 			}
-			defer closeStore()
+			defer db.Close()
+
+			store := sqlite.NewInstanceStore(db)
 
 			result, err := store.BootstrapHosting(maintenanceContext(cmd), input)
 			if err != nil {
@@ -83,11 +87,13 @@ func newHostingShowCommand(savorum *application) *cobra.Command {
 		Short: "Print the hosting bootstrap record",
 		Args:  usageArgs(cobra.NoArgs),
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			store, closeStore, err := savorum.openInstance(maintenanceContext(cmd), database)
+			db, _, err := savorum.openDatabase(maintenanceContext(cmd), database)
 			if err != nil {
 				return err
 			}
-			defer closeStore()
+			defer db.Close()
+
+			store := sqlite.NewInstanceStore(db)
 
 			tenant, err := store.HostingTenant(maintenanceContext(cmd))
 			if err != nil {
@@ -125,11 +131,13 @@ func newHostingReleaseCommand(savorum *application) *cobra.Command {
 			"  savorum hosting release --database /data/savorum.db",
 		Args: usageArgs(cobra.NoArgs),
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			store, closeStore, err := savorum.openInstance(maintenanceContext(cmd), database)
+			db, _, err := savorum.openDatabase(maintenanceContext(cmd), database)
 			if err != nil {
 				return err
 			}
-			defer closeStore()
+			defer db.Close()
+
+			store := sqlite.NewInstanceStore(db)
 
 			tenant, err := store.ReleaseHosting(maintenanceContext(cmd))
 			if err != nil {

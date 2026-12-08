@@ -230,7 +230,9 @@ func validateDocumentBudget(document PrintDocument, limits WorkloadLimits) error
 		return fmt.Errorf("%w: composed document exceeds %d bytes", ErrTooLarge, limits.DocumentBytes)
 	}
 
-	textBytes, items := documentComplexity(document)
+	textBytes := 0
+	items := document.visitText(func(s string) { textBytes += len(s) })
+
 	if textBytes > limits.TextBytes {
 		return fmt.Errorf("%w: printable text exceeds %d bytes", ErrTooLarge, limits.TextBytes)
 	}
@@ -269,105 +271,4 @@ func validateDocumentBudget(document PrintDocument, limits WorkloadLimits) error
 	}
 
 	return nil
-}
-
-func documentComplexity(document PrintDocument) (textBytes, items int) {
-	counter := complexityCounter{}
-	counter.addText(document.Title, document.Language)
-
-	for _, printable := range document.Recipes {
-		counter.addRecipe(printable)
-	}
-
-	return counter.textBytes, counter.items
-}
-
-type complexityCounter struct {
-	textBytes int
-	items     int
-}
-
-func (c *complexityCounter) addText(values ...string) {
-	for _, value := range values {
-		c.textBytes += len(value)
-	}
-}
-
-func (c *complexityCounter) addRecipe(printable PrintRecipe) {
-	c.items++
-	c.addText(printable.Title, printable.Description, printable.Language, printable.Convention, printable.Batch)
-
-	if printable.Yield != nil {
-		c.items++
-		c.addText(printable.Yield.Text)
-	}
-
-	for _, value := range printable.Classifications {
-		c.items++
-		c.addText(value)
-	}
-
-	for _, timing := range printable.Timings {
-		c.items++
-		c.addText(timing.Label, timing.Value)
-	}
-
-	c.addIngredientGroups(printable.IngredientGroups)
-	c.addIngredients(printable.Equipment)
-	c.addStepGroups(printable.StepGroups)
-
-	for _, note := range printable.Notes {
-		c.items++
-		c.addText(note)
-	}
-
-	if printable.Attribution != nil {
-		c.items++
-		c.addText(printable.Attribution.Name, printable.Attribution.URL)
-
-		for _, author := range printable.Attribution.Authors {
-			c.items++
-			c.addText(author)
-		}
-	}
-}
-
-func (c *complexityCounter) addIngredientGroups(groups []PrintIngredientGroup) {
-	for _, group := range groups {
-		c.items++
-		c.addText(group.Title)
-		c.addIngredients(group.Ingredients)
-	}
-}
-
-func (c *complexityCounter) addIngredients(ingredients []PrintIngredient) {
-	for _, ingredient := range ingredients {
-		c.items++
-		c.addText(ingredient.Text, ingredient.Amount.Text)
-		c.addSegments(ingredient.Amount.Segments)
-	}
-}
-
-func (c *complexityCounter) addSegments(segments []PrintSegment) {
-	for _, segment := range segments {
-		c.items++
-		c.addText(segment.Text, segment.Whole, segment.Numerator, segment.Denominator)
-	}
-}
-
-func (c *complexityCounter) addStepGroups(groups []PrintStepGroup) {
-	for _, group := range groups {
-		c.items++
-		c.addText(group.Title)
-
-		for _, step := range group.Steps {
-			c.items++
-			c.addText(step.Title, step.Text)
-
-			for _, value := range step.Phases {
-				c.items++
-				c.addText(value)
-			}
-		}
-	}
 }

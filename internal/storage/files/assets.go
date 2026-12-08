@@ -21,6 +21,8 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/savorum/savorum/internal/contextio"
+
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/diskspace"
 	"github.com/savorum/savorum/internal/imaging"
@@ -193,7 +195,7 @@ func (s *AssetStore) Put(ctx context.Context, source io.Reader, verification ass
 	prefix := &limitedPrefix{limit: 512}
 	limited := io.LimitReader(source, s.maxBytes+1)
 
-	written, err := io.Copy(io.MultiWriter(temporary, hash, prefix), &contextReader{ctx: ctx, reader: limited})
+	written, err := io.Copy(io.MultiWriter(temporary, hash, prefix), contextio.Reader(ctx, limited))
 	if err != nil {
 		return assets.Blob{}, fmt.Errorf("stage asset bytes: %w", err)
 	}
@@ -366,7 +368,7 @@ func (s *AssetStore) Open(ctx context.Context, id assets.ID, expectedSize int64)
 	}
 
 	hash := sha256.New()
-	if _, err := io.Copy(hash, &contextReader{ctx: ctx, reader: reader}); err != nil {
+	if _, err := io.Copy(hash, contextio.Reader(ctx, reader)); err != nil {
 		return nil, fmt.Errorf("verify opened asset: %w", err)
 	}
 
@@ -658,7 +660,7 @@ func verifyOpenedFile(ctx context.Context, reader *os.File, digest string, expec
 	}
 
 	hash := sha256.New()
-	if _, err := io.Copy(hash, &contextReader{ctx: ctx, reader: reader}); err != nil {
+	if _, err := io.Copy(hash, contextio.Reader(ctx, reader)); err != nil {
 		return fmt.Errorf("read asset for verification: %w", err)
 	}
 
@@ -752,19 +754,4 @@ func (w *limitedPrefix) Write(value []byte) (int, error) {
 	}
 
 	return len(value), nil
-}
-
-type contextReader struct {
-	//nolint:containedctx // io.Reader has no context parameter; this adapter must retain the request context between Read calls.
-	ctx    context.Context
-	reader io.Reader
-}
-
-func (r *contextReader) Read(value []byte) (int, error) {
-	select {
-	case <-r.ctx.Done():
-		return 0, r.ctx.Err()
-	default:
-		return r.reader.Read(value) //nolint:wrapcheck // preserves the reader's standard EOF and partial-read contract.
-	}
 }

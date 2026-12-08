@@ -110,7 +110,7 @@ type selectionSource struct {
 // NewSelectionSource exports an ordered selection, preserving the order the
 // reader selected in, resolved to complete stored recipes.
 func NewSelectionSource(reader Library, ids []library.EntryID) Source {
-	return &selectionSource{library: reader, entryIDs: ids, name: "recipes", maximum: MaximumSelectionRecipes}
+	return NewBoundedSelectionSource(reader, ids, MaximumSelectionRecipes)
 }
 
 // NewBoundedSelectionSource lets asynchronous export choose an explicit bounded
@@ -137,35 +137,17 @@ func (s *selectionSource) Resolve(ctx context.Context) ([]RecipeSnapshot, error)
 		return nil, fmt.Errorf("%w: a bundle accepts at most %d recipe entries", ErrTooLarge, s.maximum)
 	}
 
-	for _, id := range s.entryIDs {
+	ids := make([]library.EntryID, len(s.entryIDs))
+	for i, id := range s.entryIDs {
 		trimmed := strings.TrimSpace(string(id))
 		if trimmed == "" || len(trimmed) > MaximumEntryIDLength {
 			return nil, fmt.Errorf("%w: entry identifiers contain between 1 and %d characters", ErrInvalidSelection, MaximumEntryIDLength)
 		}
+
+		ids[i] = library.EntryID(trimmed)
 	}
 
-	snapshots := make([]RecipeSnapshot, 0, len(s.entryIDs))
-
-	seen := make(map[library.EntryID]bool, len(s.entryIDs))
-	for _, id := range s.entryIDs {
-		id = library.EntryID(strings.TrimSpace(string(id)))
-		if seen[id] {
-			continue
-		}
-
-		seen[id] = true
-
-		entry, err := s.library.Get(ctx, id)
-		if err != nil {
-			return nil, err
-		}
-
-		snapshots = append(snapshots, RecipeSnapshot{
-			EntryID: entry.ID, Revision: entry.Revision, Recipe: entry.Recipe,
-		})
-	}
-
-	return snapshots, nil
+	return resolveSnapshots(ctx, s.library, ids, true)
 }
 
 type bookSource struct {
@@ -196,17 +178,16 @@ func (s *bookSource) Resolve(ctx context.Context) ([]RecipeSnapshot, error) {
 		return nil, ErrNoRecipes
 	}
 
-	snapshots := make([]RecipeSnapshot, 0, len(ordered))
-	for _, id := range ordered {
-		entry, err := s.library.Get(ctx, id)
+	return resolveSnapshots(ctx, s.library, ordered, false)
+}
+
+func resolveSnapshots(ctx context.Context, reader Library, ids []library.EntryID, selection bool) ([]RecipeSnapshot, error) {
+	return library.ResolveEntries(ctx, ids, selection, func(ctx context.Context, id library.EntryID) (RecipeSnapshot, error) {
+		entry, err := reader.Get(ctx, id)
 		if err != nil {
-			return nil, err
+			return RecipeSnapshot{}, err
 		}
 
-		snapshots = append(snapshots, RecipeSnapshot{
-			EntryID: entry.ID, Revision: entry.Revision, Recipe: entry.Recipe,
-		})
-	}
-
-	return snapshots, nil
+		return RecipeSnapshot{EntryID: entry.ID, Revision: entry.Revision, Recipe: entry.Recipe}, nil
+	})
 }

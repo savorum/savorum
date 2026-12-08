@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/savorum/savorum/internal/render/pdfinspect"
+	"github.com/savorum/savorum/internal/devtools/pdfinspect"
 )
 
 func TestPrintShoppingListAndMealPlanEndpoints(t *testing.T) {

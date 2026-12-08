@@ -15,26 +15,19 @@ import (
 // openAssets composes the database and the asset directory, which the asset
 // commands need together because a registered asset is a row and a file. The
 // returned function closes the database and asset directory handle.
-func (a *application) openAssets(ctx context.Context, databasePath, assetPath string) (*assets.Service, func(), error) {
-	policy, err := a.storagePolicy()
+func (a *application) openAssets(ctx context.Context, databasePath, assetPath string) (*sqlite.DB, *assets.Service, func(), error) {
+	store, policy, err := a.openDatabase(ctx, databasePath)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
-
-	store, err := sqlite.Open(ctx, databasePath, sqlite.WithFilePolicy(policy))
-	if err != nil {
-		return nil, nil, err
-	}
-
-	closeStore := func() { _ = store.Close() }
 
 	blobStore, err := files.NewAssetStore(resolveAssetPath(databasePath, assetPath), files.DefaultMaximumAssetSize, files.WithFilePolicy(policy))
 	if err != nil {
-		closeStore()
-		return nil, nil, err
+		_ = store.Close()
+		return nil, nil, nil, err
 	}
 
-	closeStore = func() {
+	closeStore := func() {
 		_ = blobStore.Close()
 		_ = store.Close()
 	}
@@ -42,10 +35,10 @@ func (a *application) openAssets(ctx context.Context, databasePath, assetPath st
 	service, err := assets.NewService(sqlite.NewAssetStore(store), blobStore)
 	if err != nil {
 		closeStore()
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 
-	return service, closeStore, nil
+	return store, service, closeStore, nil
 }
 
 func newCollectAssetsCommand(savorum *application) *cobra.Command {
@@ -63,7 +56,7 @@ func newCollectAssetsCommand(savorum *application) *cobra.Command {
 		Example: "  savorum gc-assets --database /data/library.db --grace 48h",
 		Args:    usageArgs(cobra.NoArgs),
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			service, closeStore, err := savorum.openAssets(maintenanceContext(cmd), databasePath, assetPath)
+			_, service, closeStore, err := savorum.openAssets(maintenanceContext(cmd), databasePath, assetPath)
 			if err != nil {
 				return err
 			}
@@ -104,7 +97,7 @@ func newScrubAssetsCommand(savorum *application) *cobra.Command {
 		Example: "  savorum scrub-assets --database /data/library.db --assets /data/assets",
 		Args:    usageArgs(cobra.NoArgs),
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			service, closeStore, err := savorum.openAssets(maintenanceContext(cmd), databasePath, assetPath)
+			_, service, closeStore, err := savorum.openAssets(maintenanceContext(cmd), databasePath, assetPath)
 			if err != nil {
 				return err
 			}

@@ -13,6 +13,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/savorum/savorum/internal/contextio"
+
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/imaging"
 	"github.com/savorum/savorum/internal/storagebudget"
@@ -178,7 +180,7 @@ func (s *Service) Ingest(ctx context.Context, source io.Reader, options IngestOp
 	}
 	defer s.releaseStaging(reservation)
 
-	data, err := io.ReadAll(io.LimitReader(&contextReader{ctx: ctx, reader: source}, s.policy.MaximumUploadBytes+1))
+	data, err := io.ReadAll(io.LimitReader(contextio.Reader(ctx, source), s.policy.MaximumUploadBytes+1))
 	if err != nil {
 		return Blob{}, fmt.Errorf("stage asset upload: %w", err)
 	}
@@ -258,23 +260,6 @@ func (s *Service) reuseStoredAsset(ctx context.Context, blob Blob) (Blob, bool, 
 	matches := err == nil && existing.StorageKey == blob.StorageKey && existing.ContentHash == blob.ContentHash && existing.Size == blob.Size && existing.MediaType == blob.MediaType
 
 	return existing, matches, nil
-}
-
-// contextReader belongs to one Ingest call and lets io.Copy observe its
-// cancellation even though io.Reader.Read cannot accept a context.
-//
-//nolint:containedctx // the context is request-scoped adapter state, never retained by Service
-type contextReader struct {
-	ctx    context.Context
-	reader io.Reader
-}
-
-func (r *contextReader) Read(p []byte) (int, error) {
-	if err := r.ctx.Err(); err != nil {
-		return 0, err
-	}
-
-	return r.reader.Read(p) //nolint:wrapcheck // transparent Reader adapters must preserve io.EOF exactly
 }
 
 func (s *Service) reserveStaging(bytes int64) error {

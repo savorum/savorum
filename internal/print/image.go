@@ -1,12 +1,10 @@
 package print
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"image"
-	"image/jpeg"
 	"image/png"
 	"io"
 	"math"
@@ -80,7 +78,7 @@ func resolveImage(ctx context.Context, opener AssetOpener, document recipe.Docum
 		return nil, nil, fmt.Sprintf("The photograph for %q is too large to print and was left out.", document.Title)
 	}
 
-	blob, reader, err := opener.Open(ctx, assets.ID("sha256:"+asset.SHA256))
+	_, reader, err := opener.Open(ctx, assets.ID("sha256:"+asset.SHA256))
 	if err != nil {
 		if errors.Is(err, assets.ErrNotFound) {
 			return nil, nil, fmt.Sprintf("This library holds no bytes for the photograph in %q, so it was printed without one.", document.Title)
@@ -98,8 +96,6 @@ func resolveImage(ctx context.Context, opener AssetOpener, document recipe.Docum
 	if len(source) > limits.DecodeBytes {
 		return nil, nil, fmt.Sprintf("The photograph for %q is too large to print and was left out.", document.Title)
 	}
-
-	_ = blob
 
 	box, band := photographBox(size)
 
@@ -145,23 +141,13 @@ func deriveRegion(decoded imaging.Decoded, region image.Rectangle, boxInches flo
 	width := min(region.Dx(), int(math.Ceil(boxInches*printResolution)))
 	height := max(region.Dy()*width/region.Dx(), 1)
 	scaled := imaging.Reduce(decoded, region, width, height)
-	// Transparency only survives in a format that has it. A photograph has
-	// none and compresses far better as a JPEG.
-	if hasTransparency(scaled) {
-		var out bytes.Buffer
-		if err := (&png.Encoder{CompressionLevel: png.BestCompression}).Encode(&out, scaled); err != nil {
-			return nil, 0, 0, "", fmt.Errorf("encode image: %w", err)
-		}
 
-		return out.Bytes(), width, height, ".png", nil
+	data, extension, err := imaging.EncodeDerivative(scaled, 88, png.BestCompression)
+	if err != nil {
+		return nil, 0, 0, "", err
 	}
 
-	var out bytes.Buffer
-	if err := jpeg.Encode(&out, scaled, &jpeg.Options{Quality: 88}); err != nil {
-		return nil, 0, 0, "", fmt.Errorf("encode image: %w", err)
-	}
-
-	return out.Bytes(), width, height, ".jpg", nil
+	return data, width, height, extension, nil
 }
 
 // coverBleed is the bleed print services ask cover artwork to have.
@@ -277,37 +263,11 @@ func (p coverPage) region(width, height int) (image.Rectangle, bool) {
 func bandRegion(decoded imaging.Decoded, band float64) image.Rectangle {
 	width, height := decoded.Size()
 
-	switch {
-	case band <= 0:
+	if band <= 0 {
 		return image.Rect(0, 0, width, height)
-	case float64(width) < float64(height)*band:
-		visible := max(int(math.Round(float64(width)/band)), 1)
-		top := (height - visible) / 2
-
-		return image.Rect(0, top, width, top+visible)
-	default:
-		visible := max(int(math.Round(float64(height)*band)), 1)
-		left := (width - visible) / 2
-
-		return image.Rect(left, 0, left+visible, height)
-	}
-}
-
-func hasTransparency(source image.Image) bool {
-	if opaque, ok := source.(interface{ Opaque() bool }); ok {
-		return !opaque.Opaque()
 	}
 
-	bounds := source.Bounds()
-	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
-		for x := bounds.Min.X; x < bounds.Max.X; x++ {
-			if _, _, _, a := source.At(x, y).RGBA(); a != 0xffff {
-				return true
-			}
-		}
-	}
-
-	return false
+	return assets.CenterCropRect(width, height, band)
 }
 
 func primaryImageAsset(document recipe.Document) *recipe.Asset {

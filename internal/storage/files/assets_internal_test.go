@@ -6,11 +6,13 @@ import (
 	"io"
 	"strings"
 	"testing"
+
+	"github.com/savorum/savorum/internal/contextio"
 )
 
 func TestContextReaderPreservesEOFAndCancellation(t *testing.T) {
 	t.Run("EOF", func(t *testing.T) {
-		reader := &contextReader{ctx: context.Background(), reader: strings.NewReader("")}
+		reader := contextio.Reader(context.Background(), strings.NewReader(""))
 
 		data, err := io.ReadAll(reader)
 
@@ -23,7 +25,7 @@ func TestContextReaderPreservesEOFAndCancellation(t *testing.T) {
 		ctx, cancel := context.WithCancel(context.Background())
 		cancel()
 
-		reader := &contextReader{ctx: ctx, reader: strings.NewReader("unread")}
+		reader := contextio.Reader(ctx, strings.NewReader("unread"))
 
 		_, err := reader.Read(make([]byte, 1))
 

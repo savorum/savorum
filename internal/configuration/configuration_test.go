@@ -182,8 +182,6 @@ func TestParseServeDeploymentAppliesCLIEnvironmentAndDefaults(t *testing.T) {
 }
 
 func TestThePrintCacheFollowsTheUserCacheDirectory(t *testing.T) {
-	t.Parallel()
-
 	cases := map[string]struct {
 		environment []string
 		want        string
@@ -205,6 +203,14 @@ func TestThePrintCacheFollowsTheUserCacheDirectory(t *testing.T) {
 	}
 
 	for name, test := range cases {
+		t.Setenv("HOME", "")
+		t.Setenv("XDG_CACHE_HOME", "")
+
+		for _, entry := range test.environment {
+			name, value, _ := strings.Cut(entry, "=")
+			t.Setenv(name, value)
+		}
+
 		deployment, err := parseServeDeployment([]string{"--database", "savorum.db"}, test.environment)
 		if err != nil {
 			t.Fatal(err)

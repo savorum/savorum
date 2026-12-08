@@ -15,6 +15,8 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/savorum/savorum/internal/contextio"
+
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/buildinfo"
 	"github.com/savorum/savorum/internal/storage/sqlite"
@@ -115,7 +117,7 @@ func PrepareIncremental(ctx context.Context, store *sqlite.DB, assetRoot, secret
 
 	hash := sha256.New()
 
-	size, copyErr := io.Copy(hash, contextReader{ctx: ctx, reader: file})
+	size, copyErr := io.Copy(hash, contextio.Reader(ctx, file))
 	if err := errors.Join(copyErr, file.Close()); err != nil {
 		return nil, fmt.Errorf("hash incremental database: %w", err)
 	}

@@ -20,6 +20,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/savorum/savorum/internal/contextio"
+
 	"github.com/savorum/savorum/internal/administration/capacity"
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/buildinfo"
@@ -536,7 +538,7 @@ func inspectBackup(ctx context.Context, input string, limits Limits) (*inspected
 	releaseDirectory := release
 	release = func() { releaseManifest(); releaseDirectory() }
 
-	decoder := json.NewDecoder(io.LimitReader(contextReader{ctx: ctx, reader: reader}, limits.manifestBytes()+1))
+	decoder := json.NewDecoder(io.LimitReader(contextio.Reader(ctx, reader), limits.manifestBytes()+1))
 	decoder.DisallowUnknownFields()
 
 	var contents manifest
@@ -808,7 +810,7 @@ func extractVerified(ctx context.Context, index map[string]*zip.File, record fil
 	}
 
 	hash := sha256.New()
-	written, copyErr := io.Copy(io.MultiWriter(temporary, hash), io.LimitReader(contextReader{ctx: ctx, reader: reader}, record.Size+1))
+	written, copyErr := io.Copy(io.MultiWriter(temporary, hash), io.LimitReader(contextio.Reader(ctx, reader), record.Size+1))
 	closeErr := temporary.Close()
 
 	if copyErr != nil {

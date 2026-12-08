@@ -22,18 +22,44 @@ func inspectLinux(read func(string) ([]byte, error)) (Space, error) {
 		return Space{}, err
 	}
 
-	membership, err := read("/proc/self/cgroup")
+	err = visitLimits(read, func(limit uint64, currentPath string) error {
+		raw, err := read(currentPath)
+		if err != nil {
+			return fmt.Errorf("read memory controller usage: %w", err)
+		}
+
+		current, err := strconv.ParseUint(strings.TrimSpace(string(raw)), 10, 64)
+		if err != nil {
+			return errors.New("invalid memory controller usage")
+		}
+
+		s.TotalBytes = min(s.TotalBytes, limit)
+		s.AvailableBytes = min(s.AvailableBytes, limit-min(limit, current))
+
+		return nil
+	})
 	if err != nil {
 		return Space{}, err
 	}
 
+	return s, nil
+}
+
+type limitVisitor func(uint64, string) error
+
+func visitLimits(read func(string) ([]byte, error), visit limitVisitor) error {
+	membership, err := read("/proc/self/cgroup")
+	if err != nil {
+		return err
+	}
+
 	if strings.TrimSpace(string(membership)) == "" {
-		return Space{}, errors.New("memory controller membership is unknown")
+		return errors.New("memory controller membership is unknown")
 	}
 
 	mountData, err := read("/proc/self/mountinfo")
 	if err != nil {
-		return Space{}, err
+		return err
 	}
 
 	for line := range strings.SplitSeq(string(membership), "\n") {
@@ -47,12 +73,12 @@ func inspectLinux(read func(string) ([]byte, error)) (Space, error) {
 			continue
 		}
 
-		if err := constrainMembership(&s, parts[2], string(mountData), v2, read); err != nil {
-			return Space{}, err
+		if err := constrainMembership(visit, parts[2], string(mountData), v2, read); err != nil {
+			return err
 		}
 	}
 
-	return s, nil
+	return nil
 }
 
 func physicalMemory(data []byte) (Space, error) {
@@ -87,7 +113,7 @@ func physicalMemory(data []byte) (Space, error) {
 	return s, nil
 }
 
-func constrainMembership(s *Space, memberPath, mountData string, v2 bool, read func(string) ([]byte, error)) error {
+func constrainMembership(visit limitVisitor, memberPath, mountData string, v2 bool, read func(string) ([]byte, error)) error {
 	found := false
 
 	for mount := range strings.SplitSeq(mountData, "\n") {
@@ -120,7 +146,7 @@ func constrainMembership(s *Space, memberPath, mountData string, v2 bool, read f
 		path := filepath.Join(point, relative)
 		found = true
 
-		if err := constrainHierarchy(s, path, point, root, v2, read); err != nil {
+		if err := constrainHierarchy(visit, path, point, root, v2, read); err != nil {
 			return err
 		}
 	}
@@ -132,8 +158,11 @@ func constrainMembership(s *Space, memberPath, mountData string, v2 bool, read f
 	return nil
 }
 
-func constrainHierarchy(s *Space, path, point, root string, v2 bool, read func(string) ([]byte, error)) error {
-	// Ancestor limits apply too; child controllers can themselves be unlimited.
+func constrainHierarchy(visit limitVisitor, path, point, root string, v2 bool, read func(string) ([]byte, error)) error {
+	// Visit ancestors even if a child limit is unreadable. Startup uses every
+	// known ceiling. Reservations also require a complete snapshot.
+	var probeErr error
+
 	for {
 		limitName, currentName := "memory.max", "memory.current"
 		if !v2 {
@@ -149,11 +178,9 @@ func constrainHierarchy(s *Space, path, point, root string, v2 bool, read func(s
 				break
 			}
 
-			return fmt.Errorf("read memory controller limit: %w", err)
-		}
-
-		if err := constrainLimit(s, path, currentName, strings.TrimSpace(string(raw)), v2, read); err != nil {
-			return err
+			probeErr = fmt.Errorf("read memory controller limit: %w", err)
+		} else if err := constrainLimit(visit, filepath.Join(path, currentName), strings.TrimSpace(string(raw)), v2); err != nil {
+			probeErr = err
 		}
 
 		if path == point {
@@ -168,10 +195,10 @@ func constrainHierarchy(s *Space, path, point, root string, v2 bool, read func(s
 		path = parent
 	}
 
-	return nil
+	return probeErr
 }
 
-func constrainLimit(s *Space, path, currentName, value string, v2 bool, read func(string) ([]byte, error)) error {
+func constrainLimit(visit limitVisitor, currentPath, value string, v2 bool) error {
 	if value != "max" {
 		limit, err := strconv.ParseUint(value, 10, 64)
 		if err != nil || limit == 0 {
@@ -179,23 +206,7 @@ func constrainLimit(s *Space, path, currentName, value string, v2 bool, read fun
 		}
 		// v1 represents unlimited with a very large page-aligned integer.
 		if v2 || limit < (uint64(1)<<60) {
-			raw, err := read(filepath.Join(path, currentName))
-			if err != nil {
-				return fmt.Errorf("read memory controller usage: %w", err)
-			}
-
-			current, err := strconv.ParseUint(strings.TrimSpace(string(raw)), 10, 64)
-			if err != nil {
-				return errors.New("invalid memory controller usage")
-			}
-
-			available := uint64(0)
-			if current < limit {
-				available = limit - current
-			}
-
-			s.TotalBytes = min(s.TotalBytes, limit)
-			s.AvailableBytes = min(s.AvailableBytes, available)
+			return visit(limit, currentPath)
 		}
 	}
 

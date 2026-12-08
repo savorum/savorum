@@ -403,6 +403,30 @@ func TestComposedDocumentBudgetsCoverTextItemsImagesAndEncoding(t *testing.T) {
 	}
 }
 
+func TestCollectionContentIsBoundedBeforeTypesetting(t *testing.T) {
+	limits := DefaultWorkloadLimits()
+	limits.TextBytes = 16 << 10
+	limits.Items = 10
+	done := make(chan struct{})
+	close(done)
+	renderer := &controlledRenderer{release: done}
+	service := testWorkloadService(t, renderer, limits)
+
+	_, err := service.RenderMealPlan(t.Context(), MealPlanInput{Unscheduled: []MealPlanEntryInput{{Title: "Dinner", Dishes: []PrintMealDish{{Title: "Soup", Notes: strings.Repeat("x", limits.TextBytes)}}}}}, DefaultOptions())
+	if !errors.Is(err, ErrTooLarge) {
+		t.Fatalf("oversized dish note: %v", err)
+	}
+
+	_, err = service.RenderShoppingList(t.Context(), ShoppingListInput{Items: []ShoppingListItemInput{{Name: "Milk", Sources: make([]string, limits.Items+1)}}}, DefaultOptions())
+	if !errors.Is(err, ErrTooLarge) {
+		t.Fatalf("oversized list of sources: %v", err)
+	}
+
+	if renderer.calls.Load() != 0 {
+		t.Fatal("over-budget document reached renderer")
+	}
+}
+
 func TestCompressedImagesStillConsumeAnAggregatePixelBudget(t *testing.T) {
 	limits := DefaultWorkloadLimits()
 	limits.ImagePixels = 100

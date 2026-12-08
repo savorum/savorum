@@ -29,22 +29,6 @@ var (
 	countPattern  = regexp.MustCompile(`/Count\s+(\d+)`)
 )
 
-// PageCount reports how many pages a generated document has without decoding
-// any of them.
-func PageCount(pdf []byte) int {
-	document, err := parse(pdf)
-	if err != nil {
-		return 0
-	}
-
-	pages, err := document.pageObjects()
-	if err != nil {
-		return 0
-	}
-
-	return len(pages)
-}
-
 // Pages reports every page with its exact size and readable text.
 func Pages(pdf []byte) ([]Page, error) {
 	document, err := parse(pdf)

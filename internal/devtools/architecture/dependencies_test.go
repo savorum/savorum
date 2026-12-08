@@ -33,7 +33,7 @@ const (
 	transport layer = "transport"
 	// composition wires every layer into the running application.
 	composition layer = "composition"
-	// testOnly packages contain only tests.
+	// testOnly packages support tests and cannot be imported by production layers.
 	testOnly layer = "test"
 )
 
@@ -63,6 +63,7 @@ var packages = map[string]layer{
 	"bookcodec":                      model,
 	"bookcodec/v1":                   model,
 	"buildinfo":                      model,
+	"contextio":                      model,
 	"configuration":                  model,
 	"devtools/codegen":               model,
 	"devtools/corpuscheck":           model,
@@ -84,7 +85,7 @@ var packages = map[string]layer{
 	"recipecodec/v1":                 model,
 	"recipetext":                     model,
 	"recipetext/wording":             model,
-	"render/pdfinspect":              model,
+	"devtools/pdfinspect":            testOnly,
 	"sref":                           model,
 	"sref/archivepolicy":             model,
 	"sref/bundle":                    model,

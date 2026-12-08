@@ -13,8 +13,8 @@ import (
 
 // Inspect reports physical memory capacity and available admission headroom.
 func Inspect() (Space, error) {
-	total, err := unix.SysctlUint64("hw.memsize")
-	if err != nil || total == 0 {
+	total := hostMemory()
+	if total == 0 {
 		return Space{}, errors.New("physical memory capacity is unknown")
 	}
 	// vm_stat reports physical page counters. Admission estimates reclaimable
@@ -41,3 +41,5 @@ func Inspect() (Space, error) {
 
 	return darwinAvailablePages(total, uint64(pageSize), lines[1:])
 }
+
+func hostMemory() uint64 { size, _ := unix.SysctlUint64("hw.memsize"); return size }

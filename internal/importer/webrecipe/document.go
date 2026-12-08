@@ -13,6 +13,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/savorum/savorum/internal/contextio"
+
 	"github.com/savorum/savorum/internal/importer/webrecipe/boundedhtml"
 	"golang.org/x/net/html"
 )
@@ -224,24 +226,6 @@ func (d *document) check() error {
 	return nil
 }
 
-// contextReader lets the HTML parser observe request cancellation through the
-// context-free io.Reader contract.
-//
-//nolint:containedctx // the context is request-scoped adapter state and is never retained
-type contextReader struct {
-	ctx    context.Context
-	reader io.Reader
-}
-
-func (r *contextReader) Read(buffer []byte) (int, error) {
-	select {
-	case <-r.ctx.Done():
-		return 0, r.ctx.Err()
-	default:
-		return r.reader.Read(buffer) //nolint:wrapcheck // transparent Reader adapters must preserve io.EOF exactly
-	}
-}
-
 func (d *document) warn(code, message string) {
 	d.warnings = append(d.warnings, Warning{Code: code, Message: message})
 }
@@ -403,7 +387,7 @@ func escapeJSONWhitespace(ctx context.Context, budget *workBudget, text string) 
 }
 
 func decodeJSON(ctx context.Context, text string, target any) error {
-	decoder := json.NewDecoder(&contextReader{ctx: ctx, reader: strings.NewReader(text)})
+	decoder := json.NewDecoder(contextio.Reader(ctx, strings.NewReader(text)))
 	if err := decoder.Decode(target); err != nil {
 		return fmt.Errorf("decode JSON value: %w", err)
 	}

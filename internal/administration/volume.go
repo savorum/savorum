@@ -15,6 +15,8 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/savorum/savorum/internal/contextio"
+
 	"github.com/savorum/savorum/internal/storage/filepolicy"
 	"github.com/savorum/savorum/internal/storage/stagedfile"
 )
@@ -547,7 +549,7 @@ func volumeVerifyAssets(ctx context.Context, databasePath, assetRoot string) err
 		}
 
 		hash := sha256.New()
-		n, copyErr := io.Copy(hash, io.LimitReader(contextReader{ctx: ctx, reader: file}, size+1))
+		n, copyErr := io.Copy(hash, io.LimitReader(contextio.Reader(ctx, file), size+1))
 
 		closeErr := file.Close()
 		if copyErr != nil || closeErr != nil {

@@ -25,10 +25,9 @@ const maximumWASMMemoryBytes uint64 = 1 << 32
 // compiler is prepared on first use and, when it can be reloaded from a
 // cache, released again after a period without rendering.
 type Renderer struct {
-	prepare  sync.Once
-	coverage *coverage
-	bundle   bundle
-	err      error
+	prepare sync.Once
+	bundle  bundle
+	err     error
 
 	memoryLimit uint64
 	cache       string
@@ -159,21 +158,7 @@ func (r *Renderer) Warm(ctx context.Context) error {
 
 func (r *Renderer) ready() error {
 	r.prepare.Do(func() {
-		loaded, err := loadBundle()
-		if err != nil {
-			r.err = err
-			return
-		}
-
-		r.bundle = loaded
-
-		covered, err := buildCoverage(loaded.fonts)
-		if err != nil {
-			r.err = err
-			return
-		}
-
-		r.coverage = covered
+		r.bundle, r.err = loadBundle()
 	})
 
 	return r.err
@@ -268,14 +253,11 @@ func (r *Renderer) Render(ctx context.Context, document print.PrintDocument) ([]
 		return nil, fmt.Errorf("%w: %w", print.ErrRenderFailed, err)
 	}
 
-	text := readableText(document)
-	if missing := r.coverage.Missing(text); len(missing) > 0 {
-		return nil, fmt.Errorf("%w: %s", print.ErrUnsupportedCharacters, describeRunes(missing))
-	}
+	text := document.ContentText()
 
 	fonts, err := r.bundle.fontsFor(text)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %w", print.ErrRenderFailed, err)
+		return nil, err
 	}
 
 	tagged := true
@@ -366,164 +348,6 @@ func modulesExcept(sources map[string]string, main string) map[string]string {
 	}
 
 	return modules
-}
-
-// readableText collects every character the document will actually set, which
-// is what the bundled fonts must be able to draw.
-func readableText(document print.PrintDocument) string {
-	var text strings.Builder
-	text.WriteString(document.Title)
-	text.WriteString(document.Digits)
-
-	for _, label := range document.Labels {
-		text.WriteString(label)
-	}
-
-	if document.Book != nil {
-		text.WriteString(document.Book.Title)
-		text.WriteString(document.Book.Description)
-
-		for _, sec := range document.Book.Sections {
-			text.WriteString(sec.Title)
-			text.WriteString(sec.Description)
-		}
-	}
-
-	if document.ShoppingList != nil {
-		text.WriteString(document.ShoppingList.Title)
-		text.WriteString(document.ShoppingList.Subtitle)
-
-		for _, group := range document.ShoppingList.Groups {
-			text.WriteString(group.Title)
-
-			for _, item := range group.Items {
-				text.WriteString(item.Name)
-				text.WriteString(item.Amount)
-				text.WriteString(item.Note)
-
-				for _, src := range item.Sources {
-					text.WriteString(src)
-				}
-			}
-		}
-	}
-
-	if document.MealPlan != nil {
-		text.WriteString(document.MealPlan.Title)
-		text.WriteString(document.MealPlan.RangeLabel)
-
-		writeMealEntries := func(entries []print.PrintMealEntry) {
-			for _, entry := range entries {
-				text.WriteString(entry.TypeLabel)
-				text.WriteString(entry.Title)
-				text.WriteString(entry.Notes)
-
-				for _, dish := range entry.Dishes {
-					text.WriteString(dish.Title)
-					text.WriteString(dish.Scale)
-					text.WriteString(dish.Notes)
-				}
-			}
-		}
-
-		for _, day := range document.MealPlan.Days {
-			text.WriteString(day.DateLabel)
-			writeMealEntries(day.Meals)
-		}
-
-		writeMealEntries(document.MealPlan.Unscheduled)
-	}
-
-	for _, printed := range document.Recipes {
-		recipeText(&text, printed)
-	}
-
-	return text.String()
-}
-
-func recipeText(text *strings.Builder, printed print.PrintRecipe) {
-	text.WriteString(printed.Title)
-	text.WriteString(printed.Description)
-
-	for _, classification := range printed.Classifications {
-		text.WriteString(classification)
-	}
-
-	text.WriteString(printed.Convention)
-	text.WriteString(printed.Batch)
-	text.WriteString(printed.KeptAsWritten)
-
-	if printed.Yield != nil {
-		text.WriteString(printed.Yield.Text)
-	}
-
-	for _, other := range printed.OtherYields {
-		text.WriteString(other.Text)
-	}
-
-	for _, claim := range printed.Claims {
-		text.WriteString(claim)
-	}
-
-	for _, statement := range printed.Nutrition {
-		text.WriteString(statement.Basis + statement.Note)
-
-		for _, value := range statement.Values {
-			text.WriteString(value.Label + value.Value)
-		}
-	}
-
-	if printed.Image != nil {
-		text.WriteString(printed.Image.Credit)
-	}
-
-	for _, timing := range printed.Timings {
-		text.WriteString(timing.Label)
-		text.WriteString(timing.Value)
-	}
-
-	ingredientGroupsText(text, printed.IngredientGroups)
-	ingredientGroupsText(text, []print.PrintIngredientGroup{{Ingredients: printed.Equipment}})
-	stepGroupsText(text, printed.StepGroups)
-
-	for _, note := range printed.Notes {
-		text.WriteString(note)
-	}
-
-	if printed.Attribution != nil {
-		text.WriteString(printed.Attribution.Name)
-		text.WriteString(printed.Attribution.URL)
-		text.WriteString(strings.Join(printed.Attribution.Authors, " "))
-	}
-}
-
-func ingredientGroupsText(text *strings.Builder, groups []print.PrintIngredientGroup) {
-	for _, group := range groups {
-		text.WriteString(group.Title)
-
-		for _, ingredient := range group.Ingredients {
-			text.WriteString(ingredient.Text)
-			text.WriteString(ingredient.AsWritten)
-			text.WriteString(ingredient.Amount.Text)
-
-			for _, segment := range ingredient.Amount.Segments {
-				text.WriteString(segment.Text)
-			}
-		}
-	}
-}
-
-func stepGroupsText(text *strings.Builder, groups []print.PrintStepGroup) {
-	for _, group := range groups {
-		text.WriteString(group.Title)
-
-		for _, step := range group.Steps {
-			text.WriteString(step.Title)
-			text.WriteString(step.NumberText)
-			text.WriteString(step.Text)
-			text.WriteString(strings.Join(step.Phases, " "))
-		}
-	}
 }
 
 func describeRunes(values []rune) string {

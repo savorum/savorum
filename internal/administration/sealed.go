@@ -15,6 +15,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/savorum/savorum/internal/contextio"
+
 	"filippo.io/age"
 
 	"github.com/savorum/savorum/internal/diskspace"
@@ -374,7 +376,7 @@ func writeTarFile(ctx context.Context, writer *tar.Writer, name, path string, no
 		return fmt.Errorf("write %s: %w", name, err)
 	}
 
-	if _, err := io.Copy(writer, contextReader{ctx: ctx, reader: file}); err != nil {
+	if _, err := io.Copy(writer, contextio.Reader(ctx, file)); err != nil {
 		return fmt.Errorf("write %s: %w", name, err)
 	}
 
@@ -479,7 +481,7 @@ func extractSealed(ctx context.Context, plain io.Reader, root *os.Root, budget i
 		return fmt.Errorf("create webhook key staging: %w", err)
 	}
 
-	reader := tar.NewReader(contextReader{ctx: ctx, reader: plain})
+	reader := tar.NewReader(contextio.Reader(ctx, plain))
 
 	var manifestSeen, archiveSeen bool
 

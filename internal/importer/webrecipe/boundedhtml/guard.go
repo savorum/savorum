@@ -6,8 +6,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"strings"
+
+	"github.com/savorum/savorum/internal/contextio"
 
 	"golang.org/x/net/html"
 	a "golang.org/x/net/html/atom"
@@ -104,7 +105,7 @@ func Parse(ctx context.Context, body []byte, limits Limits, options ...ParseOpti
 		}
 	}()
 
-	p := &parser{input: body, guard: &guard{ctx: ctx, limits: limits}, tokenizer: html.NewTokenizer(&contextReader{ctx: ctx, reader: bytes.NewReader(body)}), scripting: true, framesetOK: true, im: initialIM}
+	p := &parser{input: body, guard: &guard{ctx: ctx, limits: limits}, tokenizer: html.NewTokenizer(contextio.Reader(ctx, bytes.NewReader(body))), scripting: true, framesetOK: true, im: initialIM}
 	for _, option := range options {
 		option(p)
 	}
@@ -121,20 +122,6 @@ func Parse(ctx context.Context, body []byte, limits Limits, options ...ParseOpti
 	}
 
 	return p.doc, nil
-}
-
-//nolint:containedctx // synchronous tokenizer adapter
-type contextReader struct {
-	ctx    context.Context
-	reader io.Reader
-}
-
-func (r *contextReader) Read(b []byte) (int, error) {
-	if err := r.ctx.Err(); err != nil {
-		return 0, err
-	}
-
-	return r.reader.Read(b) //nolint:wrapcheck // Reader preserves EOF
 }
 
 func (p *parser) newNode(value Node) *Node {

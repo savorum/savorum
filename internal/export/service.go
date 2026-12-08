@@ -25,12 +25,10 @@ import (
 //	     ↓
 //	artifact stream
 type Service struct {
-	library     Library
-	assets      *assetResolver
-	recipes     map[Format]RecipeExporter
-	collections map[Format]CollectionExporter
-	limits      Limits
-	work        chan struct{}
+	library Library
+	assets  *assetResolver
+	limits  Limits
+	work    chan struct{}
 }
 
 // Limits are application resource policy, not SREF format constraints. A
@@ -108,14 +106,11 @@ func NewService(reader Library, blobs Assets, options ...Option) (*Service, erro
 	}
 
 	resolver := &assetResolver{store: blobs}
-	single := &srefExporter{assets: resolver}
 
 	service := &Service{
-		library:     reader,
-		assets:      resolver,
-		recipes:     map[Format]RecipeExporter{single.Format(): single},
-		collections: map[Format]CollectionExporter{FormatSREFBundle: &srefBundleExporter{recipes: single}},
-		limits:      DefaultLimits(),
+		library: reader,
+		assets:  resolver,
+		limits:  DefaultLimits(),
 	}
 	for _, option := range options {
 		option(service)
@@ -274,25 +269,15 @@ func (s *Service) Write(ctx context.Context, plan Plan, destination io.Writer) e
 	defer cancel()
 
 	destination = &boundedWriter{ctx: ctx, destination: destination, remaining: s.limits.OutputBytes}
-	if plan.Collection {
-		exporter, offered := s.collections[plan.Format]
-		if !offered {
-			return fmt.Errorf("%w: %q carries one recipe", ErrUnsupportedFormat, plan.Format)
-		}
 
-		return exporter.ExportCollection(ctx, plan.Recipes, destination)
+	switch {
+	case plan.Collection && plan.Format == FormatSREFBundle:
+		return s.writeBundle(ctx, plan.Recipes, destination)
+	case !plan.Collection && plan.Format == FormatSREF && len(plan.Recipes) == 1:
+		return s.writeRecipe(ctx, plan.Recipes[0], destination)
+	default:
+		return fmt.Errorf("%w: %q for this selection", ErrUnsupportedFormat, plan.Format)
 	}
-
-	exporter, offered := s.recipes[plan.Format]
-	if !offered {
-		return fmt.Errorf("%w: %q carries a collection", ErrUnsupportedFormat, plan.Format)
-	}
-
-	if len(plan.Recipes) != 1 {
-		return fmt.Errorf("%w: %q carries one recipe", ErrUnsupportedFormat, plan.Format)
-	}
-
-	return exporter.ExportRecipe(ctx, plan.Recipes[0], destination)
 }
 
 func (s *Service) acquire(ctx context.Context) (func(), error) {
