@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"runtime/debug"
 	"strings"
 	"sync"
@@ -56,6 +57,10 @@ type Config struct {
 // expensive; a cache entry replaces it with a read. A cache entry that cannot
 // be loaded is removed, and the module is compiled in memory instead.
 func NewCompiler(ctx context.Context, config Config) (*Compiler, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+
 	if _, err := configuredRuntime(config); err != nil {
 		return nil, err
 	}
@@ -68,6 +73,10 @@ func NewCompiler(ctx context.Context, config Config) (*Compiler, error) {
 			if cache, err := wazero.NewCompilationCacheWithDir(directory); err == nil {
 				if compiler, err := newCompiler(ctx, config, cache); err == nil {
 					return compiler, nil
+				}
+
+				if err := ctx.Err(); err != nil {
+					return nil, err
 				}
 
 				_ = os.RemoveAll(directory)
@@ -99,6 +108,11 @@ func newCompiler(ctx context.Context, config Config, cache wazero.CompilationCac
 	if _, err := wasi_snapshot_preview1.Instantiate(ctx, rt); err != nil {
 		closeAll()
 		return nil, fmt.Errorf("typst: wasi instantiate: %w", err)
+	}
+
+	// Parallel compilation holds extra machine code until linking.
+	if debug.SetMemoryLimit(-1) >= 768<<20 {
+		ctx = experimental.WithCompilationWorkers(ctx, min(runtime.GOMAXPROCS(0), 4))
 	}
 
 	compiled, err := rt.CompileModule(ctx, wasmBinary)

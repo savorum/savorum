@@ -5,6 +5,7 @@ package compiler
 import (
 	"bytes"
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -46,6 +47,17 @@ func TestACompilationCacheIsReusedAndADamagedEntryIsReplaced(t *testing.T) {
 	entries, err := filepath.Glob(filepath.Join(directory, moduleDigest(), "*", "*"))
 	if err != nil || len(entries) != 1 {
 		t.Fatalf("cache entries = %v, %v; want one", entries, err)
+	}
+
+	cancelled, cancel := context.WithCancel(ctx)
+	cancel()
+
+	if _, err := NewCompiler(cancelled, config); !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancelled preparation: %v", err)
+	}
+
+	if _, err := os.Stat(entries[0]); err != nil {
+		t.Fatalf("cached compiler after cancellation: %v", err)
 	}
 
 	if !compile().Cached() {
