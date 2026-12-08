@@ -7,7 +7,6 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
-	"net"
 	"net/http"
 	"net/url"
 	"strings"
@@ -274,8 +273,7 @@ func (h *Handler) passkeyLoginReady(w http.ResponseWriter, r *http.Request) (*we
 		return nil, false
 	}
 
-	client, _, _ := net.SplitHostPort(r.RemoteAddr)
-	if err = h.passkeyStore().CredentialRateLimit(r.Context(), "passkey-client", client, 60); err != nil {
+	if err = h.passkeyStore().CredentialRateLimit(r.Context(), "passkey-client", httpsecurity.CredentialClientKey(r), 60); err != nil {
 		problem(w, 429, problemAuthenticationRateLimited)
 		return nil, false
 	}

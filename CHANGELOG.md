@@ -20,6 +20,12 @@ Notable changes to Savorum Core. Each release publishes
 
 ### Fixed
 
+- Require the library read scope to create and retrieve book PDFs with a personal token.
+- Reject RecipeKeeper archives that exceed HTML parsing limits.
+- Limit pending OAuth registrations and expire them after 24 hours.
+- Isolate authentication rate-limit capacity so one operation cannot block unrelated sign-ins.
+- Restrict OIDC and SAML requests to public HTTPS addresses and explicitly configured private networks.
+  For a private identity provider, add its CIDRs to the provider's `private_networks` setting.
 - Remove the duplicate authored-unit option from the per-ingredient unit menu.
 - Include the Mela, Crouton, Recipe Keeper, and Cooklang importers in the server.
 

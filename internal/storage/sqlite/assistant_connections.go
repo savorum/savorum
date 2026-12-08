@@ -26,8 +26,15 @@ type storedAssistantRequest struct {
 	Kind        string `json:"kind"`
 }
 
+const (
+	assistantRegistrationLifetime = 24 * time.Hour
+	assistantRequestLifetime      = 10 * time.Minute
+	assistantRegistrationsMax     = 1024
+	assistantRegistrationsPerKey  = 16
+)
+
 // RegisterAssistantClient stores validated public OAuth client metadata.
-func (s *AccountStore) RegisterAssistantClient(ctx context.Context, c identity.OAuthClient) (identity.OAuthClient, error) {
+func (s *AccountStore) RegisterAssistantClient(ctx context.Context, c identity.OAuthClient, clientKey string) (identity.OAuthClient, error) {
 	id, err := opaqueToken()
 	if err != nil {
 		return c, operationError("assistant connection", err)
@@ -40,9 +47,44 @@ func (s *AccountStore) RegisterAssistantClient(ctx context.Context, c identity.O
 		return c, operationError("assistant connection", err)
 	}
 
-	_, err = s.db.ExecContext(ctx, `INSERT INTO assistant_clients(id,metadata,created_at) VALUES(?,?,unixepoch())`, id, string(data))
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return c, operationError("assistant connection", err)
+	}
+	defer tx.Rollback()
 
-	return c, operationError("assistant connection", err)
+	// Keep a registration available to requests opened before its deadline.
+	retention := int64((assistantRegistrationLifetime + assistantRequestLifetime) / time.Second)
+	if _, err = tx.ExecContext(ctx, `DELETE FROM assistant_clients WHERE approved=0 AND created_at<=unixepoch()-?`, retention); err != nil {
+		return c, operationError("assistant connection", err)
+	}
+
+	key := tokenHash("assistant-registration:" + clientKey)
+
+	result, err := tx.ExecContext(ctx, `
+		INSERT INTO assistant_clients(id,metadata,created_at,registration_key)
+		SELECT ?,?,unixepoch(),?
+		WHERE (SELECT count(*) FROM assistant_clients WHERE approved=0) < ?
+		  AND (SELECT count(*) FROM assistant_clients WHERE approved=0 AND registration_key=?) < ?`,
+		id, string(data), key, assistantRegistrationsMax, key, assistantRegistrationsPerKey)
+	if err != nil {
+		return c, operationError("assistant connection", err)
+	}
+
+	admitted, err := result.RowsAffected()
+	if err != nil {
+		return c, operationError("assistant connection", err)
+	}
+
+	if err = tx.Commit(); err != nil {
+		return c, operationError("assistant connection", err)
+	}
+
+	if admitted == 0 {
+		return identity.OAuthClient{}, identity.ErrAssistantRegistrationLimit
+	}
+
+	return c, nil
 }
 
 // AssistantClient resolves client metadata.
@@ -55,7 +97,9 @@ func (s *AccountStore) AssistantClient(ctx context.Context, id string) (identity
 
 	var data string
 
-	err := s.db.QueryRowContext(ctx, `SELECT metadata FROM assistant_clients WHERE id=?`, id).Scan(&data)
+	err := s.db.QueryRowContext(ctx, `
+		SELECT metadata FROM assistant_clients
+		WHERE id=? AND (approved=1 OR created_at>unixepoch()-?)`, id, int64(assistantRegistrationLifetime/time.Second)).Scan(&data)
 	if err == nil {
 		err = json.Unmarshal([]byte(data), &c)
 	}
@@ -77,7 +121,7 @@ func (s *AccountStore) CreateAssistantRequest(ctx context.Context, in identity.A
 
 	in.ID = tokenHash(secret)
 	in.UserCode = strings.ToUpper(code[:12])
-	in.ExpiresAt = time.Now().Add(10 * time.Minute).Unix()
+	in.ExpiresAt = time.Now().Add(assistantRequestLifetime).Unix()
 	// Internal fields are intentionally absent from the browser representation.
 	data, err := json.Marshal(storedAssistantRequest{in.ClientID, in.Name, in.RedirectURI, in.Challenge, in.State, in.Resource, in.Scope, in.Kind})
 	if err != nil {
@@ -209,6 +253,18 @@ func bindAssistantApproval(ctx context.Context, tx *sql.Tx, in identity.Authoriz
 	n, err := result.RowsAffected()
 	if err != nil || n != 1 {
 		return "", identity.ErrConflict
+	}
+
+	if in.ClientID != "savorum-device" {
+		result, err := tx.ExecContext(ctx, `UPDATE assistant_clients SET approved=1, registration_key=NULL WHERE id=?`, in.ClientID)
+		if err != nil {
+			return "", operationError("assistant connection", err)
+		}
+
+		n, err = result.RowsAffected()
+		if err != nil || n != 1 {
+			return "", identity.ErrConflict
+		}
 	}
 
 	days := policy.ConnectionDays()

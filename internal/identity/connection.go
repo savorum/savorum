@@ -1,5 +1,10 @@
 package identity
 
+import "errors"
+
+// ErrAssistantRegistrationLimit reports that pending OAuth registrations are full.
+var ErrAssistantRegistrationLimit = errors.New("pending assistant registration limit reached")
+
 // AuthorizationRequest binds browser approval to a client and a one-time exchange.
 type AuthorizationRequest struct {
 	ID          string `json:"-"`

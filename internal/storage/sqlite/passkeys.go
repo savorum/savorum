@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -253,6 +254,8 @@ func (s *AccountStore) TakeWebAuthnCeremony(ctx context.Context, token, userID, 
 	return data, credentialOperationError("decode ceremony", err)
 }
 
+const credentialRateLimitBucketSize = 2048
+
 // CredentialRateLimit reserves a bounded attempt before any credential verification.
 func (s *AccountStore) CredentialRateLimit(ctx context.Context, scope, key string, limit int) error {
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -265,19 +268,25 @@ func (s *AccountStore) CredentialRateLimit(ctx context.Context, scope, key strin
 		return fmt.Errorf("CredentialRateLimit: %w", err)
 	}
 
-	var n int
-	if err = tx.QueryRowContext(ctx, `SELECT count(*) FROM credential_rate_limits`).Scan(&n); err != nil {
-		return fmt.Errorf("CredentialRateLimit: %w", err)
+	bucket := scope
+	if strings.HasPrefix(scope, "federation-") {
+		bucket, _, _ = strings.Cut(scope, ":")
 	}
 
-	if n >= 10000 {
-		return identity.ErrCredentials
-	}
+	hash := tokenHash(scope + ":" + key)
 
 	var attempts int
 
-	err = tx.QueryRowContext(ctx, `INSERT INTO credential_rate_limits VALUES(?,1,unixepoch()+900) ON CONFLICT(key_hash) DO UPDATE SET attempts=attempts+1 RETURNING attempts`, tokenHash(scope+":"+key)).Scan(&attempts)
-	if err != nil {
+	err = tx.QueryRowContext(ctx, `
+		INSERT INTO credential_rate_limits(key_hash,attempts,expires_at,bucket)
+		SELECT ?,1,unixepoch()+900,?
+		WHERE EXISTS (SELECT 1 FROM credential_rate_limits WHERE key_hash=?)
+		   OR (SELECT count(*) FROM credential_rate_limits WHERE bucket=?) < ?
+		ON CONFLICT(key_hash) DO UPDATE SET attempts=attempts+1,bucket=excluded.bucket
+		RETURNING attempts`, hash, bucket, hash, bucket, credentialRateLimitBucketSize).Scan(&attempts)
+
+	full := errors.Is(err, sql.ErrNoRows)
+	if err != nil && !full {
 		return fmt.Errorf("CredentialRateLimit: %w", err)
 	}
 
@@ -285,7 +294,7 @@ func (s *AccountStore) CredentialRateLimit(ctx context.Context, scope, key strin
 		return fmt.Errorf("CredentialRateLimit: %w", err)
 	}
 
-	if attempts > limit {
+	if full || attempts > limit {
 		return identity.ErrCredentials
 	}
 

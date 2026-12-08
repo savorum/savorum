@@ -10,6 +10,7 @@ import (
 
 	"golang.org/x/net/html"
 
+	"github.com/savorum/savorum/internal/importer/webrecipe/boundedhtml"
 	"github.com/savorum/savorum/internal/recipe"
 )
 
@@ -92,7 +93,9 @@ func (recipeKeeperAdapter) Import(ctx context.Context, in Input, options Options
 		return ImportBatch{}, fmt.Errorf("RecipeKeeper archive does not contain recipes.html")
 	}
 
-	root, err := html.Parse(bytes.NewReader(htmlBytes))
+	root, err := boundedhtml.Parse(ctx, htmlBytes, boundedhtml.Limits{
+		Nodes: 200_000, Work: 32 << 20, TokenBytes: 256 << 10, AttributeBytes: 64 << 10,
+	})
 	if err != nil {
 		return ImportBatch{}, fmt.Errorf("parse RecipeKeeper recipes.html: %w", err)
 	}
@@ -100,23 +103,34 @@ func (recipeKeeperAdapter) Import(ctx context.Context, in Input, options Options
 	var out ImportBatch
 
 	sourceIDs := map[string]bool{}
+	sourceIDNext := map[string]int{}
 
-	var walk func(*html.Node)
+	var walk func(*html.Node) error
 
-	walk = func(n *html.Node) {
+	walk = func(n *html.Node) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+
 		if n.Type == html.ElementNode && n.Data == "div" && hasHTMLClass(n, "recipe-details") {
-			if item, ok := parseRecipeKeeperBlock(n, sourceIDs, imageFiles); ok {
+			if item, ok := parseRecipeKeeperBlock(n, sourceIDs, sourceIDNext, imageFiles); ok {
 				out.Recipes = append(out.Recipes, item)
 			}
 
-			return
+			return nil
 		}
 
 		for c := n.FirstChild; c != nil; c = c.NextSibling {
-			walk(c)
+			if err := walk(c); err != nil {
+				return err
+			}
 		}
+
+		return nil
 	}
-	walk(root)
+	if err := walk(root); err != nil {
+		return ImportBatch{}, err
+	}
 
 	if len(out.Recipes) == 0 {
 		return ImportBatch{}, fmt.Errorf("RecipeKeeper archive contains no recipes")
@@ -135,7 +149,7 @@ type recipeKeeperFields struct {
 
 // parseRecipeKeeperBlock identifies a recipe by its title, since the export
 // carries no recipe identifier. Only a repeated title takes a number.
-func parseRecipeKeeperBlock(block *html.Node, sourceIDs map[string]bool, imageFiles map[string][]byte) (ImportedRecipe, bool) {
+func parseRecipeKeeperBlock(block *html.Node, sourceIDs map[string]bool, sourceIDNext map[string]int, imageFiles map[string][]byte) (ImportedRecipe, bool) {
 	fields := extractRecipeKeeperFields(block)
 	if fields.title == "" {
 		return ImportedRecipe{}, false
@@ -143,9 +157,22 @@ func parseRecipeKeeperBlock(block *html.Node, sourceIDs map[string]bool, imageFi
 
 	slug := strings.ToLower(strings.ReplaceAll(fields.title, " ", "-"))
 
-	sourceID := "rk-" + slug
-	for number := 2; sourceIDs[sourceID]; number++ {
-		sourceID = fmt.Sprintf("rk-%s-%d", slug, number)
+	baseID := "rk-" + slug
+
+	sourceID := baseID
+	if sourceIDs[sourceID] {
+		number := max(sourceIDNext[baseID], 2)
+		for {
+			candidate := fmt.Sprintf("%s-%d", baseID, number)
+			number++
+
+			if !sourceIDs[candidate] {
+				sourceID = candidate
+				sourceIDNext[baseID] = number
+
+				break
+			}
+		}
 	}
 
 	sourceIDs[sourceID] = true

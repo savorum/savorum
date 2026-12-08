@@ -33,7 +33,7 @@ func (h *Handler) allowClientRequest(w http.ResponseWriter, r *http.Request, buc
 		return false
 	}
 
-	if err := h.store.CredentialRateLimit(r.Context(), bucket, httpsecurity.ClientAddress(r).String(), 30); err != nil {
+	if err := h.store.CredentialRateLimit(r.Context(), bucket, httpsecurity.CredentialClientKey(r), 30); err != nil {
 		httpsecurity.WriteProblem(w, http.StatusTooManyRequests, "rate_limited", "rate_limited")
 		return false
 	}

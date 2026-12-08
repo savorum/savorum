@@ -32,6 +32,7 @@ type Provider struct {
 	AllowLocalRecovery bool           `json:"allow_local_recovery,omitempty"`
 	DefaultLibrary     string         `json:"default_library,omitempty"`
 	DefaultRole        access.Role    `json:"default_role,omitempty"`
+	PrivateNetworks    []netip.Prefix `json:"private_networks,omitempty"`
 	OIDC               *OIDCConfig    `json:"oidc,omitempty"`
 	LDAP               *LDAPConfig    `json:"ldap,omitempty"`
 	Proxy              *ProxyConfig   `json:"proxy,omitempty"`
@@ -86,8 +87,17 @@ type SAMLConfig struct {
 }
 
 var (
-	identifier = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,63}$`)
-	attribute  = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9;-]*$`)
+	identifier              = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,63}$`)
+	attribute               = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9;-]*$`)
+	privateEndpointNetworks = []netip.Prefix{
+		netip.MustParsePrefix("10.0.0.0/8"),
+		netip.MustParsePrefix("172.16.0.0/12"),
+		netip.MustParsePrefix("192.168.0.0/16"),
+		netip.MustParsePrefix("100.64.0.0/10"),
+		netip.MustParsePrefix("127.0.0.0/8"),
+		netip.MustParsePrefix("fc00::/7"),
+		netip.MustParsePrefix("::1/128"),
+	}
 )
 
 // Load reads a bounded JSON document with secret-file references, rejecting typos.
@@ -143,6 +153,10 @@ func (c Config) Validate() error {
 			return fmt.Errorf("provider %s default role must be viewer or editor", p.ID)
 		}
 
+		if err := p.validatePrivateNetworks(); err != nil {
+			return err
+		}
+
 		switch p.Kind {
 		case "oidc":
 			if err := p.validateOIDC(); err != nil {
@@ -170,6 +184,49 @@ func (c Config) Validate() error {
 	}
 
 	return nil
+}
+
+func (p Provider) validatePrivateNetworks() error {
+	if len(p.PrivateNetworks) != 0 && p.Kind != "oidc" && p.Kind != "saml" {
+		return fmt.Errorf("provider %s supports private_networks only for OIDC and SAML", p.ID)
+	}
+
+	for _, network := range p.PrivateNetworks {
+		if !privateEndpointPrefix(network) {
+			return fmt.Errorf("provider %s requires canonical private, shared, or loopback CIDRs in private_networks", p.ID)
+		}
+	}
+
+	return nil
+}
+
+func privateEndpointPrefix(network netip.Prefix) bool {
+	if !network.IsValid() || network != network.Masked() || network.Addr().Is4In6() {
+		return false
+	}
+
+	for _, allowed := range privateEndpointNetworks {
+		if allowed.Contains(network.Addr()) && network.Bits() >= allowed.Bits() {
+			return true
+		}
+	}
+
+	return false
+}
+
+// PrivateEndpointAddress reports whether a provider may explicitly allow an address.
+func PrivateEndpointAddress(address netip.Addr) bool {
+	if !address.IsValid() || address.Zone() != "" || address.Is4In6() {
+		return false
+	}
+
+	for _, allowed := range privateEndpointNetworks {
+		if allowed.Contains(address) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // ParsePeer parses a trusted proxy peer given as an address or a prefix.

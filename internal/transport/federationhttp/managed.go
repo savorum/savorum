@@ -87,7 +87,7 @@ func (h *Handler) managedStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.store.CredentialRateLimit(r.Context(), "federation-client:"+p.ID, httpsecurity.ClientAddress(r).String(), 30); err != nil {
+	if err := h.store.CredentialRateLimit(r.Context(), "federation-client:"+p.ID, httpsecurity.CredentialClientKey(r), 30); err != nil {
 		httpsecurity.WriteProblem(w, http.StatusTooManyRequests, "rate_limited", "rate_limited")
 		return
 	}
@@ -185,8 +185,10 @@ func (h *Handler) exchangeManagedCode(ctx context.Context, p federation.Provider
 
 	req.Header.Set("Content-Type", "application/json")
 
-	client := *h.client
-	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	client := &http.Client{
+		Timeout:       15 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
 
 	response, err := client.Do(req)
 	if err != nil {

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -147,7 +146,7 @@ func registerPrintWithSources(api huma.API, printer PrintService, shoppingSvc Sh
 		Method:        http.MethodPost,
 		Path:          "/api/v1/print/documents",
 		Summary:       "Create a print document",
-		Description:   "Freezes the revision of every named recipe, book, shopping list, or meal plan window, resolves the batch and measures asked for, and typesets the result. The document is generated on demand and is not stored as part of any recipe.",
+		Description:   "Freezes the revision of every named recipe, book, shopping list, or meal plan window, resolves the batch and measures asked for, and typesets the result. The document is generated on demand and is not stored as part of any recipe. Personal tokens also need library:read to print a book, shopping list, or meal plan.",
 		Tags:          []string{"Print"},
 		Errors:        []int{http.StatusBadRequest, http.StatusForbidden, http.StatusNotFound, http.StatusRequestEntityTooLarge, http.StatusServiceUnavailable, http.StatusUnprocessableEntity},
 		DefaultStatus: http.StatusCreated,
@@ -185,19 +184,14 @@ func registerPrintWithSources(api huma.API, printer PrintService, shoppingSvc Sh
 		Method:      http.MethodGet,
 		Path:        "/api/v1/print/documents/{id}",
 		Summary:     "Get a print document",
-		Description: "Returns the exact bytes the preview showed when the generated document is still held for the same authorization scope. Downloading and printing read the same document rather than generating it a second time. The identifier signs the renderer, effective title, source identity and revision, authorization scope, recipe revisions, preferences, and print options, so it can only ever name these bytes.",
+		Description: "Returns the exact bytes the preview showed when the generated document is still held for the same authorization scope. Downloading and printing read the same document rather than generating it a second time. The identifier signs the renderer, effective title, source identity and revision, authorization scope, recipe revisions, preferences, and print options, so it can only ever name these bytes. Personal tokens also need library:read to read a book, shopping list, or meal plan PDF.",
 		Tags:        []string{"Print"},
 		Errors:      []int{http.StatusNotFound},
 		Responses:   binaryResponse("The generated document.", "application/pdf"),
 	}, func(ctx context.Context, input *readPrintInput) (*huma.StreamResponse, error) {
-		artifact, found, err := printer.HeldFor(ctx, input.ID)
+		artifact, err := readPrintDocument(ctx, printer, input.ID)
 		if err != nil {
-			return nil, mapPrintError(err)
-		}
-
-		if !found {
-			return nil, problem(http.StatusNotFound, "print-document-not-found",
-				"The generated document is no longer available. Generate it again.")
+			return nil, err
 		}
 
 		headers := printHeaders(artifact, input.Download)
@@ -211,22 +205,37 @@ func registerPrintWithSources(api huma.API, printer PrintService, shoppingSvc Sh
 	huma.Register(api, huma.Operation{
 		OperationID: "head-print-document", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead), Method: http.MethodHead, Path: "/api/v1/print/documents/{id}",
 		Summary: "Head a print document", Tags: []string{"Print"},
-		Errors: []int{http.StatusNotFound}, DefaultStatus: http.StatusOK,
+		Description: "Returns headers under the same authorization rules as reading the PDF.",
+		Errors:      []int{http.StatusNotFound}, DefaultStatus: http.StatusOK,
 	}, func(ctx context.Context, input *readPrintInput) (*printDocumentHeaders, error) {
-		artifact, found, err := printer.HeldFor(ctx, input.ID)
+		artifact, err := readPrintDocument(ctx, printer, input.ID)
 		if err != nil {
-			return nil, mapPrintError(err)
-		}
-
-		if !found {
-			return nil, problem(http.StatusNotFound, "print-document-not-found",
-				"The generated document is no longer available. Generate it again.")
+			return nil, err
 		}
 
 		headers := printHeaders(artifact, input.Download)
 
 		return &headers, nil
 	})
+}
+
+func readPrintDocument(ctx context.Context, printer PrintService, id string) (print.Artifact, error) {
+	artifact, found, err := printer.HeldFor(ctx, id)
+	if err != nil {
+		return print.Artifact{}, mapPrintError(err)
+	}
+
+	if !found || (artifact.LibraryDocument && !printLibraryScopeAllowed(ctx)) {
+		return print.Artifact{}, problem(http.StatusNotFound, "print-document-not-found",
+			"The generated document is no longer available. Generate it again.")
+	}
+
+	return artifact, nil
+}
+
+func printLibraryScopeAllowed(ctx context.Context) bool {
+	token, ok := identity.PersonalTokenFromContext(ctx)
+	return !ok || routecatalog.ScopeLibraryRead.Admits(token.Scopes)
 }
 
 func printWriteDeadline(api huma.API) func(huma.Context, func(huma.Context)) {
@@ -249,12 +258,15 @@ func printHeaders(artifact print.Artifact, download bool) printDocumentHeaders {
 		disposition = "attachment"
 	}
 
+	cacheControl := "private, max-age=3600, immutable"
+	if artifact.LibraryDocument {
+		cacheControl = "private, no-store"
+	}
+
 	return printDocumentHeaders{
 		ContentType: "application/pdf", ContentDisposition: disposition + `; filename="` + documentFilename(artifact) + `"`,
 		ContentLength: len(artifact.PDF), ETag: `"` + artifact.ID + `"`,
-		// The identifier is the content, so the bytes can be held hard for
-		// the visit that generated them and never revalidated.
-		CacheControl: "private, max-age=3600, immutable", XContentTypeOptions: "nosniff",
+		CacheControl: cacheControl, XContentTypeOptions: "nosniff",
 		ContentSecurityPolicy: "default-src 'none'; sandbox",
 	}
 }
@@ -329,13 +341,13 @@ func renderNonRecipePrint(
 			"A print names one source: recipes, a book, a shopping list, or a meal plan")
 	}
 
-	if !hasShopping && !hasMealPlan {
-		return print.Artifact{}, false, nil
-	}
-
-	if token, ok := identity.PersonalTokenFromContext(ctx); ok && !slices.Contains(token.Scopes, "library:read") {
+	if (hasBook || hasShopping || hasMealPlan) && !printLibraryScopeAllowed(ctx) {
 		return print.Artifact{}, false, problem(http.StatusForbidden, "token-scope-required",
 			"This token does not include the library:read scope.")
+	}
+
+	if !hasShopping && !hasMealPlan {
+		return print.Artifact{}, false, nil
 	}
 
 	ext, ok := printer.(planShoppingPrinter)

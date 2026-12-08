@@ -2,6 +2,7 @@ package sqlite
 
 import (
 	"crypto/sha256"
+	"database/sql"
 	"encoding/base64"
 	"errors"
 	"strings"
@@ -182,7 +183,12 @@ func TestAssistantCodePKCEAndDisconnect(t *testing.T) {
 	sum := sha256.Sum256([]byte(verifier))
 	challenge := base64.RawURLEncoding.EncodeToString(sum[:])
 
-	req, _, err := s.CreateAssistantRequest(ctx, identity.AuthorizationRequest{ClientID: "client", Name: "MCP", Kind: "code", Scope: "read write", Resource: "https://recipes.example/mcp", RedirectURI: "https://client.example/callback", Challenge: challenge})
+	registration, err := s.RegisterAssistantClient(ctx, identity.OAuthClient{ClientName: "MCP", RedirectURIs: []string{"https://client.example/callback"}}, "192.0.2.1")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	req, _, err := s.CreateAssistantRequest(ctx, identity.AuthorizationRequest{ClientID: registration.ClientID, Name: "MCP", Kind: "code", Scope: "read write", Resource: "https://recipes.example/mcp", RedirectURI: "https://client.example/callback", Challenge: challenge})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -192,10 +198,22 @@ func TestAssistantCodePKCEAndDisconnect(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	if _, err := s.db.ExecContext(ctx, `UPDATE assistant_clients SET created_at=unixepoch()-172800 WHERE id=?`, registration.ClientID); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := s.RegisterAssistantClient(ctx, registration, "192.0.2.1"); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := s.AssistantClient(ctx, registration.ClientID); err != nil {
+		t.Fatalf("approved client did not survive registration cleanup: %v", err)
+	}
+
 	exchange := func(pkce, redirect, resource string) (identity.ConnectionCredentials, string) {
 		t.Helper()
 
-		out, e, err := s.ExchangeAssistantCredential(ctx, "authorization_code", code, "client", resource, redirect, pkce)
+		out, e, err := s.ExchangeAssistantCredential(ctx, "authorization_code", code, registration.ClientID, resource, redirect, pkce)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -227,7 +245,7 @@ func TestAssistantCodePKCEAndDisconnect(t *testing.T) {
 		go func() {
 			<-start
 
-			grant, resultCode, err := s.ExchangeAssistantCredential(ctx, "authorization_code", code, "client", "https://recipes.example/mcp", "https://client.example/callback", verifier)
+			grant, resultCode, err := s.ExchangeAssistantCredential(ctx, "authorization_code", code, registration.ClientID, "https://recipes.example/mcp", "https://client.example/callback", verifier)
 			results <- exchangeResult{grant, resultCode, err}
 		}()
 	}
@@ -276,8 +294,57 @@ func TestAssistantCodePKCEAndDisconnect(t *testing.T) {
 		t.Fatal("disconnect failed")
 	}
 
-	if _, e, err = s.ExchangeAssistantCredential(ctx, "refresh_token", grant.RefreshToken, "client", "https://recipes.example/mcp", "", ""); err != nil || e != "invalid_grant" {
+	if _, e, err = s.ExchangeAssistantCredential(ctx, "refresh_token", grant.RefreshToken, registration.ClientID, "https://recipes.example/mcp", "", ""); err != nil || e != "invalid_grant" {
 		t.Fatal("disconnected grant refreshed")
+	}
+}
+
+func TestPendingAssistantRegistrationsExpireAndLeaveCapacityForOtherClients(t *testing.T) {
+	ctx := access.SystemContext(t.Context())
+	s := openStore(ctx, t)
+	metadata := identity.OAuthClient{ClientName: "MCP", RedirectURIs: []string{"https://client.example/callback"}}
+
+	var pending identity.OAuthClient
+
+	for range assistantRegistrationsPerKey {
+		client, err := s.RegisterAssistantClient(ctx, metadata, "192.0.2.1")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		pending = client
+	}
+
+	if _, err := s.RegisterAssistantClient(ctx, metadata, "192.0.2.1"); !errors.Is(err, identity.ErrAssistantRegistrationLimit) {
+		t.Fatalf("full source registered another pending client: %v", err)
+	}
+
+	if _, err := s.RegisterAssistantClient(ctx, metadata, "192.0.2.2"); err != nil {
+		t.Fatalf("full source blocked a different client: %v", err)
+	}
+
+	if _, err := s.db.ExecContext(ctx, `UPDATE assistant_clients SET created_at=unixepoch()-172800 WHERE id=?`, pending.ClientID); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := s.AssistantClient(ctx, pending.ClientID); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatalf("expired registration could start authorization: %v", err)
+	}
+
+	if _, err := s.RegisterAssistantClient(ctx, metadata, "192.0.2.1"); err != nil {
+		t.Fatalf("expired registration held its slot: %v", err)
+	}
+
+	if _, err := s.db.ExecContext(ctx, `
+		WITH RECURSIVE slots(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM slots WHERE n<?)
+		INSERT INTO assistant_clients(id,metadata,created_at,registration_key)
+		SELECT 'fixture-'||n,'{}',unixepoch(),'network-'||n FROM slots`,
+		assistantRegistrationsMax-assistantRegistrationsPerKey-1); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := s.RegisterAssistantClient(ctx, metadata, "192.0.2.3"); !errors.Is(err, identity.ErrAssistantRegistrationLimit) {
+		t.Fatalf("full instance registered another pending client: %v", err)
 	}
 }
 

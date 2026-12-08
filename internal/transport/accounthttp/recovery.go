@@ -2,10 +2,10 @@ package accounthttp
 
 import (
 	"context"
-	"net"
 	"net/http"
 	"net/url"
 
+	"github.com/savorum/savorum/internal/httpsecurity"
 	"github.com/savorum/savorum/internal/identity"
 )
 
@@ -93,9 +93,7 @@ func (h *Handler) recoveryLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	client, _, _ := net.SplitHostPort(r.RemoteAddr)
-
-	p, err := store.AuthenticateRecovery(r.Context(), in.Login, in.Code, client)
+	p, err := store.AuthenticateRecovery(r.Context(), in.Login, in.Code, httpsecurity.CredentialClientKey(r))
 	if err != nil {
 		problem(w, 401, problemInvalidCredentials)
 		return

@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"github.com/savorum/savorum/internal/devtools/testfixture"
+	"github.com/savorum/savorum/internal/identity"
+	"github.com/savorum/savorum/internal/routecatalog"
 )
 
 func generatePrint(t *testing.T, handler http.Handler, body map[string]any) PrintDocumentInfo {
@@ -155,7 +157,7 @@ func TestPrintingASelectionKeepsTheOrderItWasGiven(t *testing.T) {
 	}
 }
 
-func TestPrintingABookUsesTheSamePipeline(t *testing.T) {
+func TestPrintingABookRequiresLibraryReadForPersonalTokens(t *testing.T) {
 	t.Parallel()
 	handler, _, _ := testAPI(t)
 	corpus := testfixture.PrintCorpus()
@@ -171,10 +173,31 @@ func TestPrintingABookUsesTheSamePipeline(t *testing.T) {
 		},
 	})
 
-	info := generatePrint(t, handler, map[string]any{
+	withToken := func(scopes ...string) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			ctx := identity.WithPersonalToken(r.Context(), identity.PersonalToken{Scopes: scopes})
+			handler.ServeHTTP(w, r.WithContext(ctx))
+		})
+	}
+	recipeToken := withToken(string(routecatalog.ScopeRecipesRead))
+	libraryToken := withToken(string(routecatalog.ScopeRecipesRead), string(routecatalog.ScopeLibraryRead))
+
+	body := map[string]any{
 		"book":    book.ID,
 		"options": map[string]any{"size": "letter"},
-	})
+	}
+
+	encoded, err := json.Marshal(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	denied := request(t, recipeToken, http.MethodPost, "/api/v1/print/documents", encoded)
+	if denied.Code != http.StatusForbidden {
+		t.Fatalf("book print creation with a recipes:read token returned %d: %s", denied.Code, denied.Body.String())
+	}
+
+	info := generatePrint(t, libraryToken, body)
 	if info.Title != "Weeknights" {
 		t.Fatalf("the book document is titled %q", info.Title)
 	}
@@ -185,6 +208,22 @@ func TestPrintingABookUsesTheSamePipeline(t *testing.T) {
 
 	if info.Recipes[0].EntryID != second.ID {
 		t.Fatalf("the book's own order was not preserved: %+v", info.Recipes)
+	}
+
+	for _, method := range []string{http.MethodGet, http.MethodHead} {
+		response := request(t, recipeToken, method, info.URL, nil)
+		if response.Code != http.StatusNotFound || response.Header().Get("Content-Type") == "application/pdf" {
+			t.Fatalf("%s with a recipes:read token returned %d and %q", method, response.Code, response.Header().Get("Content-Type"))
+		}
+
+		response = request(t, libraryToken, method, info.URL, nil)
+		if response.Code != http.StatusOK || response.Header().Get("Cache-Control") != "private, no-store" {
+			t.Fatalf("%s with both scopes returned %d and %q", method, response.Code, response.Header().Get("Cache-Control"))
+		}
+
+		if method == http.MethodGet && !bytes.HasPrefix(response.Body.Bytes(), []byte("%PDF-")) {
+			t.Fatal("the book document is not a PDF")
+		}
 	}
 }
 

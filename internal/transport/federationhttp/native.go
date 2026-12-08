@@ -43,7 +43,7 @@ func (h *Handler) nativeBegin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.store.CredentialRateLimit(r.Context(), "federation-client:"+p.ID, httpsecurity.ClientAddress(r).String(), 30); err != nil {
+	if err := h.store.CredentialRateLimit(r.Context(), "federation-client:"+p.ID, httpsecurity.CredentialClientKey(r), 30); err != nil {
 		httpsecurity.WriteProblem(w, http.StatusTooManyRequests, "rate_limited", "rate_limited")
 		return
 	}

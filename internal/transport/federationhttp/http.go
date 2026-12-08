@@ -62,16 +62,17 @@ type Options struct {
 
 // Handler guards external authentication routes and strict proxy deployments.
 type Handler struct {
-	ldapDial      func(*federation.LDAPConfig) (directoryConnection, error)
-	store         Repository
-	options       Options
-	providers     map[string]federation.Provider
-	next          http.Handler
-	client        *http.Client
-	routes        *http.ServeMux
-	metadataCache map[string]samlMetadataCache
-	metadataMu    sync.Mutex
-	metadata      map[string]*saml.EntityDescriptor
+	ldapDial       func(*federation.LDAPConfig) (directoryConnection, error)
+	store          Repository
+	options        Options
+	providers      map[string]federation.Provider
+	next           http.Handler
+	client         *http.Client
+	privateClients map[string]*http.Client
+	routes         *http.ServeMux
+	metadataCache  map[string]samlMetadataCache
+	metadataMu     sync.Mutex
+	metadata       map[string]*saml.EntityDescriptor
 	// managedKeys holds each managed provider's trusted grant keys by key ID.
 	managedKeys map[string]map[string]ed25519.PublicKey
 }
@@ -109,13 +110,12 @@ func New(store Repository, c federation.Config, o Options, next http.Handler) (*
 		return nil, errors.New("external authentication requires a canonical HTTPS public URL")
 	}
 
-	h := &Handler{ldapDial: ldapConnect, store: store, options: o, next: next, providers: map[string]federation.Provider{}, metadata: map[string]*saml.EntityDescriptor{}, managedKeys: map[string]map[string]ed25519.PublicKey{}, routes: http.NewServeMux(), client: &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(r *http.Request, _ []*http.Request) error {
-		if !federation.SecureURL(r.URL.String()) {
-			return errors.New("provider redirect requires HTTPS")
-		}
-
-		return nil
-	}}}
+	h := &Handler{
+		ldapDial: ldapConnect, store: store, options: o, next: next,
+		providers: map[string]federation.Provider{}, metadata: map[string]*saml.EntityDescriptor{},
+		managedKeys: map[string]map[string]ed25519.PublicKey{}, routes: http.NewServeMux(),
+		client: newProviderClient(nil), privateClients: map[string]*http.Client{},
+	}
 	if e := store.RegisterProviders(context.Background(), c.Providers); e != nil {
 		return nil, e
 	}
@@ -134,6 +134,10 @@ func New(store Repository, c federation.Config, o Options, next http.Handler) (*
 	for _, p := range c.Providers {
 		if !p.Disabled {
 			h.providers[p.ID] = p
+			if len(p.PrivateNetworks) != 0 {
+				h.privateClients[p.ID] = newProviderClient(p.PrivateNetworks)
+			}
+
 			if p.SAML != nil && p.SAML.AllowMutableSubject {
 				slog.Warn("SAML mutable subject identity may change when the upstream attribute changes", "provider", p.ID)
 			}
