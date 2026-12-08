@@ -247,43 +247,31 @@ func (s *AccountStore) EstablishLocalPassword(ctx context.Context, userID, login
 		return fmt.Errorf("hash password: %w", err)
 	}
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin local credential: %w", err)
-	}
-	defer tx.Rollback()
+	return s.inTx(ctx, "local credential", func(tx *sql.Tx) error {
+		var existing int
+		if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM identities WHERE user_id=? AND provider='local'`, userID).Scan(&existing); err != nil {
+			return fmt.Errorf("check local credential: %w", err)
+		}
 
-	var existing int
-	if err = tx.QueryRowContext(ctx, `SELECT count(*) FROM identities WHERE user_id=? AND provider='local'`, userID).Scan(&existing); err != nil {
-		return fmt.Errorf("check local credential: %w", err)
-	}
+		if existing > 0 {
+			return identity.ErrConflict
+		}
 
-	if existing > 0 {
-		return identity.ErrConflict
-	}
+		result, err := tx.ExecContext(ctx, `INSERT INTO identities(user_id,provider,provider_subject,password_hash,password_changed_at) SELECT id,'local',?,?,unixepoch() FROM users WHERE id=? AND status='active'`, login, hash, userID)
+		if err != nil {
+			return identity.ErrConflict
+		}
 
-	result, err := tx.ExecContext(ctx, `INSERT INTO identities(user_id,provider,provider_subject,password_hash,password_changed_at) SELECT id,'local',?,?,unixepoch() FROM users WHERE id=? AND status='active'`, login, hash, userID)
-	if err != nil {
-		return identity.ErrConflict
-	}
+		if n, _ := result.RowsAffected(); n != 1 {
+			return identity.ErrCredentials
+		}
 
-	if n, _ := result.RowsAffected(); n != 1 {
-		return identity.ErrCredentials
-	}
+		if _, err := tx.ExecContext(ctx, `UPDATE browser_sessions SET revoked_at=unixepoch(),revocation_reason='password-change' WHERE user_id=? AND revoked_at IS NULL`, userID); err != nil {
+			return fmt.Errorf("revoke sessions: %w", err)
+		}
 
-	if _, err = tx.ExecContext(ctx, `UPDATE browser_sessions SET revoked_at=unixepoch(),revocation_reason='password-change' WHERE user_id=? AND revoked_at IS NULL`, userID); err != nil {
-		return fmt.Errorf("revoke sessions: %w", err)
-	}
-
-	if err = auditIdentity(ctx, tx, "instance-owner", userID, "password-reset"); err != nil {
-		return err
-	}
-
-	if err = tx.Commit(); err != nil {
-		return fmt.Errorf("commit local credential: %w", err)
-	}
-
-	return nil
+		return auditIdentity(ctx, tx, "instance-owner", userID, "password-reset")
+	})
 }
 
 // ResolveManagedIdentity verifies a mapping and current membership.
@@ -445,7 +433,7 @@ func configureHostedInstance(ctx context.Context, tx *sql.Tx, b hosting.Bootstra
 		return err
 	}
 
-	if _, err = tx.ExecContext(ctx, `INSERT INTO instance_identity(singleton,instance_id,created_at) VALUES(1,?,?) ON CONFLICT(singleton) DO NOTHING`, instanceID, time.Now().UTC().Format(time.RFC3339Nano)); err != nil {
+	if _, err = tx.ExecContext(ctx, `INSERT INTO instance_identity(singleton,instance_id,created_at) VALUES(1,?,?) ON CONFLICT(singleton) DO NOTHING`, instanceID, formatTime(time.Now())); err != nil {
 		return fmt.Errorf("set hosted instance identity: %w", err)
 	}
 
@@ -460,7 +448,7 @@ func configureHostedInstance(ctx context.Context, tx *sql.Tx, b hosting.Bootstra
 		return &hosting.MismatchError{Fields: []string{"public_url"}}
 	}
 
-	if _, err = tx.ExecContext(ctx, `INSERT INTO instance_settings(singleton,display_name,public_url,default_locale,default_measurement,allow_external_fetch,allow_file_uploads,default_print_page_size,default_print_image,revision,updated_at) VALUES(1,'Savorum',?,'en-US','original',1,1,'automatic','automatic',1,?) ON CONFLICT(singleton) DO UPDATE SET public_url=excluded.public_url,revision=instance_settings.revision+1,updated_at=excluded.updated_at`, b.PublicURL, time.Now().UTC().Format(time.RFC3339Nano)); err != nil {
+	if _, err = tx.ExecContext(ctx, `INSERT INTO instance_settings(singleton,display_name,public_url,default_locale,default_measurement,allow_external_fetch,allow_file_uploads,default_print_page_size,default_print_image,revision,updated_at) VALUES(1,'Savorum',?,'en-US','original',1,1,'automatic','automatic',1,?) ON CONFLICT(singleton) DO UPDATE SET public_url=excluded.public_url,revision=instance_settings.revision+1,updated_at=excluded.updated_at`, b.PublicURL, formatTime(time.Now())); err != nil {
 		return fmt.Errorf("set hosted origin: %w", err)
 	}
 

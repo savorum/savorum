@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"sort"
-	"strings"
 	"time"
 
 	"github.com/savorum/savorum/internal/event"
@@ -46,59 +45,51 @@ func (s *IntegrationStore) CreateImportJob(ctx context.Context, job importjob.Jo
 		return operationError("CreateImportJob", err)
 	}
 
-	transaction, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin import job: %w", err)
-	}
-	defer func() { _ = transaction.Rollback() }()
-
-	decisions, err := json.Marshal(job.ResolutionDecisions)
-	if err != nil {
-		return fmt.Errorf("encode import resolution decisions: %w", err)
-	}
-
-	if _, err := transaction.ExecContext(ctx, `
-		INSERT INTO import_jobs (`+importJobColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		job.ID, job.Importer, job.Source, string(job.State), string(job.DuplicatePolicy), job.TotalItems,
-		job.BatchSize, nullableText(job.Error), formatInstant(job.CreatedAt), nullableInstant(job.StartedAt),
-		nullableInstant(job.FinishedAt), nullableInstant(job.CancellationRequestedAt), string(decisions), scopeID(ctx), job.Actor.UserID, job.Actor.CredentialID,
-	); err != nil {
-		return fmt.Errorf("record import job: %w", err)
-	}
-
-	for _, item := range items {
-		diagnostics, err := encodeDiagnostics(item.Diagnostics)
+	return s.inTx(ctx, "import job", func(transaction *sql.Tx) error {
+		decisions, err := json.Marshal(job.ResolutionDecisions)
 		if err != nil {
-			return operationError("CreateImportJob", err)
+			return fmt.Errorf("encode import resolution decisions: %w", err)
 		}
 
 		if _, err := transaction.ExecContext(ctx, `
+		INSERT INTO import_jobs (`+importJobColumns+`)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			job.ID, job.Importer, job.Source, string(job.State), string(job.DuplicatePolicy), job.TotalItems,
+			job.BatchSize, nullIfEmpty(job.Error), formatTime(job.CreatedAt), nullableTime(job.StartedAt),
+			nullableTime(job.FinishedAt), nullableTime(job.CancellationRequestedAt), string(decisions), scopeID(ctx), job.Actor.UserID, job.Actor.CredentialID,
+		); err != nil {
+			return fmt.Errorf("record import job: %w", err)
+		}
+
+		for _, item := range items {
+			diagnostics, err := encodeDiagnostics(item.Diagnostics)
+			if err != nil {
+				return operationError("CreateImportJob", err)
+			}
+
+			if _, err := transaction.ExecContext(ctx, `
 			INSERT INTO import_job_items (
 				job_id, position, source_item_id, title, filename, source_url, state, review_required,
 				outcome, entry_id, recipe_id, revision, dropped_assets, deferred_assets,
 				diagnostics_json, error, payload_json, started_at, finished_at)
 			VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL, NULL, 0, 0, ?, NULL, ?, NULL, NULL)`,
-			job.ID, item.Position, item.SourceItemID, item.Title, item.Filename, item.SourceURL,
-			string(item.State), boolToInt(item.ReviewRequired), diagnostics, nullablePayload(item.Payload),
-		); err != nil {
-			return fmt.Errorf("record import job item %d: %w", item.Position, err)
+				job.ID, item.Position, item.SourceItemID, item.Title, item.Filename, item.SourceURL,
+				string(item.State), item.ReviewRequired, diagnostics, nullablePayload(item.Payload),
+			); err != nil {
+				return fmt.Errorf("record import job item %d: %w", item.Position, err)
+			}
 		}
-	}
 
-	if err := recordIdempotency(ctx, transaction, job.ID); err != nil {
-		return operationError("CreateImportJob", err)
-	}
+		if err := recordIdempotency(ctx, transaction, job.ID); err != nil {
+			return operationError("CreateImportJob", err)
+		}
 
-	if err := appendImportJobEvent(ctx, transaction, job.ID, "import.started", string(job.State)); err != nil {
-		return operationError("CreateImportJob", err)
-	}
+		if err := appendImportJobEvent(ctx, transaction, job.ID, "import.started", string(job.State)); err != nil {
+			return operationError("CreateImportJob", err)
+		}
 
-	if err := transaction.Commit(); err != nil {
-		return fmt.Errorf("commit import job: %w", err)
-	}
-
-	return nil
+		return nil
+	})
 }
 
 // GetImportJob returns a job and its derived item progress.
@@ -147,30 +138,16 @@ func (s *IntegrationStore) ListImportJobs(ctx context.Context, options importjob
 		return nil, 0, fmt.Errorf("count import jobs: %w", err)
 	}
 
-	rows, err := s.db.QueryContext(ctx, `
-		SELECT `+importJobColumns+` FROM import_jobs`+where+`
-		ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`,
-		append(append([]any{}, arguments...), options.Limit, options.Offset)...)
+	jobs, err := queryList(ctx, s.db, "import jobs", `
+  SELECT `+importJobColumns+` FROM import_jobs`+where+`
+  ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`, scanImportJob, append(arguments, options.Limit, options.Offset)...)
 	if err != nil {
-		return nil, 0, fmt.Errorf("list import jobs: %w", err)
-	}
-	defer rows.Close()
-
-	jobs := []importjob.Job{}
-	identifiers := []string{}
-
-	for rows.Next() {
-		job, err := scanImportJob(rows)
-		if err != nil {
-			return nil, 0, operationError("ListImportJobs", err)
-		}
-
-		jobs = append(jobs, job)
-		identifiers = append(identifiers, job.ID)
+		return nil, 0, err
 	}
 
-	if err := rows.Err(); err != nil {
-		return nil, 0, fmt.Errorf("iterate import jobs: %w", err)
+	identifiers := make([]string, len(jobs))
+	for i := range jobs {
+		identifiers[i] = jobs[i].ID
 	}
 
 	summaries, err := s.importJobSummaries(ctx, identifiers)
@@ -203,12 +180,9 @@ func (s *IntegrationStore) importJobSummaries(ctx context.Context, identifiers [
 		return details, nil
 	}
 
-	placeholders := strings.TrimSuffix(strings.Repeat("?, ", len(identifiers)), ", ")
+	placeholders := sqlPlaceholders(len(identifiers))
 
-	arguments := make([]any, 0, len(identifiers))
-	for _, identifier := range identifiers {
-		arguments = append(arguments, identifier)
-	}
+	arguments := appendBindings(make([]any, 0, len(identifiers)), identifiers)
 
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT job_id, state, review_required, diagnostics_json,
@@ -390,28 +364,11 @@ func (s *IntegrationStore) ListImportJobItems(ctx context.Context, jobID string,
 		return nil, 0, fmt.Errorf("count import job items: %w", err)
 	}
 
-	rows, err := s.db.QueryContext(ctx, `
-		SELECT `+importJobItemColumns+` FROM import_job_items`+where+`
-		ORDER BY position LIMIT ? OFFSET ?`,
-		append(append([]any{}, arguments...), options.Limit, options.Offset)...)
+	items, err := queryList(ctx, s.db, "import job items", `
+ SELECT `+importJobItemColumns+` FROM import_job_items`+where+`
+ ORDER BY position LIMIT ? OFFSET ?`, scanImportJobItem, append(arguments, options.Limit, options.Offset)...)
 	if err != nil {
-		return nil, 0, fmt.Errorf("list import job items: %w", err)
-	}
-	defer rows.Close()
-
-	items := []importjob.Item{}
-
-	for rows.Next() {
-		item, err := scanImportJobItem(rows)
-		if err != nil {
-			return nil, 0, operationError("ListImportJobItems", err)
-		}
-
-		items = append(items, item)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, 0, fmt.Errorf("iterate import job items: %w", err)
+		return nil, 0, err
 	}
 
 	return items, total, nil
@@ -470,49 +427,45 @@ func (s *IntegrationStore) UpdateImportJobState(ctx context.Context, id string, 
 	// started_at only ever moves forward from nothing, so a resumed job keeps
 	// the moment it first began. finished_at is written as given, because a
 	// job that starts again is not finished any more.
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return operationError("UpdateImportJobState", err)
-	}
-	defer tx.Rollback()
-
-	result, err := tx.ExecContext(ctx, `
+	return s.inTx(ctx, "UpdateImportJobState", func(tx *sql.Tx) error {
+		result, err := tx.ExecContext(ctx, `
 		UPDATE import_jobs
 		SET cancellation_requested_at = CASE WHEN ? = 'pending' THEN NULL ELSE cancellation_requested_at END,
             state = ?, error = ?, started_at = COALESCE(?, started_at), finished_at = ?
 		WHERE id = ? AND state IN (SELECT value FROM json_each(?))`,
-		string(update.State), string(update.State), nullableText(update.Error),
-		nullableInstant(update.StartedAt), nullableInstant(update.FinishedAt), id, string(sourcesJSON))
-	if err != nil {
-		return fmt.Errorf("record import job state: %w", err)
-	}
-
-	if err := requireImportJobRow(result); err != nil {
-		if errors.Is(err, importjob.ErrNotFound) {
-			err = fmt.Errorf("%w: it cannot become %s", importjob.ErrJobState, update.State)
+			string(update.State), string(update.State), nullIfEmpty(update.Error),
+			nullableTime(update.StartedAt), nullableTime(update.FinishedAt), id, string(sourcesJSON))
+		if err != nil {
+			return fmt.Errorf("record import job state: %w", err)
 		}
 
-		return operationError("UpdateImportJobState", err)
-	}
+		if err := requireImportJobRow(result); err != nil {
+			if errors.Is(err, importjob.ErrNotFound) {
+				err = fmt.Errorf("%w: it cannot become %s", importjob.ErrJobState, update.State)
+			}
 
-	kind := "import.updated"
+			return operationError("UpdateImportJobState", err)
+		}
 
-	switch update.State {
-	case importjob.StatePending, importjob.StateRunning, importjob.StateInterrupted:
-		// Progress and interruption retain the normal update event.
-	case importjob.StateCompleted, importjob.StateCompletedWithErrors:
-		kind = "import.completed"
-	case importjob.StateFailed:
-		kind = "import.failed"
-	case importjob.StateCancelled:
-		kind = "import.cancelled"
-	}
+		kind := "import.updated"
 
-	if err := appendImportJobEvent(ctx, tx, id, kind, string(update.State)); err != nil {
-		return operationError("UpdateImportJobState", err)
-	}
+		switch update.State {
+		case importjob.StatePending, importjob.StateRunning, importjob.StateInterrupted:
+			// Progress and interruption retain the normal update event.
+		case importjob.StateCompleted, importjob.StateCompletedWithErrors:
+			kind = "import.completed"
+		case importjob.StateFailed:
+			kind = "import.failed"
+		case importjob.StateCancelled:
+			kind = "import.cancelled"
+		}
 
-	return operationError("UpdateImportJobState", tx.Commit())
+		if err := appendImportJobEvent(ctx, tx, id, kind, string(update.State)); err != nil {
+			return operationError("UpdateImportJobState", err)
+		}
+
+		return nil
+	})
 }
 
 // RequestImportJobCancellation records the first requested cancellation time.
@@ -523,7 +476,7 @@ func (s *IntegrationStore) RequestImportJobCancellation(ctx context.Context, id 
 
 	result, err := s.db.ExecContext(ctx, `
 		UPDATE import_jobs SET cancellation_requested_at = COALESCE(cancellation_requested_at, ?)
-		WHERE id = ?`, formatInstant(at), id)
+		WHERE id = ?`, formatTime(at), id)
 	if err != nil {
 		return fmt.Errorf("record import job cancellation: %w", err)
 	}
@@ -543,50 +496,41 @@ func (s *IntegrationStore) SaveImportJobItems(ctx context.Context, jobID string,
 		return nil
 	}
 
-	transaction, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin import job progress: %w", err)
-	}
+	return s.inTx(ctx, "import job progress", func(transaction *sql.Tx) error {
+		for _, item := range items {
+			diagnostics, err := encodeDiagnostics(item.Diagnostics)
+			if err != nil {
+				return operationError("SaveImportJobItems", err)
+			}
 
-	defer func() { _ = transaction.Rollback() }()
-
-	for _, item := range items {
-		diagnostics, err := encodeDiagnostics(item.Diagnostics)
-		if err != nil {
-			return operationError("SaveImportJobItems", err)
-		}
-
-		result, err := transaction.ExecContext(ctx, `
+			result, err := transaction.ExecContext(ctx, `
 			UPDATE import_job_items
 			SET state = ?, review_required = ?, outcome = ?, entry_id = ?, recipe_id = ?, revision = ?,
 			    dropped_assets = ?, deferred_assets = ?, diagnostics_json = ?, error = ?,
 			    title = CASE WHEN ? <> '' THEN ? ELSE title END,
 			    started_at = COALESCE(?, started_at), finished_at = ?
 			WHERE job_id = ? AND position = ?`,
-			string(item.State), boolToInt(item.ReviewRequired), nullableText(string(item.Outcome)),
-			nullableText(string(item.EntryID)), nullableText(item.RecipeID), nullableRevision(item.Revision),
-			item.DroppedAssets, item.DeferredAssets, diagnostics, nullableText(item.Error),
-			item.Title, item.Title,
-			nullableInstant(item.StartedAt), nullableInstant(item.FinishedAt),
-			jobID, item.Position)
-		if err != nil {
-			return fmt.Errorf("record import job item %d: %w", item.Position, err)
+				string(item.State), item.ReviewRequired, nullIfEmpty(string(item.Outcome)),
+				nullIfEmpty(string(item.EntryID)), nullIfEmpty(item.RecipeID), nullableRevision(item.Revision),
+				item.DroppedAssets, item.DeferredAssets, diagnostics, nullIfEmpty(item.Error),
+				item.Title, item.Title,
+				nullableTime(item.StartedAt), nullableTime(item.FinishedAt),
+				jobID, item.Position)
+			if err != nil {
+				return fmt.Errorf("record import job item %d: %w", item.Position, err)
+			}
+
+			if err := requireImportJobRow(result); err != nil {
+				return operationError("SaveImportJobItems", err)
+			}
 		}
 
-		if err := requireImportJobRow(result); err != nil {
+		if err := appendImportJobEvent(ctx, transaction, jobID, "import.updated", ""); err != nil {
 			return operationError("SaveImportJobItems", err)
 		}
-	}
 
-	if err := appendImportJobEvent(ctx, transaction, jobID, "import.updated", ""); err != nil {
-		return operationError("SaveImportJobItems", err)
-	}
-
-	if err := transaction.Commit(); err != nil {
-		return fmt.Errorf("commit import job progress: %w", err)
-	}
-
-	return nil
+		return nil
+	})
 }
 
 // InterruptImportJobs is startup recovery. A job left `running` is
@@ -601,37 +545,29 @@ func (s *IntegrationStore) InterruptImportJobs(ctx context.Context, at time.Time
 		return 0, err
 	}
 
-	transaction, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return 0, fmt.Errorf("begin import job recovery: %w", err)
-	}
-	defer func() { _ = transaction.Rollback() }()
-
-	if _, err := transaction.ExecContext(ctx, `
+	return inTxResult(ctx, s.core, "import job recovery", func(transaction *sql.Tx) (int, error) {
+		if _, err := transaction.ExecContext(ctx, `
 		UPDATE import_job_items SET state = 'pending', started_at = NULL
 		WHERE state = 'running'
 		  AND job_id IN (SELECT id FROM import_jobs WHERE state IN ('pending', 'running', 'interrupted'))`,
-	); err != nil {
-		return 0, fmt.Errorf("recover import job items: %w", err)
-	}
+		); err != nil {
+			return 0, fmt.Errorf("recover import job items: %w", err)
+		}
 
-	result, err := transaction.ExecContext(ctx, `
+		result, err := transaction.ExecContext(ctx, `
 		UPDATE import_jobs SET state = 'interrupted', finished_at = ?
-		WHERE state IN ('pending', 'running')`, formatInstant(at))
-	if err != nil {
-		return 0, fmt.Errorf("recover import jobs: %w", err)
-	}
+		WHERE state IN ('pending', 'running')`, formatTime(at))
+		if err != nil {
+			return 0, fmt.Errorf("recover import jobs: %w", err)
+		}
 
-	affected, err := result.RowsAffected()
-	if err != nil {
-		return 0, fmt.Errorf("count recovered import jobs: %w", err)
-	}
+		affected, err := result.RowsAffected()
+		if err != nil {
+			return 0, fmt.Errorf("count recovered import jobs: %w", err)
+		}
 
-	if err := transaction.Commit(); err != nil {
-		return 0, fmt.Errorf("commit import job recovery: %w", err)
-	}
-
-	return int(affected), nil
+		return int(affected), nil
+	})
 }
 
 // LoadImportJobItems returns items in the named states with their stored
@@ -649,44 +585,16 @@ func (s *IntegrationStore) LoadImportJobItems(ctx context.Context, jobID string,
 		return []importjob.Item{}, nil
 	}
 
-	placeholders := strings.TrimSuffix(strings.Repeat("?, ", len(states)), ", ")
+	placeholders := sqlPlaceholders(len(states))
 
-	arguments := []any{jobID}
-	for _, state := range states {
-		arguments = append(arguments, string(state))
-	}
+	arguments := appendBindings([]any{jobID}, states)
 
-	rows, err := s.db.QueryContext(ctx, `
+	return queryList(ctx, s.db, "import job items", `
 		SELECT `+importJobItemColumns+`, payload_json FROM import_job_items
-		WHERE job_id = ? AND state IN (`+placeholders+`) ORDER BY position`, arguments...)
-	if err != nil {
-		return nil, fmt.Errorf("load import job items: %w", err)
-	}
-	defer rows.Close()
-
-	items := []importjob.Item{}
-
-	for rows.Next() {
-		item, err := scanImportJobItemWithPayload(rows)
-		if err != nil {
-			return nil, operationError("LoadImportJobItems", err)
-		}
-
-		items = append(items, item)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate import job items: %w", err)
-	}
-
-	return items, nil
+		WHERE job_id = ? AND state IN (`+placeholders+`) ORDER BY position`, scanImportJobItemWithPayload, arguments...)
 }
 
-type importJobScanner interface {
-	Scan(destination ...any) error
-}
-
-func scanImportJob(row importJobScanner) (importjob.Job, error) {
+func scanImportJob(row rowScanner) (importjob.Job, error) {
 	var (
 		job                                importjob.Job
 		state, policy                      string
@@ -712,12 +620,12 @@ func scanImportJob(row importJobScanner) (importjob.Job, error) {
 		return importjob.Job{}, fmt.Errorf("decode import resolution decisions: %w", err)
 	}
 
-	parsed, err := parseInstant(createdAt)
+	parsed, err := parseTime(createdAt, "import job created_at")
 	if err != nil {
 		return importjob.Job{}, operationError("scanImportJob", err)
 	}
 
-	job.CreatedAt = parsed
+	job.CreatedAt = parsed.UTC()
 	if job.StartedAt, err = parseNullableInstant(startedAt); err != nil {
 		return importjob.Job{}, operationError("scanImportJob", err)
 	}
@@ -733,16 +641,16 @@ func scanImportJob(row importJobScanner) (importjob.Job, error) {
 	return job, nil
 }
 
-func scanImportJobItem(row importJobScanner) (importjob.Item, error) {
+func scanImportJobItem(row rowScanner) (importjob.Item, error) {
 	return scanImportJobItemRow(row, nil)
 }
 
-func scanImportJobItemWithPayload(row importJobScanner) (importjob.Item, error) {
+func scanImportJobItemWithPayload(row rowScanner) (importjob.Item, error) {
 	var payload sql.NullString
 	return scanImportJobItemRow(row, &payload)
 }
 
-func scanImportJobItemRow(row importJobScanner, payload *sql.NullString) (importjob.Item, error) {
+func scanImportJobItemRow(row rowScanner, payload *sql.NullString) (importjob.Item, error) {
 	var (
 		item                                importjob.Item
 		state                               string
@@ -823,22 +731,6 @@ func requireImportJobRow(result sql.Result) error {
 	return nil
 }
 
-func boolToInt(value bool) int {
-	if value {
-		return 1
-	}
-
-	return 0
-}
-
-func nullableText(value string) any {
-	if value == "" {
-		return nil
-	}
-
-	return value
-}
-
 func nullablePayload(payload []byte) any {
 	if len(payload) == 0 {
 		return nil
@@ -855,38 +747,13 @@ func nullableRevision(revision uint64) any {
 	return revision
 }
 
-func formatInstant(value time.Time) string {
-	return value.UTC().Format(time.RFC3339Nano)
-}
-
-func nullableInstant(value *time.Time) any {
-	if value == nil {
-		return nil
-	}
-
-	return formatInstant(*value)
-}
-
-func parseInstant(value string) (time.Time, error) {
-	parsed, err := time.Parse(time.RFC3339Nano, value)
-	if err != nil {
-		return time.Time{}, fmt.Errorf("read import job timestamp %q: %w", value, err)
-	}
-
-	return parsed.UTC(), nil
-}
-
 func parseNullableInstant(value sql.NullString) (*time.Time, error) {
-	if !value.Valid {
-		return nil, nil
+	parsed, err := parseNullableTime(value, "import job timestamp")
+	if parsed != nil {
+		*parsed = parsed.UTC()
 	}
 
-	parsed, err := parseInstant(value.String)
-	if err != nil {
-		return nil, operationError("parseNullableInstant", err)
-	}
-
-	return &parsed, nil
+	return parsed, err
 }
 
 func (s *IntegrationStore) authorizeJobOutcome(ctx context.Context, id string) error {

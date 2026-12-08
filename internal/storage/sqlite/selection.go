@@ -91,24 +91,14 @@ func (s *LibraryStore) selectBooks(ctx context.Context, ids []string, q string, 
 
 	args = append(args, limit, offset)
 
-	rows, err := s.db.QueryContext(ctx, `SELECT id,revision,kind,title,subtitle,author,editor,edition,COALESCE(cover_asset_id,'') FROM books WHERE `+where+` ORDER BY title COLLATE NOCASE,id LIMIT ? OFFSET ?`, args...)
-	if err != nil {
-		return nil, fmt.Errorf("query book selections: %w", err)
-	}
-	defer rows.Close()
-
-	values := []library.BookSelectionSummary{}
-
-	for rows.Next() {
+	return queryPartialList(ctx, s.db, "read selections", `SELECT id,revision,kind,title,subtitle,author,editor,edition,COALESCE(cover_asset_id,'') FROM books WHERE `+where+` ORDER BY title COLLATE NOCASE,id LIMIT ? OFFSET ?`, func(row rowScanner) (library.BookSelectionSummary, error) {
 		var v library.BookSelectionSummary
-		if err := rows.Scan(&v.ID, &v.Revision, &v.Kind, &v.Title, &v.Subtitle, &v.Author, &v.Editor, &v.Edition, &v.CoverAssetID); err != nil {
-			return nil, fmt.Errorf("scan book selection: %w", err)
+		if err := row.Scan(&v.ID, &v.Revision, &v.Kind, &v.Title, &v.Subtitle, &v.Author, &v.Editor, &v.Edition, &v.CoverAssetID); err != nil {
+			return library.BookSelectionSummary{}, fmt.Errorf("scan book selection: %w", err)
 		}
 
-		values = append(values, v)
-	}
-
-	return values, operationError("read selections", rows.Err())
+		return v, nil
+	}, args...)
 }
 
 // SuggestSavedMeals reads names and dish counts without loading dishes.
@@ -117,29 +107,19 @@ func (s *LibraryStore) SuggestSavedMeals(ctx context.Context, q string, limit, o
 		return nil, err
 	}
 
-	rows, err := s.db.QueryContext(ctx, `SELECT id,revision,name,(SELECT json_group_array(display_name) FROM (SELECT display_name FROM saved_meal_dishes WHERE saved_meal_id=saved_meals.id ORDER BY position,id)),(SELECT count(*) FROM saved_meal_dishes WHERE saved_meal_id=saved_meals.id) FROM saved_meals WHERE library_id=? AND (instr(savorum_author_name(name),savorum_author_name(?))>0 OR EXISTS(SELECT 1 FROM saved_meal_dishes WHERE saved_meal_id=saved_meals.id AND instr(savorum_author_name(display_name),savorum_author_name(?))>0)) ORDER BY name COLLATE NOCASE,id LIMIT ? OFFSET ?`, scopeID(ctx), q, q, limit, offset)
-	if err != nil {
-		return nil, fmt.Errorf("query saved meal selections: %w", err)
-	}
-	defer rows.Close()
-
-	values := []meal.SavedMealSummary{}
-
-	for rows.Next() {
+	return queryPartialList(ctx, s.db, "read selections", `SELECT id,revision,name,(SELECT json_group_array(display_name) FROM (SELECT display_name FROM saved_meal_dishes WHERE saved_meal_id=saved_meals.id ORDER BY position,id)),(SELECT count(*) FROM saved_meal_dishes WHERE saved_meal_id=saved_meals.id) FROM saved_meals WHERE library_id=? AND (instr(savorum_author_name(name),savorum_author_name(?))>0 OR EXISTS(SELECT 1 FROM saved_meal_dishes WHERE saved_meal_id=saved_meals.id AND instr(savorum_author_name(display_name),savorum_author_name(?))>0)) ORDER BY name COLLATE NOCASE,id LIMIT ? OFFSET ?`, func(row rowScanner) (meal.SavedMealSummary, error) {
 		var (
 			v     meal.SavedMealSummary
 			names string
 		)
-		if err := rows.Scan(&v.ID, &v.Revision, &v.Name, &names, &v.DishCount); err != nil {
-			return nil, fmt.Errorf("scan saved meal selection: %w", err)
+		if err := row.Scan(&v.ID, &v.Revision, &v.Name, &names, &v.DishCount); err != nil {
+			return meal.SavedMealSummary{}, fmt.Errorf("scan saved meal selection: %w", err)
 		}
 
 		if err := json.Unmarshal([]byte(names), &v.DishNames); err != nil {
-			return nil, operationError("read dish names", err)
+			return meal.SavedMealSummary{}, operationError("read dish names", err)
 		}
 
-		values = append(values, v)
-	}
-
-	return values, operationError("read selections", rows.Err())
+		return v, nil
+	}, scopeID(ctx), q, q, limit, offset)
 }

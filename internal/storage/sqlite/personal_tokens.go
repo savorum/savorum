@@ -133,35 +133,21 @@ func (s *AccountStore) PersonalTokens(ctx context.Context) ([]identity.PersonalT
 		return nil, access.ErrForbidden
 	}
 
-	rows, err := s.db.QueryContext(ctx, `SELECT id,name,created_at,expires_at,last_used_at,revoked_at,scopes,libraries FROM personal_tokens WHERE user_id=? AND NOT EXISTS(SELECT 1 FROM assistant_connections c WHERE c.token_id=personal_tokens.id) ORDER BY created_at DESC,id`, p.UserID)
-	if err != nil {
-		return nil, fmt.Errorf("list tokens: %w", err)
-	}
-	defer rows.Close()
-
-	out := []identity.PersonalToken{}
-
-	for rows.Next() {
+	return queryList(ctx, s.db, "tokens", `SELECT id,name,created_at,expires_at,last_used_at,revoked_at,scopes,libraries FROM personal_tokens WHERE user_id=? AND NOT EXISTS(SELECT 1 FROM assistant_connections c WHERE c.token_id=personal_tokens.id) ORDER BY created_at DESC,id`, func(row rowScanner) (identity.PersonalToken, error) {
 		var (
 			t                 identity.PersonalToken
 			scopes, libraries string
 		)
-		if err := rows.Scan(&t.ID, &t.Name, &t.CreatedAt, &t.ExpiresAt, &t.LastUsedAt, &t.RevokedAt, &scopes, &libraries); err != nil {
-			return nil, fmt.Errorf("scan token: %w", err)
+		if err := row.Scan(&t.ID, &t.Name, &t.CreatedAt, &t.ExpiresAt, &t.LastUsedAt, &t.RevokedAt, &scopes, &libraries); err != nil {
+			return identity.PersonalToken{}, fmt.Errorf("scan token: %w", err)
 		}
 
 		if err := decodeTokenRestrictions(&t, scopes, libraries); err != nil {
-			return nil, operationError("PersonalTokens", err)
+			return identity.PersonalToken{}, operationError("PersonalTokens", err)
 		}
 
-		out = append(out, t)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate tokens: %w", err)
-	}
-
-	return out, nil
+		return t, nil
+	}, p.UserID)
 }
 
 func decodeTokenRestrictions(t *identity.PersonalToken, scopes, libraries string) error {
@@ -218,37 +204,29 @@ func (s *AccountStore) RevokePersonalToken(ctx context.Context, id string) error
 		return access.ErrForbidden
 	}
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin token revocation: %w", err)
-	}
-	defer tx.Rollback()
-
-	result, err := tx.ExecContext(ctx, `UPDATE personal_tokens SET revoked_at=unixepoch() WHERE id=? AND user_id=? AND revoked_at=0`, id, p.UserID)
-	if err != nil {
-		return fmt.Errorf("revoke token: %w", err)
-	}
-
-	count, err := result.RowsAffected()
-	if err != nil {
-		return fmt.Errorf("count token revocation: %w", err)
-	}
-
-	if count > 0 {
-		if err := appendAudit(ctx, tx, identity.AuditEvent{ActorID: p.UserID, Action: "token.revoked", TargetType: "token", TargetID: id}); err != nil {
-			return operationError("RevokePersonalToken", err)
+	return s.inTx(ctx, "token revocation", func(tx *sql.Tx) error {
+		result, err := tx.ExecContext(ctx, `UPDATE personal_tokens SET revoked_at=unixepoch() WHERE id=? AND user_id=? AND revoked_at=0`, id, p.UserID)
+		if err != nil {
+			return fmt.Errorf("revoke token: %w", err)
 		}
-	}
 
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit token revocation: %w", err)
-	}
+		count, err := result.RowsAffected()
+		if err != nil {
+			return fmt.Errorf("count token revocation: %w", err)
+		}
 
-	return nil
+		if count > 0 {
+			if err := appendAudit(ctx, tx, identity.AuditEvent{ActorID: p.UserID, Action: "token.revoked", TargetType: "token", TargetID: id}); err != nil {
+				return operationError("RevokePersonalToken", err)
+			}
+		}
+
+		return nil
+	})
 }
 
 // Recheck persisted token authority for delayed work as well as immediate requests.
-func (*core) authorizeTokenLibrary(ctx context.Context, queryer accessQueryer, p identity.Principal, id string, required access.Role) error {
+func (*core) authorizeTokenLibrary(ctx context.Context, queryer rowQueryer, p identity.Principal, id string, required access.Role) error {
 	if !strings.HasPrefix(p.CredentialID, "pat:") {
 		return nil
 	}
@@ -347,7 +325,7 @@ func (s *AccountStore) validateTokenRequest(ctx context.Context, in identity.Tok
 }
 
 // tokenScopes revalidates a credential; nil means an interactive/local principal.
-func tokenScopes(ctx context.Context, queryer accessQueryer) ([]string, error) {
+func tokenScopes(ctx context.Context, queryer rowQueryer) ([]string, error) {
 	p, ok := identity.FromContext(ctx)
 	if !ok || !strings.HasPrefix(p.CredentialID, "pat:") {
 		return nil, nil
@@ -370,7 +348,7 @@ func tokenScopes(ctx context.Context, queryer accessQueryer) ([]string, error) {
 	return scopes, nil
 }
 
-func authorizeTokenCapability(ctx context.Context, queryer accessQueryer, capability string) error {
+func authorizeTokenCapability(ctx context.Context, queryer rowQueryer, capability string) error {
 	scopes, err := tokenScopes(ctx, queryer)
 	if err != nil {
 		return operationError("authorizeTokenCapability", err)

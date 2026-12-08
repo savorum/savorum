@@ -273,77 +273,43 @@ func (s *PlanningStore) ShoppingActivity(ctx context.Context, listID string, bef
 		return nil, err
 	}
 
-	rows, err := s.db.QueryContext(ctx, `SELECT id,created_at,actor_id,`+actorDisplaySQL+`,kind,items_json FROM shopping_activity
-		WHERE library_id=? AND list_id=? AND (?=0 OR id<?) ORDER BY id DESC LIMIT ?`, scopeID(ctx), listID, before, before, limit)
-	if err != nil {
-		return nil, fmt.Errorf("query shopping activity: %w", err)
-	}
-	defer rows.Close()
-
-	result := []shopping.ShoppingActivity{}
-
-	for rows.Next() {
+	return queryList(ctx, s.db, "shopping activity", `SELECT id,created_at,actor_id,`+actorDisplaySQL+`,kind,items_json FROM shopping_activity
+		WHERE library_id=? AND list_id=? AND (?=0 OR id<?) ORDER BY id DESC LIMIT ?`, func(row rowScanner) (shopping.ShoppingActivity, error) {
 		var (
 			entry   shopping.ShoppingActivity
 			created string
 			items   string
 		)
 
-		if err := rows.Scan(&entry.ID, &created, &entry.ActorID, &entry.ActorName, &entry.Kind, &items); err != nil {
-			return nil, fmt.Errorf("scan shopping activity: %w", err)
+		if err := row.Scan(&entry.ID, &created, &entry.ActorID, &entry.ActorName, &entry.Kind, &items); err != nil {
+			return shopping.ShoppingActivity{}, fmt.Errorf("scan shopping activity: %w", err)
 		}
 
-		entry.CreatedAt, _ = time.Parse(time.RFC3339Nano, created)
+		entry.CreatedAt, _ = parseTime(created, "shopping activity created_at")
 		if err := json.Unmarshal([]byte(items), &entry.Items); err != nil {
-			return nil, fmt.Errorf("decode shopping activity: %w", err)
+			return shopping.ShoppingActivity{}, fmt.Errorf("decode shopping activity: %w", err)
 		}
 
-		result = append(result, entry)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate shopping activity: %w", err)
-	}
-
-	return result, nil
+		return entry, nil
+	}, scopeID(ctx), listID, before, before, limit)
 }
 
 // DeleteShoppingList removes a list with its receipts and activity.
 func (s *PlanningStore) DeleteShoppingList(ctx context.Context, id string) error {
-	if err := s.authorizeScope(ctx, access.Editor); err != nil {
-		return err
-	}
+	return s.inAuthorizedTx(ctx, access.Editor, "shopping list deletion", func(tx *sql.Tx) error {
+		result, err := tx.ExecContext(ctx, `DELETE FROM shopping_lists WHERE library_id=? AND id=?`, scopeID(ctx), id)
+		if err != nil {
+			return fmt.Errorf("delete shopping list: %w", err)
+		}
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin shopping list deletion: %w", err)
-	}
-	defer tx.Rollback()
+		if removed, _ := result.RowsAffected(); removed == 0 {
+			return shopping.ErrNotFound
+		}
 
-	if err := s.authorizeScopeWith(ctx, tx, access.Editor); err != nil {
-		return err
-	}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM shopping_activity WHERE library_id=? AND list_id=?`, scopeID(ctx), id); err != nil {
+			return fmt.Errorf("delete shopping activity: %w", err)
+		}
 
-	result, err := tx.ExecContext(ctx, `DELETE FROM shopping_lists WHERE library_id=? AND id=?`, scopeID(ctx), id)
-	if err != nil {
-		return fmt.Errorf("delete shopping list: %w", err)
-	}
-
-	if removed, _ := result.RowsAffected(); removed == 0 {
-		return shopping.ErrNotFound
-	}
-
-	if _, err := tx.ExecContext(ctx, `DELETE FROM shopping_activity WHERE library_id=? AND list_id=?`, scopeID(ctx), id); err != nil {
-		return fmt.Errorf("delete shopping activity: %w", err)
-	}
-
-	if err := appendDomainEvent(ctx, tx, "shopping.list.deleted", scopeID(ctx), "shopping_list", id, event.Payload{ListID: id}); err != nil {
-		return err
-	}
-
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit shopping list deletion: %w", err)
-	}
-
-	return nil
+		return appendDomainEvent(ctx, tx, "shopping.list.deleted", scopeID(ctx), "shopping_list", id, event.Payload{ListID: id})
+	})
 }

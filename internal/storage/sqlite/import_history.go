@@ -126,28 +126,8 @@ func deleteSourceBaselineAssets(ctx context.Context, tx *sql.Tx, entryID library
 	if err != nil {
 		return nil, fmt.Errorf("replace source baseline asset references: %w", err)
 	}
-	defer rows.Close()
 
-	var released []string
-
-	for rows.Next() {
-		var assetID string
-		if err := rows.Scan(&assetID); err != nil {
-			return nil, fmt.Errorf("read replaced source baseline asset: %w", err)
-		}
-
-		released = append(released, assetID)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("replace source baseline asset references: %w", err)
-	}
-
-	if err := rows.Close(); err != nil {
-		return nil, fmt.Errorf("replace source baseline asset references: %w", err)
-	}
-
-	return released, nil
+	return scanRows(rows, "replace source baseline asset references", scanColumn[string])
 }
 
 // GetSourceImportBaseline returns the source snapshot retained for an imported entry.
@@ -189,32 +169,19 @@ func (s *LibraryStore) ListImportEvents(ctx context.Context, id library.EntryID,
 		return nil, err
 	}
 
-	rows, err := s.db.QueryContext(ctx, "SELECT event_json, actor_id, "+actorDisplaySQL+" FROM import_events WHERE entry_id = ? ORDER BY revision DESC LIMIT ? OFFSET ?", id, options.Limit, options.Offset)
-	if err != nil {
-		return nil, fmt.Errorf("list import events: %w", err)
-	}
-	defer rows.Close()
-
-	result := []library.ImportEvent{}
-
-	for rows.Next() {
+	return queryPartialList(ctx, s.db, "import events", "SELECT event_json, actor_id, "+actorDisplaySQL+" FROM import_events WHERE entry_id = ? ORDER BY revision DESC LIMIT ? OFFSET ?", func(row rowScanner) (library.ImportEvent, error) {
 		var encoded, actorID, actorName string
-		if err := rows.Scan(&encoded, &actorID, &actorName); err != nil {
-			return nil, fmt.Errorf("list import events: %w", err)
+		if err := row.Scan(&encoded, &actorID, &actorName); err != nil {
+			return library.ImportEvent{}, fmt.Errorf("list import events: %w", err)
 		}
 
 		var event library.ImportEvent
 		if err := json.Unmarshal([]byte(encoded), &event); err != nil {
-			return nil, fmt.Errorf("list import events: %w", err)
+			return library.ImportEvent{}, fmt.Errorf("list import events: %w", err)
 		}
 
 		event.ActorID, event.ActorName = actorID, actorName
-		result = append(result, event)
-	}
 
-	if err := rows.Err(); err != nil {
-		return result, fmt.Errorf("iterate import events: %w", err)
-	}
-
-	return result, nil
+		return event, nil
+	}, id, options.Limit, options.Offset)
 }

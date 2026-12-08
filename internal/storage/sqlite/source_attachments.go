@@ -14,57 +14,24 @@ import (
 
 var _ library.SourceAttachmentStore = (*LibraryStore)(nil)
 
-// insertImportSources is deliberately transaction-scoped. Source assets are
-// ingested before ImportMany, but a recipe must never commit without the rows
-// that keep its opted-in originals reachable.
-func insertImportSources(ctx context.Context, tx *sql.Tx, mutation library.ImportMutation, entry library.Entry) error {
-	for _, attachment := range mutation.SourceAttachments {
-		if strings.TrimSpace(attachment.AssetID) == "" || strings.TrimSpace(attachment.Filename) == "" || strings.TrimSpace(attachment.MediaType) == "" || attachment.Size < 0 {
-			return fmt.Errorf("invalid source attachment: %w", library.ErrInvalidOrganization)
-		}
-
-		result, err := tx.ExecContext(ctx, `
-			INSERT INTO recipe_source_attachments
-				(entry_id, revision, asset_id, filename, media_type, size)
-			SELECT ?, ?, a.id, ?, a.media_type, a.size
-			FROM assets AS a
-			WHERE a.id = ? AND a.storage_key IS NOT NULL AND a.media_type = ? AND a.size = ?
-			ON CONFLICT (entry_id, revision, asset_id) DO UPDATE SET filename = excluded.filename`,
-			string(entry.ID), entry.Revision, attachment.Filename, attachment.AssetID,
-			attachment.MediaType, attachment.Size)
-		if err != nil {
-			return fmt.Errorf("attach imported source: %w", err)
-		}
-
-		affected, err := result.RowsAffected()
-		if err != nil {
-			return fmt.Errorf("read imported source result: %w", err)
-		}
-
-		if affected != 1 {
-			return fmt.Errorf("imported source references missing or mismatched asset %q: %w", attachment.AssetID, library.ErrNotFound)
-		}
-
-		if _, err := tx.ExecContext(ctx, "UPDATE assets SET orphaned_at = NULL WHERE id = ?", attachment.AssetID); err != nil {
-			return fmt.Errorf("mark imported source reachable: %w", err)
-		}
-	}
-
-	return nil
-}
-
 // AttachSource records an asset attachment for a source revision.
 func (s *LibraryStore) AttachSource(ctx context.Context, attachment library.SourceAttachment) error {
 	if err := s.scopedObject(ctx, "library_recipes", string(attachment.EntryID), access.Editor); err != nil {
 		return err
 	}
 
+	return s.inTx(ctx, "attach recipe source", func(tx *sql.Tx) error {
+		return attachSource(ctx, tx, attachment)
+	})
+}
+
+func attachSource(ctx context.Context, tx *sql.Tx, attachment library.SourceAttachment) error {
 	if attachment.EntryID == "" || attachment.Revision == 0 || strings.TrimSpace(attachment.AssetID) == "" ||
 		strings.TrimSpace(attachment.Filename) == "" || strings.TrimSpace(attachment.MediaType) == "" || attachment.Size < 0 {
 		return fmt.Errorf("invalid source attachment: %w", library.ErrInvalidOrganization)
 	}
 
-	result, err := s.db.ExecContext(ctx, `
+	result, err := tx.ExecContext(ctx, `
 		INSERT INTO recipe_source_attachments
 			(entry_id, revision, asset_id, filename, media_type, size)
 		SELECT ?, ?, a.id, ?, a.media_type, a.size
@@ -89,12 +56,15 @@ func (s *LibraryStore) AttachSource(ctx context.Context, attachment library.Sour
 		return fmt.Errorf("source attachment references missing or mismatched recipe revision or asset: %w", library.ErrNotFound)
 	}
 
-	if _, err := s.db.ExecContext(ctx, "UPDATE assets SET orphaned_at = NULL WHERE id = ?", attachment.AssetID); err != nil {
+	if _, err := tx.ExecContext(ctx, "UPDATE assets SET orphaned_at = NULL WHERE id = ?", attachment.AssetID); err != nil {
 		return fmt.Errorf("mark attached source reachable: %w", err)
 	}
 
 	return nil
 }
+
+const sourceAttachmentQuery = `SELECT entry_id, revision, asset_id, filename, media_type, size
+		FROM recipe_source_attachments WHERE entry_id = ?`
 
 // ListSourceAttachments returns attachments for an entry revision.
 func (s *LibraryStore) ListSourceAttachments(ctx context.Context, entryID library.EntryID, revision uint64) ([]library.SourceAttachment, error) {
@@ -102,9 +72,7 @@ func (s *LibraryStore) ListSourceAttachments(ctx context.Context, entryID librar
 		return nil, err
 	}
 
-	query := `
-		SELECT entry_id, revision, asset_id, filename, media_type, size
-		FROM recipe_source_attachments WHERE entry_id = ?`
+	query := sourceAttachmentQuery
 	args := []any{string(entryID)}
 
 	if revision != 0 {
@@ -115,19 +83,16 @@ func (s *LibraryStore) ListSourceAttachments(ctx context.Context, entryID librar
 
 	query += " ORDER BY revision DESC, asset_id"
 
-	rows, err := s.db.QueryContext(ctx, query, args...)
-	if err != nil {
-		return nil, fmt.Errorf("query recipe sources: %w", err)
+	return queryList(ctx, s.db, "recipe sources", query, scanSourceAttachment, args...)
+}
+
+func scanSourceAttachment(row rowScanner) (library.SourceAttachment, error) {
+	var value library.SourceAttachment
+	if err := row.Scan(&value.EntryID, &value.Revision, &value.AssetID, &value.Filename, &value.MediaType, &value.Size); err != nil {
+		return value, fmt.Errorf("scan recipe source: %w", err)
 	}
 
-	return scanRowsNonNil(rows, "recipe sources", func(rows *sql.Rows) (library.SourceAttachment, error) {
-		var value library.SourceAttachment
-		if err := rows.Scan(&value.EntryID, &value.Revision, &value.AssetID, &value.Filename, &value.MediaType, &value.Size); err != nil {
-			return value, fmt.Errorf("scan recipe source: %w", err)
-		}
-
-		return value, nil
-	})
+	return value, nil
 }
 
 // GetSourceAttachment returns one attachment for an entry revision.
@@ -136,9 +101,7 @@ func (s *LibraryStore) GetSourceAttachment(ctx context.Context, entryID library.
 		return library.SourceAttachment{}, err
 	}
 
-	query := `
-		SELECT entry_id, revision, asset_id, filename, media_type, size
-		FROM recipe_source_attachments WHERE entry_id = ? AND asset_id = ?`
+	query := sourceAttachmentQuery + " AND asset_id = ?"
 	args := []any{string(entryID), assetID}
 
 	if revision != 0 {
@@ -149,9 +112,7 @@ func (s *LibraryStore) GetSourceAttachment(ctx context.Context, entryID library.
 
 	query += " ORDER BY revision DESC LIMIT 1"
 
-	var value library.SourceAttachment
-
-	err := s.db.QueryRowContext(ctx, query, args...).Scan(&value.EntryID, &value.Revision, &value.AssetID, &value.Filename, &value.MediaType, &value.Size)
+	value, err := scanSourceAttachment(s.db.QueryRowContext(ctx, query, args...))
 	if errors.Is(err, sql.ErrNoRows) {
 		return library.SourceAttachment{}, library.ErrNotFound
 	}

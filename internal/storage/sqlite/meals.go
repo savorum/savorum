@@ -13,7 +13,6 @@ import (
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/meal"
-	"github.com/savorum/savorum/internal/recipe"
 )
 
 var _ meal.Persistence = (*PlanningStore)(nil)
@@ -32,21 +31,16 @@ const dishRecipeImageSQL = `COALESCE((SELECT assets.id FROM library_recipes JOIN
 
 // CreateMeal persists a new meal and its dishes in one transaction.
 func (s *PlanningStore) CreateMeal(ctx context.Context, _ string, m meal.Meal) error {
-	return s.inAuthorizedTx(ctx, access.Editor, "commit create meal", func(tx *sql.Tx) error {
+	return s.inAuthorizedTx(ctx, access.Editor, "create meal", func(tx *sql.Tx) error {
 		if err := recordCreation(ctx, tx, m.ID); err != nil {
 			return err
-		}
-
-		var dateValue any
-		if m.Date != nil {
-			dateValue = m.Date.String()
 		}
 
 		libraryID := scopeID(ctx)
 		if _, err := tx.ExecContext(ctx, `
 			INSERT INTO meals (id, library_id, name, date, meal_type, notes, revision, created_at, updated_at, skipped, created_by, updated_by)
 			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			m.ID, libraryID, m.Name, dateValue, string(m.MealType), m.Notes, m.Revision,
+			m.ID, libraryID, m.Name, m.Date, string(m.MealType), m.Notes, m.Revision,
 			formatTime(m.CreatedAt), formatTime(m.UpdatedAt), m.Skipped, attributionActor(ctx), attributionActor(ctx),
 		); err != nil {
 			return fmt.Errorf("insert meal: %w", err)
@@ -70,19 +64,19 @@ func (s *PlanningStore) GetMeal(ctx context.Context, libraryID, id string) (meal
 		return meal.Meal{}, operationError("GetMeal", err)
 	}
 
-	m, err := scanMealRow(s.db.QueryRowContext(ctx, `
+	m, err := scanMeal(s.db.QueryRowContext(ctx, `
 		SELECT `+mealColumns+`
 		FROM meals WHERE id = ? AND library_id = ?`, id, scopeID(ctx)))
 	if err != nil {
 		return meal.Meal{}, fmt.Errorf("get meal: %w", err)
 	}
 
-	dishes, err := queryDishes(ctx, s.db, m.ID)
+	dishes, err := queryDishesForMeals(ctx, s.db, []string{m.ID})
 	if err != nil {
 		return meal.Meal{}, operationError("GetMeal", err)
 	}
 
-	m.Dishes = dishes
+	m.Dishes = dishes[m.ID]
 	if err := s.annotateMealShopping(ctx, &m); err != nil {
 		return meal.Meal{}, operationError("GetMeal", err)
 	}
@@ -145,32 +139,17 @@ func (s *PlanningStore) ListMeals(ctx context.Context, libraryID string, options
 	queryArgs = append(queryArgs, args...)
 	queryArgs = append(queryArgs, options.Limit, options.Offset)
 
-	rows, err := s.db.QueryContext(ctx, query, queryArgs...)
+	meals, err := queryList(ctx, s.db, "meals", query, scanMeal, queryArgs...)
 	if err != nil {
-		return nil, 0, fmt.Errorf("list meals: %w", err)
+		return nil, 0, err
 	}
-	defer rows.Close()
 
-	var (
-		meals   []meal.Meal
-		mealIDs []string
-	)
-
-	for rows.Next() {
-		m, err := scanMealRows(rows)
-		if err != nil {
-			return nil, 0, operationError("ListMeals", err)
+	if len(meals) > 0 {
+		mealIDs := make([]string, len(meals))
+		for i := range meals {
+			mealIDs[i] = meals[i].ID
 		}
 
-		meals = append(meals, m)
-		mealIDs = append(mealIDs, m.ID)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, 0, fmt.Errorf("iterate meals: %w", err)
-	}
-
-	if len(mealIDs) > 0 {
 		dishMap, err := queryDishesForMeals(ctx, s.db, mealIDs)
 		if err != nil {
 			return nil, 0, operationError("ListMeals", err)
@@ -178,9 +157,6 @@ func (s *PlanningStore) ListMeals(ctx context.Context, libraryID string, options
 
 		for i := range meals {
 			meals[i].Dishes = dishMap[meals[i].ID]
-			if meals[i].Dishes == nil {
-				meals[i].Dishes = []meal.Dish{}
-			}
 		}
 
 		shoppingLists, err := readShoppingLists(ctx, s.db, scopeID(ctx))
@@ -193,10 +169,6 @@ func (s *PlanningStore) ListMeals(ctx context.Context, libraryID string, options
 		}
 	}
 
-	if meals == nil {
-		meals = []meal.Meal{}
-	}
-
 	return meals, total, nil
 }
 
@@ -206,50 +178,32 @@ func (s *PlanningStore) UpdateMeal(ctx context.Context, libraryID string, m meal
 		return operationError("UpdateMeal", err)
 	}
 
-	var dateValue any
-	if m.Date != nil {
-		dateValue = m.Date.String()
-	}
-
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin update meal: %w", err)
-	}
-	defer tx.Rollback()
-
-	result, err := tx.ExecContext(ctx, `
+	return s.inTx(ctx, "update meal", func(tx *sql.Tx) error {
+		result, err := tx.ExecContext(ctx, `
 		UPDATE meals SET name = ?, date = ?, meal_type = ?, notes = ?, revision = revision + 1, updated_at = ?, skipped = ?, updated_by = ?
 		WHERE id = ? AND library_id = ? AND revision = ?`,
-		m.Name, dateValue, string(m.MealType), m.Notes, formatTime(m.UpdatedAt), m.Skipped, attributionActor(ctx),
-		m.ID, scopeID(ctx), expectedRevision,
-	)
-	if err != nil {
-		return fmt.Errorf("update meal: %w", err)
-	}
-
-	n, _ := result.RowsAffected()
-	if n == 0 {
-		var current uint64
-		if err := tx.QueryRowContext(ctx, "SELECT revision FROM meals WHERE id = ? AND library_id = ?", m.ID, scopeID(ctx)).Scan(&current); err != nil {
-			return meal.ErrNotFound
+			m.Name, m.Date, string(m.MealType), m.Notes, formatTime(m.UpdatedAt), m.Skipped, attributionActor(ctx),
+			m.ID, scopeID(ctx), expectedRevision,
+		)
+		if err != nil {
+			return fmt.Errorf("update meal: %w", err)
 		}
 
-		return &meal.PreconditionError{MealID: m.ID, Expected: expectedRevision, Current: current}
-	}
+		n, _ := result.RowsAffected()
+		if n == 0 {
+			return mealRevisionError(ctx, tx, "meals", m.ID, expectedRevision)
+		}
 
-	if err := replaceDishes(ctx, tx, "meal_dishes", "meal_id", m.ID, func() error { return insertDishes(ctx, tx, m.Dishes) }); err != nil {
-		return operationError("UpdateMeal", err)
-	}
+		if err := replaceDishes(ctx, tx, "meal_dishes", "meal_id", m.ID, func() error { return insertDishes(ctx, tx, m.Dishes) }); err != nil {
+			return operationError("UpdateMeal", err)
+		}
 
-	if err := appendDomainEvent(ctx, tx, "meal_plan.entry.updated", scopeID(ctx), "meal", m.ID, event.Payload{Revision: expectedRevision + 1}); err != nil {
-		return operationError("UpdateMeal", err)
-	}
+		if err := appendDomainEvent(ctx, tx, "meal_plan.entry.updated", scopeID(ctx), "meal", m.ID, event.Payload{Revision: expectedRevision + 1}); err != nil {
+			return operationError("UpdateMeal", err)
+		}
 
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit update meal: %w", err)
-	}
-
-	return nil
+		return nil
+	})
 }
 
 // DeleteMeal removes a meal and its dishes (cascaded by FK).
@@ -258,32 +212,23 @@ func (s *PlanningStore) DeleteMeal(ctx context.Context, libraryID, id string, ex
 		return operationError("DeleteMeal", err)
 	}
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return operationError("DeleteMeal", err)
-	}
-	defer tx.Rollback()
-
-	result, err := tx.ExecContext(ctx, "DELETE FROM meals WHERE id = ? AND library_id = ? AND revision = ?", id, scopeID(ctx), expectedRevision)
-	if err != nil {
-		return fmt.Errorf("delete meal: %w", err)
-	}
-
-	n, _ := result.RowsAffected()
-	if n == 0 {
-		var current uint64
-		if err := tx.QueryRowContext(ctx, "SELECT revision FROM meals WHERE id = ? AND library_id = ?", id, scopeID(ctx)).Scan(&current); err != nil {
-			return meal.ErrNotFound
+	return s.inTx(ctx, "DeleteMeal", func(tx *sql.Tx) error {
+		result, err := tx.ExecContext(ctx, "DELETE FROM meals WHERE id = ? AND library_id = ? AND revision = ?", id, scopeID(ctx), expectedRevision)
+		if err != nil {
+			return fmt.Errorf("delete meal: %w", err)
 		}
 
-		return &meal.PreconditionError{MealID: id, Expected: expectedRevision, Current: current}
-	}
+		n, _ := result.RowsAffected()
+		if n == 0 {
+			return mealRevisionError(ctx, tx, "meals", id, expectedRevision)
+		}
 
-	if err := appendDomainEvent(ctx, tx, "meal_plan.entry.deleted", scopeID(ctx), "meal", id, event.Payload{}); err != nil {
-		return operationError("DeleteMeal", err)
-	}
+		if err := appendDomainEvent(ctx, tx, "meal_plan.entry.deleted", scopeID(ctx), "meal", id, event.Payload{}); err != nil {
+			return operationError("DeleteMeal", err)
+		}
 
-	return operationError("DeleteMeal", tx.Commit())
+		return nil
+	})
 }
 
 // AddDish inserts a dish into an existing meal.
@@ -292,41 +237,24 @@ func (s *PlanningStore) AddDish(ctx context.Context, libraryID, mealID string, d
 		return operationError("AddDish", err)
 	}
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin add dish: %w", err)
-	}
-	defer tx.Rollback()
+	return s.inTx(ctx, "add dish", func(tx *sql.Tx) error {
+		if d.Position == 0 {
+			var maxPos sql.NullInt64
+			if err := tx.QueryRowContext(ctx, "SELECT MAX(position) FROM meal_dishes WHERE meal_id = ?", mealID).Scan(&maxPos); err != nil {
+				return fmt.Errorf("max dish position: %w", err)
+			}
 
-	if d.Position == 0 {
-		var maxPos sql.NullInt64
-		if err := tx.QueryRowContext(ctx, "SELECT MAX(position) FROM meal_dishes WHERE meal_id = ?", mealID).Scan(&maxPos); err != nil {
-			return fmt.Errorf("max dish position: %w", err)
+			if maxPos.Valid {
+				d.Position = int(maxPos.Int64) + 1
+			}
 		}
 
-		if maxPos.Valid {
-			d.Position = int(maxPos.Int64) + 1
+		if err := insertDish(ctx, tx, d); err != nil {
+			return operationError("AddDish", err)
 		}
-	}
 
-	if err := insertDish(ctx, tx, d); err != nil {
-		return operationError("AddDish", err)
-	}
-
-	if _, err := tx.ExecContext(ctx, "UPDATE meals SET revision = revision + 1, updated_at = ?, updated_by = ? WHERE id = ?",
-		formatTime(time.Now()), attributionActor(ctx), mealID); err != nil {
-		return fmt.Errorf("bump meal revision: %w", err)
-	}
-
-	if err := appendDomainEvent(ctx, tx, "meal_plan.entry.updated", scopeID(ctx), "meal", mealID, event.Payload{Revision: 0}); err != nil {
-		return operationError("AddDish", err)
-	}
-
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit add dish: %w", err)
-	}
-
-	return nil
+		return touchMeal(ctx, tx, mealID, time.Now())
+	})
 }
 
 // UpdateDish replaces a dish's metadata.
@@ -335,75 +263,43 @@ func (s *PlanningStore) UpdateDish(ctx context.Context, libraryID, mealID string
 		return operationError("UpdateDish", err)
 	}
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin update dish: %w", err)
-	}
-	defer tx.Rollback()
+	return s.inTx(ctx, "update dish", func(tx *sql.Tx) error {
+		if err := checkDishReferences(ctx, tx, "", "", "", d.EntryID, d.RecipeRevision, nil); err != nil {
+			return err
+		}
 
-	var scaleValue any
-	if d.Scale != nil {
-		scaleValue = d.Scale.String()
-	}
-
-	var entryValue any
-	if d.EntryID != nil {
-		entryValue = string(*d.EntryID)
-	}
-
-	var revisionValue any
-	if d.RecipeRevision != nil {
-		revisionValue = *d.RecipeRevision
-	}
-
-	if err := checkDishReferences(ctx, tx, "", "", "", d.EntryID, d.RecipeRevision, nil); err != nil {
-		return err
-	}
-
-	result, err := tx.ExecContext(ctx, `
+		result, err := tx.ExecContext(ctx, `
 		UPDATE meal_dishes SET entry_id = ?, recipe_revision = ?, display_name = ?, scale = ?, position = ?, notes = ?, leftover_of = ?, recipe_dish = ?
 		WHERE id = ? AND meal_id = ?`,
-		entryValue, revisionValue, d.DisplayName, scaleValue, d.Position, d.Notes, d.LeftoverOf, d.EntryID != nil,
-		d.ID, mealID,
-	)
-	if err != nil {
-		return fmt.Errorf("update dish: %w", err)
-	}
-
-	n, _ := result.RowsAffected()
-	if n == 0 {
-		return meal.ErrNotFound
-	}
-
-	if _, err := tx.ExecContext(ctx, "DELETE FROM meal_dish_plain_items WHERE dish_id = ?", d.ID); err != nil {
-		return fmt.Errorf("clear plain items: %w", err)
-	}
-
-	if err := checkDishReferences(ctx, tx, "", "meal_dish_plain_items", "", nil, nil, d.PlainItems); err != nil {
-		return err
-	}
-
-	for _, pi := range d.PlainItems {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO meal_dish_plain_items (id, dish_id, name, quantity) VALUES (?, ?, ?, ?)`,
-			pi.ID, d.ID, pi.Name, pi.Quantity); err != nil {
-			return fmt.Errorf("insert plain item: %w", err)
+			d.EntryID, d.RecipeRevision, d.DisplayName, d.Scale, d.Position, d.Notes, d.LeftoverOf, d.EntryID != nil,
+			d.ID, mealID,
+		)
+		if err != nil {
+			return fmt.Errorf("update dish: %w", err)
 		}
-	}
 
-	if _, err := tx.ExecContext(ctx, "UPDATE meals SET revision = revision + 1, updated_at = ?, updated_by = ? WHERE id = ?",
-		formatTime(time.Now()), attributionActor(ctx), mealID); err != nil {
-		return fmt.Errorf("bump meal revision: %w", err)
-	}
+		n, _ := result.RowsAffected()
+		if n == 0 {
+			return meal.ErrNotFound
+		}
 
-	if err := appendDomainEvent(ctx, tx, "meal_plan.entry.updated", scopeID(ctx), "meal", mealID, event.Payload{Revision: 0}); err != nil {
-		return operationError("UpdateDish", err)
-	}
+		if _, err := tx.ExecContext(ctx, "DELETE FROM meal_dish_plain_items WHERE dish_id = ?", d.ID); err != nil {
+			return fmt.Errorf("clear plain items: %w", err)
+		}
 
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit update dish: %w", err)
-	}
+		if err := checkDishReferences(ctx, tx, "", "meal_dish_plain_items", "", nil, nil, d.PlainItems); err != nil {
+			return err
+		}
 
-	return nil
+		for _, pi := range d.PlainItems {
+			if _, err := tx.ExecContext(ctx, `INSERT INTO meal_dish_plain_items (id, dish_id, name, quantity) VALUES (?, ?, ?, ?)`,
+				pi.ID, d.ID, pi.Name, pi.Quantity); err != nil {
+				return fmt.Errorf("insert plain item: %w", err)
+			}
+		}
+
+		return touchMeal(ctx, tx, mealID, time.Now())
+	})
 }
 
 // RemoveDish deletes a dish from a meal.
@@ -412,32 +308,19 @@ func (s *PlanningStore) RemoveDish(ctx context.Context, libraryID, mealID, dishI
 		return operationError("RemoveDish", err)
 	}
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return operationError("RemoveDish", err)
-	}
-	defer tx.Rollback()
+	return s.inTx(ctx, "RemoveDish", func(tx *sql.Tx) error {
+		result, err := tx.ExecContext(ctx, "DELETE FROM meal_dishes WHERE id = ? AND meal_id = ?", dishID, mealID)
+		if err != nil {
+			return fmt.Errorf("remove dish: %w", err)
+		}
 
-	result, err := tx.ExecContext(ctx, "DELETE FROM meal_dishes WHERE id = ? AND meal_id = ?", dishID, mealID)
-	if err != nil {
-		return fmt.Errorf("remove dish: %w", err)
-	}
+		n, _ := result.RowsAffected()
+		if n == 0 {
+			return meal.ErrNotFound
+		}
 
-	n, _ := result.RowsAffected()
-	if n == 0 {
-		return meal.ErrNotFound
-	}
-
-	if _, err := tx.ExecContext(ctx, "UPDATE meals SET revision = revision + 1, updated_at = ?, updated_by = ? WHERE id = ?",
-		formatTime(time.Now()), attributionActor(ctx), mealID); err != nil {
-		return fmt.Errorf("bump meal revision: %w", err)
-	}
-
-	if err := appendDomainEvent(ctx, tx, "meal_plan.entry.updated", scopeID(ctx), "meal", mealID, event.Payload{}); err != nil {
-		return operationError("RemoveDish", err)
-	}
-
-	return operationError("RemoveDish", tx.Commit())
+		return touchMeal(ctx, tx, mealID, time.Now())
+	})
 }
 
 // ReorderDishes updates dish positions within a meal.
@@ -446,32 +329,15 @@ func (s *PlanningStore) ReorderDishes(ctx context.Context, libraryID, mealID str
 		return operationError("ReorderDishes", err)
 	}
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin reorder dishes: %w", err)
-	}
-	defer tx.Rollback()
-
-	for i, id := range dishIDs {
-		if _, err := tx.ExecContext(ctx, "UPDATE meal_dishes SET position = ? WHERE id = ? AND meal_id = ?", i, id, mealID); err != nil {
-			return fmt.Errorf("reorder dish: %w", err)
+	return s.inTx(ctx, "reorder dishes", func(tx *sql.Tx) error {
+		for i, id := range dishIDs {
+			if _, err := tx.ExecContext(ctx, "UPDATE meal_dishes SET position = ? WHERE id = ? AND meal_id = ?", i, id, mealID); err != nil {
+				return fmt.Errorf("reorder dish: %w", err)
+			}
 		}
-	}
 
-	if _, err := tx.ExecContext(ctx, "UPDATE meals SET revision = revision + 1, updated_at = ?, updated_by = ? WHERE id = ?",
-		formatTime(time.Now()), attributionActor(ctx), mealID); err != nil {
-		return fmt.Errorf("bump meal revision: %w", err)
-	}
-
-	if err := appendDomainEvent(ctx, tx, "meal_plan.entry.updated", scopeID(ctx), "meal", mealID, event.Payload{Revision: 0}); err != nil {
-		return operationError("ReorderDishes", err)
-	}
-
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit reorder dishes: %w", err)
-	}
-
-	return nil
+		return touchMeal(ctx, tx, mealID, time.Now())
+	})
 }
 
 func purgedDishes(ctx context.Context, tx *sql.Tx, table, parent, parentID string) ([]string, error) {
@@ -480,14 +346,7 @@ func purgedDishes(ctx context.Context, tx *sql.Tx, table, parent, parentID strin
 		return nil, fmt.Errorf("read purged dishes: %w", err)
 	}
 
-	return scanRows(rows, "purged dishes", func(rows *sql.Rows) (string, error) {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return id, fmt.Errorf("scan purged dish: %w", err)
-		}
-
-		return id, nil
-	})
+	return scanRows(rows, "purged dishes", scanColumn[string])
 }
 
 // replaceDishes keeps recipe_dish on purged dishes, which clients cannot resend.
@@ -525,21 +384,6 @@ func insertDishes(ctx context.Context, tx *sql.Tx, dishes []meal.Dish) error {
 }
 
 func insertDish(ctx context.Context, tx *sql.Tx, d meal.Dish) error {
-	var scaleValue any
-	if d.Scale != nil {
-		scaleValue = d.Scale.String()
-	}
-
-	var entryValue any
-	if d.EntryID != nil {
-		entryValue = string(*d.EntryID)
-	}
-
-	var revisionValue any
-	if d.RecipeRevision != nil {
-		revisionValue = *d.RecipeRevision
-	}
-
 	if err := checkDishReferences(ctx, tx, "meal_dishes", "meal_dish_plain_items", d.ID, d.EntryID, d.RecipeRevision, d.PlainItems); err != nil {
 		return err
 	}
@@ -547,7 +391,7 @@ func insertDish(ctx context.Context, tx *sql.Tx, d meal.Dish) error {
 	if _, err := tx.ExecContext(ctx, `
 		INSERT INTO meal_dishes (id, meal_id, entry_id, recipe_revision, display_name, scale, position, notes, leftover_of, recipe_dish)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		d.ID, d.MealID, entryValue, revisionValue, d.DisplayName, scaleValue, d.Position, d.Notes, d.LeftoverOf, d.EntryID != nil,
+		d.ID, d.MealID, d.EntryID, d.RecipeRevision, d.DisplayName, d.Scale, d.Position, d.Notes, d.LeftoverOf, d.EntryID != nil,
 	); err != nil {
 		return fmt.Errorf("insert dish: %w", err)
 	}
@@ -630,15 +474,15 @@ func claimError(err error, noun, id string) error {
 	return fmt.Errorf("%w: %s ID %q is already in use", meal.ErrInvalidMeal, noun, id)
 }
 
-func scanMealRow(row *sql.Row) (meal.Meal, error) {
+func scanMeal(row rowScanner) (meal.Meal, error) {
 	var (
-		m                    meal.Meal
-		dateValue            sql.NullString
+		m meal.Meal
+
 		mealType             string
 		createdAt, updatedAt string
 	)
 
-	if err := row.Scan(&m.ID, &m.LibraryID, &m.Name, &dateValue, &mealType, &m.Notes, &m.Revision, &createdAt, &updatedAt, &m.Skipped, &m.CreatedBy, &m.CreatedByName, &m.UpdatedBy, &m.UpdatedByName); err != nil {
+	if err := row.Scan(&m.ID, &m.LibraryID, &m.Name, &m.Date, &mealType, &m.Notes, &m.Revision, &createdAt, &updatedAt, &m.Skipped, &m.CreatedBy, &m.CreatedByName, &m.UpdatedBy, &m.UpdatedByName); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return meal.Meal{}, meal.ErrNotFound
 		}
@@ -646,158 +490,53 @@ func scanMealRow(row *sql.Row) (meal.Meal, error) {
 		return meal.Meal{}, fmt.Errorf("scan meal: %w", err)
 	}
 
-	if dateValue.Valid {
-		d := library.Date(dateValue.String)
-		m.Date = &d
-	}
-
 	m.MealType = meal.MealType(mealType)
-	m.CreatedAt, _ = time.Parse(time.RFC3339Nano, createdAt)
-	m.UpdatedAt, _ = time.Parse(time.RFC3339Nano, updatedAt)
+	m.CreatedAt, _ = parseTime(createdAt, "meal created_at")
+	m.UpdatedAt, _ = parseTime(updatedAt, "meal updated_at")
 
 	return m, nil
-}
-
-func scanMealRows(rows *sql.Rows) (meal.Meal, error) {
-	var (
-		m                    meal.Meal
-		dateValue            sql.NullString
-		mealType             string
-		createdAt, updatedAt string
-	)
-
-	if err := rows.Scan(&m.ID, &m.LibraryID, &m.Name, &dateValue, &mealType, &m.Notes, &m.Revision, &createdAt, &updatedAt, &m.Skipped, &m.CreatedBy, &m.CreatedByName, &m.UpdatedBy, &m.UpdatedByName); err != nil {
-		return meal.Meal{}, fmt.Errorf("scan meal: %w", err)
-	}
-
-	if dateValue.Valid {
-		d := library.Date(dateValue.String)
-		m.Date = &d
-	}
-
-	m.MealType = meal.MealType(mealType)
-	m.CreatedAt, _ = time.Parse(time.RFC3339Nano, createdAt)
-	m.UpdatedAt, _ = time.Parse(time.RFC3339Nano, updatedAt)
-
-	return m, nil
-}
-
-type dbQueryer interface {
-	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
-	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
-}
-
-func queryDishes(ctx context.Context, db dbQueryer, mealID string) ([]meal.Dish, error) {
-	rows, err := db.QueryContext(ctx, `
-		SELECT id, meal_id, entry_id, recipe_revision, display_name, scale, position, notes, leftover_of, `+dishRecipeStatusSQL+`, `+dishRecipeImageSQL+`
-		FROM meal_dishes WHERE meal_id = ? ORDER BY position`, mealID)
-	if err != nil {
-		return nil, fmt.Errorf("query dishes: %w", err)
-	}
-	defer rows.Close()
-
-	var dishes []meal.Dish
-
-	for rows.Next() {
-		d, err := scanDishRow(rows)
-		if err != nil {
-			return nil, operationError("queryDishes", err)
-		}
-
-		dishes = append(dishes, d)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate dishes: %w", err)
-	}
-
-	for i := range dishes {
-		items, err := queryPlainItems(ctx, db, mealPlainItems, dishes[i].ID)
-		if err != nil {
-			return nil, operationError("queryDishes", err)
-		}
-
-		dishes[i].PlainItems = items
-	}
-
-	if dishes == nil {
-		dishes = []meal.Dish{}
-	}
-
-	return dishes, nil
 }
 
 func queryDishesForMeals(ctx context.Context, db dbQueryer, mealIDs []string) (map[string][]meal.Dish, error) {
-	if len(mealIDs) == 0 {
-		return nil, nil
+	result := make(map[string][]meal.Dish, len(mealIDs))
+	for _, id := range mealIDs {
+		result[id] = []meal.Dish{}
 	}
 
-	placeholders := sqlPlaceholders(len(mealIDs))
+	filter := "(" + sqlPlaceholders(len(mealIDs)) + ")"
 
-	args := make([]any, len(mealIDs))
-	for i, id := range mealIDs {
-		args[i] = id
-	}
-
-	rows, err := db.QueryContext(ctx, `
+	err := readMealDishes(ctx, db, mealIDs,
+		`
 		SELECT id, meal_id, entry_id, recipe_revision, display_name, scale, position, notes, leftover_of, `+dishRecipeStatusSQL+`, `+dishRecipeImageSQL+`
-		FROM meal_dishes WHERE meal_id IN (`+placeholders+`) ORDER BY meal_id, position`, args...)
-	if err != nil {
-		return nil, fmt.Errorf("query dishes for meals: %w", err)
-	}
-	defer rows.Close()
-
-	result := make(map[string][]meal.Dish)
-
-	var allDishIDs []string
-
-	for rows.Next() {
-		d, err := scanDishRow(rows)
-		if err != nil {
-			return nil, operationError("queryDishesForMeals", err)
-		}
-
-		result[d.MealID] = append(result[d.MealID], d)
-		allDishIDs = append(allDishIDs, d.ID)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate dishes: %w", err)
-	}
-
-	if len(allDishIDs) > 0 {
-		itemMap, err := queryPlainItemsForDishes(ctx, db, mealPlainItems, allDishIDs)
-		if err != nil {
-			return nil, operationError("queryDishesForMeals", err)
-		}
-
-		for mealID, dishes := range result {
-			for i := range dishes {
-				if items, ok := itemMap[dishes[i].ID]; ok {
-					result[mealID][i].PlainItems = items
-				}
+		FROM meal_dishes WHERE meal_id IN `+filter+" ORDER BY meal_id, position",
+		"SELECT i.dish_id,i.id,i.name,i.quantity FROM meal_dish_plain_items i JOIN meal_dishes d ON d.id=i.dish_id WHERE d.meal_id IN "+filter,
+		func(row rowScanner, items map[string][]meal.PlainItem) error {
+			dish, err := scanDishRow(row)
+			if err != nil {
+				return err
 			}
-		}
+
+			dish.PlainItems = items[dish.ID]
+			result[dish.MealID] = append(result[dish.MealID], dish)
+
+			return nil
+		})
+	if err != nil {
+		return nil, err
 	}
 
 	return result, nil
 }
 
-func scanDishRow(rows *sql.Rows) (meal.Dish, error) {
+func scanDishRow(rows rowScanner) (meal.Dish, error) {
 	var (
-		d              meal.Dish
-		entryID        sql.NullString
+		d meal.Dish
+
 		recipeRevision sql.NullInt64
-		scale          sql.NullString
 	)
 
-	if err := rows.Scan(&d.ID, &d.MealID, &entryID, &recipeRevision, &d.DisplayName, &scale, &d.Position, &d.Notes, &d.LeftoverOf, &d.RecipeStatus, &d.RecipeImage); err != nil {
+	if err := rows.Scan(&d.ID, &d.MealID, &d.EntryID, &recipeRevision, &d.DisplayName, &d.Scale, &d.Position, &d.Notes, &d.LeftoverOf, &d.RecipeStatus, &d.RecipeImage); err != nil {
 		return meal.Dish{}, fmt.Errorf("scan dish: %w", err)
-	}
-
-	if entryID.Valid {
-		id := library.EntryID(entryID.String)
-		d.EntryID = &id
 	}
 
 	if recipeRevision.Valid {
@@ -809,73 +548,42 @@ func scanDishRow(rows *sql.Rows) (meal.Dish, error) {
 		d.RecipeRevision = &rev
 	}
 
-	if scale.Valid {
-		r := recipe.Rational(scale.String)
-		d.Scale = &r
-	}
-
 	return d, nil
 }
 
-type plainItemTable struct{ table, noun string }
-
-var (
-	mealPlainItems  = plainItemTable{"meal_dish_plain_items", "plain item"}
-	savedPlainItems = plainItemTable{"saved_meal_dish_plain_items", "saved plain item"}
-)
-
-func queryPlainItems(ctx context.Context, db dbQueryer, source plainItemTable, dishID string) ([]meal.PlainItem, error) {
-	rows, err := db.QueryContext(ctx, `SELECT id, name, quantity FROM `+source.table+` WHERE dish_id = ?`, dishID)
-	if err != nil {
-		return nil, fmt.Errorf("query %ss: %w", source.noun, err)
+func readMealDishes(ctx context.Context, db dbQueryer, mealIDs []string, dishesQuery, itemsQuery string, read func(rowScanner, map[string][]meal.PlainItem) error) error {
+	if len(mealIDs) == 0 {
+		return nil
 	}
 
-	return scanRows(rows, source.noun+"s", func(rows *sql.Rows) (meal.PlainItem, error) {
-		var pi meal.PlainItem
-		if err := rows.Scan(&pi.ID, &pi.Name, &pi.Quantity); err != nil {
-			return pi, fmt.Errorf("scan %s: %w", source.noun, err)
+	args := appendBindings(make([]any, 0, len(mealIDs)), mealIDs)
+	items := make(map[string][]meal.PlainItem)
+
+	err := visitQuery(ctx, db, "dish items", func(row rowScanner) error {
+		var (
+			dishID string
+			item   meal.PlainItem
+		)
+		if err := row.Scan(&dishID, &item.ID, &item.Name, &item.Quantity); err != nil {
+			return err
 		}
 
-		return pi, nil
-	})
+		items[dishID] = append(items[dishID], item)
+
+		return nil
+	}, itemsQuery, args...)
+	if err != nil {
+		return err
+	}
+
+	return visitQuery(ctx, db, "dishes", func(row rowScanner) error { return read(row, items) }, dishesQuery, args...)
 }
 
-func queryPlainItemsForDishes(ctx context.Context, db dbQueryer, source plainItemTable, dishIDs []string) (map[string][]meal.PlainItem, error) {
-	if len(dishIDs) == 0 {
-		return nil, nil
+func mealRevisionError(ctx context.Context, db rowQueryer, table, id string, expected uint64) error {
+	var current uint64
+	if err := db.QueryRowContext(ctx, "SELECT revision FROM "+table+" WHERE id=? AND library_id=?", id, scopeID(ctx)).Scan(&current); err != nil {
+		return meal.ErrNotFound
 	}
 
-	placeholders := sqlPlaceholders(len(dishIDs))
-
-	args := make([]any, len(dishIDs))
-	for i, id := range dishIDs {
-		args[i] = id
-	}
-
-	rows, err := db.QueryContext(ctx, `SELECT id, dish_id, name, quantity FROM `+source.table+` WHERE dish_id IN (`+placeholders+`)`, args...)
-	if err != nil {
-		return nil, fmt.Errorf("query %ss batch: %w", source.noun, err)
-	}
-	defer rows.Close()
-
-	result := make(map[string][]meal.PlainItem)
-
-	for rows.Next() {
-		var (
-			pi     meal.PlainItem
-			dishID string
-		)
-
-		if err := rows.Scan(&pi.ID, &dishID, &pi.Name, &pi.Quantity); err != nil {
-			return nil, fmt.Errorf("scan %s: %w", source.noun, err)
-		}
-
-		result[dishID] = append(result[dishID], pi)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate %ss batch: %w", source.noun, err)
-	}
-
-	return result, nil
+	return &meal.PreconditionError{MealID: id, Expected: expected, Current: current}
 }

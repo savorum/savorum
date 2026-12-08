@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -109,24 +110,14 @@ func (s *IntegrationStore) AutomationTargets(ctx context.Context, id string, off
 		return nil, operationError("AutomationTargets", err)
 	}
 
-	rows, err := s.db.QueryContext(ctx, `SELECT t.target_id,t.revision FROM automation_targets t JOIN automation_jobs a ON a.id=t.job_id WHERE t.job_id=? AND a.library_id=? AND a.actor_id=? AND a.expires_at>unixepoch() AND t.position>=? ORDER BY t.position`, id, scopeID(ctx), currentUserID(ctx), offset)
-	if err != nil {
-		return nil, operationError("AutomationTargets", err)
-	}
-	defer rows.Close()
-
-	targets := []automation.Target{}
-
-	for rows.Next() {
+	return queryPartialList(ctx, s.db, "AutomationTargets", `SELECT t.target_id,t.revision FROM automation_targets t JOIN automation_jobs a ON a.id=t.job_id WHERE t.job_id=? AND a.library_id=? AND a.actor_id=? AND a.expires_at>unixepoch() AND t.position>=? ORDER BY t.position`, func(row rowScanner) (automation.Target, error) {
 		var target automation.Target
-		if err := rows.Scan(&target.ID, &target.Revision); err != nil {
-			return nil, operationError("AutomationTargets", err)
+		if err := row.Scan(&target.ID, &target.Revision); err != nil {
+			return automation.Target{}, operationError("AutomationTargets", err)
 		}
 
-		targets = append(targets, target)
-	}
-
-	return targets, operationError("AutomationTargets", rows.Err())
+		return target, nil
+	}, id, scopeID(ctx), currentUserID(ctx), offset)
 }
 
 // AutomationJob rechecks current authority and creator scope, including downloads.
@@ -161,36 +152,11 @@ func (s *IntegrationStore) AutomationJob(ctx context.Context, id string) (automa
 
 // BeginAutomationItem records the in-flight item before executing its mutation.
 func (s *IntegrationStore) BeginAutomationItem(ctx context.Context, record *automation.Record, id string) error {
-	tx, err := s.db.BeginTx(ctx, nil)
+	err := s.inAutomationTx(ctx, record.Job.Kind, automationRole(record.Job.Kind), "BeginAutomationItem", func(tx *sql.Tx) error {
+		return updateAutomationRow(ctx, tx, `UPDATE automation_jobs SET revision=revision+1,record_json=json_set(record_json,'$.job.revision',revision+1,'$.in_flight_id',?) WHERE id=? AND library_id=? AND actor_id=? AND revision=? AND state='running' AND expires_at>unixepoch()`, id, record.Job.ID, scopeID(ctx), currentUserID(ctx), record.Job.Revision)
+	})
 	if err != nil {
-		return operationError("BeginAutomationItem", err)
-	}
-	defer tx.Rollback()
-
-	if err := s.authorizeScopeWith(ctx, tx, automationRole(record.Job.Kind)); err != nil {
-		return operationError("BeginAutomationItem", err)
-	}
-
-	if err := authorizeTokenCapability(ctx, tx, automationCapability(record.Job.Kind)); err != nil {
-		return operationError("BeginAutomationItem", err)
-	}
-
-	result, err := tx.ExecContext(ctx, `UPDATE automation_jobs SET revision=revision+1,record_json=json_set(record_json,'$.job.revision',revision+1,'$.in_flight_id',?) WHERE id=? AND library_id=? AND actor_id=? AND revision=? AND state='running' AND expires_at>unixepoch()`, id, record.Job.ID, scopeID(ctx), currentUserID(ctx), record.Job.Revision)
-	if err != nil {
-		return operationError("BeginAutomationItem", err)
-	}
-
-	n, err := result.RowsAffected()
-	if err != nil {
-		return operationError("BeginAutomationItem", err)
-	}
-
-	if n != 1 {
-		return automation.ErrState
-	}
-
-	if err := tx.Commit(); err != nil {
-		return operationError("BeginAutomationItem", err)
+		return err
 	}
 
 	record.Job.Revision++
@@ -205,20 +171,6 @@ func (s *IntegrationStore) FinishAutomationItem(ctx context.Context, record *aut
 		return automation.ErrState
 	}
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return operationError("FinishAutomationItem", err)
-	}
-	defer tx.Rollback()
-
-	if err := s.authorizeScopeWith(ctx, tx, automationRole(record.Job.Kind)); err != nil {
-		return operationError("FinishAutomationItem", err)
-	}
-
-	if err := authorizeTokenCapability(ctx, tx, automationCapability(record.Job.Kind)); err != nil {
-		return operationError("FinishAutomationItem", err)
-	}
-
 	position := record.Job.Finished
 	nextFinished := position + 1
 
@@ -227,39 +179,28 @@ func (s *IntegrationStore) FinishAutomationItem(ctx context.Context, record *aut
 		nextFailed++
 	}
 
-	query := `UPDATE automation_jobs SET revision=revision+1,record_json=json_set(record_json,'$.job.revision',revision+1,'$.in_flight_id','','$.job.finished',?,'$.failed',?`
-	args := []any{nextFinished, nextFailed}
+	err := s.inAutomationTx(ctx, record.Job.Kind, automationRole(record.Job.Kind), "FinishAutomationItem", func(tx *sql.Tx) error {
+		query := `UPDATE automation_jobs SET revision=revision+1,record_json=json_set(record_json,'$.job.revision',revision+1,'$.in_flight_id','','$.job.finished',?,'$.failed',?`
+		args := []any{nextFinished, nextFailed}
 
-	if record.Job.Kind == "bulk-book" {
-		query += `,'$.input.book_revision',?`
+		if record.Job.Kind == "bulk-book" {
+			query += `,'$.input.book_revision',?`
 
-		args = append(args, bookRevision)
-	}
+			args = append(args, bookRevision)
+		}
 
-	query += `) WHERE id=? AND library_id=? AND actor_id=? AND revision=? AND state='running' AND expires_at>unixepoch()`
+		query += `) WHERE id=? AND library_id=? AND actor_id=? AND revision=? AND state='running' AND expires_at>unixepoch()`
 
-	args = append(args, record.Job.ID, scopeID(ctx), currentUserID(ctx), record.Job.Revision)
+		args = append(args, record.Job.ID, scopeID(ctx), currentUserID(ctx), record.Job.Revision)
 
-	res, err := tx.ExecContext(ctx, query, args...)
+		if err := updateAutomationRow(ctx, tx, query, args...); err != nil {
+			return err
+		}
+
+		return insertAutomationResult(ctx, tx, record.Job.ID, position, result)
+	})
 	if err != nil {
-		return operationError("FinishAutomationItem", err)
-	}
-
-	n, err := res.RowsAffected()
-	if err != nil {
-		return operationError("FinishAutomationItem", err)
-	}
-
-	if n != 1 {
-		return automation.ErrState
-	}
-
-	if err := insertAutomationResult(ctx, tx, record.Job.ID, position, result); err != nil {
 		return err
-	}
-
-	if err := tx.Commit(); err != nil {
-		return operationError("FinishAutomationItem", err)
 	}
 
 	record.Job.Revision++
@@ -272,67 +213,46 @@ func (s *IntegrationStore) FinishAutomationItem(ctx context.Context, record *aut
 
 // SaveAutomationJob prevents a worker from overwriting cancellation or a commit.
 func (s *IntegrationStore) SaveAutomationJob(ctx context.Context, record *automation.Record, results ...automation.Result) error {
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return operationError("SaveAutomationJob", err)
-	}
-	defer tx.Rollback()
-
-	if err := s.authorizeScopeWith(ctx, tx, automationSaveRole(record)); err != nil {
-		return operationError("SaveAutomationJob", err)
-	}
-
-	if err := authorizeTokenCapability(ctx, tx, automationCapability(record.Job.Kind)); err != nil {
-		return operationError("SaveAutomationJob", err)
-	}
-
 	next := *record
 	next.Job.Revision++
 
-	if len(results) > next.Job.Finished {
-		return automation.ErrState
-	}
+	err := s.inAutomationTx(ctx, record.Job.Kind, automationSaveRole(record), "SaveAutomationJob", func(tx *sql.Tx) error {
+		if len(results) > next.Job.Finished {
+			return automation.ErrState
+		}
 
-	data, err := json.Marshal(next)
-	if err != nil {
-		return operationError("SaveAutomationJob", err)
-	}
+		data, err := json.Marshal(next)
+		if err != nil {
+			return fmt.Errorf("encode automation job: %w", err)
+		}
 
-	result, err := tx.ExecContext(ctx, `UPDATE automation_jobs SET state=?,revision=?,record_json=? WHERE id=? AND library_id=? AND actor_id=? AND revision=? AND expires_at>unixepoch()`, next.Job.State, next.Job.Revision, string(data), next.Job.ID, scopeID(ctx), currentUserID(ctx), record.Job.Revision)
-	if err != nil {
-		return operationError("SaveAutomationJob", err)
-	}
-
-	n, err := result.RowsAffected()
-	if err != nil {
-		return operationError("SaveAutomationJob", err)
-	}
-
-	if n != 1 {
-		return automation.ErrState
-	}
-
-	base := next.Job.Finished - len(results)
-	for i, item := range results {
-		if err := insertAutomationResult(ctx, tx, next.Job.ID, base+i, item); err != nil {
+		if err := updateAutomationRow(ctx, tx, `UPDATE automation_jobs SET state=?,revision=?,record_json=? WHERE id=? AND library_id=? AND actor_id=? AND revision=? AND expires_at>unixepoch()`, next.Job.State, next.Job.Revision, string(data), next.Job.ID, scopeID(ctx), currentUserID(ctx), record.Job.Revision); err != nil {
 			return err
 		}
-	}
 
-	if strings.HasPrefix(next.Job.Kind, "bulk-") && slices.Contains([]string{"completed", "completed-with-errors", "failed", "cancelled"}, next.Job.State) {
-		if _, err := tx.ExecContext(ctx, `DELETE FROM automation_targets WHERE job_id=?`, next.Job.ID); err != nil {
-			return operationError("SaveAutomationJob", err)
+		base := next.Job.Finished - len(results)
+		for i, item := range results {
+			if err := insertAutomationResult(ctx, tx, next.Job.ID, base+i, item); err != nil {
+				return err
+			}
 		}
-	}
 
-	if next.Job.Kind == "export" && (next.Job.State == "completed" || next.Job.State == "failed") {
-		if err := appendDomainEvent(ctx, tx, "export."+next.Job.State, scopeID(ctx), "export_job", next.Job.ID, event.Payload{State: next.Job.State}); err != nil {
-			return operationError("SaveAutomationJob", err)
+		if strings.HasPrefix(next.Job.Kind, "bulk-") && slices.Contains([]string{"completed", "completed-with-errors", "failed", "cancelled"}, next.Job.State) {
+			if _, err := tx.ExecContext(ctx, `DELETE FROM automation_targets WHERE job_id=?`, next.Job.ID); err != nil {
+				return fmt.Errorf("delete automation targets: %w", err)
+			}
 		}
-	}
 
-	if err := tx.Commit(); err != nil {
-		return operationError("SaveAutomationJob", err)
+		if next.Job.Kind == "export" && (next.Job.State == "completed" || next.Job.State == "failed") {
+			if err := appendDomainEvent(ctx, tx, "export."+next.Job.State, scopeID(ctx), "export_job", next.Job.ID, event.Payload{State: next.Job.State}); err != nil {
+				return err
+			}
+		}
+
+		return nil
+	})
+	if err != nil {
+		return err
 	}
 
 	*record = next
@@ -346,30 +266,21 @@ func (s *IntegrationStore) PendingAutomationJobs(ctx context.Context) ([]automat
 		return nil, err
 	}
 
-	rows, err := s.db.QueryContext(ctx, `SELECT record_json,credential_id FROM automation_jobs WHERE state='pending' AND expires_at>unixepoch() ORDER BY created_at,id LIMIT 2`)
-	if err != nil {
-		return nil, operationError("PendingAutomationJobs", err)
-	}
-	defer rows.Close()
-
-	result := []automation.Record{}
-
-	for rows.Next() {
+	return queryPartialList(ctx, s.db, "PendingAutomationJobs", `SELECT record_json,credential_id FROM automation_jobs WHERE state='pending' AND expires_at>unixepoch() ORDER BY created_at,id LIMIT 2`, func(row rowScanner) (automation.Record, error) {
 		var data, credential string
-		if err := rows.Scan(&data, &credential); err != nil {
-			return nil, operationError("PendingAutomationJobs", err)
+		if err := row.Scan(&data, &credential); err != nil {
+			return automation.Record{}, operationError("PendingAutomationJobs", err)
 		}
 
 		var record automation.Record
 		if err := json.Unmarshal([]byte(data), &record); err != nil {
-			return nil, operationError("PendingAutomationJobs", err)
+			return automation.Record{}, operationError("PendingAutomationJobs", err)
 		}
 
 		record.Actor.CredentialID = credential
-		result = append(result, record)
-	}
 
-	return result, operationError("PendingAutomationJobs", rows.Err())
+		return record, nil
+	})
 }
 
 // RecoverAutomationJobs leaves interrupted mutations explicit. Repeating them
@@ -401,24 +312,7 @@ func (s *IntegrationStore) ExpireAutomationJobs(ctx context.Context) ([]string, 
 		return []string{}, nil
 	}
 
-	rows, err := s.db.QueryContext(ctx, `DELETE FROM automation_jobs WHERE expires_at<=? RETURNING id`, now)
-	if err != nil {
-		return nil, operationError("ExpireAutomationJobs", err)
-	}
-	defer rows.Close()
-
-	ids := []string{}
-
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, operationError("ExpireAutomationJobs", err)
-		}
-
-		ids = append(ids, id)
-	}
-
-	return ids, operationError("ExpireAutomationJobs", rows.Err())
+	return queryPartialList(ctx, s.db, "ExpireAutomationJobs", `DELETE FROM automation_jobs WHERE expires_at<=? RETURNING id`, scanColumn[string], now)
 }
 
 func automationCapability(kind string) string {
@@ -443,35 +337,31 @@ func (s *IntegrationStore) FailAutomationJob(ctx context.Context, id string, rev
 		return err
 	}
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return operationError("begin refused job", err)
-	}
-	defer tx.Rollback()
+	return s.inTx(ctx, "refused job", func(tx *sql.Tx) error {
+		var kind, libraryID, actorID string
 
-	var kind, libraryID, actorID string
-
-	err = tx.QueryRowContext(ctx, `UPDATE automation_jobs SET state='failed',revision=revision+1,record_json=json_set(record_json,'$.job.state','failed','$.job.code',?,'$.job.revision',revision+1) WHERE id=? AND revision=? AND state IN ('pending','running') RETURNING kind,library_id,actor_id`, code, id, revision).Scan(&kind, &libraryID, &actorID)
-	if errors.Is(err, sql.ErrNoRows) {
-		return automation.ErrState
-	}
-
-	if err != nil {
-		return operationError("record refused job", err)
-	}
-
-	if _, err := tx.ExecContext(ctx, `DELETE FROM automation_targets WHERE job_id=?`, id); err != nil {
-		return operationError("delete refused job targets", err)
-	}
-
-	if kind == "export" {
-		factContext := identity.WithPrincipal(ctx, identity.Principal{UserID: actorID})
-		if err := appendDomainEvent(factContext, tx, "export.failed", libraryID, "export_job", id, event.Payload{State: "failed"}); err != nil {
-			return err
+		err := tx.QueryRowContext(ctx, `UPDATE automation_jobs SET state='failed',revision=revision+1,record_json=json_set(record_json,'$.job.state','failed','$.job.code',?,'$.job.revision',revision+1) WHERE id=? AND revision=? AND state IN ('pending','running') RETURNING kind,library_id,actor_id`, code, id, revision).Scan(&kind, &libraryID, &actorID)
+		if errors.Is(err, sql.ErrNoRows) {
+			return automation.ErrState
 		}
-	}
 
-	return operationError("commit refused job", tx.Commit())
+		if err != nil {
+			return operationError("record refused job", err)
+		}
+
+		if _, err := tx.ExecContext(ctx, `DELETE FROM automation_targets WHERE job_id=?`, id); err != nil {
+			return operationError("delete refused job targets", err)
+		}
+
+		if kind == "export" {
+			factContext := identity.WithPrincipal(ctx, identity.Principal{UserID: actorID})
+			if err := appendDomainEvent(factContext, tx, "export.failed", libraryID, "export_job", id, event.Payload{State: "failed"}); err != nil {
+				return err
+			}
+		}
+
+		return nil
+	})
 }
 
 func automationRole(kind string) access.Role {
@@ -488,4 +378,36 @@ func automationSaveRole(record *automation.Record) access.Role {
 	}
 
 	return automationRole(record.Job.Kind)
+}
+
+func (s *IntegrationStore) inAutomationTx(ctx context.Context, kind string, role access.Role, operation string, write func(*sql.Tx) error) error {
+	return s.inTx(ctx, operation, func(tx *sql.Tx) error {
+		if err := s.authorizeScopeWith(ctx, tx, role); err != nil {
+			return operationError(operation, err)
+		}
+
+		if err := authorizeTokenCapability(ctx, tx, automationCapability(kind)); err != nil {
+			return operationError(operation, err)
+		}
+
+		return operationError(operation, write(tx))
+	})
+}
+
+func updateAutomationRow(ctx context.Context, tx *sql.Tx, query string, args ...any) error {
+	result, err := tx.ExecContext(ctx, query, args...)
+	if err != nil {
+		return operationError("update automation job", err)
+	}
+
+	n, err := result.RowsAffected()
+	if err != nil {
+		return operationError("read automation update count", err)
+	}
+
+	if n != 1 {
+		return automation.ErrState
+	}
+
+	return nil
 }

@@ -58,14 +58,7 @@ var (
 	plannedDishes = dishTable{
 		owners: `SELECT DISTINCT meal_id FROM meal_dishes WHERE entry_id = ? AND display_name = ?`,
 		rename: `UPDATE meal_dishes SET display_name = ? WHERE entry_id = ? AND display_name = ?`,
-		touch: func(ctx context.Context, transaction *sql.Tx, id string, at time.Time) error {
-			if _, err := transaction.ExecContext(ctx, `UPDATE meals SET revision = revision + 1, updated_at = ?, updated_by = ? WHERE id = ?`,
-				formatTime(at), attributionActor(ctx), id); err != nil {
-				return fmt.Errorf("bump renamed meal revision: %w", err)
-			}
-
-			return appendDomainEvent(ctx, transaction, "meal_plan.entry.updated", scopeID(ctx), "meal", id, event.Payload{})
-		},
+		touch:  touchMeal,
 	}
 	savedDishes = dishTable{
 		owners: `SELECT DISTINCT saved_meal_id FROM saved_meal_dishes WHERE entry_id = ? AND display_name = ?`,
@@ -86,21 +79,10 @@ func renameDishes(ctx context.Context, transaction *sql.Tx, table dishTable, ent
 	if err != nil {
 		return nil, fmt.Errorf("find dishes named after recipe: %w", err)
 	}
-	defer rows.Close()
 
-	var owners []string
-
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, fmt.Errorf("scan dish owner: %w", err)
-		}
-
-		owners = append(owners, id)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate dish owners: %w", err)
+	owners, err := scanRows(rows, "dish owners", scanColumn[string])
+	if err != nil {
+		return nil, err
 	}
 
 	if len(owners) == 0 {
@@ -112,4 +94,13 @@ func renameDishes(ctx context.Context, transaction *sql.Tx, table dishTable, ent
 	}
 
 	return owners, nil
+}
+
+func touchMeal(ctx context.Context, transaction *sql.Tx, id string, at time.Time) error {
+	if _, err := transaction.ExecContext(ctx, `UPDATE meals SET revision = revision + 1, updated_at = ?, updated_by = ? WHERE id = ?`,
+		formatTime(at), attributionActor(ctx), id); err != nil {
+		return fmt.Errorf("bump meal revision: %w", err)
+	}
+
+	return appendDomainEvent(ctx, transaction, "meal_plan.entry.updated", scopeID(ctx), "meal", id, event.Payload{})
 }

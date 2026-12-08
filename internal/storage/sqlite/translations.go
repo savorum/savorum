@@ -17,7 +17,7 @@ func (s *LibraryStore) TranslationMembers(ctx context.Context) ([]library.Transl
 		return nil, fmt.Errorf("library access: %w", err)
 	}
 
-	rows, err := s.db.QueryContext(ctx, `
+	return queryList(ctx, s.db, "translation members", `
 		WITH declaring AS (
 			SELECT document_id, translations_json FROM library_recipes
 			WHERE library_id = ? AND deleted_at IS NULL AND translations_json <> '[]'
@@ -29,41 +29,29 @@ func (s *LibraryStore) TranslationMembers(ctx context.Context) ([]library.Transl
 		FROM library_recipes
 		WHERE library_id = ? AND deleted_at IS NULL
 		  AND (translations_json <> '[]' OR document_id IN (SELECT document_id FROM named))
-		ORDER BY created_at, id`, scopeID(ctx), scopeID(ctx))
-	if err != nil {
-		return nil, fmt.Errorf("query translation members: %w", err)
-	}
-	defer rows.Close()
-
-	members := []library.TranslationMember{}
-
-	for rows.Next() {
+		ORDER BY created_at, id`, func(row rowScanner) (library.TranslationMember, error) {
 		var (
 			member    library.TranslationMember
 			links     string
 			createdAt string
 		)
-		if err := rows.Scan(&member.ID, &member.DocumentID, &member.Title, &member.Language, &links, &createdAt); err != nil {
-			return nil, fmt.Errorf("scan translation member: %w", err)
+		if err := row.Scan(&member.ID, &member.DocumentID, &member.Title, &member.Language, &links, &createdAt); err != nil {
+			return library.TranslationMember{}, fmt.Errorf("scan translation member: %w", err)
 		}
 
 		if err := json.Unmarshal([]byte(links), &member.Links); err != nil {
-			return nil, fmt.Errorf("decode translations of %s: %w", member.ID, err)
+			return library.TranslationMember{}, fmt.Errorf("decode translations of %s: %w", member.ID, err)
 		}
+
+		var err error
 
 		member.CreatedAt, err = time.Parse(time.RFC3339Nano, createdAt)
 		if err != nil {
-			return nil, fmt.Errorf("parse creation time of %s: %w", member.ID, err)
+			return library.TranslationMember{}, fmt.Errorf("parse creation time of %s: %w", member.ID, err)
 		}
 
-		members = append(members, member)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate translation members: %w", err)
-	}
-
-	return members, nil
+		return member, nil
+	}, scopeID(ctx), scopeID(ctx))
 }
 
 var _ library.TranslationRepository = (*LibraryStore)(nil)

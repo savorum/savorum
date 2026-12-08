@@ -6,7 +6,7 @@ import (
 	"github.com/savorum/savorum/internal/identity"
 )
 
-func requireRecentSession(ctx context.Context, q accessQueryer, userID, sessionID string) error {
+func requireRecentSession(ctx context.Context, q rowQueryer, userID, sessionID string) error {
 	var count int
 
 	err := q.QueryRowContext(ctx, `SELECT count(*) FROM browser_sessions b JOIN users u ON u.id=b.user_id WHERE b.id=? AND b.user_id=? AND b.created_at>=unixepoch()-300 AND b.created_at<=unixepoch()+60 AND `+liveBrowserSession, sessionID, userID).Scan(&count)
@@ -21,7 +21,7 @@ func requireRecentSession(ctx context.Context, q accessQueryer, userID, sessionI
 	return nil
 }
 
-func authorizeLinkSession(ctx context.Context, q accessQueryer, userID string) error {
+func authorizeLinkSession(ctx context.Context, q rowQueryer, userID string) error {
 	if userID == "" {
 		return nil
 	}

@@ -14,7 +14,7 @@ import (
 
 // CreateTag stores a new tag.
 func (s *LibraryStore) CreateTag(ctx context.Context, tag library.Tag) error {
-	return s.inAuthorizedTx(ctx, access.Editor, "commit creation", func(tx *sql.Tx) error {
+	return s.inAuthorizedTx(ctx, access.Editor, "creation", func(tx *sql.Tx) error {
 		if err := recordCreation(ctx, tx, tag.ID); err != nil {
 			return err
 		}
@@ -62,27 +62,11 @@ func (s *LibraryStore) ListTags(ctx context.Context) ([]library.Tag, error) {
 		return nil, err
 	}
 
-	rows, err := s.db.QueryContext(ctx, `
+	result, err := queryList(ctx, s.db, "tags", `
 		SELECT id, name, COALESCE(color, ''), revision, created_at, updated_at
-		FROM tags WHERE library_id=? ORDER BY name COLLATE NOCASE, id`, scopeID(ctx))
+		FROM tags WHERE library_id=? ORDER BY name COLLATE NOCASE, id`, scanTag, scopeID(ctx))
 	if err != nil {
-		return nil, fmt.Errorf("query tags: %w", err)
-	}
-	defer rows.Close()
-
-	result := []library.Tag{}
-
-	for rows.Next() {
-		tag, err := scanTag(rows)
-		if err != nil {
-			return nil, fmt.Errorf("scan tag: %w", err)
-		}
-
-		result = append(result, tag)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate tags: %w", err)
+		return nil, err
 	}
 
 	counts, err := s.labelCounts(ctx, "recipe_tags", "tag_id")
@@ -139,61 +123,17 @@ func (s *LibraryStore) ReplaceTag(ctx context.Context, expectedRevision uint64, 
 // DeleteTag removes a tag, and takes it off every recipe that carries it, when
 // its revision matches expectedRevision.
 func (s *LibraryStore) DeleteTag(ctx context.Context, id string, expectedRevision uint64, timestamp time.Time) error {
-	return s.deleteTaxonomy(ctx, taxonomyDeletion{"tags", "recipe_tags", "tag_id", "tag", "DELETE FROM recipe_tags WHERE tag_id = ?", "DELETE FROM tags WHERE id = ? AND revision = ?"}, id, expectedRevision, timestamp)
+	return s.removeTaxonomy(ctx, tagTaxonomy, id, expectedRevision, nil, timestamp)
 }
 
 // MergeTag replaces a tag with targetID when the source revision matches.
 func (s *LibraryStore) MergeTag(ctx context.Context, id string, expectedRevision uint64, targetID string, timestamp time.Time) error {
-	if err := s.scopedObject(ctx, "tags", targetID, access.Editor); err != nil {
-		return err
-	}
-
-	if err := s.scopedObject(ctx, "tags", id, access.Editor); err != nil {
-		return err
-	}
-
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin tag merge: %w", err)
-	}
-	defer tx.Rollback()
-
-	if err := requireTaxonomyRevision(ctx, tx, "tags", id, expectedRevision); err != nil {
-		return err
-	}
-
-	if err := requireTaxonomyTarget(ctx, tx, "tags", targetID); err != nil {
-		return err
-	}
-
-	if err := advanceAssignedOrganizationRevisions(ctx, tx, "recipe_tags", "tag_id", id, timestamp); err != nil {
-		return err
-	}
-
-	if _, err := tx.ExecContext(ctx, `
-		INSERT OR IGNORE INTO recipe_tags (entry_id, tag_id)
-		SELECT entry_id, ? FROM recipe_tags WHERE tag_id = ?`, targetID, id); err != nil {
-		return fmt.Errorf("move tag assignments: %w", err)
-	}
-
-	if _, err := tx.ExecContext(ctx, "DELETE FROM recipe_tags WHERE tag_id = ?", id); err != nil {
-		return fmt.Errorf("delete merged tag assignments: %w", err)
-	}
-
-	if _, err := tx.ExecContext(ctx, "DELETE FROM tags WHERE id = ? AND revision = ?", id, expectedRevision); err != nil {
-		return fmt.Errorf("delete merged tag: %w", err)
-	}
-
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit tag merge: %w", err)
-	}
-
-	return nil
+	return s.removeTaxonomy(ctx, tagTaxonomy, id, expectedRevision, &targetID, timestamp)
 }
 
 // CreateFacet stores a new facet.
 func (s *LibraryStore) CreateFacet(ctx context.Context, facet library.Facet) error {
-	return s.inAuthorizedTx(ctx, access.Editor, "commit creation", func(tx *sql.Tx) error {
+	return s.inAuthorizedTx(ctx, access.Editor, "creation", func(tx *sql.Tx) error {
 		if err := recordCreation(ctx, tx, facet.ID); err != nil {
 			return err
 		}
@@ -252,25 +192,9 @@ func (s *LibraryStore) ListFacets(ctx context.Context, kind library.FacetKind) (
 
 	query += " ORDER BY kind, name COLLATE NOCASE, id"
 
-	rows, err := s.db.QueryContext(ctx, query, args...)
+	result, err := queryList(ctx, s.db, "facets", query, scanFacet, args...)
 	if err != nil {
-		return nil, fmt.Errorf("query facets: %w", err)
-	}
-	defer rows.Close()
-
-	result := []library.Facet{}
-
-	for rows.Next() {
-		facet, err := scanFacet(rows)
-		if err != nil {
-			return nil, fmt.Errorf("scan facet: %w", err)
-		}
-
-		result = append(result, facet)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate facets: %w", err)
+		return nil, err
 	}
 
 	counts, err := s.labelCounts(ctx, "recipe_facets", "facet_id")
@@ -327,108 +251,63 @@ func (s *LibraryStore) ReplaceFacet(ctx context.Context, expectedRevision uint64
 // DeleteFacet removes a facet, and takes it off every recipe that carries it,
 // when its revision matches expectedRevision.
 func (s *LibraryStore) DeleteFacet(ctx context.Context, id string, expectedRevision uint64, timestamp time.Time) error {
-	return s.deleteTaxonomy(ctx, taxonomyDeletion{"facets", "recipe_facets", "facet_id", "facet", "DELETE FROM recipe_facets WHERE facet_id = ?", "DELETE FROM facets WHERE id = ? AND revision = ?"}, id, expectedRevision, timestamp)
+	return s.removeTaxonomy(ctx, facetTaxonomy, id, expectedRevision, nil, timestamp)
 }
 
-type taxonomyDeletion struct{ table, assignments, column, noun, deleteAssignments, deleteRow string }
+type taxonomyTable struct{ table, assignments, column string }
 
-func (s *LibraryStore) deleteTaxonomy(ctx context.Context, kind taxonomyDeletion, id string, expectedRevision uint64, timestamp time.Time) error {
+var (
+	tagTaxonomy   = taxonomyTable{"tags", "recipe_tags", "tag_id"}
+	facetTaxonomy = taxonomyTable{"facets", "recipe_facets", "facet_id"}
+)
+
+//nolint:gosec // Only tagTaxonomy and facetTaxonomy supply SQL identifiers.
+func (s *LibraryStore) removeTaxonomy(ctx context.Context, kind taxonomyTable, id string, expected uint64, target *string, at time.Time) error {
+	if target != nil {
+		if err := s.scopedObject(ctx, kind.table, *target, access.Editor); err != nil {
+			return err
+		}
+	}
+
 	if err := s.scopedObject(ctx, kind.table, id, access.Editor); err != nil {
 		return err
 	}
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin %s deletion: %w", kind.noun, err)
-	}
-	defer tx.Rollback()
+	return s.inTx(ctx, "remove "+kind.table, func(tx *sql.Tx) error {
+		if err := requireTaxonomyRevision(ctx, tx, kind.table, id, expected); err != nil {
+			return err
+		}
 
-	if err := requireTaxonomyRevision(ctx, tx, kind.table, id, expectedRevision); err != nil {
-		return err
-	}
+		if target != nil {
+			if err := kind.checkMergeTarget(ctx, tx, id, *target); err != nil {
+				return err
+			}
+		}
 
-	if err := advanceAssignedOrganizationRevisions(ctx, tx, kind.assignments, kind.column, id, timestamp); err != nil {
-		return err
-	}
+		if err := advanceAssignedOrganizationRevisions(ctx, tx, kind.assignments, kind.column, id, at); err != nil {
+			return err
+		}
 
-	if _, err := tx.ExecContext(ctx, kind.deleteAssignments, id); err != nil {
-		return fmt.Errorf("delete %s assignments: %w", kind.noun, err)
-	}
+		if target != nil {
+			move := "INSERT OR IGNORE INTO " + kind.assignments + " (entry_id," + kind.column + ") SELECT entry_id,? FROM " + kind.assignments + " WHERE " + kind.column + "=?"
+			if _, err := tx.ExecContext(ctx, move, *target, id); err != nil {
+				return fmt.Errorf("move %s assignments: %w", kind.table, err)
+			}
+		}
 
-	if _, err := tx.ExecContext(ctx, kind.deleteRow, id, expectedRevision); err != nil {
-		return fmt.Errorf("delete %s: %w", kind.noun, err)
-	}
+		if _, err := tx.ExecContext(ctx, "DELETE FROM "+kind.assignments+" WHERE "+kind.column+"=?", id); err != nil {
+			return fmt.Errorf("remove %s assignments: %w", kind.table, err)
+		}
 
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit %s deletion: %w", kind.noun, err)
-	}
+		_, err := tx.ExecContext(ctx, "DELETE FROM "+kind.table+" WHERE id=? AND revision=?", id, expected)
 
-	return nil
+		return operationError("remove "+kind.table, err)
+	})
 }
 
 // MergeFacet replaces a facet with targetID when the source revision matches.
 func (s *LibraryStore) MergeFacet(ctx context.Context, id string, expectedRevision uint64, targetID string, timestamp time.Time) error {
-	if err := s.scopedObject(ctx, "facets", targetID, access.Editor); err != nil {
-		return err
-	}
-
-	if err := s.scopedObject(ctx, "facets", id, access.Editor); err != nil {
-		return err
-	}
-
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin facet merge: %w", err)
-	}
-	defer tx.Rollback()
-
-	var (
-		sourceKind, targetKind library.FacetKind
-		current                uint64
-	)
-	if err := tx.QueryRowContext(ctx, "SELECT kind, revision FROM facets WHERE id = ?", id).Scan(&sourceKind, &current); errors.Is(err, sql.ErrNoRows) {
-		return library.ErrNotFound
-	} else if err != nil {
-		return fmt.Errorf("read source facet: %w", err)
-	}
-
-	if current != expectedRevision {
-		return &library.PreconditionError{Expected: expectedRevision, Current: current}
-	}
-
-	if err := tx.QueryRowContext(ctx, "SELECT kind FROM facets WHERE id = ?", targetID).Scan(&targetKind); errors.Is(err, sql.ErrNoRows) {
-		return library.ErrNotFound
-	} else if err != nil {
-		return fmt.Errorf("read target facet: %w", err)
-	}
-
-	if sourceKind != targetKind {
-		return library.ErrConflict
-	}
-
-	if err := advanceAssignedOrganizationRevisions(ctx, tx, "recipe_facets", "facet_id", id, timestamp); err != nil {
-		return err
-	}
-
-	if _, err := tx.ExecContext(ctx, `
-		INSERT OR IGNORE INTO recipe_facets (entry_id, facet_id)
-		SELECT entry_id, ? FROM recipe_facets WHERE facet_id = ?`, targetID, id); err != nil {
-		return fmt.Errorf("move facet assignments: %w", err)
-	}
-
-	if _, err := tx.ExecContext(ctx, "DELETE FROM recipe_facets WHERE facet_id = ?", id); err != nil {
-		return fmt.Errorf("delete merged facet assignments: %w", err)
-	}
-
-	if _, err := tx.ExecContext(ctx, "DELETE FROM facets WHERE id = ? AND revision = ?", id, expectedRevision); err != nil {
-		return fmt.Errorf("delete merged facet: %w", err)
-	}
-
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit facet merge: %w", err)
-	}
-
-	return nil
+	return s.removeTaxonomy(ctx, facetTaxonomy, id, expectedRevision, &targetID, timestamp)
 }
 
 func requireTaxonomyRevision(ctx context.Context, tx *sql.Tx, table, id string, expected uint64) error {
@@ -448,16 +327,28 @@ func requireTaxonomyRevision(ctx context.Context, tx *sql.Tx, table, id string, 
 	return nil
 }
 
-func requireTaxonomyTarget(ctx context.Context, tx *sql.Tx, table, id string) error {
-	var exists int
+func (kind taxonomyTable) checkMergeTarget(ctx context.Context, tx *sql.Tx, id, target string) error {
+	query := "SELECT 1 FROM tags WHERE id=?"
+	args := []any{target}
 
-	query := "SELECT EXISTS(SELECT 1 FROM " + table + " WHERE id = ?)"
-	if err := tx.QueryRowContext(ctx, query, id).Scan(&exists); err != nil {
+	if kind == facetTaxonomy {
+		query = "SELECT kind=(SELECT kind FROM facets WHERE id=?) FROM facets WHERE id=?"
+		args = []any{id, target}
+	}
+
+	var compatible bool
+
+	err := tx.QueryRowContext(ctx, query, args...).Scan(&compatible)
+	if errors.Is(err, sql.ErrNoRows) {
+		return library.ErrNotFound
+	}
+
+	if err != nil {
 		return fmt.Errorf("read taxonomy merge target: %w", err)
 	}
 
-	if exists == 0 {
-		return library.ErrNotFound
+	if !compatible {
+		return library.ErrConflict
 	}
 
 	return nil
@@ -475,7 +366,7 @@ func advanceAssignedOrganizationRevisions(ctx context.Context, tx *sql.Tx, assig
 	return nil
 }
 
-func scanTag(source scanner) (library.Tag, error) {
+func scanTag(source rowScanner) (library.Tag, error) {
 	var (
 		tag                  library.Tag
 		createdAt, updatedAt string
@@ -486,20 +377,20 @@ func scanTag(source scanner) (library.Tag, error) {
 
 	var err error
 
-	tag.CreatedAt, err = time.Parse(time.RFC3339Nano, createdAt)
+	tag.CreatedAt, err = parseTime(createdAt, "tag created_at")
 	if err != nil {
-		return library.Tag{}, fmt.Errorf("parse tag created_at: %w", err)
+		return library.Tag{}, err
 	}
 
-	tag.UpdatedAt, err = time.Parse(time.RFC3339Nano, updatedAt)
+	tag.UpdatedAt, err = parseTime(updatedAt, "tag updated_at")
 	if err != nil {
-		return library.Tag{}, fmt.Errorf("parse tag updated_at: %w", err)
+		return library.Tag{}, err
 	}
 
 	return tag, nil
 }
 
-func scanFacet(source scanner) (library.Facet, error) {
+func scanFacet(source rowScanner) (library.Facet, error) {
 	var (
 		facet                library.Facet
 		createdAt, updatedAt string
@@ -510,14 +401,14 @@ func scanFacet(source scanner) (library.Facet, error) {
 
 	var err error
 
-	facet.CreatedAt, err = time.Parse(time.RFC3339Nano, createdAt)
+	facet.CreatedAt, err = parseTime(createdAt, "facet created_at")
 	if err != nil {
-		return library.Facet{}, fmt.Errorf("parse facet created_at: %w", err)
+		return library.Facet{}, err
 	}
 
-	facet.UpdatedAt, err = time.Parse(time.RFC3339Nano, updatedAt)
+	facet.UpdatedAt, err = parseTime(updatedAt, "facet updated_at")
 	if err != nil {
-		return library.Facet{}, fmt.Errorf("parse facet updated_at: %w", err)
+		return library.Facet{}, err
 	}
 
 	return facet, nil
@@ -557,17 +448,17 @@ func (s *LibraryStore) labelCounts(ctx context.Context, table, column string) (m
 	return counts, nil
 }
 
-func tagConflict(ctx context.Context, db accessQueryer, tag library.Tag) error {
+func tagConflict(ctx context.Context, db rowQueryer, tag library.Tag) error {
 	return nameConflict(ctx, db, `SELECT EXISTS (SELECT 1 FROM tags WHERE library_id = ? AND normalized_name = ? AND id <> ?)`,
 		scopeID(ctx), library.NormalizeName(tag.Name), tag.ID)
 }
 
-func facetConflict(ctx context.Context, db accessQueryer, facet library.Facet) error {
+func facetConflict(ctx context.Context, db rowQueryer, facet library.Facet) error {
 	return nameConflict(ctx, db, `SELECT EXISTS (SELECT 1 FROM facets WHERE library_id = ? AND kind = ? AND normalized_name = ? AND id <> ?)`,
 		scopeID(ctx), facet.Kind, library.NormalizeName(facet.Value), facet.ID)
 }
 
-func nameConflict(ctx context.Context, db accessQueryer, query string, args ...any) error {
+func nameConflict(ctx context.Context, db rowQueryer, query string, args ...any) error {
 	var taken bool
 	if err := db.QueryRowContext(ctx, query, args...).Scan(&taken); err != nil {
 		return fmt.Errorf("check name conflict: %w", err)

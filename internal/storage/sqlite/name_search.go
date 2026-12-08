@@ -48,10 +48,7 @@ func (s *LibraryStore) expandNameSearch(ctx context.Context, search library.Sear
 }
 
 func (s *LibraryStore) nameTermAlternatives(ctx context.Context, word string, keys []string) ([]string, error) {
-	args := []any{scopeID(ctx)}
-	for _, key := range keys {
-		args = append(args, key)
-	}
+	args := appendBindings([]any{scopeID(ctx)}, keys)
 
 	args = append(args, authorCandidateLimit)
 	placeholders := sqlPlaceholders(len(keys))

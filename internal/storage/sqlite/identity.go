@@ -75,31 +75,18 @@ func (s *AccountStore) Users(ctx context.Context) ([]identity.User, error) {
 		return nil, err
 	}
 
-	rows, err := s.db.QueryContext(ctx, `SELECT id,display_name,instance_admin,status,created_at FROM users ORDER BY created_at,id`)
-	if err != nil {
-		return nil, fmt.Errorf("list users: %w", err)
-	}
-	defer rows.Close()
-
-	users := []identity.User{}
-
-	for rows.Next() {
+	return queryList(ctx, s.db, "users", `SELECT id,display_name,instance_admin,status,created_at FROM users ORDER BY created_at,id`, func(row rowScanner) (identity.User, error) {
 		var u identity.User
 
 		var created int64
-		if err := rows.Scan(&u.UserID, &u.DisplayName, &u.InstanceAdmin, &u.Status, &created); err != nil {
-			return nil, fmt.Errorf("scan user: %w", err)
+		if err := row.Scan(&u.UserID, &u.DisplayName, &u.InstanceAdmin, &u.Status, &created); err != nil {
+			return identity.User{}, fmt.Errorf("scan user: %w", err)
 		}
 
 		u.CreatedAt = time.Unix(created, 0).UTC()
-		users = append(users, u)
-	}
 
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate users: %w", err)
-	}
-
-	return users, nil
+		return u, nil
+	})
 }
 
 // BootstrapAdmin explicitly claims the local-mode account; only instance CLI calls this.
@@ -118,52 +105,44 @@ func (s *AccountStore) BootstrapAdmin(ctx context.Context, login, display, passw
 		return identity.Principal{}, fmt.Errorf("hash password: %w", err)
 	}
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return identity.Principal{}, fmt.Errorf("begin bootstrap: %w", err)
-	}
-	defer tx.Rollback()
+	return inTxResult(ctx, s.core, "bootstrap", func(tx *sql.Tx) (identity.Principal, error) {
+		var count int
+		if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM users u JOIN identities i ON u.id=i.user_id WHERE u.instance_admin=1 AND u.status='active' AND i.enabled=1`).Scan(&count); err != nil {
+			return identity.Principal{}, fmt.Errorf("check administrators: %w", err)
+		}
 
-	var count int
-	if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM users u JOIN identities i ON u.id=i.user_id WHERE u.instance_admin=1 AND u.status='active' AND i.enabled=1`).Scan(&count); err != nil {
-		return identity.Principal{}, fmt.Errorf("check administrators: %w", err)
-	}
+		if count != 0 {
+			return identity.Principal{}, identity.ErrConflict
+		}
 
-	if count != 0 {
-		return identity.Principal{}, identity.ErrConflict
-	}
+		var id string
+		if err := tx.QueryRowContext(ctx, `SELECT id FROM users WHERE local_mode=1 AND status='active'`).Scan(&id); err != nil {
+			return identity.Principal{}, fmt.Errorf("find local account: %w", err)
+		}
 
-	var id string
-	if err := tx.QueryRowContext(ctx, `SELECT id FROM users WHERE local_mode=1 AND status='active'`).Scan(&id); err != nil {
-		return identity.Principal{}, fmt.Errorf("find local account: %w", err)
-	}
+		if strings.TrimSpace(display) == "" {
+			display = login
+		}
 
-	if strings.TrimSpace(display) == "" {
-		display = login
-	}
+		display, err = identity.NormalizeDisplayName(display)
+		if err != nil {
+			return identity.Principal{}, err
+		}
 
-	display, err = identity.NormalizeDisplayName(display)
-	if err != nil {
-		return identity.Principal{}, err
-	}
+		if _, err := tx.ExecContext(ctx, `UPDATE users SET display_name=?,instance_admin=1,updated_at=unixepoch() WHERE id=?`, display, id); err != nil {
+			return identity.Principal{}, fmt.Errorf("claim local account: %w", err)
+		}
 
-	if _, err := tx.ExecContext(ctx, `UPDATE users SET display_name=?,instance_admin=1,updated_at=unixepoch() WHERE id=?`, display, id); err != nil {
-		return identity.Principal{}, fmt.Errorf("claim local account: %w", err)
-	}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO identities(user_id,provider,provider_subject,password_hash,password_changed_at) VALUES(?,'local',?,?,unixepoch())`, id, login, hash); err != nil {
+			return identity.Principal{}, fmt.Errorf("create administrator identity: %w", err)
+		}
 
-	if _, err := tx.ExecContext(ctx, `INSERT INTO identities(user_id,provider,provider_subject,password_hash,password_changed_at) VALUES(?,'local',?,?,unixepoch())`, id, login, hash); err != nil {
-		return identity.Principal{}, fmt.Errorf("create administrator identity: %w", err)
-	}
+		if err := auditIdentity(ctx, tx, "instance-owner", id, "bootstrap"); err != nil {
+			return identity.Principal{}, err
+		}
 
-	if err := auditIdentity(ctx, tx, "instance-owner", id, "bootstrap"); err != nil {
-		return identity.Principal{}, err
-	}
-
-	if err := tx.Commit(); err != nil {
-		return identity.Principal{}, fmt.Errorf("commit bootstrap: %w", err)
-	}
-
-	return identity.Principal{UserID: id, DisplayName: display, InstanceAdmin: true}, nil
+		return identity.Principal{UserID: id, DisplayName: display, InstanceAdmin: true}, nil
+	})
 }
 
 // CreateLocalUser creates an ordinary account; actor must be an active administrator.
@@ -187,45 +166,37 @@ func (s *AccountStore) CreateLocalUser(ctx context.Context, actor, login, displa
 		return identity.Principal{}, err
 	}
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return identity.Principal{}, fmt.Errorf("begin user creation: %w", err)
-	}
-	defer tx.Rollback()
+	return inTxResult(ctx, s.core, "user creation", func(tx *sql.Tx) (identity.Principal, error) {
+		if err := requireAdmin(ctx, tx, actor); err != nil {
+			return identity.Principal{}, err
+		}
 
-	if err := requireAdmin(ctx, tx, actor); err != nil {
-		return identity.Principal{}, err
-	}
+		if strings.TrimSpace(display) == "" {
+			display = login
+		}
 
-	if strings.TrimSpace(display) == "" {
-		display = login
-	}
+		display, err = identity.NormalizeDisplayName(display)
+		if err != nil {
+			return identity.Principal{}, err
+		}
 
-	display, err = identity.NormalizeDisplayName(display)
-	if err != nil {
-		return identity.Principal{}, err
-	}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO users(id,display_name,created_at,updated_at) VALUES(?,?,unixepoch(),unixepoch())`, id, display); err != nil {
+			return identity.Principal{}, fmt.Errorf("create user: %w", err)
+		}
 
-	if _, err := tx.ExecContext(ctx, `INSERT INTO users(id,display_name,created_at,updated_at) VALUES(?,?,unixepoch(),unixepoch())`, id, display); err != nil {
-		return identity.Principal{}, fmt.Errorf("create user: %w", err)
-	}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO identities(user_id,provider,provider_subject,password_hash,password_changed_at) VALUES(?,'local',?,?,unixepoch())`, id, login, hash); err != nil {
+			return identity.Principal{}, fmt.Errorf("create local identity: %w", err)
+		}
 
-	if _, err := tx.ExecContext(ctx, `INSERT INTO identities(user_id,provider,provider_subject,password_hash,password_changed_at) VALUES(?,'local',?,?,unixepoch())`, id, login, hash); err != nil {
-		return identity.Principal{}, fmt.Errorf("create local identity: %w", err)
-	}
+		if err := auditIdentity(ctx, tx, actor, id, "create-user"); err != nil {
+			return identity.Principal{}, err
+		}
 
-	if err := auditIdentity(ctx, tx, actor, id, "create-user"); err != nil {
-		return identity.Principal{}, err
-	}
-
-	if err := tx.Commit(); err != nil {
-		return identity.Principal{}, fmt.Errorf("commit user creation: %w", err)
-	}
-
-	return identity.Principal{UserID: id, DisplayName: display}, nil
+		return identity.Principal{UserID: id, DisplayName: display}, nil
+	})
 }
 
-func requireAdmin(ctx context.Context, queryer accessQueryer, actor string) error {
+func requireAdmin(ctx context.Context, queryer rowQueryer, actor string) error {
 	var count int
 	if err := queryer.QueryRowContext(ctx, `SELECT count(*) FROM users WHERE id=? AND instance_admin=1 AND status='active'`, actor).Scan(&count); err != nil {
 		return fmt.Errorf("check administrator: %w", err)
@@ -415,43 +386,31 @@ func (s *AccountStore) replacePassword(ctx context.Context, actor, userID, passw
 		return fmt.Errorf("hash password: %w", err)
 	}
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin password reset: %w", err)
-	}
-	defer tx.Rollback()
-
-	if admin {
-		if err := requireAdmin(ctx, tx, actor); err != nil {
-			return err
+	return s.inTx(ctx, "password reset", func(tx *sql.Tx) error {
+		if admin {
+			if err := requireAdmin(ctx, tx, actor); err != nil {
+				return err
+			}
 		}
-	}
 
-	result, err := tx.ExecContext(ctx, `UPDATE identities SET password_hash=?,password_changed_at=unixepoch(),enabled=1 WHERE user_id=? AND provider='local'`, hash, userID)
-	if err != nil {
-		return fmt.Errorf("replace password: %w", err)
-	}
+		result, err := tx.ExecContext(ctx, `UPDATE identities SET password_hash=?,password_changed_at=unixepoch(),enabled=1 WHERE user_id=? AND provider='local'`, hash, userID)
+		if err != nil {
+			return fmt.Errorf("replace password: %w", err)
+		}
 
-	n, err := result.RowsAffected()
-	if err != nil {
-		return fmt.Errorf("count password changes: %w", err)
-	}
+		n, err := result.RowsAffected()
+		if err != nil {
+			return fmt.Errorf("count password changes: %w", err)
+		}
 
-	if n == 0 {
-		return identity.ErrConflict
-	}
+		if n == 0 {
+			return identity.ErrConflict
+		}
 
-	if _, err := tx.ExecContext(ctx, `UPDATE browser_sessions SET revoked_at=unixepoch(),revocation_reason='password-change' WHERE user_id=? AND revoked_at IS NULL`, userID); err != nil {
-		return fmt.Errorf("revoke password sessions: %w", err)
-	}
+		if _, err := tx.ExecContext(ctx, `UPDATE browser_sessions SET revoked_at=unixepoch(),revocation_reason='password-change' WHERE user_id=? AND revoked_at IS NULL`, userID); err != nil {
+			return fmt.Errorf("revoke password sessions: %w", err)
+		}
 
-	if err := auditIdentity(ctx, tx, actor, userID, "password-reset"); err != nil {
-		return err
-	}
-
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit password reset: %w", err)
-	}
-
-	return nil
+		return auditIdentity(ctx, tx, actor, userID, "password-reset")
+	})
 }

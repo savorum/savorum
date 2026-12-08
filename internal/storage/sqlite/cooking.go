@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"time"
 
 	"github.com/savorum/savorum/internal/access"
 
@@ -36,7 +35,7 @@ func (s *LibraryStore) ListCookings(ctx context.Context, recipeID, userID string
 		return library.CookingHistory{}, library.ErrNotFound
 	}
 
-	history := library.CookingHistory{EntryID: library.EntryID(recipeID), Records: []library.CookingRecord{}}
+	history := library.CookingHistory{EntryID: library.EntryID(recipeID)}
 
 	var lastCooked sql.NullString
 	if err := s.db.QueryRowContext(ctx, `
@@ -64,43 +63,26 @@ func (s *LibraryStore) ListCookings(ctx context.Context, recipeID, userID string
 	if err != nil {
 		return library.CookingHistory{}, fmt.Errorf("list imported cook-count baselines: %w", err)
 	}
-	defer baselineRows.Close()
 
-	for baselineRows.Next() {
+	history.ImportedBaselines, err = scanRows(baselineRows, "imported cook-count baselines", func(row rowScanner) (library.ImportedCookCountBaseline, error) {
 		var item library.ImportedCookCountBaseline
-		if err := baselineRows.Scan(&item.Count, &item.Source, &item.SourceKey); err != nil {
-			return library.CookingHistory{}, fmt.Errorf("scan imported cook-count baseline: %w", err)
-		}
 
-		history.ImportedBaselines = append(history.ImportedBaselines, item)
+		err := row.Scan(&item.Count, &item.Source, &item.SourceKey)
+
+		return item, operationError("scan imported cook-count baseline", err)
+	})
+	if err != nil {
+		return library.CookingHistory{}, err
 	}
 
-	if err := baselineRows.Err(); err != nil {
-		return library.CookingHistory{}, fmt.Errorf("iterate imported cook-count baselines: %w", err)
-	}
-
-	rows, err := s.db.QueryContext(ctx, `
+	history.Records, err = queryList(ctx, s.db, "cookings", `
 		SELECT id, session_id, cooked_on, cooked_time, note, scale, created_at
 		FROM recipe_cookings
 		WHERE entry_id = ? AND user_id = ?
 		ORDER BY cooked_on DESC, cooked_time DESC, id DESC
-		LIMIT ? OFFSET ?`, recipeID, userID, options.Limit, options.Offset)
+		LIMIT ? OFFSET ?`, scanCooking, recipeID, userID, options.Limit, options.Offset)
 	if err != nil {
-		return library.CookingHistory{}, fmt.Errorf("query cookings: %w", err)
-	}
-	defer rows.Close()
-
-	for rows.Next() {
-		record, err := scanCooking(rows)
-		if err != nil {
-			return library.CookingHistory{}, err
-		}
-
-		history.Records = append(history.Records, record)
-	}
-
-	if err := rows.Err(); err != nil {
-		return library.CookingHistory{}, fmt.Errorf("iterate cookings: %w", err)
+		return library.CookingHistory{}, err
 	}
 
 	return history, nil
@@ -182,7 +164,7 @@ func (s *LibraryStore) RecordCooking(ctx context.Context, recipeID, userID strin
 		INSERT INTO recipe_cookings (id, entry_id, user_id, session_id, cooked_on, cooked_time, note, scale, created_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		record.ID, recipeID, userID, nullableSessionID(record.SessionID), record.CookedOn.String(), record.CookedTime, record.Note,
-		nullableRational(record.Scale), formatTime(record.CreatedAt)); err != nil {
+		record.Scale, formatTime(record.CreatedAt)); err != nil {
 		if record.SessionID != nil {
 			row := tx.QueryRowContext(ctx, `
 				SELECT id, session_id, cooked_on, cooked_time, note, scale, created_at
@@ -211,7 +193,7 @@ func (s *LibraryStore) ReplaceCooking(ctx context.Context, recipeID, userID stri
 	result, err := s.db.ExecContext(ctx, `
 		UPDATE recipe_cookings SET cooked_on = ?, cooked_time = ?, note = ?, scale = ?
 		WHERE id = ? AND entry_id = ? AND user_id = ?`,
-		record.CookedOn.String(), record.CookedTime, record.Note, nullableRational(record.Scale), record.ID, recipeID, userID)
+		record.CookedOn.String(), record.CookedTime, record.Note, record.Scale, record.ID, recipeID, userID)
 	if err != nil {
 		return library.CookingRecord{}, fmt.Errorf("update cooking: %w", err)
 	}
@@ -259,10 +241,6 @@ func (s *LibraryStore) DeleteCooking(ctx context.Context, recipeID, userID, cook
 	return nil
 }
 
-type rowScanner interface {
-	Scan(destination ...any) error
-}
-
 func scanCooking(row rowScanner) (library.CookingRecord, error) {
 	var (
 		record                         library.CookingRecord
@@ -284,9 +262,9 @@ func scanCooking(row rowScanner) (library.CookingRecord, error) {
 	record.CookedOn = library.Date(cookedOn.String)
 	record.Scale = rationalOrNil(scale)
 
-	parsed, err := time.Parse(time.RFC3339Nano, createdAt.String)
+	parsed, err := parseTime(createdAt.String, "cooking created_at")
 	if err != nil {
-		return library.CookingRecord{}, fmt.Errorf("parse cooking created_at: %w", err)
+		return library.CookingRecord{}, err
 	}
 
 	record.CreatedAt = parsed

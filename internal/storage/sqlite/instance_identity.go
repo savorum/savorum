@@ -81,7 +81,7 @@ func (s *InstanceStore) InstanceID(ctx context.Context) (string, error) {
 		return "", fmt.Errorf("generate instance ID: %w", err)
 	}
 
-	createdAt := time.Now().UTC().Format(time.RFC3339Nano)
+	createdAt := formatTime(time.Now())
 
 	_, err = s.db.ExecContext(ctx, `
 		INSERT INTO instance_identity (singleton, instance_id, created_at)

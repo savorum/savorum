@@ -12,6 +12,14 @@ import (
 	sqliteCode "modernc.org/sqlite/lib"
 )
 
+func nullIfEmpty(value string) any {
+	if value == "" {
+		return nil
+	}
+
+	return value
+}
+
 func nullableString(value string) any {
 	if strings.TrimSpace(value) == "" {
 		return nil
@@ -46,36 +54,12 @@ func parseNullableTime(raw sql.NullString, field string) (*time.Time, error) {
 		return nil, nil
 	}
 
-	parsed, err := time.Parse(time.RFC3339Nano, raw.String)
+	parsed, err := parseTime(raw.String, field)
 	if err != nil {
-		return nil, fmt.Errorf("parse %s: %w", field, err)
+		return nil, err
 	}
 
 	return &parsed, nil
-}
-
-func nullableUint64(value *uint64) any {
-	if value == nil {
-		return nil
-	}
-
-	return *value
-}
-
-func nullableRating(value *uint8) any {
-	if value == nil {
-		return nil
-	}
-
-	return *value
-}
-
-func nullableRational(value *recipe.Rational) any {
-	if value == nil {
-		return nil
-	}
-
-	return value.String()
 }
 
 func rationalOrNil(value sql.NullString) *recipe.Rational {
