@@ -31,6 +31,8 @@ func TestCalendarFeedsPublishRotateAndRevoke(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	closeServices(t, application)
+
 	call := func(method, path string, body any) *httptest.ResponseRecorder {
 		t.Helper()
 

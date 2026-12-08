@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/savorum/savorum/internal/storage/sqlite"
@@ -125,21 +126,21 @@ func (s Stores) complete() bool {
 
 // Application groups the services required to run Savorum.
 type Application struct {
-	Webhooks   *webhook.Service
-	Automation *automation.Service
 	Handler    http.Handler
 	OpenAPI    huma.API
-	// Renderer is held so a caller that wants printing to be ready before the
-	// first request can prepare it, and so it can be released on shutdown.
-	Renderer *typst.Renderer
-	// ImportJobs is held because it owns work that outlives requests. A caller
-	// must recover interrupted jobs before serving and close it on shutdown,
-	// so an import is never left recorded as running by a process that stopped.
-	ImportJobs *importjob.Service
-	// Exchange is held so photographs imports deferred can be fetched and
-	// closed on shutdown.
-	Exchange *exchange.Service
-	Printing *print.Service
+	webhooks   *webhook.Service
+	automation *automation.Service
+	renderer   *typst.Renderer
+	importJobs *importjob.Service
+	exchange   *exchange.Service
+	printing   *print.Service
+
+	mu           sync.Mutex
+	cancel       context.CancelFunc
+	workers      sync.WaitGroup
+	workerErrors chan error
+	closed       bool
+	shutdownErr  error
 }
 
 // Options supplies optional application capabilities at the composition root.
@@ -334,7 +335,7 @@ func New(stores Stores, catalog recipe.UnitCatalog, options Options) (*Applicati
 
 	ready = true
 
-	return &Application{Automation: automationService, Webhooks: webhooks, Handler: handler, OpenAPI: openAPI, Renderer: renderer, ImportJobs: jobs, Exchange: exchanger, Printing: printer}, nil
+	return &Application{workerErrors: make(chan error, 1), automation: automationService, webhooks: webhooks, Handler: handler, OpenAPI: openAPI, renderer: renderer, importJobs: jobs, exchange: exchanger, printing: printer}, nil
 }
 
 // printCatalog resolves the unit catalog printing converts through. The

@@ -217,6 +217,8 @@ func newNativeFixture(t *testing.T) *nativeFixture {
 		t.Fatal(err)
 	}
 
+	closeServices(t, application)
+
 	secured := httpsecurity.NewHandler(contracttest.Handler(t, application.Handler), httpsecurity.Options{ApplicationOrigin: func(context.Context) (string, error) { return publicURL, nil }})
 	handler.Store(&secured)
 

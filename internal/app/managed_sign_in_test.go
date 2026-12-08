@@ -37,7 +37,8 @@ func TestManagedWebAndNativeSignInUseOrdinaryLocalSessions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
+
+	t.Cleanup(func() { _ = db.Close() })
 
 	public, key, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
@@ -150,6 +151,8 @@ func TestManagedWebAndNativeSignInUseOrdinaryLocalSessions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	closeServices(t, application)
 
 	if application.OpenAPI.OpenAPI().Components.SecuritySchemes["browserSession"].Name != "__Host-savorum_session" {
 		t.Fatal("hosted OpenAPI selected legacy cookie")

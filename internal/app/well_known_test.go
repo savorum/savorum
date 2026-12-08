@@ -53,6 +53,8 @@ func TestWellKnownEndpoint(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	closeServices(t, application)
+
 	// GET /.well-known/savorum without any credentials (must succeed even with AuthEnabled=true)
 	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/.well-known/savorum", nil)
 	rec := httptest.NewRecorder()

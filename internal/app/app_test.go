@@ -2,11 +2,13 @@ package app_test
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/savorum/savorum/internal/app"
 	"github.com/savorum/savorum/internal/devtools/contracttest"
@@ -45,6 +47,8 @@ func TestApplicationSeparatesAPIAndWebFallbacks(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	closeServices(t, application)
+
 	apiRequest := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/v1/not-a-route", nil)
 	apiResponse := httptest.NewRecorder()
 	contracttest.Handler(t, application.Handler).ServeHTTP(apiResponse, apiRequest)
@@ -81,6 +85,8 @@ func TestApplicationSecurityPolicyCoversAPIAndWebResponses(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	closeServices(t, application)
+
 	handler := httpsecurity.NewHandler(contracttest.Handler(t, application.Handler), httpsecurity.Options{})
 
 	for _, target := range []string{"/", "/api/v1/health", "/api/v1/not-a-route"} {
@@ -116,7 +122,7 @@ func TestTheConfiguredPrintRecipeLimitIsReportedAndEnforced(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	t.Cleanup(func() { _ = application.Renderer.Close() })
+	closeServices(t, application)
 
 	capabilities := httptest.NewRecorder()
 	contracttest.Handler(t, application.Handler).ServeHTTP(capabilities, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/v1/capabilities", nil))
@@ -141,5 +147,53 @@ func TestTheConfiguredPrintRecipeLimitIsReportedAndEnforced(t *testing.T) {
 		if response.Code != test.status {
 			t.Errorf("printing %s: status %d, want %d: %s", test.recipes, response.Code, test.status, response.Body.String())
 		}
+	}
+}
+
+type unavailableAutomationStore struct {
+	app.IntegrationStore
+	err error
+}
+
+func (s unavailableAutomationStore) RecoverAutomationJobs(context.Context) error { return s.err }
+
+func TestWorkerFailureCanBeObservedBeforeShutdown(t *testing.T) {
+	db, err := sqlitetest.Open(t.Context(), filepath.Join(t.TempDir(), "library.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() { _ = db.Close() })
+
+	stores := app.SQLite(db.DB)
+	failure := errors.New("automation recovery failed")
+	stores.Integrations = unavailableAutomationStore{stores.Integrations, failure}
+
+	application, err := app.New(stores, units.DefaultCatalog(), app.Options{AutomationDirectory: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	closeServices(t, application)
+
+	if err := application.Start(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+
+	select {
+	case err := <-application.WorkerErrors():
+		if !errors.Is(err, failure) {
+			t.Fatalf("worker error = %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("automation failure was not reported")
+	}
+
+	if err := application.Shutdown(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := db.Ping(t.Context()); err != nil {
+		t.Fatalf("caller-owned database: %v", err)
 	}
 }

@@ -47,8 +47,11 @@ func TestSeededBrowseWorkload(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer application.Renderer.Close()
-	defer application.ImportJobs.Close()
+	defer func() {
+		if err := application.Shutdown(context.Background()); err != nil {
+			t.Error(err)
+		}
+	}()
 	// Exercise the request resolver, rather than passing the seeder's principal
 	// to the read: both sides must independently choose the same persisted user.
 	if err := requestScaleEndpoint(ctx, application, 100, "/api/v1/recipes?q=favorite%3Atrue&limit=50", fixtureLabelCounts(100)); err != nil {
