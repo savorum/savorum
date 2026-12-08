@@ -95,25 +95,25 @@ test("loading more imports and refreshing keeps one row per job", async ({ page 
   await expect(page.getByRole("link", { name: /recipe-1\.json/ })).toBeVisible()
   for (const count of [50, 75, 100, 125, 130]) {
     await page.getByRole("button", { name: "Load more imports" }).click()
-    await expect(page.locator('ul[aria-label="Import jobs"] > li')).toHaveCount(count)
+    await expect(page.locator('ul[aria-label="Imports"] > li')).toHaveCount(count)
   }
   await expect(page.getByRole("link", { name: /recipe-130\.json/ })).toBeVisible()
-  expect(await page.locator('ul[aria-label="Import jobs"] > li').count()).toBe(130)
+  expect(await page.locator('ul[aria-label="Imports"] > li').count()).toBe(130)
   expect(
     await page
-      .locator('ul[aria-label="Import jobs"] a')
+      .locator('ul[aria-label="Imports"] a')
       .evaluateAll((links) => new Set(links.map((link) => link.getAttribute("href"))).size),
   ).toBe(130)
 
   await expect(page.getByRole("button", { name: "Refresh imports" })).toHaveCount(0)
-  const firstLink = page.locator('ul[aria-label="Import jobs"] a').first()
+  const firstLink = page.locator('ul[aria-label="Imports"] a').first()
   await expect(firstLink).toContainText("Importing")
   await firstLink.evaluate((node) => node.setAttribute("data-identity-check", "stable-job-link"))
   completed = true
   await expect(firstLink).toContainText("imported", { timeout: 10_000 })
-  await expect(page.locator('ul[aria-label="Import jobs"] > li')).toHaveCount(130)
-  await expect(page.locator('ul[aria-label="Import jobs"] a').first()).toContainText("imported")
-  await expect(page.locator('ul[aria-label="Import jobs"] a').first()).toHaveAttribute(
+  await expect(page.locator('ul[aria-label="Imports"] > li')).toHaveCount(130)
+  await expect(page.locator('ul[aria-label="Imports"] a').first()).toContainText("imported")
+  await expect(page.locator('ul[aria-label="Imports"] a').first()).toHaveAttribute(
     "data-identity-check",
     "stable-job-link",
   )
@@ -163,7 +163,7 @@ test("a slow final batch keeps elapsed time without an indefinite estimate", asy
   await page.clock.runFor(4_000)
   finished = 100
   await page.clock.runFor(1_000)
-  await expect(page.getByText("Batch 5 of 5", { exact: true })).toBeVisible()
+  await expect(page.getByText("100 of 124 recipes", { exact: true }).first()).toBeVisible()
   await expect(page.getByText(/about .* left/)).toBeVisible()
   await page.clock.runFor(60_000)
   await expect(page.getByText(/about .* left/)).toHaveCount(0)
@@ -184,7 +184,6 @@ test("the bar is the places a cook reads from and the rest is grouped by what it
   await expect(primary.getByRole("link", { name: "Imports", exact: true })).toHaveCount(0)
   await page.getByRole("button", { name: "Add recipes", exact: true }).click()
   const menu = page.getByRole("menu")
-  await expect(menu.getByRole("group", { name: "Bring recipes in", exact: true })).toBeVisible()
   for (const name of [/^From a file/, /^From a website/, /^From text/, "Recent imports"])
     await expect(
       menu.getByRole("menuitem", { name, exact: name === "Recent imports" }),

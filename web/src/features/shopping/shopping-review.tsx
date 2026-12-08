@@ -225,11 +225,7 @@ export function ShoppingReview(props: { input: ReviewInput; close(): void }) {
               </Button>
             </>
           }
-        >
-          <p role="status" class={css({ marginTop: "4" })}>
-            {m.shopping_added_hint()}
-          </p>
-        </Dialog>
+        />
       }
     >
       <Dialog

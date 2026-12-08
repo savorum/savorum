@@ -327,7 +327,7 @@ export function StepDetails(props: {
           label={m.step_details_ingredients_used_in_this_step()}
           hint={
             props.ingredients.length > 0
-              ? m.step_details_choose_the_ingredients_a_cook_should_have_alongside_thi()
+              ? undefined
               : m.step_details_add_ingredients_to_the_recipe_first_then_associate_them()
           }
         >
@@ -542,7 +542,7 @@ export function StepDetails(props: {
           label={m.step_details_photos_of_this_step()}
           hint={
             props.photos.length > 0
-              ? m.step_details_choose_a_recipe_photo_or_attach_another_without_leaving()
+              ? undefined
               : m.step_details_attach_a_photo_here_and_it_will_also_be_available_to_th()
           }
         >

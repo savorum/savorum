@@ -86,7 +86,6 @@ export function SavedMeals(props: {
       <h2 id="saved-meals-heading" class={css({ srOnly: true })}>
         {m.plan_saved_combinations()}
       </h2>
-      <p class={tiles.lede}>{m.plan_saved_hint()}</p>
       <ChangeError error={error()} fallback={m.plan_create_failed()} />
       <Show when={saved.error}>
         <ErrorState

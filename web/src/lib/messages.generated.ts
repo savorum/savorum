@@ -9,9 +9,6 @@ export const _root_skip_to_main_content: Messages["_root_skip_to_main_content"] 
 export const account_activity_heading: Messages["account_activity_heading"] = /* @__PURE__ */ localized("account_activity_heading", () => {
 	return /** @type {LocalizedString} */ (`Library activity`)
 })
-export const account_admin_active: Messages["account_admin_active"] = /* @__PURE__ */ localized("account_admin_active", () => {
-	return /** @type {LocalizedString} */ (`Active`)
-})
 export const account_admin_audit_lede: Messages["account_admin_audit_lede"] = /* @__PURE__ */ localized("account_admin_audit_lede", () => {
 	return /** @type {LocalizedString} */ (`Security and destructive operations across this instance.`)
 })
@@ -118,10 +115,10 @@ export const account_admin_mapping_group: Messages["account_admin_mapping_group"
 	return /** @type {LocalizedString} */ (`Exact external group`)
 })
 export const account_admin_mapping_group_hint: Messages["account_admin_mapping_group_hint"] = /* @__PURE__ */ localized("account_admin_mapping_group_hint", () => {
-	return /** @type {LocalizedString} */ (`Group values are provider-specific: the same text from two providers is a different authority.`)
+	return /** @type {LocalizedString} */ (`Group names are matched per sign-in provider.`)
 })
 export const account_admin_mapping_hint: Messages["account_admin_mapping_hint"] = /* @__PURE__ */ localized("account_admin_mapping_hint", () => {
-	return /** @type {LocalizedString} */ (`Each rule owns its own grant. Manual memberships are kept.`)
+	return /** @type {LocalizedString} */ (`Removing a rule removes only the access it gave. People you added by hand keep their access.`)
 })
 export const account_admin_mapping_library: Messages["account_admin_mapping_library"] = /* @__PURE__ */ localized("account_admin_mapping_library", () => {
 	return /** @type {LocalizedString} */ (`Library`)
@@ -214,7 +211,7 @@ export const account_admin_recover_library: Messages["account_admin_recover_libr
 	return /** @type {LocalizedString} */ (`Library identifier`)
 })
 export const account_admin_recover_library_hint: Messages["account_admin_recover_library_hint"] = /* @__PURE__ */ localized("account_admin_recover_library_hint", () => {
-	return /** @type {LocalizedString} */ (`An administrator is not a member of the library being recovered, so it is named by the identifier that appears in audit history.`)
+	return /** @type {LocalizedString} */ (`Libraries you aren’t a member of are listed by the ID shown in the activity log.`)
 })
 export const account_admin_recover_owner: Messages["account_admin_recover_owner"] = /* @__PURE__ */ localized("account_admin_recover_owner", () => {
 	return /** @type {LocalizedString} */ (`New owner`)
@@ -367,7 +364,7 @@ export const account_audit_hint: Messages["account_audit_hint"] = /* @__PURE__ *
 	return /** @type {LocalizedString} */ (`Newest first. Times use your preferred timezone.`)
 })
 export const account_audit_identifier_hint: Messages["account_audit_identifier_hint"] = /* @__PURE__ */ localized("account_audit_identifier_hint", () => {
-	return /** @type {LocalizedString} */ (`Identifiers are the stable record. Names are shown where this view can read them.`)
+	return /** @type {LocalizedString} */ (`Some entries show an ID when the name is no longer available.`)
 })
 export const account_audit_imports: Messages["account_audit_imports"] = /* @__PURE__ */ localized("account_audit_imports", () => {
 	return /** @type {LocalizedString} */ (`Imports`)
@@ -832,7 +829,7 @@ export const account_overview_sign_out: Messages["account_overview_sign_out"] = 
 	return /** @type {LocalizedString} */ (`Sign out`)
 })
 export const account_overview_sign_out_hint: Messages["account_overview_sign_out_hint"] = /* @__PURE__ */ localized("account_overview_sign_out_hint", () => {
-	return /** @type {LocalizedString} */ (`Signing out ends this browser's session. Other browsers stay signed in until you revoke them in sign-in and security.`)
+	return /** @type {LocalizedString} */ (`Signs you out of this browser only. Other browsers and devices stay signed in.`)
 })
 export const account_overview_signed_in_as: Messages["account_overview_signed_in_as"] = /* @__PURE__ */ localized("account_overview_signed_in_as", (i) => {
 	return /** @type {LocalizedString} */ (`Signed in as ${i?.name}.`)
@@ -1072,7 +1069,7 @@ export const account_sign_in_title: Messages["account_sign_in_title"] = /* @__PU
 	return /** @type {LocalizedString} */ (`Sign in to Savorum`)
 })
 export const account_sign_out_local_work: Messages["account_sign_out_local_work"] = /* @__PURE__ */ localized("account_sign_out_local_work", () => {
-	return /** @type {LocalizedString} */ (`Signing out removes cooking progress, timers, recipe drafts, and shopping changes saved only on this device. To keep unsent shopping changes, cancel and wait until Shopping says Changes saved.`)
+	return /** @type {LocalizedString} */ (`Signing out removes cooking progress, timers, recipe drafts, and shopping changes saved only on this device. To keep unsent shopping changes, cancel and wait until Shopping stops showing Syncing.`)
 })
 export const account_state_the_request_could_not_be_completed: Messages["account_state_the_request_could_not_be_completed"] = /* @__PURE__ */ localized("account_state_the_request_could_not_be_completed", () => {
 	return /** @type {LocalizedString} */ (`The request could not be completed.`)
@@ -1219,11 +1216,11 @@ export const api_error_unavailable: Messages["api_error_unavailable"] = /* @__PU
 	return /** @type {LocalizedString} */ (`The service is temporarily unavailable. Try again shortly.`)
 })
 export const api_export_asset_unavailable: Messages["api_export_asset_unavailable"] = /* @__PURE__ */ localized("api_export_asset_unavailable", (i) => {
-	if (i?.reason === "missing") return /** @type {LocalizedString} */ (`“${i?.title}” references a file that is not in this library. Export needs every file a recipe references, so nothing was written.`);
-	if (i?.reason === "storage-disabled") return /** @type {LocalizedString} */ (`“${i?.title}” references a file, but this instance stores no files. Export needs every file a recipe references, so nothing was written.`);
-	if (i?.reason === "size-mismatch") return /** @type {LocalizedString} */ (`“${i?.title}” references a file whose size does not match the recipe. Export needs every file a recipe references, so nothing was written.`);
-	if (i?.reason === "integrity") return /** @type {LocalizedString} */ (`“${i?.title}” references a file that failed its integrity check. Export needs every file a recipe references, so nothing was written.`);
-	return /** @type {LocalizedString} */ (`“${i?.title}” references a file that could not be read. Export needs every file a recipe references, so nothing was written.`)
+	if (i?.reason === "missing") return /** @type {LocalizedString} */ (`“${i?.title}” has a photo that is missing from this library, so nothing was exported.`);
+	if (i?.reason === "storage-disabled") return /** @type {LocalizedString} */ (`“${i?.title}” has a photo, but this library stores no photos, so nothing was exported.`);
+	if (i?.reason === "size-mismatch") return /** @type {LocalizedString} */ (`“${i?.title}” has a photo that couldn’t be verified, so nothing was exported.`);
+	if (i?.reason === "integrity") return /** @type {LocalizedString} */ (`“${i?.title}” has a photo that couldn’t be verified, so nothing was exported.`);
+	return /** @type {LocalizedString} */ (`“${i?.title}” has a photo that couldn’t be read, so nothing was exported.`)
 })
 export const api_problem_access_denied: Messages["api_problem_access_denied"] = /* @__PURE__ */ localized("api_problem_access_denied", () => {
 	return /** @type {LocalizedString} */ (`You do not have permission for this operation`)
@@ -1238,10 +1235,10 @@ export const api_problem_administrator_required: Messages["api_problem_administr
 	return /** @type {LocalizedString} */ (`Only an instance administrator can make this change.`)
 })
 export const api_problem_asset_derivative_unavailable: Messages["api_problem_asset_derivative_unavailable"] = /* @__PURE__ */ localized("api_problem_asset_derivative_unavailable", () => {
-	return /** @type {LocalizedString} */ (`The asset format cannot produce a safe presentation image`)
+	return /** @type {LocalizedString} */ (`This image type can’t be shown.`)
 })
 export const api_problem_asset_invalid: Messages["api_problem_asset_invalid"] = /* @__PURE__ */ localized("api_problem_asset_invalid", () => {
-	return /** @type {LocalizedString} */ (`X-Asset-Size must be a nonnegative integer`)
+	return /** @type {LocalizedString} */ (`This file could not be uploaded. Try again.`)
 })
 export const api_problem_asset_not_found: Messages["api_problem_asset_not_found"] = /* @__PURE__ */ localized("api_problem_asset_not_found", () => {
 	return /** @type {LocalizedString} */ (`The requested asset is not referenced by an accessible book`)
@@ -1319,7 +1316,7 @@ export const api_problem_local_mode_enabled: Messages["api_problem_local_mode_en
 	return /** @type {LocalizedString} */ (`This is not available while authentication is disabled.`)
 })
 export const api_problem_organization_invalid: Messages["api_problem_organization_invalid"] = /* @__PURE__ */ localized("api_problem_organization_invalid", () => {
-	return /** @type {LocalizedString} */ (`Those tags, books, or collections could not be applied as given`)
+	return /** @type {LocalizedString} */ (`Could not save those tags, categories, or books.`)
 })
 export const api_problem_organization_state_conflict: Messages["api_problem_organization_state_conflict"] = /* @__PURE__ */ localized("api_problem_organization_state_conflict", () => {
 	return /** @type {LocalizedString} */ (`The recipe is not active`)
@@ -1331,10 +1328,10 @@ export const api_problem_passkeys_unavailable: Messages["api_problem_passkeys_un
 	return /** @type {LocalizedString} */ (`Passkeys are not available on this instance.`)
 })
 export const api_problem_precondition_required: Messages["api_problem_precondition_required"] = /* @__PURE__ */ localized("api_problem_precondition_required", () => {
-	return /** @type {LocalizedString} */ (`If-Match is required for changes to an existing recipe`)
+	return /** @type {LocalizedString} */ (`Reload the recipe and try saving again.`)
 })
 export const api_problem_print_artifact_invariant: Messages["api_problem_print_artifact_invariant"] = /* @__PURE__ */ localized("api_problem_print_artifact_invariant", () => {
-	return /** @type {LocalizedString} */ (`The document Savorum generated did not match itself when checked, so it was not returned`)
+	return /** @type {LocalizedString} */ (`The printout could not be created. Try again.`)
 })
 export const api_problem_print_busy: Messages["api_problem_print_busy"] = /* @__PURE__ */ localized("api_problem_print_busy", () => {
 	return /** @type {LocalizedString} */ (`The print renderer is busy. Try again shortly.`)
@@ -1349,7 +1346,7 @@ export const api_problem_print_render_failed: Messages["api_problem_print_render
 	return /** @type {LocalizedString} */ (`The document could not be generated`)
 })
 export const api_problem_print_request_timeout: Messages["api_problem_print_request_timeout"] = /* @__PURE__ */ localized("api_problem_print_request_timeout", () => {
-	return /** @type {LocalizedString} */ (`The print request exceeded its deadline`)
+	return /** @type {LocalizedString} */ (`The printout took too long. Try fewer recipes.`)
 })
 export const api_problem_print_shopping_list_empty: Messages["api_problem_print_shopping_list_empty"] = /* @__PURE__ */ localized("api_problem_print_shopping_list_empty", () => {
 	return /** @type {LocalizedString} */ (`The shopping list has no items to print`)
@@ -1361,7 +1358,7 @@ export const api_problem_print_source_empty: Messages["api_problem_print_source_
 	return /** @type {LocalizedString} */ (`The print names no recipes`)
 })
 export const api_problem_print_timeout: Messages["api_problem_print_timeout"] = /* @__PURE__ */ localized("api_problem_print_timeout", () => {
-	return /** @type {LocalizedString} */ (`The document exceeded the print rendering deadline`)
+	return /** @type {LocalizedString} */ (`The printout took too long. Try fewer recipes.`)
 })
 export const api_problem_print_unsupported_characters: Messages["api_problem_print_unsupported_characters"] = /* @__PURE__ */ localized("api_problem_print_unsupported_characters", () => {
 	return /** @type {LocalizedString} */ (`This recipe contains characters the print fonts cannot draw: `)
@@ -1382,7 +1379,7 @@ export const api_problem_recipe_document_identity_change: Messages["api_problem_
 	return /** @type {LocalizedString} */ (`Editing a recipe cannot change which recipe it is.`)
 })
 export const api_problem_recipe_invalid: Messages["api_problem_recipe_invalid"] = /* @__PURE__ */ localized("api_problem_recipe_invalid", () => {
-	return /** @type {LocalizedString} */ (`Recipe validation failed`)
+	return /** @type {LocalizedString} */ (`Some recipe details could not be saved. Check the highlighted fields.`)
 })
 export const api_problem_recipe_not_found: Messages["api_problem_recipe_not_found"] = /* @__PURE__ */ localized("api_problem_recipe_not_found", () => {
 	return /** @type {LocalizedString} */ (`The requested library recipe does not exist`)
@@ -1397,22 +1394,22 @@ export const api_problem_recipe_revision_conflict: Messages["api_problem_recipe_
 	return /** @type {LocalizedString} */ (`This recipe changed since it was loaded`)
 })
 export const api_problem_recipe_source_baseline_missing: Messages["api_problem_recipe_source_baseline_missing"] = /* @__PURE__ */ localized("api_problem_recipe_source_baseline_missing", () => {
-	return /** @type {LocalizedString} */ (`This recipe has no retained source snapshot to compare`)
+	return /** @type {LocalizedString} */ (`No original copy to compare.`)
 })
 export const api_problem_recipe_state_conflict: Messages["api_problem_recipe_state_conflict"] = /* @__PURE__ */ localized("api_problem_recipe_state_conflict", () => {
 	return /** @type {LocalizedString} */ (`The recipe is not in the state required for this operation`)
 })
 export const api_problem_revision_conflict: Messages["api_problem_revision_conflict"] = /* @__PURE__ */ localized("api_problem_revision_conflict", () => {
-	return /** @type {LocalizedString} */ (`The resource changed since it was loaded`)
+	return /** @type {LocalizedString} */ (`This changed since you opened it. Reload to see the latest version.`)
 })
 export const api_problem_search_invalid: Messages["api_problem_search_invalid"] = /* @__PURE__ */ localized("api_problem_search_invalid", () => {
-	return /** @type {LocalizedString} */ (`The library search query is invalid`)
+	return /** @type {LocalizedString} */ (`Savorum couldn’t understand this search.`)
 })
 export const api_problem_service_unavailable: Messages["api_problem_service_unavailable"] = /* @__PURE__ */ localized("api_problem_service_unavailable", () => {
-	return /** @type {LocalizedString} */ (`Savorum is not ready to serve requests`)
+	return /** @type {LocalizedString} */ (`Savorum is starting up. Try again in a moment.`)
 })
 export const api_problem_source_not_found: Messages["api_problem_source_not_found"] = /* @__PURE__ */ localized("api_problem_source_not_found", () => {
-	return /** @type {LocalizedString} */ (`The requested retained source does not exist`)
+	return /** @type {LocalizedString} */ (`The original imported file is no longer available.`)
 })
 export const api_problem_sref_invalid: Messages["api_problem_sref_invalid"] = /* @__PURE__ */ localized("api_problem_sref_invalid", () => {
 	return /** @type {LocalizedString} */ (`The SREF recipe document is invalid.`)
@@ -1425,186 +1422,6 @@ export const api_problem_token_scope_required: Messages["api_problem_token_scope
 })
 export const api_problem_tokens_unavailable: Messages["api_problem_tokens_unavailable"] = /* @__PURE__ */ localized("api_problem_tokens_unavailable", () => {
 	return /** @type {LocalizedString} */ (`API tokens need authentication to be enabled on this instance.`)
-})
-export const api_violation_amount_invalid: Messages["api_violation_amount_invalid"] = /* @__PURE__ */ localized("api_violation_amount_invalid", () => {
-	return /** @type {LocalizedString} */ (`Enter a valid amount.`)
-})
-export const api_violation_amount_range_order: Messages["api_violation_amount_range_order"] = /* @__PURE__ */ localized("api_violation_amount_range_order", () => {
-	return /** @type {LocalizedString} */ (`Range minimum exceeds maximum.`)
-})
-export const api_violation_amount_required: Messages["api_violation_amount_required"] = /* @__PURE__ */ localized("api_violation_amount_required", () => {
-	return /** @type {LocalizedString} */ (`Simple alternative option requires an amount.`)
-})
-export const api_violation_amount_shape: Messages["api_violation_amount_shape"] = /* @__PURE__ */ localized("api_violation_amount_shape", () => {
-	return /** @type {LocalizedString} */ (`Amount must contain either value or both min and max.`)
-})
-export const api_violation_asset_path: Messages["api_violation_asset_path"] = /* @__PURE__ */ localized("api_violation_asset_path", () => {
-	return /** @type {LocalizedString} */ (`Asset path must be a safe relative path below assets/.`)
-})
-export const api_violation_asset_path_duplicate: Messages["api_violation_asset_path_duplicate"] = /* @__PURE__ */ localized("api_violation_asset_path_duplicate", () => {
-	return /** @type {LocalizedString} */ (`Asset path is repeated.`)
-})
-export const api_violation_author_kind: Messages["api_violation_author_kind"] = /* @__PURE__ */ localized("api_violation_author_kind", () => {
-	return /** @type {LocalizedString} */ (`Author kind is not supported.`)
-})
-export const api_violation_author_kind_label: Messages["api_violation_author_kind_label"] = /* @__PURE__ */ localized("api_violation_author_kind_label", () => {
-	return /** @type {LocalizedString} */ (`Author kind label requires kind other.`)
-})
-export const api_violation_author_url: Messages["api_violation_author_url"] = /* @__PURE__ */ localized("api_violation_author_url", () => {
-	return /** @type {LocalizedString} */ (`Author URL must be absolute.`)
-})
-export const api_violation_choice_shape: Messages["api_violation_choice_shape"] = /* @__PURE__ */ localized("api_violation_choice_shape", () => {
-	return /** @type {LocalizedString} */ (`A relationship requires alternatives.`)
-})
-export const api_violation_chronology_impossible: Messages["api_violation_chronology_impossible"] = /* @__PURE__ */ localized("api_violation_chronology_impossible", () => {
-	return /** @type {LocalizedString} */ (`Value is not a real calendar date.`)
-})
-export const api_violation_chronology_invalid: Messages["api_violation_chronology_invalid"] = /* @__PURE__ */ localized("api_violation_chronology_invalid", () => {
-	return /** @type {LocalizedString} */ (`Value must be an RFC 3339 full date or date-time.`)
-})
-export const api_violation_duration_invalid: Messages["api_violation_duration_invalid"] = /* @__PURE__ */ localized("api_violation_duration_invalid", () => {
-	return /** @type {LocalizedString} */ (`Duration must use the supported ISO 8601 form.`)
-})
-export const api_violation_duration_opaque_approximate: Messages["api_violation_duration_opaque_approximate"] = /* @__PURE__ */ localized("api_violation_duration_opaque_approximate", () => {
-	return /** @type {LocalizedString} */ (`Opaque duration text cannot be marked approximate.`)
-})
-export const api_violation_duration_opaque_exclusive: Messages["api_violation_duration_opaque_exclusive"] = /* @__PURE__ */ localized("api_violation_duration_opaque_exclusive", () => {
-	return /** @type {LocalizedString} */ (`Opaque duration text cannot carry a value or a range.`)
-})
-export const api_violation_duration_range_incomplete: Messages["api_violation_duration_range_incomplete"] = /* @__PURE__ */ localized("api_violation_duration_range_incomplete", () => {
-	return /** @type {LocalizedString} */ (`A duration range requires both a minimum and a maximum.`)
-})
-export const api_violation_duration_required: Messages["api_violation_duration_required"] = /* @__PURE__ */ localized("api_violation_duration_required", () => {
-	return /** @type {LocalizedString} */ (`A duration expression requires a value, a range, or opaque text.`)
-})
-export const api_violation_duration_value_exclusive: Messages["api_violation_duration_value_exclusive"] = /* @__PURE__ */ localized("api_violation_duration_value_exclusive", () => {
-	return /** @type {LocalizedString} */ (`A duration is either an exact value or a range.`)
-})
-export const api_violation_extension_name: Messages["api_violation_extension_name"] = /* @__PURE__ */ localized("api_violation_extension_name", () => {
-	return /** @type {LocalizedString} */ (`An extension member must be named extensions or begin with x-.`)
-})
-export const api_violation_id_duplicate: Messages["api_violation_id_duplicate"] = /* @__PURE__ */ localized("api_violation_id_duplicate", () => {
-	return /** @type {LocalizedString} */ (`This identifier is already used.`)
-})
-export const api_violation_id_invalid: Messages["api_violation_id_invalid"] = /* @__PURE__ */ localized("api_violation_id_invalid", () => {
-	return /** @type {LocalizedString} */ (`Value is not a portable identifier.`)
-})
-export const api_violation_language_invalid: Messages["api_violation_language_invalid"] = /* @__PURE__ */ localized("api_violation_language_invalid", () => {
-	return /** @type {LocalizedString} */ (`Value is not a well-formed BCP 47 language tag.`)
-})
-export const api_violation_list_duplicate: Messages["api_violation_list_duplicate"] = /* @__PURE__ */ localized("api_violation_list_duplicate", () => {
-	return /** @type {LocalizedString} */ (`Value is repeated.`)
-})
-export const api_violation_list_too_long: Messages["api_violation_list_too_long"] = /* @__PURE__ */ localized("api_violation_list_too_long", () => {
-	return /** @type {LocalizedString} */ (`This list has too many entries.`)
-})
-export const api_violation_normalization_method: Messages["api_violation_normalization_method"] = /* @__PURE__ */ localized("api_violation_normalization_method", () => {
-	return /** @type {LocalizedString} */ (`Normalization method is not supported.`)
-})
-export const api_violation_normalization_review: Messages["api_violation_normalization_review"] = /* @__PURE__ */ localized("api_violation_normalization_review", () => {
-	return /** @type {LocalizedString} */ (`Review state is not supported.`)
-})
-export const api_violation_normalization_source: Messages["api_violation_normalization_source"] = /* @__PURE__ */ localized("api_violation_normalization_source", () => {
-	return /** @type {LocalizedString} */ (`Inferred or unresolved normalization requires source text.`)
-})
-export const api_violation_normalization_warning: Messages["api_violation_normalization_warning"] = /* @__PURE__ */ localized("api_violation_normalization_warning", () => {
-	return /** @type {LocalizedString} */ (`Uncertain normalization requires a warning.`)
-})
-export const api_violation_quantity_kind: Messages["api_violation_quantity_kind"] = /* @__PURE__ */ localized("api_violation_quantity_kind", () => {
-	return /** @type {LocalizedString} */ (`Package size must be simple.`)
-})
-export const api_violation_quantity_options: Messages["api_violation_quantity_options"] = /* @__PURE__ */ localized("api_violation_quantity_options", () => {
-	return /** @type {LocalizedString} */ (`Alternatives exceed 100 options.`)
-})
-export const api_violation_quantity_shape: Messages["api_violation_quantity_shape"] = /* @__PURE__ */ localized("api_violation_quantity_shape", () => {
-	return /** @type {LocalizedString} */ (`Sum alternative option contains simple quantity fields.`)
-})
-export const api_violation_quantity_terms: Messages["api_violation_quantity_terms"] = /* @__PURE__ */ localized("api_violation_quantity_terms", () => {
-	return /** @type {LocalizedString} */ (`Sum alternative option exceeds 100 terms.`)
-})
-export const api_violation_source_application: Messages["api_violation_source_application"] = /* @__PURE__ */ localized("api_violation_source_application", () => {
-	return /** @type {LocalizedString} */ (`Source ID requires its application namespace.`)
-})
-export const api_violation_source_empty: Messages["api_violation_source_empty"] = /* @__PURE__ */ localized("api_violation_source_empty", () => {
-	return /** @type {LocalizedString} */ (`Source requires at least one value.`)
-})
-export const api_violation_source_identity: Messages["api_violation_source_identity"] = /* @__PURE__ */ localized("api_violation_source_identity", () => {
-	return /** @type {LocalizedString} */ (`Source requires a name, URL, application, or meaningful attribution.`)
-})
-export const api_violation_source_retrieved_at: Messages["api_violation_source_retrieved_at"] = /* @__PURE__ */ localized("api_violation_source_retrieved_at", () => {
-	return /** @type {LocalizedString} */ (`Retrieval time must use RFC 3339.`)
-})
-export const api_violation_source_url: Messages["api_violation_source_url"] = /* @__PURE__ */ localized("api_violation_source_url", () => {
-	return /** @type {LocalizedString} */ (`Source URL must be absolute.`)
-})
-export const api_violation_sref_opaque_address: Messages["api_violation_sref_opaque_address"] = /* @__PURE__ */ localized("api_violation_sref_opaque_address", () => {
-	return /** @type {LocalizedString} */ (`Preserved SREF scope has an invalid address.`)
-})
-export const api_violation_sref_opaque_detached: Messages["api_violation_sref_opaque_detached"] = /* @__PURE__ */ localized("api_violation_sref_opaque_detached", () => {
-	return /** @type {LocalizedString} */ (`Preserved SREF data is detached from its identified object.`)
-})
-export const api_violation_sref_opaque_shape: Messages["api_violation_sref_opaque_shape"] = /* @__PURE__ */ localized("api_violation_sref_opaque_shape", () => {
-	return /** @type {LocalizedString} */ (`A preserved SREF scope must contain an object of members.`)
-})
-export const api_violation_sref_opaque_too_many: Messages["api_violation_sref_opaque_too_many"] = /* @__PURE__ */ localized("api_violation_sref_opaque_too_many", () => {
-	return /** @type {LocalizedString} */ (`Preserved SREF object scopes exceed 10000 items.`)
-})
-export const api_violation_temperature_opaque_exclusive: Messages["api_violation_temperature_opaque_exclusive"] = /* @__PURE__ */ localized("api_violation_temperature_opaque_exclusive", () => {
-	return /** @type {LocalizedString} */ (`Opaque temperature text cannot carry an amount, unit, approximation, or source text.`)
-})
-export const api_violation_temperature_purpose_kind: Messages["api_violation_temperature_purpose_kind"] = /* @__PURE__ */ localized("api_violation_temperature_purpose_kind", () => {
-	return /** @type {LocalizedString} */ (`Temperature purpose kind is not supported.`)
-})
-export const api_violation_temperature_purpose_kind_required: Messages["api_violation_temperature_purpose_kind_required"] = /* @__PURE__ */ localized("api_violation_temperature_purpose_kind_required", () => {
-	return /** @type {LocalizedString} */ (`Temperature purpose requires a kind.`)
-})
-export const api_violation_temperature_purpose_label: Messages["api_violation_temperature_purpose_label"] = /* @__PURE__ */ localized("api_violation_temperature_purpose_label", () => {
-	return /** @type {LocalizedString} */ (`Other temperature purpose requires a label.`)
-})
-export const api_violation_text_control_character: Messages["api_violation_text_control_character"] = /* @__PURE__ */ localized("api_violation_text_control_character", () => {
-	return /** @type {LocalizedString} */ (`Value contains a prohibited control character.`)
-})
-export const api_violation_text_required: Messages["api_violation_text_required"] = /* @__PURE__ */ localized("api_violation_text_required", () => {
-	return /** @type {LocalizedString} */ (`Value cannot be empty.`)
-})
-export const api_violation_text_too_long: Messages["api_violation_text_too_long"] = /* @__PURE__ */ localized("api_violation_text_too_long", () => {
-	return /** @type {LocalizedString} */ (`This text exceeds the allowed length.`)
-})
-export const api_violation_timing_assertion_attention: Messages["api_violation_timing_assertion_attention"] = /* @__PURE__ */ localized("api_violation_timing_assertion_attention", () => {
-	return /** @type {LocalizedString} */ (`Attention must be active or passive.`)
-})
-export const api_violation_timing_assertion_kind: Messages["api_violation_timing_assertion_kind"] = /* @__PURE__ */ localized("api_violation_timing_assertion_kind", () => {
-	return /** @type {LocalizedString} */ (`Timing kind is not supported.`)
-})
-export const api_violation_timing_assertion_label_required: Messages["api_violation_timing_assertion_label_required"] = /* @__PURE__ */ localized("api_violation_timing_assertion_label_required", () => {
-	return /** @type {LocalizedString} */ (`An assertion classified as other requires a label.`)
-})
-export const api_violation_timing_assertion_provenance: Messages["api_violation_timing_assertion_provenance"] = /* @__PURE__ */ localized("api_violation_timing_assertion_provenance", () => {
-	return /** @type {LocalizedString} */ (`Timing provenance is not supported.`)
-})
-export const api_violation_timing_assertion_source: Messages["api_violation_timing_assertion_source"] = /* @__PURE__ */ localized("api_violation_timing_assertion_source", () => {
-	return /** @type {LocalizedString} */ (`Derived timing requires source text.`)
-})
-export const api_violation_unit_catalog: Messages["api_violation_unit_catalog"] = /* @__PURE__ */ localized("api_violation_unit_catalog", () => {
-	return /** @type {LocalizedString} */ (`Unit catalog is unavailable.`)
-})
-export const api_violation_unit_id: Messages["api_violation_unit_id"] = /* @__PURE__ */ localized("api_violation_unit_id", () => {
-	return /** @type {LocalizedString} */ (`Unit identifier syntax is invalid.`)
-})
-export const api_violation_unit_physical_required: Messages["api_violation_unit_physical_required"] = /* @__PURE__ */ localized("api_violation_unit_physical_required", () => {
-	return /** @type {LocalizedString} */ (`Package size requires a physical unit.`)
-})
-export const api_violation_unit_temperature_context: Messages["api_violation_unit_temperature_context"] = /* @__PURE__ */ localized("api_violation_unit_temperature_context", () => {
-	return /** @type {LocalizedString} */ (`Temperature cannot describe package size.`)
-})
-export const api_violation_unit_temperature_required: Messages["api_violation_unit_temperature_required"] = /* @__PURE__ */ localized("api_violation_unit_temperature_required", () => {
-	return /** @type {LocalizedString} */ (`Temperature field requires a temperature unit.`)
-})
-export const api_violation_variant_text_required: Messages["api_violation_variant_text_required"] = /* @__PURE__ */ localized("api_violation_variant_text_required", () => {
-	return /** @type {LocalizedString} */ (`A variant states what the author wrote.`)
-})
-export const api_violation_variants_too_many: Messages["api_violation_variants_too_many"] = /* @__PURE__ */ localized("api_violation_variants_too_many", () => {
-	return /** @type {LocalizedString} */ (`A recipe carries at most 1000 variants.`)
 })
 export const app_loading_1: Messages["app_loading_1"] = /* @__PURE__ */ localized("app_loading_1", () => {
 	return /** @type {LocalizedString} */ (`Apron optional.`)
@@ -1808,7 +1625,7 @@ export const book_metadata_publisher: Messages["book_metadata_publisher"] = /* @
 	return /** @type {LocalizedString} */ (`Publisher`)
 })
 export const book_metadata_recipes_as_sref_bundle: Messages["book_metadata_recipes_as_sref_bundle"] = /* @__PURE__ */ localized("book_metadata_recipes_as_sref_bundle", () => {
-	return /** @type {LocalizedString} */ (`Recipes as SREF Bundle`)
+	return /** @type {LocalizedString} */ (`Recipes as Savorum recipe file (SREF)`)
 })
 export const book_metadata_save_and_close: Messages["book_metadata_save_and_close"] = /* @__PURE__ */ localized("book_metadata_save_and_close", () => {
 	return /** @type {LocalizedString} */ (`Save and close`)
@@ -1911,9 +1728,6 @@ export const books_page_new_book: Messages["books_page_new_book"] = /* @__PURE__
 })
 export const books_page_of: Messages["books_page_of"] = /* @__PURE__ */ localized("books_page_of", (i) => {
 	return /** @type {LocalizedString} */ (`${i?.value1}–${i?.value2}${i?.value3} of ${i?.value4}`)
-})
-export const books_page_start_with_its_title_and_what_kind_of_collection_it_is: Messages["books_page_start_with_its_title_and_what_kind_of_collection_it_is"] = /* @__PURE__ */ localized("books_page_start_with_its_title_and_what_kind_of_collection_it_is", () => {
-	return /** @type {LocalizedString} */ (`Start with its title and what kind of collection it is.`)
 })
 export const books_page_sunday_baking: Messages["books_page_sunday_baking"] = /* @__PURE__ */ localized("books_page_sunday_baking", () => {
 	return /** @type {LocalizedString} */ (`Sunday baking`)
@@ -2413,9 +2227,6 @@ export const cooking_mode_next_step: Messages["cooking_mode_next_step"] = /* @__
 export const cooking_mode_previous_step: Messages["cooking_mode_previous_step"] = /* @__PURE__ */ localized("cooking_mode_previous_step", () => {
 	return /** @type {LocalizedString} */ (`Previous step`)
 })
-export const cooking_mode_screen_awake_unavailable: Messages["cooking_mode_screen_awake_unavailable"] = /* @__PURE__ */ localized("cooking_mode_screen_awake_unavailable", () => {
-	return /** @type {LocalizedString} */ (`Screen awake is unavailable here; cooking will continue normally.`)
-})
 export const cooking_mode_the_cooking_session_could_not_be_finished_try_again: Messages["cooking_mode_the_cooking_session_could_not_be_finished_try_again"] = /* @__PURE__ */ localized("cooking_mode_the_cooking_session_could_not_be_finished_try_again", () => {
 	return /** @type {LocalizedString} */ (`The cooking session could not be finished. Try again.`)
 })
@@ -2537,19 +2348,19 @@ export const create_labels_tags: Messages["create_labels_tags"] = /* @__PURE__ *
 	return /** @type {LocalizedString} */ (`Tags`)
 })
 export const create_library_selection_printing_and_sref_bundles_hold_different_limits: Messages["create_library_selection_printing_and_sref_bundles_hold_different_limits"] = /* @__PURE__ */ localized("create_library_selection_printing_and_sref_bundles_hold_different_limits", (i) => {
-	return /** @type {LocalizedString} */ (`Printing holds up to ${i?.value1} recipes and SREF bundles up to ${i?.value2}. Narrow this selection or use smaller groups.`)
+	return /** @type {LocalizedString} */ (`Printing holds up to ${i?.value1} recipes and Savorum recipe files (SREF) up to ${i?.value2}. Narrow this selection or use smaller groups.`)
 })
 export const create_library_selection_printing_and_sref_bundles_hold_up_to_recipes_narrow_thi: Messages["create_library_selection_printing_and_sref_bundles_hold_up_to_recipes_narrow_thi"] = /* @__PURE__ */ localized("create_library_selection_printing_and_sref_bundles_hold_up_to_recipes_narrow_thi", (i) => {
-	return /** @type {LocalizedString} */ (`Printing and SREF bundles hold up to ${i?.value1} recipes. Narrow this selection or use smaller groups.`)
+	return /** @type {LocalizedString} */ (`Printing and Savorum recipe files (SREF) hold up to ${i?.value1} recipes. Narrow this selection or use smaller groups.`)
 })
 export const create_library_selection_printing_holds_up_to_recipes: Messages["create_library_selection_printing_holds_up_to_recipes"] = /* @__PURE__ */ localized("create_library_selection_printing_holds_up_to_recipes", (i) => {
 	return /** @type {LocalizedString} */ (`Printing holds up to ${i?.value1} recipes. Narrow this selection or use smaller groups.`)
 })
 export const create_library_selection_sref_bundles_hold_up_to_recipes: Messages["create_library_selection_sref_bundles_hold_up_to_recipes"] = /* @__PURE__ */ localized("create_library_selection_sref_bundles_hold_up_to_recipes", (i) => {
-	return /** @type {LocalizedString} */ (`SREF bundles hold up to ${i?.value1} recipes. Narrow this selection or use smaller groups.`)
+	return /** @type {LocalizedString} */ (`Savorum recipe files (SREF) hold up to ${i?.value1} recipes. Narrow this selection or use smaller groups.`)
 })
 export const create_measurement_resolution_the_updated_import_preview_was_not_returned: Messages["create_measurement_resolution_the_updated_import_preview_was_not_returned"] = /* @__PURE__ */ localized("create_measurement_resolution_the_updated_import_preview_was_not_returned", () => {
-	return /** @type {LocalizedString} */ (`The updated import preview was not returned.`)
+	return /** @type {LocalizedString} */ (`Your unit choices could not be saved. Try again.`)
 })
 export const create_recipe_reader_cook: Messages["create_recipe_reader_cook"] = /* @__PURE__ */ localized("create_recipe_reader_cook", () => {
 	return /** @type {LocalizedString} */ (`Cook`)
@@ -2558,10 +2369,10 @@ export const create_recipe_reader_resume_cooking: Messages["create_recipe_reader
 	return /** @type {LocalizedString} */ (`Resume cooking`)
 })
 export const creation_retry_allow_new: Messages["creation_retry_allow_new"] = /* @__PURE__ */ localized("creation_retry_allow_new", () => {
-	return /** @type {LocalizedString} */ (`I checked; allow a new submission`)
+	return /** @type {LocalizedString} */ (`Save again`)
 })
 export const creation_retry_reconcile: Messages["creation_retry_reconcile"] = /* @__PURE__ */ localized("creation_retry_reconcile", () => {
-	return /** @type {LocalizedString} */ (`This request is past its safe retry window. Refresh and check whether it succeeded before submitting again.`)
+	return /** @type {LocalizedString} */ (`Savorum couldn’t confirm whether your last save went through. Check your recipes before saving again.`)
 })
 export const dependency_another_recipe: Messages["dependency_another_recipe"] = /* @__PURE__ */ localized("dependency_another_recipe", () => {
 	return /** @type {LocalizedString} */ (`another recipe`)
@@ -2824,19 +2635,19 @@ export const editor_session_ended: Messages["editor_session_ended"] = /* @__PURE
 	return /** @type {LocalizedString} */ (`Your session ended. Sign in again to save this recipe.`)
 })
 export const editor_source_application: Messages["editor_source_application"] = /* @__PURE__ */ localized("editor_source_application", () => {
-	return /** @type {LocalizedString} */ (`Source application`)
+	return /** @type {LocalizedString} */ (`Imported from (app)`)
 })
 export const editor_source_attribution: Messages["editor_source_attribution"] = /* @__PURE__ */ localized("editor_source_attribution", () => {
 	return /** @type {LocalizedString} */ (`Attribution`)
 })
 export const editor_source_identifier: Messages["editor_source_identifier"] = /* @__PURE__ */ localized("editor_source_identifier", () => {
-	return /** @type {LocalizedString} */ (`Recipe identifier in source`)
+	return /** @type {LocalizedString} */ (`ID in the original app`)
 })
 export const editor_source_record: Messages["editor_source_record"] = /* @__PURE__ */ localized("editor_source_record", () => {
-	return /** @type {LocalizedString} */ (`Source record`)
+	return /** @type {LocalizedString} */ (`Where it came from`)
 })
 export const editor_source_retrieved: Messages["editor_source_retrieved"] = /* @__PURE__ */ localized("editor_source_retrieved", () => {
-	return /** @type {LocalizedString} */ (`Retrieved at`)
+	return /** @type {LocalizedString} */ (`Saved on`)
 })
 export const editor_stage_moved: Messages["editor_stage_moved"] = /* @__PURE__ */ localized("editor_stage_moved", (i) => {
 	return /** @type {LocalizedString} */ (`Moved stage to position ${i?.position}.`)
@@ -2937,9 +2748,6 @@ export const equipment_baking_sheet: Messages["equipment_baking_sheet"] = /* @__
 export const equipment_equipment: Messages["equipment_equipment"] = /* @__PURE__ */ localized("equipment_equipment", () => {
 	return /** @type {LocalizedString} */ (`Equipment`)
 })
-export const equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w: Messages["equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w"] = /* @__PURE__ */ localized("equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w", () => {
-	return /** @type {LocalizedString} */ (`Equipment is what this recipe expects, not a record of what you own.`)
-})
 export const equipment_name: Messages["equipment_name"] = /* @__PURE__ */ localized("equipment_name", () => {
 	return /** @type {LocalizedString} */ (`Name`)
 })
@@ -3031,13 +2839,13 @@ export const import_candidate_match_evidence_canonical_url: Messages["import_can
 	return /** @type {LocalizedString} */ (`Same source address`)
 })
 export const import_candidate_match_evidence_portable_id: Messages["import_candidate_match_evidence_portable_id"] = /* @__PURE__ */ localized("import_candidate_match_evidence_portable_id", () => {
-	return /** @type {LocalizedString} */ (`Same recipe identity`)
+	return /** @type {LocalizedString} */ (`Same recipe`)
 })
 export const import_candidate_match_evidence_similarity: Messages["import_candidate_match_evidence_similarity"] = /* @__PURE__ */ localized("import_candidate_match_evidence_similarity", (i) => {
 	return /** @type {LocalizedString} */ (`${i?.value1}% similar`)
 })
 export const import_candidate_match_evidence_source_identity: Messages["import_candidate_match_evidence_source_identity"] = /* @__PURE__ */ localized("import_candidate_match_evidence_source_identity", () => {
-	return /** @type {LocalizedString} */ (`Same source record`)
+	return /** @type {LocalizedString} */ (`Same source`)
 })
 export const import_candidate_none_available: Messages["import_candidate_none_available"] = /* @__PURE__ */ localized("import_candidate_none_available", (i) => {
 	return /** @type {LocalizedString} */ (`${i?.value1}, none available`)
@@ -3086,9 +2894,6 @@ export const import_candidate_yield: Messages["import_candidate_yield"] = /* @__
 })
 export const import_history_this_recipe_s_import_history_could_not_be_read: Messages["import_history_this_recipe_s_import_history_could_not_be_read"] = /* @__PURE__ */ localized("import_history_this_recipe_s_import_history_could_not_be_read", () => {
 	return /** @type {LocalizedString} */ (`This recipe’s import history could not be read.`)
-})
-export const import_job_automatic: Messages["import_job_automatic"] = /* @__PURE__ */ localized("import_job_automatic", () => {
-	return /** @type {LocalizedString} */ (`The import begins automatically.`)
 })
 export const import_job_diagnostic: Messages["import_job_diagnostic"] = /* @__PURE__ */ localized("import_job_diagnostic", (i) => {
 	const occurrencesText = __paraglideRegistry.number("en", i?.occurrences, {}, true);
@@ -3200,9 +3005,6 @@ export const import_job_page_back_to_imports: Messages["import_job_page_back_to_
 })
 export const import_job_page_back_to_your_library: Messages["import_job_page_back_to_your_library"] = /* @__PURE__ */ localized("import_job_page_back_to_your_library", () => {
 	return /** @type {LocalizedString} */ (`Back to your library`)
-})
-export const import_job_page_batch_of: Messages["import_job_page_batch_of"] = /* @__PURE__ */ localized("import_job_page_batch_of", (i) => {
-	return /** @type {LocalizedString} */ (`Batch ${i?.value1} of${i?.value2} ${i?.value3}`)
 })
 export const import_job_page_elapsed: Messages["import_job_page_elapsed"] = /* @__PURE__ */ localized("import_job_page_elapsed", (i) => {
 	return /** @type {LocalizedString} */ (`Elapsed ${i?.value1}`)
@@ -3361,7 +3163,7 @@ export const import_job_results_no_recipes_in_this_import_match_that_filter: Mes
 	return /** @type {LocalizedString} */ (`No recipes in this import match that filter.`)
 })
 export const import_job_results_preserved_details: Messages["import_job_results_preserved_details"] = /* @__PURE__ */ localized("import_job_results_preserved_details", () => {
-	return /** @type {LocalizedString} */ (`Preserved details`)
+	return /** @type {LocalizedString} */ (`Kept from the original file`)
 })
 export const import_job_results_recipes: Messages["import_job_results_recipes"] = /* @__PURE__ */ localized("import_job_results_recipes", () => {
 	return /** @type {LocalizedString} */ (`Recipes`)
@@ -3386,7 +3188,7 @@ export const import_job_skipped: Messages["import_job_skipped"] = /* @__PURE__ *
 	return /** @type {LocalizedString} */ (`${countText} recipes already in your library`)
 })
 export const import_job_stopping: Messages["import_job_stopping"] = /* @__PURE__ */ localized("import_job_stopping", () => {
-	return /** @type {LocalizedString} */ (`Stopping after the current batch`)
+	return /** @type {LocalizedString} */ (`Stopping…`)
 })
 export const import_job_timing: Messages["import_job_timing"] = /* @__PURE__ */ localized("import_job_timing", () => {
 	return /** @type {LocalizedString} */ (`Timing`)
@@ -3423,9 +3225,6 @@ export const import_menu_a_copied_or_written_recipe: Messages["import_menu_a_cop
 })
 export const import_menu_a_recipe_you_found_online: Messages["import_menu_a_recipe_you_found_online"] = /* @__PURE__ */ localized("import_menu_a_recipe_you_found_online", () => {
 	return /** @type {LocalizedString} */ (`A recipe you found online`)
-})
-export const import_menu_bring_recipes_in: Messages["import_menu_bring_recipes_in"] = /* @__PURE__ */ localized("import_menu_bring_recipes_in", () => {
-	return /** @type {LocalizedString} */ (`Bring recipes in`)
 })
 export const import_menu_from_a_file: Messages["import_menu_from_a_file"] = /* @__PURE__ */ localized("import_menu_from_a_file", () => {
 	return /** @type {LocalizedString} */ (`From a file`)
@@ -3506,16 +3305,16 @@ export const import_previews_the_import_preview_could_not_be_closed: Messages["i
 	return /** @type {LocalizedString} */ (`The import preview could not be closed.`)
 })
 export const import_previews_the_measurement_decision_could_not_be_removed: Messages["import_previews_the_measurement_decision_could_not_be_removed"] = /* @__PURE__ */ localized("import_previews_the_measurement_decision_could_not_be_removed", () => {
-	return /** @type {LocalizedString} */ (`The measurement decision could not be removed.`)
+	return /** @type {LocalizedString} */ (`Your unit choice could not be removed. Try again.`)
 })
 export const import_previews_the_measurement_matches_could_not_be_loaded: Messages["import_previews_the_measurement_matches_could_not_be_loaded"] = /* @__PURE__ */ localized("import_previews_the_measurement_matches_could_not_be_loaded", () => {
 	return /** @type {LocalizedString} */ (`The measurement matches could not be loaded.`)
 })
 export const import_previews_the_measurement_plan_could_not_be_applied: Messages["import_previews_the_measurement_plan_could_not_be_applied"] = /* @__PURE__ */ localized("import_previews_the_measurement_plan_could_not_be_applied", () => {
-	return /** @type {LocalizedString} */ (`The measurement plan could not be applied.`)
+	return /** @type {LocalizedString} */ (`Your unit choices could not be applied. Try again.`)
 })
 export const import_previews_the_measurement_plan_could_not_be_generated: Messages["import_previews_the_measurement_plan_could_not_be_generated"] = /* @__PURE__ */ localized("import_previews_the_measurement_plan_could_not_be_generated", () => {
-	return /** @type {LocalizedString} */ (`The measurement plan could not be generated.`)
+	return /** @type {LocalizedString} */ (`Your unit choices could not be prepared. Try again.`)
 })
 export const import_previews_the_recipe_files_could_not_be_previewed: Messages["import_previews_the_recipe_files_could_not_be_previewed"] = /* @__PURE__ */ localized("import_previews_the_recipe_files_could_not_be_previewed", () => {
 	return /** @type {LocalizedString} */ (`The recipe files could not be previewed.`)
@@ -3578,9 +3377,6 @@ export const import_progress_rate: Messages["import_progress_rate"] = /* @__PURE
 	if (plural === "one") return /** @type {LocalizedString} */ (`about ${countText} recipe per minute`);
 	return /** @type {LocalizedString} */ (`about ${countText} recipes per minute`)
 })
-export const import_progress_reading_detail: Messages["import_progress_reading_detail"] = /* @__PURE__ */ localized("import_progress_reading_detail", () => {
-	return /** @type {LocalizedString} */ (`A large export takes a moment.`)
-})
 export const import_progress_sec: Messages["import_progress_sec"] = /* @__PURE__ */ localized("import_progress_sec", (i) => {
 	return /** @type {LocalizedString} */ (`${i?.value1} sec`)
 })
@@ -3609,7 +3405,7 @@ export const import_review_panel_cannot_be_imported: Messages["import_review_pan
 	return /** @type {LocalizedString} */ (`Cannot be imported`)
 })
 export const import_review_panel_filter_import_candidates: Messages["import_review_panel_filter_import_candidates"] = /* @__PURE__ */ localized("import_review_panel_filter_import_candidates", () => {
-	return /** @type {LocalizedString} */ (`Filter import candidates`)
+	return /** @type {LocalizedString} */ (`Filter recipes`)
 })
 export const import_review_panel_from_source: Messages["import_review_panel_from_source"] = /* @__PURE__ */ localized("import_review_panel_from_source", (i) => {
 	return /** @type {LocalizedString} */ (`From ${i?.source}`)
@@ -3636,7 +3432,7 @@ export const import_review_panel_nothing_to_add: Messages["import_review_panel_n
 	return /** @type {LocalizedString} */ (`Nothing here can be added to your library yet.`)
 })
 export const import_review_panel_preserved_details: Messages["import_review_panel_preserved_details"] = /* @__PURE__ */ localized("import_review_panel_preserved_details", () => {
-	return /** @type {LocalizedString} */ (`Preserved details`)
+	return /** @type {LocalizedString} */ (`Kept from the original file`)
 })
 export const import_review_panel_ready_to_import: Messages["import_review_panel_ready_to_import"] = /* @__PURE__ */ localized("import_review_panel_ready_to_import", () => {
 	return /** @type {LocalizedString} */ (`Ready to import`)
@@ -3717,7 +3513,7 @@ export const imports_page_import: Messages["imports_page_import"] = /* @__PURE__
 	return /** @type {LocalizedString} */ (`Import`)
 })
 export const imports_page_import_jobs: Messages["imports_page_import_jobs"] = /* @__PURE__ */ localized("imports_page_import_jobs", () => {
-	return /** @type {LocalizedString} */ (`Import jobs`)
+	return /** @type {LocalizedString} */ (`Imports`)
 })
 export const imports_page_imports: Messages["imports_page_imports"] = /* @__PURE__ */ localized("imports_page_imports", () => {
 	return /** @type {LocalizedString} */ (`Imports`)
@@ -3750,7 +3546,7 @@ export const ingredient_choice_add_alternative: Messages["ingredient_choice_add_
 	return /** @type {LocalizedString} */ (`Add alternative`)
 })
 export const ingredient_choice_authored_choice_wording: Messages["ingredient_choice_authored_choice_wording"] = /* @__PURE__ */ localized("ingredient_choice_authored_choice_wording", () => {
-	return /** @type {LocalizedString} */ (`Authored choice wording`)
+	return /** @type {LocalizedString} */ (`Wording in the recipe`)
 })
 export const ingredient_choice_choice_wording: Messages["ingredient_choice_choice_wording"] = /* @__PURE__ */ localized("ingredient_choice_choice_wording", () => {
 	return /** @type {LocalizedString} */ (`Choice wording`)
@@ -3816,7 +3612,7 @@ export const ingredient_details_how_the_amount_is_written: Messages["ingredient_
 	return /** @type {LocalizedString} */ (`How the amount is written`)
 })
 export const ingredient_details_keep_the_authored_wording: Messages["ingredient_details_keep_the_authored_wording"] = /* @__PURE__ */ localized("ingredient_details_keep_the_authored_wording", () => {
-	return /** @type {LocalizedString} */ (`Keep the authored wording`)
+	return /** @type {LocalizedString} */ (`Keep the recipe’s wording`)
 })
 export const ingredient_details_no_amount_yet: Messages["ingredient_details_no_amount_yet"] = /* @__PURE__ */ localized("ingredient_details_no_amount_yet", () => {
 	return /** @type {LocalizedString} */ (`No amount yet`)
@@ -3840,7 +3636,7 @@ export const ingredient_details_remove_alternative: Messages["ingredient_details
 	return /** @type {LocalizedString} */ (`Remove alternative`)
 })
 export const ingredient_details_revert_this_interpretation: Messages["ingredient_details_revert_this_interpretation"] = /* @__PURE__ */ localized("ingredient_details_revert_this_interpretation", () => {
-	return /** @type {LocalizedString} */ (`Revert this interpretation`)
+	return /** @type {LocalizedString} */ (`Use the original wording`)
 })
 export const ingredient_details_the_recipe_s_own_line: Messages["ingredient_details_the_recipe_s_own_line"] = /* @__PURE__ */ localized("ingredient_details_the_recipe_s_own_line", () => {
 	return /** @type {LocalizedString} */ (`The recipe's own line.`)
@@ -3915,7 +3711,7 @@ export const ingredients_move_group_up: Messages["ingredients_move_group_up"] = 
 	return /** @type {LocalizedString} */ (`Move group ${i?.value1} up`)
 })
 export const ingredients_no_ingredient_list_you_can_save_this_record_without_one: Messages["ingredients_no_ingredient_list_you_can_save_this_record_without_one"] = /* @__PURE__ */ localized("ingredients_no_ingredient_list_you_can_save_this_record_without_one", () => {
-	return /** @type {LocalizedString} */ (`No ingredient list. You can save this record without one.`)
+	return /** @type {LocalizedString} */ (`No ingredients yet.`)
 })
 export const ingredients_remove_group: Messages["ingredients_remove_group"] = /* @__PURE__ */ localized("ingredients_remove_group", () => {
 	return /** @type {LocalizedString} */ (`Remove group`)
@@ -3954,7 +3750,7 @@ export const instructions_move_step_up: Messages["instructions_move_step_up"] = 
 	return /** @type {LocalizedString} */ (`Move step ${i?.value1} up`)
 })
 export const instructions_no_instructions_you_can_save_this_record_without_them_r: Messages["instructions_no_instructions_you_can_save_this_record_without_them_r"] = /* @__PURE__ */ localized("instructions_no_instructions_you_can_save_this_record_without_them_r", () => {
-	return /** @type {LocalizedString} */ (`No instructions. You can save this record without them. Records with neither collection stay local until recipe content is added.`)
+	return /** @type {LocalizedString} */ (`No steps yet. This recipe stays on this device until it has ingredients or steps.`)
 })
 export const instructions_optional_step_heading: Messages["instructions_optional_step_heading"] = /* @__PURE__ */ localized("instructions_optional_step_heading", () => {
 	return /** @type {LocalizedString} */ (`Optional step heading`)
@@ -4089,7 +3885,7 @@ export const integrations_instance_scope: Messages["integrations_instance_scope"
 	return /** @type {LocalizedString} */ (`Instance security`)
 })
 export const integrations_lede: Messages["integrations_lede"] = /* @__PURE__ */ localized("integrations_lede", () => {
-	return /** @type {LocalizedString} */ (`Connect trusted tools to your library. Everyday recipe and cooking work stays here.`)
+	return /** @type {LocalizedString} */ (`Connect trusted tools to your library.`)
 })
 export const integrations_library_scope: Messages["integrations_library_scope"] = /* @__PURE__ */ localized("integrations_library_scope", () => {
 	return /** @type {LocalizedString} */ (`Current library`)
@@ -4551,7 +4347,7 @@ export const library_selection_bar_selected_recipes: Messages["library_selection
 	return /** @type {LocalizedString} */ (`Selected recipes`)
 })
 export const library_selection_bar_sref_bundle: Messages["library_selection_bar_sref_bundle"] = /* @__PURE__ */ localized("library_selection_bar_sref_bundle", () => {
-	return /** @type {LocalizedString} */ (`SREF Bundle`)
+	return /** @type {LocalizedString} */ (`Savorum recipe file (SREF)`)
 })
 export const library_settings: Messages["library_settings"] = /* @__PURE__ */ localized("library_settings", () => {
 	return /** @type {LocalizedString} */ (`Library settings`)
@@ -4797,7 +4593,7 @@ export const metadata_australian: Messages["metadata_australian"] = /* @__PURE__
 	return /** @type {LocalizedString} */ (`Australian`)
 })
 export const metadata_authored_labels_are_not_your_filing: Messages["metadata_authored_labels_are_not_your_filing"] = /* @__PURE__ */ localized("metadata_authored_labels_are_not_your_filing", () => {
-	return /** @type {LocalizedString} */ (`What the recipe and its source call this dish. These travel with the recipe. Filing your own copy with tags, categories and books is separate, and is done on the recipe itself.`)
+	return /** @type {LocalizedString} */ (`Add your own tags and books from the recipe page.`)
 })
 export const metadata_baking: Messages["metadata_baking"] = /* @__PURE__ */ localized("metadata_baking", () => {
 	return /** @type {LocalizedString} */ (`Baking`)
@@ -4863,7 +4659,7 @@ export const metadata_source_and_attribution: Messages["metadata_source_and_attr
 	return /** @type {LocalizedString} */ (`Source and attribution`)
 })
 export const metadata_source_travels_with_the_recipe: Messages["metadata_source_travels_with_the_recipe"] = /* @__PURE__ */ localized("metadata_source_travels_with_the_recipe", () => {
-	return /** @type {LocalizedString} */ (`Where this copy says it came from. It travels with the recipe when it is shared, and it is not the same as your library's own record of where you got it.`)
+	return /** @type {LocalizedString} */ (`Kept when you share this recipe.`)
 })
 export const metadata_south_africa: Messages["metadata_south_africa"] = /* @__PURE__ */ localized("metadata_south_africa", () => {
 	return /** @type {LocalizedString} */ (`South Africa`)
@@ -5187,7 +4983,7 @@ export const organization_editor_take_out_of_book: Messages["organization_editor
 	return /** @type {LocalizedString} */ (`Take this recipe out of ${i?.value1}`)
 })
 export const organization_facets_could_not_be_loaded: Messages["organization_facets_could_not_be_loaded"] = /* @__PURE__ */ localized("organization_facets_could_not_be_loaded", () => {
-	return /** @type {LocalizedString} */ (`Facets could not be loaded.`)
+	return /** @type {LocalizedString} */ (`Categories could not be loaded.`)
 })
 export const organization_label_book: Messages["organization_label_book"] = /* @__PURE__ */ localized("organization_label_book", () => {
 	return /** @type {LocalizedString} */ (`Book`)
@@ -5232,16 +5028,16 @@ export const organization_tags_could_not_be_loaded: Messages["organization_tags_
 	return /** @type {LocalizedString} */ (`Tags could not be loaded.`)
 })
 export const organization_the_facet_could_not_be_created: Messages["organization_the_facet_could_not_be_created"] = /* @__PURE__ */ localized("organization_the_facet_could_not_be_created", () => {
-	return /** @type {LocalizedString} */ (`The facet could not be created.`)
+	return /** @type {LocalizedString} */ (`The category could not be created.`)
 })
 export const organization_the_facet_could_not_be_deleted: Messages["organization_the_facet_could_not_be_deleted"] = /* @__PURE__ */ localized("organization_the_facet_could_not_be_deleted", () => {
-	return /** @type {LocalizedString} */ (`The facet could not be deleted.`)
+	return /** @type {LocalizedString} */ (`The category could not be deleted.`)
 })
 export const organization_the_facet_could_not_be_merged: Messages["organization_the_facet_could_not_be_merged"] = /* @__PURE__ */ localized("organization_the_facet_could_not_be_merged", () => {
-	return /** @type {LocalizedString} */ (`The facet could not be merged.`)
+	return /** @type {LocalizedString} */ (`The category could not be merged.`)
 })
 export const organization_the_facet_could_not_be_saved: Messages["organization_the_facet_could_not_be_saved"] = /* @__PURE__ */ localized("organization_the_facet_could_not_be_saved", () => {
-	return /** @type {LocalizedString} */ (`The facet could not be saved.`)
+	return /** @type {LocalizedString} */ (`The category could not be saved.`)
 })
 export const organization_the_tag_could_not_be_created: Messages["organization_the_tag_could_not_be_created"] = /* @__PURE__ */ localized("organization_the_tag_could_not_be_created", () => {
 	return /** @type {LocalizedString} */ (`The tag could not be created.`)
@@ -5738,9 +5534,6 @@ export const plan_saved_create_failed: Messages["plan_saved_create_failed"] = /*
 export const plan_saved_empty: Messages["plan_saved_empty"] = /* @__PURE__ */ localized("plan_saved_empty", () => {
 	return /** @type {LocalizedString} */ (`Plan a meal, then choose “Save this meal” from its More menu to keep the combination here.`)
 })
-export const plan_saved_hint: Messages["plan_saved_hint"] = /* @__PURE__ */ localized("plan_saved_hint", () => {
-	return /** @type {LocalizedString} */ (`Meals you like to make again.`)
-})
 export const plan_saved_load_failed: Messages["plan_saved_load_failed"] = /* @__PURE__ */ localized("plan_saved_load_failed", () => {
 	return /** @type {LocalizedString} */ (`Saved meals could not be loaded.`)
 })
@@ -6046,9 +5839,6 @@ export const print_controls_measurements_to_print: Messages["print_controls_meas
 })
 export const print_controls_metric: Messages["print_controls_metric"] = /* @__PURE__ */ localized("print_controls_metric", () => {
 	return /** @type {LocalizedString} */ (`Metric`)
-})
-export const print_controls_microwave_hint: Messages["print_controls_microwave_hint"] = /* @__PURE__ */ localized("print_controls_microwave_hint", () => {
-	return /** @type {LocalizedString} */ (`Adjusted print keeps the recipe timing visible and identifies the output basis.`)
 })
 export const print_controls_microwave_timing: Messages["print_controls_microwave_timing"] = /* @__PURE__ */ localized("print_controls_microwave_timing", () => {
 	return /** @type {LocalizedString} */ (`Microwave timing`)
@@ -6571,7 +6361,7 @@ export const recipe_history_page_restored: Messages["recipe_history_page_restore
 	return /** @type {LocalizedString} */ (`Restored`)
 })
 export const recipe_history_page_retained_original_files: Messages["recipe_history_page_retained_original_files"] = /* @__PURE__ */ localized("recipe_history_page_retained_original_files", () => {
-	return /** @type {LocalizedString} */ (`Retained original files`)
+	return /** @type {LocalizedString} */ (`Original files`)
 })
 export const recipe_history_page_saved: Messages["recipe_history_page_saved"] = /* @__PURE__ */ localized("recipe_history_page_saved", () => {
 	return /** @type {LocalizedString} */ (`Saved`)
@@ -6610,7 +6400,7 @@ export const recipe_merge_page_comparing_recipes: Messages["recipe_merge_page_co
 	return /** @type {LocalizedString} */ (`Comparing recipes…`)
 })
 export const recipe_merge_page_comparing_usually_starts_from_a_selection: Messages["recipe_merge_page_comparing_usually_starts_from_a_selection"] = /* @__PURE__ */ localized("recipe_merge_page_comparing_usually_starts_from_a_selection", () => {
-	return /** @type {LocalizedString} */ (`Comparing ordinarily starts in Recipes: choose two there and pick Compare. Choose them here if you arrived at this page directly.`)
+	return /** @type {LocalizedString} */ (`Choose two recipes to compare.`)
 })
 export const recipe_merge_page_find_recipes: Messages["recipe_merge_page_find_recipes"] = /* @__PURE__ */ localized("recipe_merge_page_find_recipes", () => {
 	return /** @type {LocalizedString} */ (`Find recipes`)
@@ -6685,7 +6475,7 @@ export const recipes_merge_compare_recipes_savorum: Messages["recipes_merge_comp
 	return /** @type {LocalizedString} */ (`Compare recipes · Savorum`)
 })
 export const recipes_microwave_timings_could_not_be_reanalyzed: Messages["recipes_microwave_timings_could_not_be_reanalyzed"] = /* @__PURE__ */ localized("recipes_microwave_timings_could_not_be_reanalyzed", () => {
-	return /** @type {LocalizedString} */ (`Microwave timings could not be reanalyzed.`)
+	return /** @type {LocalizedString} */ (`Microwave times could not be updated.`)
 })
 export const recipes_new_new_recipe_savorum: Messages["recipes_new_new_recipe_savorum"] = /* @__PURE__ */ localized("recipes_new_new_recipe_savorum", () => {
 	return /** @type {LocalizedString} */ (`New recipe · Savorum`)
@@ -6736,22 +6526,19 @@ export const recipes_the_recipe_revision_could_not_be_loaded: Messages["recipes_
 	return /** @type {LocalizedString} */ (`The recipe revision could not be loaded.`)
 })
 export const recipes_the_retained_originals_could_not_be_loaded: Messages["recipes_the_retained_originals_could_not_be_loaded"] = /* @__PURE__ */ localized("recipes_the_retained_originals_could_not_be_loaded", () => {
-	return /** @type {LocalizedString} */ (`The retained originals could not be loaded.`)
+	return /** @type {LocalizedString} */ (`The original imported files could not be loaded.`)
 })
 export const recipes_the_revision_could_not_be_restored: Messages["recipes_the_revision_could_not_be_restored"] = /* @__PURE__ */ localized("recipes_the_revision_could_not_be_restored", () => {
 	return /** @type {LocalizedString} */ (`The revision could not be restored.`)
 })
 export const recipes_the_saved_view_could_not_be_executed: Messages["recipes_the_saved_view_could_not_be_executed"] = /* @__PURE__ */ localized("recipes_the_saved_view_could_not_be_executed", () => {
-	return /** @type {LocalizedString} */ (`The saved view could not be executed.`)
+	return /** @type {LocalizedString} */ (`This saved search could not be run.`)
 })
 export const recipes_the_trashed_recipe_could_not_be_loaded: Messages["recipes_the_trashed_recipe_could_not_be_loaded"] = /* @__PURE__ */ localized("recipes_the_trashed_recipe_could_not_be_loaded", () => {
 	return /** @type {LocalizedString} */ (`The trashed recipe could not be loaded.`)
 })
 export const recipes_trash_could_not_be_emptied: Messages["recipes_trash_could_not_be_emptied"] = /* @__PURE__ */ localized("recipes_trash_could_not_be_emptied", () => {
 	return /** @type {LocalizedString} */ (`Trash could not be emptied.`)
-})
-export const save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order: Messages["save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order"] = /* @__PURE__ */ localized("save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order", () => {
-	return /** @type {LocalizedString} */ (`It joins the saved searches beside the sort order.`)
 })
 export const save_search_dialog_name_for_this_search: Messages["save_search_dialog_name_for_this_search"] = /* @__PURE__ */ localized("save_search_dialog_name_for_this_search", () => {
 	return /** @type {LocalizedString} */ (`Name for this search`)
@@ -6811,19 +6598,19 @@ export const saved_searches_saved_searches_savorum: Messages["saved_searches_sav
 	return /** @type {LocalizedString} */ (`Saved searches · Savorum`)
 })
 export const saved_views_saved_views_could_not_be_loaded: Messages["saved_views_saved_views_could_not_be_loaded"] = /* @__PURE__ */ localized("saved_views_saved_views_could_not_be_loaded", () => {
-	return /** @type {LocalizedString} */ (`Saved views could not be loaded.`)
+	return /** @type {LocalizedString} */ (`Saved searches could not be loaded.`)
 })
 export const saved_views_the_saved_view_could_not_be_created: Messages["saved_views_the_saved_view_could_not_be_created"] = /* @__PURE__ */ localized("saved_views_the_saved_view_could_not_be_created", () => {
-	return /** @type {LocalizedString} */ (`The saved view could not be created.`)
+	return /** @type {LocalizedString} */ (`The saved search could not be created.`)
 })
 export const saved_views_the_saved_view_could_not_be_deleted: Messages["saved_views_the_saved_view_could_not_be_deleted"] = /* @__PURE__ */ localized("saved_views_the_saved_view_could_not_be_deleted", () => {
-	return /** @type {LocalizedString} */ (`The saved view could not be deleted.`)
+	return /** @type {LocalizedString} */ (`The saved search could not be deleted.`)
 })
 export const saved_views_the_saved_view_could_not_be_loaded: Messages["saved_views_the_saved_view_could_not_be_loaded"] = /* @__PURE__ */ localized("saved_views_the_saved_view_could_not_be_loaded", () => {
-	return /** @type {LocalizedString} */ (`The saved view could not be loaded.`)
+	return /** @type {LocalizedString} */ (`The saved search could not be loaded.`)
 })
 export const saved_views_the_saved_view_could_not_be_saved: Messages["saved_views_the_saved_view_could_not_be_saved"] = /* @__PURE__ */ localized("saved_views_the_saved_view_could_not_be_saved", () => {
-	return /** @type {LocalizedString} */ (`The saved view could not be saved.`)
+	return /** @type {LocalizedString} */ (`The saved search could not be saved.`)
 })
 export const scale_controls_always_start_here: Messages["scale_controls_always_start_here"] = /* @__PURE__ */ localized("scale_controls_always_start_here", () => {
 	return /** @type {LocalizedString} */ (`Always start here`)
@@ -6971,9 +6758,6 @@ export const shopping_add_placeholder: Messages["shopping_add_placeholder"] = /*
 })
 export const shopping_added: Messages["shopping_added"] = /* @__PURE__ */ localized("shopping_added", () => {
 	return /** @type {LocalizedString} */ (`Shopping list updated`)
-})
-export const shopping_added_hint: Messages["shopping_added_hint"] = /* @__PURE__ */ localized("shopping_added_hint", () => {
-	return /** @type {LocalizedString} */ (`Your selected ingredients are saved to the shopping list.`)
 })
 export const shopping_alternative: Messages["shopping_alternative"] = /* @__PURE__ */ localized("shopping_alternative", () => {
 	return /** @type {LocalizedString} */ (`Choose an ingredient`)
@@ -7369,16 +7153,10 @@ export const step_details_attach_step_photos: Messages["step_details_attach_step
 	return /** @type {LocalizedString} */ (`Attach step photos`)
 })
 export const step_details_authored_wording: Messages["step_details_authored_wording"] = /* @__PURE__ */ localized("step_details_authored_wording", () => {
-	return /** @type {LocalizedString} */ (`Authored wording`)
+	return /** @type {LocalizedString} */ (`Original wording`)
 })
 export const step_details_celsius: Messages["step_details_celsius"] = /* @__PURE__ */ localized("step_details_celsius", () => {
 	return /** @type {LocalizedString} */ (`Celsius`)
-})
-export const step_details_choose_a_recipe_photo_or_attach_another_without_leaving: Messages["step_details_choose_a_recipe_photo_or_attach_another_without_leaving"] = /* @__PURE__ */ localized("step_details_choose_a_recipe_photo_or_attach_another_without_leaving", () => {
-	return /** @type {LocalizedString} */ (`Choose a recipe photo or attach another without leaving this step.`)
-})
-export const step_details_choose_the_ingredients_a_cook_should_have_alongside_thi: Messages["step_details_choose_the_ingredients_a_cook_should_have_alongside_thi"] = /* @__PURE__ */ localized("step_details_choose_the_ingredients_a_cook_should_have_alongside_thi", () => {
-	return /** @type {LocalizedString} */ (`Choose the ingredients a cook should have alongside this instruction.`)
 })
 export const step_details_e_g_sugar_syrup: Messages["step_details_e_g_sugar_syrup"] = /* @__PURE__ */ localized("step_details_e_g_sugar_syrup", () => {
 	return /** @type {LocalizedString} */ (`e.g. sugar syrup`)
@@ -7576,7 +7354,7 @@ export const timing_add_another: Messages["timing_add_another"] = /* @__PURE__ *
 	return /** @type {LocalizedString} */ (`Add another`)
 })
 export const timing_both_claims_are_kept_and_the_total_is_shown_as_what_the: Messages["timing_both_claims_are_kept_and_the_total_is_shown_as_what_the"] = /* @__PURE__ */ localized("timing_both_claims_are_kept_and_the_total_is_shown_as_what_the", (i) => {
-	return /** @type {LocalizedString} */ (`${i?.value1} Both claims are kept, and the total is shown as what the source said rather than as the time the recipe takes.`)
+	return /** @type {LocalizedString} */ (`${i?.value1} The source’s total time doesn’t match its steps. Savorum shows the source’s total.`)
 })
 export const timing_custom_timing_label: Messages["timing_custom_timing_label"] = /* @__PURE__ */ localized("timing_custom_timing_label", () => {
 	return /** @type {LocalizedString} */ (`Custom timing label`)
@@ -7840,7 +7618,7 @@ export const unit_choices_weight: Messages["unit_choices_weight"] = /* @__PURE__
 	return /** @type {LocalizedString} */ (`Weight`)
 })
 export const upload_the_operation_was_aborted: Messages["upload_the_operation_was_aborted"] = /* @__PURE__ */ localized("upload_the_operation_was_aborted", () => {
-	return /** @type {LocalizedString} */ (`The operation was aborted.`)
+	return /** @type {LocalizedString} */ (`Upload cancelled.`)
 })
 export const upload_the_upload_could_not_be_completed: Messages["upload_the_upload_could_not_be_completed"] = /* @__PURE__ */ localized("upload_the_upload_could_not_be_completed", () => {
 	return /** @type {LocalizedString} */ (`The upload could not be completed.`)

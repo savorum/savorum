@@ -119,11 +119,13 @@ test("printing and bundles follow the limits the instance reports", () => {
   selection.selectShown(recipeIDs(260))
   expect(selection.exceedsPrintLimit()).toBe(false)
   expect(selection.exceedsBundleLimit()).toBe(true)
-  expect(selection.selectionLimitNote()).toContain("SREF bundles hold up to 250 recipes")
+  expect(selection.selectionLimitNote()).toContain(
+    "Savorum recipe files (SREF) hold up to 250 recipes",
+  )
   selection.selectShown(recipeIDs(301))
   expect(selection.exceedsPrintLimit()).toBe(true)
   expect(selection.selectionLimitNote()).toContain(
-    "Printing holds up to 300 recipes and SREF bundles up to 250",
+    "Printing holds up to 300 recipes and Savorum recipe files (SREF) up to 250",
   )
 })
 
@@ -133,7 +135,9 @@ test("printing keeps its default limit until the instance reports one", () => {
   selection.selectShown(recipeIDs(251))
   expect(selection.exceedsPrintLimit()).toBe(true)
   expect(selection.exceedsBundleLimit()).toBe(true)
-  expect(selection.selectionLimitNote()).toContain("Printing and SREF bundles hold up to 250")
+  expect(selection.selectionLimitNote()).toContain(
+    "Printing and Savorum recipe files (SREF) hold up to 250",
+  )
 })
 
 test("all-matching shuffle selection retains its initial seed while pages load", async () => {

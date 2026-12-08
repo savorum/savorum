@@ -322,14 +322,14 @@ test("source records and package ranges remain editable with stable inputs", asy
   })
   await page.goto(`/recipes/${record.id}/edit`)
   await openSection(page, /^Source and attribution/)
-  await page.getByRole("button", { name: /^Source record/ }).press("Enter")
-  await expect(page.getByRole("dialog", { name: "Source record", exact: true })).toBeVisible()
-  await compose(page.getByRole("textbox", { name: "Source application", exact: true }), "Notebook")
+  await page.getByRole("button", { name: /^Where it came from/ }).press("Enter")
+  await expect(page.getByRole("dialog", { name: "Where it came from", exact: true })).toBeVisible()
+  await compose(page.getByRole("textbox", { name: "Imported from (app)", exact: true }), "Notebook")
   await compose(
-    page.getByRole("textbox", { name: "Recipe identifier in source", exact: true }),
+    page.getByRole("textbox", { name: "ID in the original app", exact: true }),
     "supper",
   )
-  const retrieved = page.getByRole("textbox", { name: "Retrieved at", exact: true })
+  const retrieved = page.getByRole("textbox", { name: "Saved on", exact: true })
   await retrieved.fill("2024-01-02T03:04:05Z")
   await compose(page.getByRole("textbox", { name: "Attribution", exact: true }), "Family credit")
   await page.getByRole("button", { name: "Done", exact: true }).click()

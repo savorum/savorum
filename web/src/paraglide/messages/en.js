@@ -2,7 +2,6 @@
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} _Root_Skip_To_Main_ContentInputs */
 /** @typedef {{}} Account_Activity_HeadingInputs */
-/** @typedef {{}} Account_Admin_ActiveInputs */
 /** @typedef {{}} Account_Admin_Audit_LedeInputs */
 /** @typedef {{}} Account_Admin_Audit_Page_TitleInputs */
 /** @typedef {{}} Account_Admin_Audit_TitleInputs */
@@ -472,66 +471,6 @@
 /** @typedef {{}} Api_Problem_Tag_Name_ConflictInputs */
 /** @typedef {{}} Api_Problem_Token_Scope_RequiredInputs */
 /** @typedef {{}} Api_Problem_Tokens_UnavailableInputs */
-/** @typedef {{}} Api_Violation_Amount_InvalidInputs */
-/** @typedef {{}} Api_Violation_Amount_Range_OrderInputs */
-/** @typedef {{}} Api_Violation_Amount_RequiredInputs */
-/** @typedef {{}} Api_Violation_Amount_ShapeInputs */
-/** @typedef {{}} Api_Violation_Asset_PathInputs */
-/** @typedef {{}} Api_Violation_Asset_Path_DuplicateInputs */
-/** @typedef {{}} Api_Violation_Author_KindInputs */
-/** @typedef {{}} Api_Violation_Author_Kind_LabelInputs */
-/** @typedef {{}} Api_Violation_Author_UrlInputs */
-/** @typedef {{}} Api_Violation_Choice_ShapeInputs */
-/** @typedef {{}} Api_Violation_Chronology_ImpossibleInputs */
-/** @typedef {{}} Api_Violation_Chronology_InvalidInputs */
-/** @typedef {{}} Api_Violation_Duration_InvalidInputs */
-/** @typedef {{}} Api_Violation_Duration_Opaque_ApproximateInputs */
-/** @typedef {{}} Api_Violation_Duration_Opaque_ExclusiveInputs */
-/** @typedef {{}} Api_Violation_Duration_Range_IncompleteInputs */
-/** @typedef {{}} Api_Violation_Duration_RequiredInputs */
-/** @typedef {{}} Api_Violation_Duration_Value_ExclusiveInputs */
-/** @typedef {{}} Api_Violation_Extension_NameInputs */
-/** @typedef {{}} Api_Violation_Id_DuplicateInputs */
-/** @typedef {{}} Api_Violation_Id_InvalidInputs */
-/** @typedef {{}} Api_Violation_Language_InvalidInputs */
-/** @typedef {{}} Api_Violation_List_DuplicateInputs */
-/** @typedef {{}} Api_Violation_List_Too_LongInputs */
-/** @typedef {{}} Api_Violation_Normalization_MethodInputs */
-/** @typedef {{}} Api_Violation_Normalization_ReviewInputs */
-/** @typedef {{}} Api_Violation_Normalization_SourceInputs */
-/** @typedef {{}} Api_Violation_Normalization_WarningInputs */
-/** @typedef {{}} Api_Violation_Quantity_KindInputs */
-/** @typedef {{}} Api_Violation_Quantity_OptionsInputs */
-/** @typedef {{}} Api_Violation_Quantity_ShapeInputs */
-/** @typedef {{}} Api_Violation_Quantity_TermsInputs */
-/** @typedef {{}} Api_Violation_Source_ApplicationInputs */
-/** @typedef {{}} Api_Violation_Source_EmptyInputs */
-/** @typedef {{}} Api_Violation_Source_IdentityInputs */
-/** @typedef {{}} Api_Violation_Source_Retrieved_AtInputs */
-/** @typedef {{}} Api_Violation_Source_UrlInputs */
-/** @typedef {{}} Api_Violation_Sref_Opaque_AddressInputs */
-/** @typedef {{}} Api_Violation_Sref_Opaque_DetachedInputs */
-/** @typedef {{}} Api_Violation_Sref_Opaque_ShapeInputs */
-/** @typedef {{}} Api_Violation_Sref_Opaque_Too_ManyInputs */
-/** @typedef {{}} Api_Violation_Temperature_Opaque_ExclusiveInputs */
-/** @typedef {{}} Api_Violation_Temperature_Purpose_KindInputs */
-/** @typedef {{}} Api_Violation_Temperature_Purpose_Kind_RequiredInputs */
-/** @typedef {{}} Api_Violation_Temperature_Purpose_LabelInputs */
-/** @typedef {{}} Api_Violation_Text_Control_CharacterInputs */
-/** @typedef {{}} Api_Violation_Text_RequiredInputs */
-/** @typedef {{}} Api_Violation_Text_Too_LongInputs */
-/** @typedef {{}} Api_Violation_Timing_Assertion_AttentionInputs */
-/** @typedef {{}} Api_Violation_Timing_Assertion_KindInputs */
-/** @typedef {{}} Api_Violation_Timing_Assertion_Label_RequiredInputs */
-/** @typedef {{}} Api_Violation_Timing_Assertion_ProvenanceInputs */
-/** @typedef {{}} Api_Violation_Timing_Assertion_SourceInputs */
-/** @typedef {{}} Api_Violation_Unit_CatalogInputs */
-/** @typedef {{}} Api_Violation_Unit_IdInputs */
-/** @typedef {{}} Api_Violation_Unit_Physical_RequiredInputs */
-/** @typedef {{}} Api_Violation_Unit_Temperature_ContextInputs */
-/** @typedef {{}} Api_Violation_Unit_Temperature_RequiredInputs */
-/** @typedef {{}} Api_Violation_Variant_Text_RequiredInputs */
-/** @typedef {{}} Api_Violation_Variants_Too_ManyInputs */
 /** @typedef {{}} App_Loading_1Inputs */
 /** @typedef {{}} App_Loading_2Inputs */
 /** @typedef {{}} App_Loading_3Inputs */
@@ -634,7 +573,6 @@
 /** @typedef {{}} Books_Page_Keeps_The_Publishing_Details_And_Recipes_Can_Cite_It_AsInputs */
 /** @typedef {{}} Books_Page_New_BookInputs */
 /** @typedef {{ value1: NonNullable<unknown>, value2: NonNullable<unknown>, value3: NonNullable<unknown>, value4: NonNullable<unknown> }} Books_Page_OfInputs */
-/** @typedef {{}} Books_Page_Start_With_Its_Title_And_What_Kind_Of_Collection_It_IsInputs */
 /** @typedef {{}} Books_Page_Sunday_BakingInputs */
 /** @typedef {{}} Books_Page_TitleInputs */
 /** @typedef {{}} Books_Recipes_Sourced_From_This_Book_Could_Not_Be_LoadedInputs */
@@ -801,7 +739,6 @@
 /** @typedef {{}} Cooking_Mode_Finish_CookingInputs */
 /** @typedef {{}} Cooking_Mode_Next_StepInputs */
 /** @typedef {{}} Cooking_Mode_Previous_StepInputs */
-/** @typedef {{}} Cooking_Mode_Screen_Awake_UnavailableInputs */
 /** @typedef {{}} Cooking_Mode_The_Cooking_Session_Could_Not_Be_Finished_Try_AgainInputs */
 /** @typedef {{}} Cooking_More_ActionsInputs */
 /** @typedef {{}} Cooking_NowInputs */
@@ -972,7 +909,6 @@
 /** @typedef {{}} Equipment_Add_EquipmentInputs */
 /** @typedef {{}} Equipment_Baking_SheetInputs */
 /** @typedef {{}} Equipment_EquipmentInputs */
-/** @typedef {{}} Equipment_Equipment_Is_What_This_Recipe_Expects_Not_A_Record_Of_WInputs */
 /** @typedef {{}} Equipment_NameInputs */
 /** @typedef {{}} Equipment_Note_OptionalInputs */
 /** @typedef {{}} Equipment_QuantityInputs */
@@ -1020,7 +956,6 @@
 /** @typedef {{}} Import_Candidate_When_This_Recipe_Is_SelectedInputs */
 /** @typedef {{}} Import_Candidate_YieldInputs */
 /** @typedef {{}} Import_History_This_Recipe_S_Import_History_Could_Not_Be_ReadInputs */
-/** @typedef {{}} Import_Job_AutomaticInputs */
 /** @typedef {{ classification: NonNullable<unknown>, area: NonNullable<unknown>, occurrences: NonNullable<unknown>, recipes: NonNullable<unknown> }} Import_Job_DiagnosticInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Import_Job_FailedInputs */
 /** @typedef {{}} Import_Job_Failed_HeadlineInputs */
@@ -1030,7 +965,6 @@
 /** @typedef {{ count: NonNullable<unknown> }} Import_Job_Not_ImportedInputs */
 /** @typedef {{}} Import_Job_Page_Back_To_ImportsInputs */
 /** @typedef {{}} Import_Job_Page_Back_To_Your_LibraryInputs */
-/** @typedef {{ value1: NonNullable<unknown>, value2: NonNullable<unknown>, value3: NonNullable<unknown> }} Import_Job_Page_Batch_OfInputs */
 /** @typedef {{ value1: NonNullable<unknown> }} Import_Job_Page_ElapsedInputs */
 /** @typedef {{}} Import_Job_Page_Find_These_RecipesInputs */
 /** @typedef {{}} Import_Job_Page_Finish_The_RestInputs */
@@ -1099,7 +1033,6 @@
 /** @typedef {{}} Import_Jobs_Your_Imports_Could_Not_Be_ListedInputs */
 /** @typedef {{}} Import_Menu_A_Copied_Or_Written_RecipeInputs */
 /** @typedef {{}} Import_Menu_A_Recipe_You_Found_OnlineInputs */
-/** @typedef {{}} Import_Menu_Bring_Recipes_InInputs */
 /** @typedef {{}} Import_Menu_From_A_FileInputs */
 /** @typedef {{}} Import_Menu_From_A_WebsiteInputs */
 /** @typedef {{}} Import_Menu_From_TextInputs */
@@ -1143,7 +1076,6 @@
 /** @typedef {{}} Import_Progress_MinuteInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Import_Progress_MinutesInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Import_Progress_RateInputs */
-/** @typedef {{}} Import_Progress_Reading_DetailInputs */
 /** @typedef {{ value1: NonNullable<unknown> }} Import_Progress_SecInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Import_Reading_FilesInputs */
 /** @typedef {{}} Import_Review_Panel_All_RecipesInputs */
@@ -1838,7 +1770,6 @@
 /** @typedef {{}} Plan_Saved_CombinationsInputs */
 /** @typedef {{}} Plan_Saved_Create_FailedInputs */
 /** @typedef {{}} Plan_Saved_EmptyInputs */
-/** @typedef {{}} Plan_Saved_HintInputs */
 /** @typedef {{}} Plan_Saved_Load_FailedInputs */
 /** @typedef {{}} Plan_SavingInputs */
 /** @typedef {{}} Plan_SectionsInputs */
@@ -1941,7 +1872,6 @@
 /** @typedef {{}} Print_Controls_MeasurementsInputs */
 /** @typedef {{}} Print_Controls_Measurements_To_PrintInputs */
 /** @typedef {{}} Print_Controls_MetricInputs */
-/** @typedef {{}} Print_Controls_Microwave_HintInputs */
 /** @typedef {{}} Print_Controls_Microwave_TimingInputs */
 /** @typedef {{}} Print_Controls_NotesInputs */
 /** @typedef {{}} Print_Controls_NutritionInputs */
@@ -2175,7 +2105,6 @@
 /** @typedef {{}} Recipes_The_Saved_View_Could_Not_Be_ExecutedInputs */
 /** @typedef {{}} Recipes_The_Trashed_Recipe_Could_Not_Be_LoadedInputs */
 /** @typedef {{}} Recipes_Trash_Could_Not_Be_EmptiedInputs */
-/** @typedef {{}} Save_Search_Dialog_It_Joins_The_Saved_Searches_Beside_The_Sort_OrderInputs */
 /** @typedef {{}} Save_Search_Dialog_Name_For_This_SearchInputs */
 /** @typedef {{}} Save_Search_Dialog_SaveInputs */
 /** @typedef {{}} Save_Search_Dialog_Save_This_SearchInputs */
@@ -2247,7 +2176,6 @@
 /** @typedef {{}} Shopping_Add_Again_HintInputs */
 /** @typedef {{}} Shopping_Add_PlaceholderInputs */
 /** @typedef {{}} Shopping_AddedInputs */
-/** @typedef {{}} Shopping_Added_HintInputs */
 /** @typedef {{}} Shopping_AlternativeInputs */
 /** @typedef {{}} Shopping_ApplyInputs */
 /** @typedef {{}} Shopping_ArrangeInputs */
@@ -2381,8 +2309,6 @@
 /** @typedef {{}} Step_Details_Attach_Step_PhotosInputs */
 /** @typedef {{}} Step_Details_Authored_WordingInputs */
 /** @typedef {{}} Step_Details_CelsiusInputs */
-/** @typedef {{}} Step_Details_Choose_A_Recipe_Photo_Or_Attach_Another_Without_LeavingInputs */
-/** @typedef {{}} Step_Details_Choose_The_Ingredients_A_Cook_Should_Have_Alongside_ThiInputs */
 /** @typedef {{}} Step_Details_E_G_Sugar_SyrupInputs */
 /** @typedef {{}} Step_Details_FahrenheitInputs */
 /** @typedef {{}} Step_Details_Ingredients_Used_In_This_StepInputs */
@@ -2552,10 +2478,6 @@ export const account_activity_heading = /** @type {(inputs: Account_Activity_Hea
 	return /** @type {LocalizedString} */ (`Library activity`)
 };
 
-export const account_admin_active = /** @type {(inputs: Account_Admin_ActiveInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Active`)
-};
-
 export const account_admin_audit_lede = /** @type {(inputs: Account_Admin_Audit_LedeInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Security and destructive operations across this instance.`)
 };
@@ -2697,11 +2619,11 @@ export const account_admin_mapping_group = /** @type {(inputs: Account_Admin_Map
 };
 
 export const account_admin_mapping_group_hint = /** @type {(inputs: Account_Admin_Mapping_Group_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Group values are provider-specific: the same text from two providers is a different authority.`)
+	return /** @type {LocalizedString} */ (`Group names are matched per sign-in provider.`)
 };
 
 export const account_admin_mapping_hint = /** @type {(inputs: Account_Admin_Mapping_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Each rule owns its own grant. Manual memberships are kept.`)
+	return /** @type {LocalizedString} */ (`Removing a rule removes only the access it gave. People you added by hand keep their access.`)
 };
 
 export const account_admin_mapping_library = /** @type {(inputs: Account_Admin_Mapping_LibraryInputs) => LocalizedString} */ () => {
@@ -2825,7 +2747,7 @@ export const account_admin_recover_library = /** @type {(inputs: Account_Admin_R
 };
 
 export const account_admin_recover_library_hint = /** @type {(inputs: Account_Admin_Recover_Library_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`An administrator is not a member of the library being recovered, so it is named by the identifier that appears in audit history.`)
+	return /** @type {LocalizedString} */ (`Libraries you aren’t a member of are listed by the ID shown in the activity log.`)
 };
 
 export const account_admin_recover_owner = /** @type {(inputs: Account_Admin_Recover_OwnerInputs) => LocalizedString} */ () => {
@@ -3029,7 +2951,7 @@ export const account_audit_hint = /** @type {(inputs: Account_Audit_HintInputs) 
 };
 
 export const account_audit_identifier_hint = /** @type {(inputs: Account_Audit_Identifier_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Identifiers are the stable record. Names are shown where this view can read them.`)
+	return /** @type {LocalizedString} */ (`Some entries show an ID when the name is no longer available.`)
 };
 
 export const account_audit_imports = /** @type {(inputs: Account_Audit_ImportsInputs) => LocalizedString} */ () => {
@@ -3649,7 +3571,7 @@ export const account_overview_sign_out = /** @type {(inputs: Account_Overview_Si
 };
 
 export const account_overview_sign_out_hint = /** @type {(inputs: Account_Overview_Sign_Out_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Signing out ends this browser's session. Other browsers stay signed in until you revoke them in sign-in and security.`)
+	return /** @type {LocalizedString} */ (`Signs you out of this browser only. Other browsers and devices stay signed in.`)
 };
 
 export const account_overview_signed_in_as = /** @type {(inputs: Account_Overview_Signed_In_AsInputs) => LocalizedString} */ (i) => {
@@ -3968,7 +3890,7 @@ export const account_sign_in_title = /** @type {(inputs: Account_Sign_In_TitleIn
 };
 
 export const account_sign_out_local_work = /** @type {(inputs: Account_Sign_Out_Local_WorkInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Signing out removes cooking progress, timers, recipe drafts, and shopping changes saved only on this device. To keep unsent shopping changes, cancel and wait until Shopping says Changes saved.`)
+	return /** @type {LocalizedString} */ (`Signing out removes cooking progress, timers, recipe drafts, and shopping changes saved only on this device. To keep unsent shopping changes, cancel and wait until Shopping stops showing Syncing.`)
 };
 
 export const account_state_the_request_could_not_be_completed = /** @type {(inputs: Account_State_The_Request_Could_Not_Be_CompletedInputs) => LocalizedString} */ () => {
@@ -4164,11 +4086,11 @@ export const api_error_unavailable = /** @type {(inputs: Api_Error_UnavailableIn
 };
 
 export const api_export_asset_unavailable = /** @type {(inputs: Api_Export_Asset_UnavailableInputs) => LocalizedString} */ (i) => {
-	if (i?.reason === "missing") return /** @type {LocalizedString} */ (`“${i?.title}” references a file that is not in this library. Export needs every file a recipe references, so nothing was written.`);
-	if (i?.reason === "storage-disabled") return /** @type {LocalizedString} */ (`“${i?.title}” references a file, but this instance stores no files. Export needs every file a recipe references, so nothing was written.`);
-	if (i?.reason === "size-mismatch") return /** @type {LocalizedString} */ (`“${i?.title}” references a file whose size does not match the recipe. Export needs every file a recipe references, so nothing was written.`);
-	if (i?.reason === "integrity") return /** @type {LocalizedString} */ (`“${i?.title}” references a file that failed its integrity check. Export needs every file a recipe references, so nothing was written.`);
-	return /** @type {LocalizedString} */ (`“${i?.title}” references a file that could not be read. Export needs every file a recipe references, so nothing was written.`)
+	if (i?.reason === "missing") return /** @type {LocalizedString} */ (`“${i?.title}” has a photo that is missing from this library, so nothing was exported.`);
+	if (i?.reason === "storage-disabled") return /** @type {LocalizedString} */ (`“${i?.title}” has a photo, but this library stores no photos, so nothing was exported.`);
+	if (i?.reason === "size-mismatch") return /** @type {LocalizedString} */ (`“${i?.title}” has a photo that couldn’t be verified, so nothing was exported.`);
+	if (i?.reason === "integrity") return /** @type {LocalizedString} */ (`“${i?.title}” has a photo that couldn’t be verified, so nothing was exported.`);
+	return /** @type {LocalizedString} */ (`“${i?.title}” has a photo that couldn’t be read, so nothing was exported.`)
 };
 
 export const api_problem_access_denied = /** @type {(inputs: Api_Problem_Access_DeniedInputs) => LocalizedString} */ () => {
@@ -4188,11 +4110,11 @@ export const api_problem_administrator_required = /** @type {(inputs: Api_Proble
 };
 
 export const api_problem_asset_derivative_unavailable = /** @type {(inputs: Api_Problem_Asset_Derivative_UnavailableInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The asset format cannot produce a safe presentation image`)
+	return /** @type {LocalizedString} */ (`This image type can’t be shown.`)
 };
 
 export const api_problem_asset_invalid = /** @type {(inputs: Api_Problem_Asset_InvalidInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`X-Asset-Size must be a nonnegative integer`)
+	return /** @type {LocalizedString} */ (`This file could not be uploaded. Try again.`)
 };
 
 export const api_problem_asset_not_found = /** @type {(inputs: Api_Problem_Asset_Not_FoundInputs) => LocalizedString} */ () => {
@@ -4296,7 +4218,7 @@ export const api_problem_local_mode_enabled = /** @type {(inputs: Api_Problem_Lo
 };
 
 export const api_problem_organization_invalid = /** @type {(inputs: Api_Problem_Organization_InvalidInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Those tags, books, or collections could not be applied as given`)
+	return /** @type {LocalizedString} */ (`Could not save those tags, categories, or books.`)
 };
 
 export const api_problem_organization_state_conflict = /** @type {(inputs: Api_Problem_Organization_State_ConflictInputs) => LocalizedString} */ () => {
@@ -4312,11 +4234,11 @@ export const api_problem_passkeys_unavailable = /** @type {(inputs: Api_Problem_
 };
 
 export const api_problem_precondition_required = /** @type {(inputs: Api_Problem_Precondition_RequiredInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`If-Match is required for changes to an existing recipe`)
+	return /** @type {LocalizedString} */ (`Reload the recipe and try saving again.`)
 };
 
 export const api_problem_print_artifact_invariant = /** @type {(inputs: Api_Problem_Print_Artifact_InvariantInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The document Savorum generated did not match itself when checked, so it was not returned`)
+	return /** @type {LocalizedString} */ (`The printout could not be created. Try again.`)
 };
 
 export const api_problem_print_busy = /** @type {(inputs: Api_Problem_Print_BusyInputs) => LocalizedString} */ () => {
@@ -4336,7 +4258,7 @@ export const api_problem_print_render_failed = /** @type {(inputs: Api_Problem_P
 };
 
 export const api_problem_print_request_timeout = /** @type {(inputs: Api_Problem_Print_Request_TimeoutInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The print request exceeded its deadline`)
+	return /** @type {LocalizedString} */ (`The printout took too long. Try fewer recipes.`)
 };
 
 export const api_problem_print_shopping_list_empty = /** @type {(inputs: Api_Problem_Print_Shopping_List_EmptyInputs) => LocalizedString} */ () => {
@@ -4352,7 +4274,7 @@ export const api_problem_print_source_empty = /** @type {(inputs: Api_Problem_Pr
 };
 
 export const api_problem_print_timeout = /** @type {(inputs: Api_Problem_Print_TimeoutInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The document exceeded the print rendering deadline`)
+	return /** @type {LocalizedString} */ (`The printout took too long. Try fewer recipes.`)
 };
 
 export const api_problem_print_unsupported_characters = /** @type {(inputs: Api_Problem_Print_Unsupported_CharactersInputs) => LocalizedString} */ () => {
@@ -4380,7 +4302,7 @@ export const api_problem_recipe_document_identity_change = /** @type {(inputs: A
 };
 
 export const api_problem_recipe_invalid = /** @type {(inputs: Api_Problem_Recipe_InvalidInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Recipe validation failed`)
+	return /** @type {LocalizedString} */ (`Some recipe details could not be saved. Check the highlighted fields.`)
 };
 
 export const api_problem_recipe_not_found = /** @type {(inputs: Api_Problem_Recipe_Not_FoundInputs) => LocalizedString} */ () => {
@@ -4400,7 +4322,7 @@ export const api_problem_recipe_revision_conflict = /** @type {(inputs: Api_Prob
 };
 
 export const api_problem_recipe_source_baseline_missing = /** @type {(inputs: Api_Problem_Recipe_Source_Baseline_MissingInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`This recipe has no retained source snapshot to compare`)
+	return /** @type {LocalizedString} */ (`No original copy to compare.`)
 };
 
 export const api_problem_recipe_state_conflict = /** @type {(inputs: Api_Problem_Recipe_State_ConflictInputs) => LocalizedString} */ () => {
@@ -4408,19 +4330,19 @@ export const api_problem_recipe_state_conflict = /** @type {(inputs: Api_Problem
 };
 
 export const api_problem_revision_conflict = /** @type {(inputs: Api_Problem_Revision_ConflictInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The resource changed since it was loaded`)
+	return /** @type {LocalizedString} */ (`This changed since you opened it. Reload to see the latest version.`)
 };
 
 export const api_problem_search_invalid = /** @type {(inputs: Api_Problem_Search_InvalidInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The library search query is invalid`)
+	return /** @type {LocalizedString} */ (`Savorum couldn’t understand this search.`)
 };
 
 export const api_problem_service_unavailable = /** @type {(inputs: Api_Problem_Service_UnavailableInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Savorum is not ready to serve requests`)
+	return /** @type {LocalizedString} */ (`Savorum is starting up. Try again in a moment.`)
 };
 
 export const api_problem_source_not_found = /** @type {(inputs: Api_Problem_Source_Not_FoundInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The requested retained source does not exist`)
+	return /** @type {LocalizedString} */ (`The original imported file is no longer available.`)
 };
 
 export const api_problem_sref_invalid = /** @type {(inputs: Api_Problem_Sref_InvalidInputs) => LocalizedString} */ () => {
@@ -4437,246 +4359,6 @@ export const api_problem_token_scope_required = /** @type {(inputs: Api_Problem_
 
 export const api_problem_tokens_unavailable = /** @type {(inputs: Api_Problem_Tokens_UnavailableInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`API tokens need authentication to be enabled on this instance.`)
-};
-
-export const api_violation_amount_invalid = /** @type {(inputs: Api_Violation_Amount_InvalidInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Enter a valid amount.`)
-};
-
-export const api_violation_amount_range_order = /** @type {(inputs: Api_Violation_Amount_Range_OrderInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Range minimum exceeds maximum.`)
-};
-
-export const api_violation_amount_required = /** @type {(inputs: Api_Violation_Amount_RequiredInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Simple alternative option requires an amount.`)
-};
-
-export const api_violation_amount_shape = /** @type {(inputs: Api_Violation_Amount_ShapeInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Amount must contain either value or both min and max.`)
-};
-
-export const api_violation_asset_path = /** @type {(inputs: Api_Violation_Asset_PathInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Asset path must be a safe relative path below assets/.`)
-};
-
-export const api_violation_asset_path_duplicate = /** @type {(inputs: Api_Violation_Asset_Path_DuplicateInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Asset path is repeated.`)
-};
-
-export const api_violation_author_kind = /** @type {(inputs: Api_Violation_Author_KindInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Author kind is not supported.`)
-};
-
-export const api_violation_author_kind_label = /** @type {(inputs: Api_Violation_Author_Kind_LabelInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Author kind label requires kind other.`)
-};
-
-export const api_violation_author_url = /** @type {(inputs: Api_Violation_Author_UrlInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Author URL must be absolute.`)
-};
-
-export const api_violation_choice_shape = /** @type {(inputs: Api_Violation_Choice_ShapeInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`A relationship requires alternatives.`)
-};
-
-export const api_violation_chronology_impossible = /** @type {(inputs: Api_Violation_Chronology_ImpossibleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Value is not a real calendar date.`)
-};
-
-export const api_violation_chronology_invalid = /** @type {(inputs: Api_Violation_Chronology_InvalidInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Value must be an RFC 3339 full date or date-time.`)
-};
-
-export const api_violation_duration_invalid = /** @type {(inputs: Api_Violation_Duration_InvalidInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Duration must use the supported ISO 8601 form.`)
-};
-
-export const api_violation_duration_opaque_approximate = /** @type {(inputs: Api_Violation_Duration_Opaque_ApproximateInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Opaque duration text cannot be marked approximate.`)
-};
-
-export const api_violation_duration_opaque_exclusive = /** @type {(inputs: Api_Violation_Duration_Opaque_ExclusiveInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Opaque duration text cannot carry a value or a range.`)
-};
-
-export const api_violation_duration_range_incomplete = /** @type {(inputs: Api_Violation_Duration_Range_IncompleteInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`A duration range requires both a minimum and a maximum.`)
-};
-
-export const api_violation_duration_required = /** @type {(inputs: Api_Violation_Duration_RequiredInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`A duration expression requires a value, a range, or opaque text.`)
-};
-
-export const api_violation_duration_value_exclusive = /** @type {(inputs: Api_Violation_Duration_Value_ExclusiveInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`A duration is either an exact value or a range.`)
-};
-
-export const api_violation_extension_name = /** @type {(inputs: Api_Violation_Extension_NameInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`An extension member must be named extensions or begin with x-.`)
-};
-
-export const api_violation_id_duplicate = /** @type {(inputs: Api_Violation_Id_DuplicateInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`This identifier is already used.`)
-};
-
-export const api_violation_id_invalid = /** @type {(inputs: Api_Violation_Id_InvalidInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Value is not a portable identifier.`)
-};
-
-export const api_violation_language_invalid = /** @type {(inputs: Api_Violation_Language_InvalidInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Value is not a well-formed BCP 47 language tag.`)
-};
-
-export const api_violation_list_duplicate = /** @type {(inputs: Api_Violation_List_DuplicateInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Value is repeated.`)
-};
-
-export const api_violation_list_too_long = /** @type {(inputs: Api_Violation_List_Too_LongInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`This list has too many entries.`)
-};
-
-export const api_violation_normalization_method = /** @type {(inputs: Api_Violation_Normalization_MethodInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Normalization method is not supported.`)
-};
-
-export const api_violation_normalization_review = /** @type {(inputs: Api_Violation_Normalization_ReviewInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Review state is not supported.`)
-};
-
-export const api_violation_normalization_source = /** @type {(inputs: Api_Violation_Normalization_SourceInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Inferred or unresolved normalization requires source text.`)
-};
-
-export const api_violation_normalization_warning = /** @type {(inputs: Api_Violation_Normalization_WarningInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Uncertain normalization requires a warning.`)
-};
-
-export const api_violation_quantity_kind = /** @type {(inputs: Api_Violation_Quantity_KindInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Package size must be simple.`)
-};
-
-export const api_violation_quantity_options = /** @type {(inputs: Api_Violation_Quantity_OptionsInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Alternatives exceed 100 options.`)
-};
-
-export const api_violation_quantity_shape = /** @type {(inputs: Api_Violation_Quantity_ShapeInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Sum alternative option contains simple quantity fields.`)
-};
-
-export const api_violation_quantity_terms = /** @type {(inputs: Api_Violation_Quantity_TermsInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Sum alternative option exceeds 100 terms.`)
-};
-
-export const api_violation_source_application = /** @type {(inputs: Api_Violation_Source_ApplicationInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Source ID requires its application namespace.`)
-};
-
-export const api_violation_source_empty = /** @type {(inputs: Api_Violation_Source_EmptyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Source requires at least one value.`)
-};
-
-export const api_violation_source_identity = /** @type {(inputs: Api_Violation_Source_IdentityInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Source requires a name, URL, application, or meaningful attribution.`)
-};
-
-export const api_violation_source_retrieved_at = /** @type {(inputs: Api_Violation_Source_Retrieved_AtInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Retrieval time must use RFC 3339.`)
-};
-
-export const api_violation_source_url = /** @type {(inputs: Api_Violation_Source_UrlInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Source URL must be absolute.`)
-};
-
-export const api_violation_sref_opaque_address = /** @type {(inputs: Api_Violation_Sref_Opaque_AddressInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Preserved SREF scope has an invalid address.`)
-};
-
-export const api_violation_sref_opaque_detached = /** @type {(inputs: Api_Violation_Sref_Opaque_DetachedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Preserved SREF data is detached from its identified object.`)
-};
-
-export const api_violation_sref_opaque_shape = /** @type {(inputs: Api_Violation_Sref_Opaque_ShapeInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`A preserved SREF scope must contain an object of members.`)
-};
-
-export const api_violation_sref_opaque_too_many = /** @type {(inputs: Api_Violation_Sref_Opaque_Too_ManyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Preserved SREF object scopes exceed 10000 items.`)
-};
-
-export const api_violation_temperature_opaque_exclusive = /** @type {(inputs: Api_Violation_Temperature_Opaque_ExclusiveInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Opaque temperature text cannot carry an amount, unit, approximation, or source text.`)
-};
-
-export const api_violation_temperature_purpose_kind = /** @type {(inputs: Api_Violation_Temperature_Purpose_KindInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Temperature purpose kind is not supported.`)
-};
-
-export const api_violation_temperature_purpose_kind_required = /** @type {(inputs: Api_Violation_Temperature_Purpose_Kind_RequiredInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Temperature purpose requires a kind.`)
-};
-
-export const api_violation_temperature_purpose_label = /** @type {(inputs: Api_Violation_Temperature_Purpose_LabelInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Other temperature purpose requires a label.`)
-};
-
-export const api_violation_text_control_character = /** @type {(inputs: Api_Violation_Text_Control_CharacterInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Value contains a prohibited control character.`)
-};
-
-export const api_violation_text_required = /** @type {(inputs: Api_Violation_Text_RequiredInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Value cannot be empty.`)
-};
-
-export const api_violation_text_too_long = /** @type {(inputs: Api_Violation_Text_Too_LongInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`This text exceeds the allowed length.`)
-};
-
-export const api_violation_timing_assertion_attention = /** @type {(inputs: Api_Violation_Timing_Assertion_AttentionInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Attention must be active or passive.`)
-};
-
-export const api_violation_timing_assertion_kind = /** @type {(inputs: Api_Violation_Timing_Assertion_KindInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Timing kind is not supported.`)
-};
-
-export const api_violation_timing_assertion_label_required = /** @type {(inputs: Api_Violation_Timing_Assertion_Label_RequiredInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`An assertion classified as other requires a label.`)
-};
-
-export const api_violation_timing_assertion_provenance = /** @type {(inputs: Api_Violation_Timing_Assertion_ProvenanceInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Timing provenance is not supported.`)
-};
-
-export const api_violation_timing_assertion_source = /** @type {(inputs: Api_Violation_Timing_Assertion_SourceInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Derived timing requires source text.`)
-};
-
-export const api_violation_unit_catalog = /** @type {(inputs: Api_Violation_Unit_CatalogInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Unit catalog is unavailable.`)
-};
-
-export const api_violation_unit_id = /** @type {(inputs: Api_Violation_Unit_IdInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Unit identifier syntax is invalid.`)
-};
-
-export const api_violation_unit_physical_required = /** @type {(inputs: Api_Violation_Unit_Physical_RequiredInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Package size requires a physical unit.`)
-};
-
-export const api_violation_unit_temperature_context = /** @type {(inputs: Api_Violation_Unit_Temperature_ContextInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Temperature cannot describe package size.`)
-};
-
-export const api_violation_unit_temperature_required = /** @type {(inputs: Api_Violation_Unit_Temperature_RequiredInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Temperature field requires a temperature unit.`)
-};
-
-export const api_violation_variant_text_required = /** @type {(inputs: Api_Violation_Variant_Text_RequiredInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`A variant states what the author wrote.`)
-};
-
-export const api_violation_variants_too_many = /** @type {(inputs: Api_Violation_Variants_Too_ManyInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`A recipe carries at most 1000 variants.`)
 };
 
 export const app_loading_1 = /** @type {(inputs: App_Loading_1Inputs) => LocalizedString} */ () => {
@@ -4948,7 +4630,7 @@ export const book_metadata_publisher = /** @type {(inputs: Book_Metadata_Publish
 };
 
 export const book_metadata_recipes_as_sref_bundle = /** @type {(inputs: Book_Metadata_Recipes_As_Sref_BundleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Recipes as SREF Bundle`)
+	return /** @type {LocalizedString} */ (`Recipes as Savorum recipe file (SREF)`)
 };
 
 export const book_metadata_save_and_close = /** @type {(inputs: Book_Metadata_Save_And_CloseInputs) => LocalizedString} */ () => {
@@ -5085,10 +4767,6 @@ export const books_page_new_book = /** @type {(inputs: Books_Page_New_BookInputs
 
 export const books_page_of = /** @type {(inputs: Books_Page_OfInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.value1}–${i?.value2}${i?.value3} of ${i?.value4}`)
-};
-
-export const books_page_start_with_its_title_and_what_kind_of_collection_it_is = /** @type {(inputs: Books_Page_Start_With_Its_Title_And_What_Kind_Of_Collection_It_IsInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Start with its title and what kind of collection it is.`)
 };
 
 export const books_page_sunday_baking = /** @type {(inputs: Books_Page_Sunday_BakingInputs) => LocalizedString} */ () => {
@@ -5755,10 +5433,6 @@ export const cooking_mode_previous_step = /** @type {(inputs: Cooking_Mode_Previ
 	return /** @type {LocalizedString} */ (`Previous step`)
 };
 
-export const cooking_mode_screen_awake_unavailable = /** @type {(inputs: Cooking_Mode_Screen_Awake_UnavailableInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Screen awake is unavailable here; cooking will continue normally.`)
-};
-
 export const cooking_mode_the_cooking_session_could_not_be_finished_try_again = /** @type {(inputs: Cooking_Mode_The_Cooking_Session_Could_Not_Be_Finished_Try_AgainInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`The cooking session could not be finished. Try again.`)
 };
@@ -5919,11 +5593,11 @@ export const create_labels_tags = /** @type {(inputs: Create_Labels_TagsInputs) 
 };
 
 export const create_library_selection_printing_and_sref_bundles_hold_different_limits = /** @type {(inputs: Create_Library_Selection_Printing_And_Sref_Bundles_Hold_Different_LimitsInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Printing holds up to ${i?.value1} recipes and SREF bundles up to ${i?.value2}. Narrow this selection or use smaller groups.`)
+	return /** @type {LocalizedString} */ (`Printing holds up to ${i?.value1} recipes and Savorum recipe files (SREF) up to ${i?.value2}. Narrow this selection or use smaller groups.`)
 };
 
 export const create_library_selection_printing_and_sref_bundles_hold_up_to_recipes_narrow_thi = /** @type {(inputs: Create_Library_Selection_Printing_And_Sref_Bundles_Hold_Up_To_Recipes_Narrow_ThiInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Printing and SREF bundles hold up to ${i?.value1} recipes. Narrow this selection or use smaller groups.`)
+	return /** @type {LocalizedString} */ (`Printing and Savorum recipe files (SREF) hold up to ${i?.value1} recipes. Narrow this selection or use smaller groups.`)
 };
 
 export const create_library_selection_printing_holds_up_to_recipes = /** @type {(inputs: Create_Library_Selection_Printing_Holds_Up_To_RecipesInputs) => LocalizedString} */ (i) => {
@@ -5931,11 +5605,11 @@ export const create_library_selection_printing_holds_up_to_recipes = /** @type {
 };
 
 export const create_library_selection_sref_bundles_hold_up_to_recipes = /** @type {(inputs: Create_Library_Selection_Sref_Bundles_Hold_Up_To_RecipesInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`SREF bundles hold up to ${i?.value1} recipes. Narrow this selection or use smaller groups.`)
+	return /** @type {LocalizedString} */ (`Savorum recipe files (SREF) hold up to ${i?.value1} recipes. Narrow this selection or use smaller groups.`)
 };
 
 export const create_measurement_resolution_the_updated_import_preview_was_not_returned = /** @type {(inputs: Create_Measurement_Resolution_The_Updated_Import_Preview_Was_Not_ReturnedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The updated import preview was not returned.`)
+	return /** @type {LocalizedString} */ (`Your unit choices could not be saved. Try again.`)
 };
 
 export const create_recipe_reader_cook = /** @type {(inputs: Create_Recipe_Reader_CookInputs) => LocalizedString} */ () => {
@@ -5947,11 +5621,11 @@ export const create_recipe_reader_resume_cooking = /** @type {(inputs: Create_Re
 };
 
 export const creation_retry_allow_new = /** @type {(inputs: Creation_Retry_Allow_NewInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`I checked; allow a new submission`)
+	return /** @type {LocalizedString} */ (`Save again`)
 };
 
 export const creation_retry_reconcile = /** @type {(inputs: Creation_Retry_ReconcileInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`This request is past its safe retry window. Refresh and check whether it succeeded before submitting again.`)
+	return /** @type {LocalizedString} */ (`Savorum couldn’t confirm whether your last save went through. Check your recipes before saving again.`)
 };
 
 export const dependency_another_recipe = /** @type {(inputs: Dependency_Another_RecipeInputs) => LocalizedString} */ () => {
@@ -6299,7 +5973,7 @@ export const editor_session_ended = /** @type {(inputs: Editor_Session_EndedInpu
 };
 
 export const editor_source_application = /** @type {(inputs: Editor_Source_ApplicationInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Source application`)
+	return /** @type {LocalizedString} */ (`Imported from (app)`)
 };
 
 export const editor_source_attribution = /** @type {(inputs: Editor_Source_AttributionInputs) => LocalizedString} */ () => {
@@ -6307,15 +5981,15 @@ export const editor_source_attribution = /** @type {(inputs: Editor_Source_Attri
 };
 
 export const editor_source_identifier = /** @type {(inputs: Editor_Source_IdentifierInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Recipe identifier in source`)
+	return /** @type {LocalizedString} */ (`ID in the original app`)
 };
 
 export const editor_source_record = /** @type {(inputs: Editor_Source_RecordInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Source record`)
+	return /** @type {LocalizedString} */ (`Where it came from`)
 };
 
 export const editor_source_retrieved = /** @type {(inputs: Editor_Source_RetrievedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Retrieved at`)
+	return /** @type {LocalizedString} */ (`Saved on`)
 };
 
 export const editor_stage_moved = /** @type {(inputs: Editor_Stage_MovedInputs) => LocalizedString} */ (i) => {
@@ -6450,10 +6124,6 @@ export const equipment_equipment = /** @type {(inputs: Equipment_EquipmentInputs
 	return /** @type {LocalizedString} */ (`Equipment`)
 };
 
-export const equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w = /** @type {(inputs: Equipment_Equipment_Is_What_This_Recipe_Expects_Not_A_Record_Of_WInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Equipment is what this recipe expects, not a record of what you own.`)
-};
-
 export const equipment_name = /** @type {(inputs: Equipment_NameInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Name`)
 };
@@ -6573,7 +6243,7 @@ export const import_candidate_match_evidence_canonical_url = /** @type {(inputs:
 };
 
 export const import_candidate_match_evidence_portable_id = /** @type {(inputs: Import_Candidate_Match_Evidence_Portable_IdInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Same recipe identity`)
+	return /** @type {LocalizedString} */ (`Same recipe`)
 };
 
 export const import_candidate_match_evidence_similarity = /** @type {(inputs: Import_Candidate_Match_Evidence_SimilarityInputs) => LocalizedString} */ (i) => {
@@ -6581,7 +6251,7 @@ export const import_candidate_match_evidence_similarity = /** @type {(inputs: Im
 };
 
 export const import_candidate_match_evidence_source_identity = /** @type {(inputs: Import_Candidate_Match_Evidence_Source_IdentityInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Same source record`)
+	return /** @type {LocalizedString} */ (`Same source`)
 };
 
 export const import_candidate_none_available = /** @type {(inputs: Import_Candidate_None_AvailableInputs) => LocalizedString} */ (i) => {
@@ -6646,10 +6316,6 @@ export const import_candidate_yield = /** @type {(inputs: Import_Candidate_Yield
 
 export const import_history_this_recipe_s_import_history_could_not_be_read = /** @type {(inputs: Import_History_This_Recipe_S_Import_History_Could_Not_Be_ReadInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`This recipe’s import history could not be read.`)
-};
-
-export const import_job_automatic = /** @type {(inputs: Import_Job_AutomaticInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The import begins automatically.`)
 };
 
 export const import_job_diagnostic = /** @type {(inputs: Import_Job_DiagnosticInputs) => LocalizedString} */ (i) => {
@@ -6770,10 +6436,6 @@ export const import_job_page_back_to_imports = /** @type {(inputs: Import_Job_Pa
 
 export const import_job_page_back_to_your_library = /** @type {(inputs: Import_Job_Page_Back_To_Your_LibraryInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Back to your library`)
-};
-
-export const import_job_page_batch_of = /** @type {(inputs: Import_Job_Page_Batch_OfInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`Batch ${i?.value1} of${i?.value2} ${i?.value3}`)
 };
 
 export const import_job_page_elapsed = /** @type {(inputs: Import_Job_Page_ElapsedInputs) => LocalizedString} */ (i) => {
@@ -6983,7 +6645,7 @@ export const import_job_results_no_recipes_in_this_import_match_that_filter = /*
 };
 
 export const import_job_results_preserved_details = /** @type {(inputs: Import_Job_Results_Preserved_DetailsInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Preserved details`)
+	return /** @type {LocalizedString} */ (`Kept from the original file`)
 };
 
 export const import_job_results_recipes = /** @type {(inputs: Import_Job_Results_RecipesInputs) => LocalizedString} */ () => {
@@ -7014,7 +6676,7 @@ export const import_job_skipped = /** @type {(inputs: Import_Job_SkippedInputs) 
 };
 
 export const import_job_stopping = /** @type {(inputs: Import_Job_StoppingInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Stopping after the current batch`)
+	return /** @type {LocalizedString} */ (`Stopping…`)
 };
 
 export const import_job_timing = /** @type {(inputs: Import_Job_TimingInputs) => LocalizedString} */ () => {
@@ -7062,10 +6724,6 @@ export const import_menu_a_copied_or_written_recipe = /** @type {(inputs: Import
 
 export const import_menu_a_recipe_you_found_online = /** @type {(inputs: Import_Menu_A_Recipe_You_Found_OnlineInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`A recipe you found online`)
-};
-
-export const import_menu_bring_recipes_in = /** @type {(inputs: Import_Menu_Bring_Recipes_InInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Bring recipes in`)
 };
 
 export const import_menu_from_a_file = /** @type {(inputs: Import_Menu_From_A_FileInputs) => LocalizedString} */ () => {
@@ -7171,7 +6829,7 @@ export const import_previews_the_import_preview_could_not_be_closed = /** @type 
 };
 
 export const import_previews_the_measurement_decision_could_not_be_removed = /** @type {(inputs: Import_Previews_The_Measurement_Decision_Could_Not_Be_RemovedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The measurement decision could not be removed.`)
+	return /** @type {LocalizedString} */ (`Your unit choice could not be removed. Try again.`)
 };
 
 export const import_previews_the_measurement_matches_could_not_be_loaded = /** @type {(inputs: Import_Previews_The_Measurement_Matches_Could_Not_Be_LoadedInputs) => LocalizedString} */ () => {
@@ -7179,11 +6837,11 @@ export const import_previews_the_measurement_matches_could_not_be_loaded = /** @
 };
 
 export const import_previews_the_measurement_plan_could_not_be_applied = /** @type {(inputs: Import_Previews_The_Measurement_Plan_Could_Not_Be_AppliedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The measurement plan could not be applied.`)
+	return /** @type {LocalizedString} */ (`Your unit choices could not be applied. Try again.`)
 };
 
 export const import_previews_the_measurement_plan_could_not_be_generated = /** @type {(inputs: Import_Previews_The_Measurement_Plan_Could_Not_Be_GeneratedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The measurement plan could not be generated.`)
+	return /** @type {LocalizedString} */ (`Your unit choices could not be prepared. Try again.`)
 };
 
 export const import_previews_the_recipe_files_could_not_be_previewed = /** @type {(inputs: Import_Previews_The_Recipe_Files_Could_Not_Be_PreviewedInputs) => LocalizedString} */ () => {
@@ -7262,10 +6920,6 @@ export const import_progress_rate = /** @type {(inputs: Import_Progress_RateInpu
 	return /** @type {LocalizedString} */ (`about ${countText} recipes per minute`)
 };
 
-export const import_progress_reading_detail = /** @type {(inputs: Import_Progress_Reading_DetailInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`A large export takes a moment.`)
-};
-
 export const import_progress_sec = /** @type {(inputs: Import_Progress_SecInputs) => LocalizedString} */ (i) => {
 	return /** @type {LocalizedString} */ (`${i?.value1} sec`)
 };
@@ -7300,7 +6954,7 @@ export const import_review_panel_cannot_be_imported = /** @type {(inputs: Import
 };
 
 export const import_review_panel_filter_import_candidates = /** @type {(inputs: Import_Review_Panel_Filter_Import_CandidatesInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Filter import candidates`)
+	return /** @type {LocalizedString} */ (`Filter recipes`)
 };
 
 export const import_review_panel_from_source = /** @type {(inputs: Import_Review_Panel_From_SourceInputs) => LocalizedString} */ (i) => {
@@ -7335,7 +6989,7 @@ export const import_review_panel_nothing_to_add = /** @type {(inputs: Import_Rev
 };
 
 export const import_review_panel_preserved_details = /** @type {(inputs: Import_Review_Panel_Preserved_DetailsInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Preserved details`)
+	return /** @type {LocalizedString} */ (`Kept from the original file`)
 };
 
 export const import_review_panel_ready_to_import = /** @type {(inputs: Import_Review_Panel_Ready_To_ImportInputs) => LocalizedString} */ () => {
@@ -7440,7 +7094,7 @@ export const imports_page_import = /** @type {(inputs: Imports_Page_ImportInputs
 };
 
 export const imports_page_import_jobs = /** @type {(inputs: Imports_Page_Import_JobsInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Import jobs`)
+	return /** @type {LocalizedString} */ (`Imports`)
 };
 
 export const imports_page_imports = /** @type {(inputs: Imports_Page_ImportsInputs) => LocalizedString} */ () => {
@@ -7483,7 +7137,7 @@ export const ingredient_choice_add_alternative = /** @type {(inputs: Ingredient_
 };
 
 export const ingredient_choice_authored_choice_wording = /** @type {(inputs: Ingredient_Choice_Authored_Choice_WordingInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Authored choice wording`)
+	return /** @type {LocalizedString} */ (`Wording in the recipe`)
 };
 
 export const ingredient_choice_choice_wording = /** @type {(inputs: Ingredient_Choice_Choice_WordingInputs) => LocalizedString} */ () => {
@@ -7571,7 +7225,7 @@ export const ingredient_details_how_the_amount_is_written = /** @type {(inputs: 
 };
 
 export const ingredient_details_keep_the_authored_wording = /** @type {(inputs: Ingredient_Details_Keep_The_Authored_WordingInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Keep the authored wording`)
+	return /** @type {LocalizedString} */ (`Keep the recipe’s wording`)
 };
 
 export const ingredient_details_no_amount_yet = /** @type {(inputs: Ingredient_Details_No_Amount_YetInputs) => LocalizedString} */ () => {
@@ -7603,7 +7257,7 @@ export const ingredient_details_remove_alternative = /** @type {(inputs: Ingredi
 };
 
 export const ingredient_details_revert_this_interpretation = /** @type {(inputs: Ingredient_Details_Revert_This_InterpretationInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Revert this interpretation`)
+	return /** @type {LocalizedString} */ (`Use the original wording`)
 };
 
 export const ingredient_details_the_recipe_s_own_line = /** @type {(inputs: Ingredient_Details_The_Recipe_S_Own_LineInputs) => LocalizedString} */ () => {
@@ -7703,7 +7357,7 @@ export const ingredients_move_group_up = /** @type {(inputs: Ingredients_Move_Gr
 };
 
 export const ingredients_no_ingredient_list_you_can_save_this_record_without_one = /** @type {(inputs: Ingredients_No_Ingredient_List_You_Can_Save_This_Record_Without_OneInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`No ingredient list. You can save this record without one.`)
+	return /** @type {LocalizedString} */ (`No ingredients yet.`)
 };
 
 export const ingredients_remove_group = /** @type {(inputs: Ingredients_Remove_GroupInputs) => LocalizedString} */ () => {
@@ -7755,7 +7409,7 @@ export const instructions_move_step_up = /** @type {(inputs: Instructions_Move_S
 };
 
 export const instructions_no_instructions_you_can_save_this_record_without_them_r = /** @type {(inputs: Instructions_No_Instructions_You_Can_Save_This_Record_Without_Them_RInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`No instructions. You can save this record without them. Records with neither collection stay local until recipe content is added.`)
+	return /** @type {LocalizedString} */ (`No steps yet. This recipe stays on this device until it has ingredients or steps.`)
 };
 
 export const instructions_optional_step_heading = /** @type {(inputs: Instructions_Optional_Step_HeadingInputs) => LocalizedString} */ () => {
@@ -7935,7 +7589,7 @@ export const integrations_instance_scope = /** @type {(inputs: Integrations_Inst
 };
 
 export const integrations_lede = /** @type {(inputs: Integrations_LedeInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Connect trusted tools to your library. Everyday recipe and cooking work stays here.`)
+	return /** @type {LocalizedString} */ (`Connect trusted tools to your library.`)
 };
 
 export const integrations_library_scope = /** @type {(inputs: Integrations_Library_ScopeInputs) => LocalizedString} */ () => {
@@ -8551,7 +8205,7 @@ export const library_selection_bar_selected_recipes = /** @type {(inputs: Librar
 };
 
 export const library_selection_bar_sref_bundle = /** @type {(inputs: Library_Selection_Bar_Sref_BundleInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`SREF Bundle`)
+	return /** @type {LocalizedString} */ (`Savorum recipe file (SREF)`)
 };
 
 export const library_settings = /** @type {(inputs: Library_SettingsInputs) => LocalizedString} */ () => {
@@ -8867,7 +8521,7 @@ export const metadata_australian = /** @type {(inputs: Metadata_AustralianInputs
 };
 
 export const metadata_authored_labels_are_not_your_filing = /** @type {(inputs: Metadata_Authored_Labels_Are_Not_Your_FilingInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`What the recipe and its source call this dish. These travel with the recipe. Filing your own copy with tags, categories and books is separate, and is done on the recipe itself.`)
+	return /** @type {LocalizedString} */ (`Add your own tags and books from the recipe page.`)
 };
 
 export const metadata_baking = /** @type {(inputs: Metadata_BakingInputs) => LocalizedString} */ () => {
@@ -8955,7 +8609,7 @@ export const metadata_source_and_attribution = /** @type {(inputs: Metadata_Sour
 };
 
 export const metadata_source_travels_with_the_recipe = /** @type {(inputs: Metadata_Source_Travels_With_The_RecipeInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Where this copy says it came from. It travels with the recipe when it is shared, and it is not the same as your library's own record of where you got it.`)
+	return /** @type {LocalizedString} */ (`Kept when you share this recipe.`)
 };
 
 export const metadata_south_africa = /** @type {(inputs: Metadata_South_AfricaInputs) => LocalizedString} */ () => {
@@ -9387,7 +9041,7 @@ export const organization_editor_take_out_of_book = /** @type {(inputs: Organiza
 };
 
 export const organization_facets_could_not_be_loaded = /** @type {(inputs: Organization_Facets_Could_Not_Be_LoadedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Facets could not be loaded.`)
+	return /** @type {LocalizedString} */ (`Categories could not be loaded.`)
 };
 
 export const organization_label_book = /** @type {(inputs: Organization_Label_BookInputs) => LocalizedString} */ () => {
@@ -9447,19 +9101,19 @@ export const organization_tags_could_not_be_loaded = /** @type {(inputs: Organiz
 };
 
 export const organization_the_facet_could_not_be_created = /** @type {(inputs: Organization_The_Facet_Could_Not_Be_CreatedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The facet could not be created.`)
+	return /** @type {LocalizedString} */ (`The category could not be created.`)
 };
 
 export const organization_the_facet_could_not_be_deleted = /** @type {(inputs: Organization_The_Facet_Could_Not_Be_DeletedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The facet could not be deleted.`)
+	return /** @type {LocalizedString} */ (`The category could not be deleted.`)
 };
 
 export const organization_the_facet_could_not_be_merged = /** @type {(inputs: Organization_The_Facet_Could_Not_Be_MergedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The facet could not be merged.`)
+	return /** @type {LocalizedString} */ (`The category could not be merged.`)
 };
 
 export const organization_the_facet_could_not_be_saved = /** @type {(inputs: Organization_The_Facet_Could_Not_Be_SavedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The facet could not be saved.`)
+	return /** @type {LocalizedString} */ (`The category could not be saved.`)
 };
 
 export const organization_the_tag_could_not_be_created = /** @type {(inputs: Organization_The_Tag_Could_Not_Be_CreatedInputs) => LocalizedString} */ () => {
@@ -10117,10 +9771,6 @@ export const plan_saved_empty = /** @type {(inputs: Plan_Saved_EmptyInputs) => L
 	return /** @type {LocalizedString} */ (`Plan a meal, then choose “Save this meal” from its More menu to keep the combination here.`)
 };
 
-export const plan_saved_hint = /** @type {(inputs: Plan_Saved_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Meals you like to make again.`)
-};
-
 export const plan_saved_load_failed = /** @type {(inputs: Plan_Saved_Load_FailedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Saved meals could not be loaded.`)
 };
@@ -10527,10 +10177,6 @@ export const print_controls_measurements_to_print = /** @type {(inputs: Print_Co
 
 export const print_controls_metric = /** @type {(inputs: Print_Controls_MetricInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Metric`)
-};
-
-export const print_controls_microwave_hint = /** @type {(inputs: Print_Controls_Microwave_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Adjusted print keeps the recipe timing visible and identifies the output basis.`)
 };
 
 export const print_controls_microwave_timing = /** @type {(inputs: Print_Controls_Microwave_TimingInputs) => LocalizedString} */ () => {
@@ -11227,7 +10873,7 @@ export const recipe_history_page_restored = /** @type {(inputs: Recipe_History_P
 };
 
 export const recipe_history_page_retained_original_files = /** @type {(inputs: Recipe_History_Page_Retained_Original_FilesInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Retained original files`)
+	return /** @type {LocalizedString} */ (`Original files`)
 };
 
 export const recipe_history_page_saved = /** @type {(inputs: Recipe_History_Page_SavedInputs) => LocalizedString} */ () => {
@@ -11279,7 +10925,7 @@ export const recipe_merge_page_comparing_recipes = /** @type {(inputs: Recipe_Me
 };
 
 export const recipe_merge_page_comparing_usually_starts_from_a_selection = /** @type {(inputs: Recipe_Merge_Page_Comparing_Usually_Starts_From_A_SelectionInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Comparing ordinarily starts in Recipes: choose two there and pick Compare. Choose them here if you arrived at this page directly.`)
+	return /** @type {LocalizedString} */ (`Choose two recipes to compare.`)
 };
 
 export const recipe_merge_page_find_recipes = /** @type {(inputs: Recipe_Merge_Page_Find_RecipesInputs) => LocalizedString} */ () => {
@@ -11379,7 +11025,7 @@ export const recipes_merge_compare_recipes_savorum = /** @type {(inputs: Recipes
 };
 
 export const recipes_microwave_timings_could_not_be_reanalyzed = /** @type {(inputs: Recipes_Microwave_Timings_Could_Not_Be_ReanalyzedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Microwave timings could not be reanalyzed.`)
+	return /** @type {LocalizedString} */ (`Microwave times could not be updated.`)
 };
 
 export const recipes_new_new_recipe_savorum = /** @type {(inputs: Recipes_New_New_Recipe_SavorumInputs) => LocalizedString} */ () => {
@@ -11447,7 +11093,7 @@ export const recipes_the_recipe_revision_could_not_be_loaded = /** @type {(input
 };
 
 export const recipes_the_retained_originals_could_not_be_loaded = /** @type {(inputs: Recipes_The_Retained_Originals_Could_Not_Be_LoadedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The retained originals could not be loaded.`)
+	return /** @type {LocalizedString} */ (`The original imported files could not be loaded.`)
 };
 
 export const recipes_the_revision_could_not_be_restored = /** @type {(inputs: Recipes_The_Revision_Could_Not_Be_RestoredInputs) => LocalizedString} */ () => {
@@ -11455,7 +11101,7 @@ export const recipes_the_revision_could_not_be_restored = /** @type {(inputs: Re
 };
 
 export const recipes_the_saved_view_could_not_be_executed = /** @type {(inputs: Recipes_The_Saved_View_Could_Not_Be_ExecutedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The saved view could not be executed.`)
+	return /** @type {LocalizedString} */ (`This saved search could not be run.`)
 };
 
 export const recipes_the_trashed_recipe_could_not_be_loaded = /** @type {(inputs: Recipes_The_Trashed_Recipe_Could_Not_Be_LoadedInputs) => LocalizedString} */ () => {
@@ -11464,10 +11110,6 @@ export const recipes_the_trashed_recipe_could_not_be_loaded = /** @type {(inputs
 
 export const recipes_trash_could_not_be_emptied = /** @type {(inputs: Recipes_Trash_Could_Not_Be_EmptiedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Trash could not be emptied.`)
-};
-
-export const save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order = /** @type {(inputs: Save_Search_Dialog_It_Joins_The_Saved_Searches_Beside_The_Sort_OrderInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`It joins the saved searches beside the sort order.`)
 };
 
 export const save_search_dialog_name_for_this_search = /** @type {(inputs: Save_Search_Dialog_Name_For_This_SearchInputs) => LocalizedString} */ () => {
@@ -11547,23 +11189,23 @@ export const saved_searches_saved_searches_savorum = /** @type {(inputs: Saved_S
 };
 
 export const saved_views_saved_views_could_not_be_loaded = /** @type {(inputs: Saved_Views_Saved_Views_Could_Not_Be_LoadedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Saved views could not be loaded.`)
+	return /** @type {LocalizedString} */ (`Saved searches could not be loaded.`)
 };
 
 export const saved_views_the_saved_view_could_not_be_created = /** @type {(inputs: Saved_Views_The_Saved_View_Could_Not_Be_CreatedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The saved view could not be created.`)
+	return /** @type {LocalizedString} */ (`The saved search could not be created.`)
 };
 
 export const saved_views_the_saved_view_could_not_be_deleted = /** @type {(inputs: Saved_Views_The_Saved_View_Could_Not_Be_DeletedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The saved view could not be deleted.`)
+	return /** @type {LocalizedString} */ (`The saved search could not be deleted.`)
 };
 
 export const saved_views_the_saved_view_could_not_be_loaded = /** @type {(inputs: Saved_Views_The_Saved_View_Could_Not_Be_LoadedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The saved view could not be loaded.`)
+	return /** @type {LocalizedString} */ (`The saved search could not be loaded.`)
 };
 
 export const saved_views_the_saved_view_could_not_be_saved = /** @type {(inputs: Saved_Views_The_Saved_View_Could_Not_Be_SavedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The saved view could not be saved.`)
+	return /** @type {LocalizedString} */ (`The saved search could not be saved.`)
 };
 
 export const scale_controls_always_start_here = /** @type {(inputs: Scale_Controls_Always_Start_HereInputs) => LocalizedString} */ () => {
@@ -11758,10 +11400,6 @@ export const shopping_add_placeholder = /** @type {(inputs: Shopping_Add_Placeho
 
 export const shopping_added = /** @type {(inputs: Shopping_AddedInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Shopping list updated`)
-};
-
-export const shopping_added_hint = /** @type {(inputs: Shopping_Added_HintInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Your selected ingredients are saved to the shopping list.`)
 };
 
 export const shopping_alternative = /** @type {(inputs: Shopping_AlternativeInputs) => LocalizedString} */ () => {
@@ -12289,19 +11927,11 @@ export const step_details_attach_step_photos = /** @type {(inputs: Step_Details_
 };
 
 export const step_details_authored_wording = /** @type {(inputs: Step_Details_Authored_WordingInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Authored wording`)
+	return /** @type {LocalizedString} */ (`Original wording`)
 };
 
 export const step_details_celsius = /** @type {(inputs: Step_Details_CelsiusInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Celsius`)
-};
-
-export const step_details_choose_a_recipe_photo_or_attach_another_without_leaving = /** @type {(inputs: Step_Details_Choose_A_Recipe_Photo_Or_Attach_Another_Without_LeavingInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Choose a recipe photo or attach another without leaving this step.`)
-};
-
-export const step_details_choose_the_ingredients_a_cook_should_have_alongside_thi = /** @type {(inputs: Step_Details_Choose_The_Ingredients_A_Cook_Should_Have_Alongside_ThiInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`Choose the ingredients a cook should have alongside this instruction.`)
 };
 
 export const step_details_e_g_sugar_syrup = /** @type {(inputs: Step_Details_E_G_Sugar_SyrupInputs) => LocalizedString} */ () => {
@@ -12563,7 +12193,7 @@ export const timing_add_another = /** @type {(inputs: Timing_Add_AnotherInputs) 
 };
 
 export const timing_both_claims_are_kept_and_the_total_is_shown_as_what_the = /** @type {(inputs: Timing_Both_Claims_Are_Kept_And_The_Total_Is_Shown_As_What_TheInputs) => LocalizedString} */ (i) => {
-	return /** @type {LocalizedString} */ (`${i?.value1} Both claims are kept, and the total is shown as what the source said rather than as the time the recipe takes.`)
+	return /** @type {LocalizedString} */ (`${i?.value1} The source’s total time doesn’t match its steps. Savorum shows the source’s total.`)
 };
 
 export const timing_custom_timing_label = /** @type {(inputs: Timing_Custom_Timing_LabelInputs) => LocalizedString} */ () => {
@@ -12915,7 +12545,7 @@ export const unit_choices_weight = /** @type {(inputs: Unit_Choices_WeightInputs
 };
 
 export const upload_the_operation_was_aborted = /** @type {(inputs: Upload_The_Operation_Was_AbortedInputs) => LocalizedString} */ () => {
-	return /** @type {LocalizedString} */ (`The operation was aborted.`)
+	return /** @type {LocalizedString} */ (`Upload cancelled.`)
 };
 
 export const upload_the_upload_could_not_be_completed = /** @type {(inputs: Upload_The_Upload_Could_Not_Be_CompletedInputs) => LocalizedString} */ () => {

@@ -62,7 +62,7 @@ test("recipes chosen in the library are exported as one bundle", async ({ page, 
     .getByRole("region", { name: "Selected recipes" })
     .getByRole("button", { name: "Export" })
     .click()
-  await page.getByRole("menuitem", { name: "SREF Bundle" }).click()
+  await page.getByRole("menuitem", { name: "Savorum recipe file (SREF)" }).click()
   const download = await saved
   expect(download.suggestedFilename()).toBe("recipes.srefbundle")
 
@@ -155,7 +155,7 @@ test("a failed selection export is reported beside the library action", async ({
   await page.getByRole("button", { name: new RegExp(recipe.title) }).click()
   const selected = page.getByRole("region", { name: "Selected recipes" })
   await selected.getByRole("button", { name: "Export" }).click()
-  await page.getByRole("menuitem", { name: "SREF Bundle" }).click()
+  await page.getByRole("menuitem", { name: "Savorum recipe file (SREF)" }).click()
 
   const failure = selected.getByRole("alert")
   await expect(failure).toBeVisible()

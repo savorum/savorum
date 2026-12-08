@@ -1,5 +1,5 @@
 import { RotateCcw, SlidersHorizontal } from "lucide-solid"
-import { Show, createSignal } from "solid-js"
+import { createSignal } from "solid-js"
 import { css } from "styled-system/css"
 import { recipePage } from "styled-system/recipes"
 
@@ -44,7 +44,6 @@ export function CookingOptions(props: {
   onScaleChange: (scale: Rational) => void
   keepAwake: boolean
   onKeepAwake: (enabled: boolean) => void
-  wakeMessage: string
   onStartOver: () => void
 }) {
   const layout = recipePage()
@@ -81,9 +80,6 @@ export function CookingOptions(props: {
             />
             <span>{m.cooking_options_keep_screen_awake_while_cooking()}</span>
           </label>
-          <Show when={props.wakeMessage}>
-            <p class={styles.note}>{props.wakeMessage}</p>
-          </Show>
         </div>
         {/* Starting over changes the page behind the panel, so the panel gets
             out of the way rather than leaving a cook to dismiss it. */}

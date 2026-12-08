@@ -136,13 +136,16 @@ export function failure({ error, response }: Failure, fallback: string): ApiErro
   // Framework validation has no stable constraint codes; use a localized field
   // fallback. Application/source diagnostics remain useful until a structured
   // violation is provided, and must not disappear during localization.
-  const violations =
-    problem?.violations?.map((entry) => violationMessage(entry.code)) ??
-    (problem?.errors ?? []).map((entry) =>
-      kind && kind !== "about:blank" && kind !== "recipe-invalid" && entry.message
-        ? entry.message
-        : violationMessage(""),
-    )
+  const violations = [
+    ...new Set(
+      problem?.violations?.map(() => violationMessage()) ??
+        (problem?.errors ?? []).map((entry) =>
+          kind && kind !== "about:blank" && kind !== "recipe-invalid" && entry.message
+            ? entry.message
+            : violationMessage(),
+        ),
+    ),
+  ]
   return new ApiError(
     problemMessage(kind, response.status, fallback, problem?.params, problem?.detail),
     response.status,

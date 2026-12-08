@@ -6,7 +6,6 @@
   "cooking_ingredients_batch": "{value1} is a multiplier of the written recipe, such as 2 or 1½.",
   "cooking_log_batch": "{value1} is a multiplier of the written recipe. The leading dot separates it from the date before it.",
   "print_controls_batch": "How many times the written recipe the printout is scaled to.",
-  "import_job_page_batch_of": "Here a batch is a group of files processed together during an import, not a quantity of food.",
   "import_job_stopping": "A batch here is a group of files being imported.",
   "quantity_field_no_measure": "An amount with a number and no unit.",
   "measurement_decisions_convention_legend": "A measure is a unit word, such as cup or tablespoon, whose size differs between countries.",

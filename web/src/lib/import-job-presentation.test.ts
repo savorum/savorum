@@ -52,7 +52,7 @@ test("every persisted job state leads with an outcome and available action", () 
         progress: { ...job("completed").progress, pending: 4, imported: 0, finished: 0 },
       }),
       "4 recipes waiting to import",
-      "The import begins automatically.",
+      undefined,
     ],
     [
       job("running", {
@@ -97,7 +97,7 @@ test("a requested stop is stated without competing running copy", () => {
     progress: { ...job("completed").progress, imported: 2, finished: 2 },
   })
   assert.deepEqual(describeImportJob(current), {
-    headline: "Stopping after the current batch",
+    headline: "Stopping…",
     guidance: "2 recipes processed so far.",
   })
 })

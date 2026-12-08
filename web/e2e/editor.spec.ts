@@ -725,7 +725,7 @@ test("a measurement the importer resolved on its own can be put back to its word
   await page.getByRole("button", { name: "More options for ground cinnamon" }).click()
   await page.getByRole("menuitem", { name: "Details, ground cinnamon", exact: true }).click()
 
-  const revert = page.getByRole("button", { name: "Revert this interpretation" })
+  const revert = page.getByRole("button", { name: "Use the original wording" })
   await expect(revert).toBeVisible()
   await revert.click()
   await page.getByRole("button", { name: "Done" }).click()

@@ -16,13 +16,6 @@ export const account_activity_heading: ((inputs?: Account_Activity_HeadingInputs
 /**
 * | output |
 * | --- |
-* | "Active" |
-*
-*/
-export const account_admin_active: ((inputs?: Account_Admin_ActiveInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Account_Admin_ActiveInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
 * | "Security and destructive operations across this instance." |
 *
 */
@@ -268,14 +261,14 @@ export const account_admin_mapping_group: ((inputs?: Account_Admin_Mapping_Group
 /**
 * | output |
 * | --- |
-* | "Group values are provider-specific: the same text from two providers is a different authority." |
+* | "Group names are matched per sign-in provider." |
 *
 */
 export const account_admin_mapping_group_hint: ((inputs?: Account_Admin_Mapping_Group_HintInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Account_Admin_Mapping_Group_HintInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
-* | "Each rule owns its own grant. Manual memberships are kept." |
+* | "Removing a rule removes only the access it gave. People you added by hand keep their access." |
 *
 */
 export const account_admin_mapping_hint: ((inputs?: Account_Admin_Mapping_HintInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Account_Admin_Mapping_HintInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -492,7 +485,7 @@ export const account_admin_recover_library: ((inputs?: Account_Admin_Recover_Lib
 /**
 * | output |
 * | --- |
-* | "An administrator is not a member of the library being recovered, so it is named by the identifier that appears in audit history." |
+* | "Libraries you aren’t a member of are listed by the ID shown in the activity log." |
 *
 */
 export const account_admin_recover_library_hint: ((inputs?: Account_Admin_Recover_Library_HintInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Account_Admin_Recover_Library_HintInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -849,7 +842,7 @@ export const account_audit_hint: ((inputs?: Account_Audit_HintInputs, options?: 
 /**
 * | output |
 * | --- |
-* | "Identifiers are the stable record. Names are shown where this view can read them." |
+* | "Some entries show an ID when the name is no longer available." |
 *
 */
 export const account_audit_identifier_hint: ((inputs?: Account_Audit_Identifier_HintInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Account_Audit_Identifier_HintInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -1934,7 +1927,7 @@ export const account_overview_sign_out: ((inputs?: Account_Overview_Sign_OutInpu
 /**
 * | output |
 * | --- |
-* | "Signing out ends this browser's session. Other browsers stay signed in until you revoke them in sign-in and security." |
+* | "Signs you out of this browser only. Other browsers and devices stay signed in." |
 *
 */
 export const account_overview_sign_out_hint: ((inputs?: Account_Overview_Sign_Out_HintInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Account_Overview_Sign_Out_HintInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -2831,11 +2824,11 @@ export const api_error_unavailable: ((inputs?: Api_Error_UnavailableInputs, opti
 /**
 * | reason | output |
 * | --- | --- |
-* | "missing" | "“{title}” references a file that is not in this library. Export needs every file a recipe references, so nothing was written." |
-* | "storage-disabled" | "“{title}” references a file, but this instance stores no files. Export needs every file a recipe references, so nothing was written." |
-* | "size-mismatch" | "“{title}” references a file whose size does not match the recipe. Export needs every file a recipe references, so nothing was written." |
-* | "integrity" | "“{title}” references a file that failed its integrity check. Export needs every file a recipe references, so nothing was written." |
-* | * | "“{title}” references a file that could not be read. Export needs every file a recipe references, so nothing was written." |
+* | "missing" | "“{title}” has a photo that is missing from this library, so nothing was exported." |
+* | "storage-disabled" | "“{title}” has a photo, but this library stores no photos, so nothing was exported." |
+* | "size-mismatch" | "“{title}” has a photo that couldn’t be verified, so nothing was exported." |
+* | "integrity" | "“{title}” has a photo that couldn’t be verified, so nothing was exported." |
+* | * | "“{title}” has a photo that couldn’t be read, so nothing was exported." |
 *
 */
 export const api_export_asset_unavailable: ((inputs: Api_Export_Asset_UnavailableInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Export_Asset_UnavailableInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -2870,14 +2863,14 @@ export const api_problem_administrator_required: ((inputs?: Api_Problem_Administ
 /**
 * | output |
 * | --- |
-* | "The asset format cannot produce a safe presentation image" |
+* | "This image type can’t be shown." |
 *
 */
 export const api_problem_asset_derivative_unavailable: ((inputs?: Api_Problem_Asset_Derivative_UnavailableInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Problem_Asset_Derivative_UnavailableInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
-* | "X-Asset-Size must be a nonnegative integer" |
+* | "This file could not be uploaded. Try again." |
 *
 */
 export const api_problem_asset_invalid: ((inputs?: Api_Problem_Asset_InvalidInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Problem_Asset_InvalidInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -3059,7 +3052,7 @@ export const api_problem_local_mode_enabled: ((inputs?: Api_Problem_Local_Mode_E
 /**
 * | output |
 * | --- |
-* | "Those tags, books, or collections could not be applied as given" |
+* | "Could not save those tags, categories, or books." |
 *
 */
 export const api_problem_organization_invalid: ((inputs?: Api_Problem_Organization_InvalidInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Problem_Organization_InvalidInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -3087,14 +3080,14 @@ export const api_problem_passkeys_unavailable: ((inputs?: Api_Problem_Passkeys_U
 /**
 * | output |
 * | --- |
-* | "If-Match is required for changes to an existing recipe" |
+* | "Reload the recipe and try saving again." |
 *
 */
 export const api_problem_precondition_required: ((inputs?: Api_Problem_Precondition_RequiredInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Problem_Precondition_RequiredInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
-* | "The document Savorum generated did not match itself when checked, so it was not returned" |
+* | "The printout could not be created. Try again." |
 *
 */
 export const api_problem_print_artifact_invariant: ((inputs?: Api_Problem_Print_Artifact_InvariantInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Problem_Print_Artifact_InvariantInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -3129,7 +3122,7 @@ export const api_problem_print_render_failed: ((inputs?: Api_Problem_Print_Rende
 /**
 * | output |
 * | --- |
-* | "The print request exceeded its deadline" |
+* | "The printout took too long. Try fewer recipes." |
 *
 */
 export const api_problem_print_request_timeout: ((inputs?: Api_Problem_Print_Request_TimeoutInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Problem_Print_Request_TimeoutInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -3157,7 +3150,7 @@ export const api_problem_print_source_empty: ((inputs?: Api_Problem_Print_Source
 /**
 * | output |
 * | --- |
-* | "The document exceeded the print rendering deadline" |
+* | "The printout took too long. Try fewer recipes." |
 *
 */
 export const api_problem_print_timeout: ((inputs?: Api_Problem_Print_TimeoutInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Problem_Print_TimeoutInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -3206,7 +3199,7 @@ export const api_problem_recipe_document_identity_change: ((inputs?: Api_Problem
 /**
 * | output |
 * | --- |
-* | "Recipe validation failed" |
+* | "Some recipe details could not be saved. Check the highlighted fields." |
 *
 */
 export const api_problem_recipe_invalid: ((inputs?: Api_Problem_Recipe_InvalidInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Problem_Recipe_InvalidInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -3241,7 +3234,7 @@ export const api_problem_recipe_revision_conflict: ((inputs?: Api_Problem_Recipe
 /**
 * | output |
 * | --- |
-* | "This recipe has no retained source snapshot to compare" |
+* | "No original copy to compare." |
 *
 */
 export const api_problem_recipe_source_baseline_missing: ((inputs?: Api_Problem_Recipe_Source_Baseline_MissingInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Problem_Recipe_Source_Baseline_MissingInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -3255,28 +3248,28 @@ export const api_problem_recipe_state_conflict: ((inputs?: Api_Problem_Recipe_St
 /**
 * | output |
 * | --- |
-* | "The resource changed since it was loaded" |
+* | "This changed since you opened it. Reload to see the latest version." |
 *
 */
 export const api_problem_revision_conflict: ((inputs?: Api_Problem_Revision_ConflictInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Problem_Revision_ConflictInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
-* | "The library search query is invalid" |
+* | "Savorum couldn’t understand this search." |
 *
 */
 export const api_problem_search_invalid: ((inputs?: Api_Problem_Search_InvalidInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Problem_Search_InvalidInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
-* | "Savorum is not ready to serve requests" |
+* | "Savorum is starting up. Try again in a moment." |
 *
 */
 export const api_problem_service_unavailable: ((inputs?: Api_Problem_Service_UnavailableInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Problem_Service_UnavailableInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
-* | "The requested retained source does not exist" |
+* | "The original imported file is no longer available." |
 *
 */
 export const api_problem_source_not_found: ((inputs?: Api_Problem_Source_Not_FoundInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Problem_Source_Not_FoundInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -3308,426 +3301,6 @@ export const api_problem_token_scope_required: ((inputs?: Api_Problem_Token_Scop
 *
 */
 export const api_problem_tokens_unavailable: ((inputs?: Api_Problem_Tokens_UnavailableInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Problem_Tokens_UnavailableInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Enter a valid amount." |
-*
-*/
-export const api_violation_amount_invalid: ((inputs?: Api_Violation_Amount_InvalidInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Amount_InvalidInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Range minimum exceeds maximum." |
-*
-*/
-export const api_violation_amount_range_order: ((inputs?: Api_Violation_Amount_Range_OrderInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Amount_Range_OrderInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Simple alternative option requires an amount." |
-*
-*/
-export const api_violation_amount_required: ((inputs?: Api_Violation_Amount_RequiredInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Amount_RequiredInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Amount must contain either value or both min and max." |
-*
-*/
-export const api_violation_amount_shape: ((inputs?: Api_Violation_Amount_ShapeInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Amount_ShapeInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Asset path must be a safe relative path below assets/." |
-*
-*/
-export const api_violation_asset_path: ((inputs?: Api_Violation_Asset_PathInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Asset_PathInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Asset path is repeated." |
-*
-*/
-export const api_violation_asset_path_duplicate: ((inputs?: Api_Violation_Asset_Path_DuplicateInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Asset_Path_DuplicateInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Author kind is not supported." |
-*
-*/
-export const api_violation_author_kind: ((inputs?: Api_Violation_Author_KindInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Author_KindInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Author kind label requires kind other." |
-*
-*/
-export const api_violation_author_kind_label: ((inputs?: Api_Violation_Author_Kind_LabelInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Author_Kind_LabelInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Author URL must be absolute." |
-*
-*/
-export const api_violation_author_url: ((inputs?: Api_Violation_Author_UrlInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Author_UrlInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "A relationship requires alternatives." |
-*
-*/
-export const api_violation_choice_shape: ((inputs?: Api_Violation_Choice_ShapeInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Choice_ShapeInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Value is not a real calendar date." |
-*
-*/
-export const api_violation_chronology_impossible: ((inputs?: Api_Violation_Chronology_ImpossibleInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Chronology_ImpossibleInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Value must be an RFC 3339 full date or date-time." |
-*
-*/
-export const api_violation_chronology_invalid: ((inputs?: Api_Violation_Chronology_InvalidInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Chronology_InvalidInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Duration must use the supported ISO 8601 form." |
-*
-*/
-export const api_violation_duration_invalid: ((inputs?: Api_Violation_Duration_InvalidInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Duration_InvalidInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Opaque duration text cannot be marked approximate." |
-*
-*/
-export const api_violation_duration_opaque_approximate: ((inputs?: Api_Violation_Duration_Opaque_ApproximateInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Duration_Opaque_ApproximateInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Opaque duration text cannot carry a value or a range." |
-*
-*/
-export const api_violation_duration_opaque_exclusive: ((inputs?: Api_Violation_Duration_Opaque_ExclusiveInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Duration_Opaque_ExclusiveInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "A duration range requires both a minimum and a maximum." |
-*
-*/
-export const api_violation_duration_range_incomplete: ((inputs?: Api_Violation_Duration_Range_IncompleteInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Duration_Range_IncompleteInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "A duration expression requires a value, a range, or opaque text." |
-*
-*/
-export const api_violation_duration_required: ((inputs?: Api_Violation_Duration_RequiredInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Duration_RequiredInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "A duration is either an exact value or a range." |
-*
-*/
-export const api_violation_duration_value_exclusive: ((inputs?: Api_Violation_Duration_Value_ExclusiveInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Duration_Value_ExclusiveInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "An extension member must be named extensions or begin with x-." |
-*
-*/
-export const api_violation_extension_name: ((inputs?: Api_Violation_Extension_NameInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Extension_NameInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "This identifier is already used." |
-*
-*/
-export const api_violation_id_duplicate: ((inputs?: Api_Violation_Id_DuplicateInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Id_DuplicateInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Value is not a portable identifier." |
-*
-*/
-export const api_violation_id_invalid: ((inputs?: Api_Violation_Id_InvalidInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Id_InvalidInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Value is not a well-formed BCP 47 language tag." |
-*
-*/
-export const api_violation_language_invalid: ((inputs?: Api_Violation_Language_InvalidInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Language_InvalidInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Value is repeated." |
-*
-*/
-export const api_violation_list_duplicate: ((inputs?: Api_Violation_List_DuplicateInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_List_DuplicateInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "This list has too many entries." |
-*
-*/
-export const api_violation_list_too_long: ((inputs?: Api_Violation_List_Too_LongInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_List_Too_LongInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Normalization method is not supported." |
-*
-*/
-export const api_violation_normalization_method: ((inputs?: Api_Violation_Normalization_MethodInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Normalization_MethodInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Review state is not supported." |
-*
-*/
-export const api_violation_normalization_review: ((inputs?: Api_Violation_Normalization_ReviewInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Normalization_ReviewInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Inferred or unresolved normalization requires source text." |
-*
-*/
-export const api_violation_normalization_source: ((inputs?: Api_Violation_Normalization_SourceInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Normalization_SourceInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Uncertain normalization requires a warning." |
-*
-*/
-export const api_violation_normalization_warning: ((inputs?: Api_Violation_Normalization_WarningInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Normalization_WarningInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Package size must be simple." |
-*
-*/
-export const api_violation_quantity_kind: ((inputs?: Api_Violation_Quantity_KindInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Quantity_KindInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Alternatives exceed 100 options." |
-*
-*/
-export const api_violation_quantity_options: ((inputs?: Api_Violation_Quantity_OptionsInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Quantity_OptionsInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Sum alternative option contains simple quantity fields." |
-*
-*/
-export const api_violation_quantity_shape: ((inputs?: Api_Violation_Quantity_ShapeInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Quantity_ShapeInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Sum alternative option exceeds 100 terms." |
-*
-*/
-export const api_violation_quantity_terms: ((inputs?: Api_Violation_Quantity_TermsInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Quantity_TermsInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Source ID requires its application namespace." |
-*
-*/
-export const api_violation_source_application: ((inputs?: Api_Violation_Source_ApplicationInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Source_ApplicationInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Source requires at least one value." |
-*
-*/
-export const api_violation_source_empty: ((inputs?: Api_Violation_Source_EmptyInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Source_EmptyInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Source requires a name, URL, application, or meaningful attribution." |
-*
-*/
-export const api_violation_source_identity: ((inputs?: Api_Violation_Source_IdentityInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Source_IdentityInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Retrieval time must use RFC 3339." |
-*
-*/
-export const api_violation_source_retrieved_at: ((inputs?: Api_Violation_Source_Retrieved_AtInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Source_Retrieved_AtInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Source URL must be absolute." |
-*
-*/
-export const api_violation_source_url: ((inputs?: Api_Violation_Source_UrlInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Source_UrlInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Preserved SREF scope has an invalid address." |
-*
-*/
-export const api_violation_sref_opaque_address: ((inputs?: Api_Violation_Sref_Opaque_AddressInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Sref_Opaque_AddressInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Preserved SREF data is detached from its identified object." |
-*
-*/
-export const api_violation_sref_opaque_detached: ((inputs?: Api_Violation_Sref_Opaque_DetachedInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Sref_Opaque_DetachedInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "A preserved SREF scope must contain an object of members." |
-*
-*/
-export const api_violation_sref_opaque_shape: ((inputs?: Api_Violation_Sref_Opaque_ShapeInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Sref_Opaque_ShapeInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Preserved SREF object scopes exceed 10000 items." |
-*
-*/
-export const api_violation_sref_opaque_too_many: ((inputs?: Api_Violation_Sref_Opaque_Too_ManyInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Sref_Opaque_Too_ManyInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Opaque temperature text cannot carry an amount, unit, approximation, or source text." |
-*
-*/
-export const api_violation_temperature_opaque_exclusive: ((inputs?: Api_Violation_Temperature_Opaque_ExclusiveInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Temperature_Opaque_ExclusiveInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Temperature purpose kind is not supported." |
-*
-*/
-export const api_violation_temperature_purpose_kind: ((inputs?: Api_Violation_Temperature_Purpose_KindInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Temperature_Purpose_KindInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Temperature purpose requires a kind." |
-*
-*/
-export const api_violation_temperature_purpose_kind_required: ((inputs?: Api_Violation_Temperature_Purpose_Kind_RequiredInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Temperature_Purpose_Kind_RequiredInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Other temperature purpose requires a label." |
-*
-*/
-export const api_violation_temperature_purpose_label: ((inputs?: Api_Violation_Temperature_Purpose_LabelInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Temperature_Purpose_LabelInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Value contains a prohibited control character." |
-*
-*/
-export const api_violation_text_control_character: ((inputs?: Api_Violation_Text_Control_CharacterInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Text_Control_CharacterInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Value cannot be empty." |
-*
-*/
-export const api_violation_text_required: ((inputs?: Api_Violation_Text_RequiredInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Text_RequiredInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "This text exceeds the allowed length." |
-*
-*/
-export const api_violation_text_too_long: ((inputs?: Api_Violation_Text_Too_LongInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Text_Too_LongInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Attention must be active or passive." |
-*
-*/
-export const api_violation_timing_assertion_attention: ((inputs?: Api_Violation_Timing_Assertion_AttentionInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Timing_Assertion_AttentionInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Timing kind is not supported." |
-*
-*/
-export const api_violation_timing_assertion_kind: ((inputs?: Api_Violation_Timing_Assertion_KindInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Timing_Assertion_KindInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "An assertion classified as other requires a label." |
-*
-*/
-export const api_violation_timing_assertion_label_required: ((inputs?: Api_Violation_Timing_Assertion_Label_RequiredInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Timing_Assertion_Label_RequiredInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Timing provenance is not supported." |
-*
-*/
-export const api_violation_timing_assertion_provenance: ((inputs?: Api_Violation_Timing_Assertion_ProvenanceInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Timing_Assertion_ProvenanceInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Derived timing requires source text." |
-*
-*/
-export const api_violation_timing_assertion_source: ((inputs?: Api_Violation_Timing_Assertion_SourceInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Timing_Assertion_SourceInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Unit catalog is unavailable." |
-*
-*/
-export const api_violation_unit_catalog: ((inputs?: Api_Violation_Unit_CatalogInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Unit_CatalogInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Unit identifier syntax is invalid." |
-*
-*/
-export const api_violation_unit_id: ((inputs?: Api_Violation_Unit_IdInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Unit_IdInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Package size requires a physical unit." |
-*
-*/
-export const api_violation_unit_physical_required: ((inputs?: Api_Violation_Unit_Physical_RequiredInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Unit_Physical_RequiredInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Temperature cannot describe package size." |
-*
-*/
-export const api_violation_unit_temperature_context: ((inputs?: Api_Violation_Unit_Temperature_ContextInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Unit_Temperature_ContextInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Temperature field requires a temperature unit." |
-*
-*/
-export const api_violation_unit_temperature_required: ((inputs?: Api_Violation_Unit_Temperature_RequiredInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Unit_Temperature_RequiredInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "A variant states what the author wrote." |
-*
-*/
-export const api_violation_variant_text_required: ((inputs?: Api_Violation_Variant_Text_RequiredInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Variant_Text_RequiredInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "A recipe carries at most 1000 variants." |
-*
-*/
-export const api_violation_variants_too_many: ((inputs?: Api_Violation_Variants_Too_ManyInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Api_Violation_Variants_Too_ManyInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
@@ -4200,7 +3773,7 @@ export const book_metadata_publisher: ((inputs?: Book_Metadata_PublisherInputs, 
 /**
 * | output |
 * | --- |
-* | "Recipes as SREF Bundle" |
+* | "Recipes as Savorum recipe file (SREF)" |
 *
 */
 export const book_metadata_recipes_as_sref_bundle: ((inputs?: Book_Metadata_Recipes_As_Sref_BundleInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Book_Metadata_Recipes_As_Sref_BundleInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -4445,13 +4018,6 @@ export const books_page_new_book: ((inputs?: Books_Page_New_BookInputs, options?
 *
 */
 export const books_page_of: ((inputs: Books_Page_OfInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Books_Page_OfInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Start with its title and what kind of collection it is." |
-*
-*/
-export const books_page_start_with_its_title_and_what_kind_of_collection_it_is: ((inputs?: Books_Page_Start_With_Its_Title_And_What_Kind_Of_Collection_It_IsInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Books_Page_Start_With_Its_Title_And_What_Kind_Of_Collection_It_IsInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
@@ -5617,13 +5183,6 @@ export const cooking_mode_previous_step: ((inputs?: Cooking_Mode_Previous_StepIn
 /**
 * | output |
 * | --- |
-* | "Screen awake is unavailable here; cooking will continue normally." |
-*
-*/
-export const cooking_mode_screen_awake_unavailable: ((inputs?: Cooking_Mode_Screen_Awake_UnavailableInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Cooking_Mode_Screen_Awake_UnavailableInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
 * | "The cooking session could not be finished. Try again." |
 *
 */
@@ -5898,14 +5457,14 @@ export const create_labels_tags: ((inputs?: Create_Labels_TagsInputs, options?: 
 /**
 * | output |
 * | --- |
-* | "Printing holds up to {value1} recipes and SREF bundles up to {value2}. Narrow this selection or use smaller groups." |
+* | "Printing holds up to {value1} recipes and Savorum recipe files (SREF) up to {value2}. Narrow this selection or use smaller groups." |
 *
 */
 export const create_library_selection_printing_and_sref_bundles_hold_different_limits: ((inputs: Create_Library_Selection_Printing_And_Sref_Bundles_Hold_Different_LimitsInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Create_Library_Selection_Printing_And_Sref_Bundles_Hold_Different_LimitsInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
-* | "Printing and SREF bundles hold up to {value1} recipes. Narrow this selection or use smaller groups." |
+* | "Printing and Savorum recipe files (SREF) hold up to {value1} recipes. Narrow this selection or use smaller groups." |
 *
 */
 export const create_library_selection_printing_and_sref_bundles_hold_up_to_recipes_narrow_thi: ((inputs: Create_Library_Selection_Printing_And_Sref_Bundles_Hold_Up_To_Recipes_Narrow_ThiInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Create_Library_Selection_Printing_And_Sref_Bundles_Hold_Up_To_Recipes_Narrow_ThiInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -5919,14 +5478,14 @@ export const create_library_selection_printing_holds_up_to_recipes: ((inputs: Cr
 /**
 * | output |
 * | --- |
-* | "SREF bundles hold up to {value1} recipes. Narrow this selection or use smaller groups." |
+* | "Savorum recipe files (SREF) hold up to {value1} recipes. Narrow this selection or use smaller groups." |
 *
 */
 export const create_library_selection_sref_bundles_hold_up_to_recipes: ((inputs: Create_Library_Selection_Sref_Bundles_Hold_Up_To_RecipesInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Create_Library_Selection_Sref_Bundles_Hold_Up_To_RecipesInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
-* | "The updated import preview was not returned." |
+* | "Your unit choices could not be saved. Try again." |
 *
 */
 export const create_measurement_resolution_the_updated_import_preview_was_not_returned: ((inputs?: Create_Measurement_Resolution_The_Updated_Import_Preview_Was_Not_ReturnedInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Create_Measurement_Resolution_The_Updated_Import_Preview_Was_Not_ReturnedInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -5947,14 +5506,14 @@ export const create_recipe_reader_resume_cooking: ((inputs?: Create_Recipe_Reade
 /**
 * | output |
 * | --- |
-* | "I checked; allow a new submission" |
+* | "Save again" |
 *
 */
 export const creation_retry_allow_new: ((inputs?: Creation_Retry_Allow_NewInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Creation_Retry_Allow_NewInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
-* | "This request is past its safe retry window. Refresh and check whether it succeeded before submitting again." |
+* | "Savorum couldn’t confirm whether your last save went through. Check your recipes before saving again." |
 *
 */
 export const creation_retry_reconcile: ((inputs?: Creation_Retry_ReconcileInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Creation_Retry_ReconcileInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -6551,7 +6110,7 @@ export const editor_session_ended: ((inputs?: Editor_Session_EndedInputs, option
 /**
 * | output |
 * | --- |
-* | "Source application" |
+* | "Imported from (app)" |
 *
 */
 export const editor_source_application: ((inputs?: Editor_Source_ApplicationInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Editor_Source_ApplicationInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -6565,21 +6124,21 @@ export const editor_source_attribution: ((inputs?: Editor_Source_AttributionInpu
 /**
 * | output |
 * | --- |
-* | "Recipe identifier in source" |
+* | "ID in the original app" |
 *
 */
 export const editor_source_identifier: ((inputs?: Editor_Source_IdentifierInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Editor_Source_IdentifierInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
-* | "Source record" |
+* | "Where it came from" |
 *
 */
 export const editor_source_record: ((inputs?: Editor_Source_RecordInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Editor_Source_RecordInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
-* | "Retrieved at" |
+* | "Saved on" |
 *
 */
 export const editor_source_retrieved: ((inputs?: Editor_Source_RetrievedInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Editor_Source_RetrievedInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -6817,13 +6376,6 @@ export const equipment_equipment: ((inputs?: Equipment_EquipmentInputs, options?
 /**
 * | output |
 * | --- |
-* | "Equipment is what this recipe expects, not a record of what you own." |
-*
-*/
-export const equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w: ((inputs?: Equipment_Equipment_Is_What_This_Recipe_Expects_Not_A_Record_Of_WInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Equipment_Equipment_Is_What_This_Recipe_Expects_Not_A_Record_Of_WInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
 * | "Name" |
 *
 */
@@ -7022,7 +6574,7 @@ export const import_candidate_match_evidence_canonical_url: ((inputs?: Import_Ca
 /**
 * | output |
 * | --- |
-* | "Same recipe identity" |
+* | "Same recipe" |
 *
 */
 export const import_candidate_match_evidence_portable_id: ((inputs?: Import_Candidate_Match_Evidence_Portable_IdInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Import_Candidate_Match_Evidence_Portable_IdInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -7036,7 +6588,7 @@ export const import_candidate_match_evidence_similarity: ((inputs: Import_Candid
 /**
 * | output |
 * | --- |
-* | "Same source record" |
+* | "Same source" |
 *
 */
 export const import_candidate_match_evidence_source_identity: ((inputs?: Import_Candidate_Match_Evidence_Source_IdentityInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Import_Candidate_Match_Evidence_Source_IdentityInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -7152,13 +6704,6 @@ export const import_candidate_yield: ((inputs?: Import_Candidate_YieldInputs, op
 *
 */
 export const import_history_this_recipe_s_import_history_could_not_be_read: ((inputs?: Import_History_This_Recipe_S_Import_History_Could_Not_Be_ReadInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Import_History_This_Recipe_S_Import_History_Could_Not_Be_ReadInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "The import begins automatically." |
-*
-*/
-export const import_job_automatic: ((inputs?: Import_Job_AutomaticInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Import_Job_AutomaticInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | classification | area | occurrencePlural | recipePlural | output |
 * | --- | --- | --- | --- | --- |
@@ -7296,13 +6841,6 @@ export const import_job_page_back_to_imports: ((inputs?: Import_Job_Page_Back_To
 *
 */
 export const import_job_page_back_to_your_library: ((inputs?: Import_Job_Page_Back_To_Your_LibraryInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Import_Job_Page_Back_To_Your_LibraryInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Batch {value1} of{value2} {value3}" |
-*
-*/
-export const import_job_page_batch_of: ((inputs: Import_Job_Page_Batch_OfInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Import_Job_Page_Batch_OfInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
@@ -7658,7 +7196,7 @@ export const import_job_results_no_recipes_in_this_import_match_that_filter: ((i
 /**
 * | output |
 * | --- |
-* | "Preserved details" |
+* | "Kept from the original file" |
 *
 */
 export const import_job_results_preserved_details: ((inputs?: Import_Job_Results_Preserved_DetailsInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Import_Job_Results_Preserved_DetailsInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -7702,7 +7240,7 @@ export const import_job_skipped: ((inputs: Import_Job_SkippedInputs, options?: {
 /**
 * | output |
 * | --- |
-* | "Stopping after the current batch" |
+* | "Stopping…" |
 *
 */
 export const import_job_stopping: ((inputs?: Import_Job_StoppingInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Import_Job_StoppingInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -7784,13 +7322,6 @@ export const import_menu_a_copied_or_written_recipe: ((inputs?: Import_Menu_A_Co
 *
 */
 export const import_menu_a_recipe_you_found_online: ((inputs?: Import_Menu_A_Recipe_You_Found_OnlineInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Import_Menu_A_Recipe_You_Found_OnlineInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Bring recipes in" |
-*
-*/
-export const import_menu_bring_recipes_in: ((inputs?: Import_Menu_Bring_Recipes_InInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Import_Menu_Bring_Recipes_InInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
@@ -7964,7 +7495,7 @@ export const import_previews_the_import_preview_could_not_be_closed: ((inputs?: 
 /**
 * | output |
 * | --- |
-* | "The measurement decision could not be removed." |
+* | "Your unit choice could not be removed. Try again." |
 *
 */
 export const import_previews_the_measurement_decision_could_not_be_removed: ((inputs?: Import_Previews_The_Measurement_Decision_Could_Not_Be_RemovedInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Import_Previews_The_Measurement_Decision_Could_Not_Be_RemovedInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -7978,14 +7509,14 @@ export const import_previews_the_measurement_matches_could_not_be_loaded: ((inpu
 /**
 * | output |
 * | --- |
-* | "The measurement plan could not be applied." |
+* | "Your unit choices could not be applied. Try again." |
 *
 */
 export const import_previews_the_measurement_plan_could_not_be_applied: ((inputs?: Import_Previews_The_Measurement_Plan_Could_Not_Be_AppliedInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Import_Previews_The_Measurement_Plan_Could_Not_Be_AppliedInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
-* | "The measurement plan could not be generated." |
+* | "Your unit choices could not be prepared. Try again." |
 *
 */
 export const import_previews_the_measurement_plan_could_not_be_generated: ((inputs?: Import_Previews_The_Measurement_Plan_Could_Not_Be_GeneratedInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Import_Previews_The_Measurement_Plan_Could_Not_Be_GeneratedInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -8104,13 +7635,6 @@ export const import_progress_rate: ((inputs: Import_Progress_RateInputs, options
 /**
 * | output |
 * | --- |
-* | "A large export takes a moment." |
-*
-*/
-export const import_progress_reading_detail: ((inputs?: Import_Progress_Reading_DetailInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Import_Progress_Reading_DetailInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
 * | "{value1} sec" |
 *
 */
@@ -8156,7 +7680,7 @@ export const import_review_panel_cannot_be_imported: ((inputs?: Import_Review_Pa
 /**
 * | output |
 * | --- |
-* | "Filter import candidates" |
+* | "Filter recipes" |
 *
 */
 export const import_review_panel_filter_import_candidates: ((inputs?: Import_Review_Panel_Filter_Import_CandidatesInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Import_Review_Panel_Filter_Import_CandidatesInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -8213,7 +7737,7 @@ export const import_review_panel_nothing_to_add: ((inputs?: Import_Review_Panel_
 /**
 * | output |
 * | --- |
-* | "Preserved details" |
+* | "Kept from the original file" |
 *
 */
 export const import_review_panel_preserved_details: ((inputs?: Import_Review_Panel_Preserved_DetailsInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Import_Review_Panel_Preserved_DetailsInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -8385,7 +7909,7 @@ export const imports_page_import: ((inputs?: Imports_Page_ImportInputs, options?
 /**
 * | output |
 * | --- |
-* | "Import jobs" |
+* | "Imports" |
 *
 */
 export const imports_page_import_jobs: ((inputs?: Imports_Page_Import_JobsInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Imports_Page_Import_JobsInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -8456,7 +7980,7 @@ export const ingredient_choice_add_alternative: ((inputs?: Ingredient_Choice_Add
 /**
 * | output |
 * | --- |
-* | "Authored choice wording" |
+* | "Wording in the recipe" |
 *
 */
 export const ingredient_choice_authored_choice_wording: ((inputs?: Ingredient_Choice_Authored_Choice_WordingInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Ingredient_Choice_Authored_Choice_WordingInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -8610,7 +8134,7 @@ export const ingredient_details_how_the_amount_is_written: ((inputs?: Ingredient
 /**
 * | output |
 * | --- |
-* | "Keep the authored wording" |
+* | "Keep the recipe’s wording" |
 *
 */
 export const ingredient_details_keep_the_authored_wording: ((inputs?: Ingredient_Details_Keep_The_Authored_WordingInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Ingredient_Details_Keep_The_Authored_WordingInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -8666,7 +8190,7 @@ export const ingredient_details_remove_alternative: ((inputs?: Ingredient_Detail
 /**
 * | output |
 * | --- |
-* | "Revert this interpretation" |
+* | "Use the original wording" |
 *
 */
 export const ingredient_details_revert_this_interpretation: ((inputs?: Ingredient_Details_Revert_This_InterpretationInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Ingredient_Details_Revert_This_InterpretationInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -8841,7 +8365,7 @@ export const ingredients_move_group_up: ((inputs: Ingredients_Move_Group_UpInput
 /**
 * | output |
 * | --- |
-* | "No ingredient list. You can save this record without one." |
+* | "No ingredients yet." |
 *
 */
 export const ingredients_no_ingredient_list_you_can_save_this_record_without_one: ((inputs?: Ingredients_No_Ingredient_List_You_Can_Save_This_Record_Without_OneInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Ingredients_No_Ingredient_List_You_Can_Save_This_Record_Without_OneInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -8932,7 +8456,7 @@ export const instructions_move_step_up: ((inputs: Instructions_Move_Step_UpInput
 /**
 * | output |
 * | --- |
-* | "No instructions. You can save this record without them. Records with neither collection stay local until recipe content is added." |
+* | "No steps yet. This recipe stays on this device until it has ingredients or steps." |
 *
 */
 export const instructions_no_instructions_you_can_save_this_record_without_them_r: ((inputs?: Instructions_No_Instructions_You_Can_Save_This_Record_Without_Them_RInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Instructions_No_Instructions_You_Can_Save_This_Record_Without_Them_RInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -9247,7 +8771,7 @@ export const integrations_instance_scope: ((inputs?: Integrations_Instance_Scope
 /**
 * | output |
 * | --- |
-* | "Connect trusted tools to your library. Everyday recipe and cooking work stays here." |
+* | "Connect trusted tools to your library." |
 *
 */
 export const integrations_lede: ((inputs?: Integrations_LedeInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Integrations_LedeInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -10325,7 +9849,7 @@ export const library_selection_bar_selected_recipes: ((inputs?: Library_Selectio
 /**
 * | output |
 * | --- |
-* | "SREF Bundle" |
+* | "Savorum recipe file (SREF)" |
 *
 */
 export const library_selection_bar_sref_bundle: ((inputs?: Library_Selection_Bar_Sref_BundleInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Library_Selection_Bar_Sref_BundleInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -10829,7 +10353,7 @@ export const metadata_australian: ((inputs?: Metadata_AustralianInputs, options?
 /**
 * | output |
 * | --- |
-* | "What the recipe and its source call this dish. These travel with the recipe. Filing your own copy with tags, categories and books is separate, and is done on..." |
+* | "Add your own tags and books from the recipe page." |
 *
 */
 export const metadata_authored_labels_are_not_your_filing: ((inputs?: Metadata_Authored_Labels_Are_Not_Your_FilingInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Metadata_Authored_Labels_Are_Not_Your_FilingInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -10983,7 +10507,7 @@ export const metadata_source_and_attribution: ((inputs?: Metadata_Source_And_Att
 /**
 * | output |
 * | --- |
-* | "Where this copy says it came from. It travels with the recipe when it is shared, and it is not the same as your library's own record of where you got it." |
+* | "Kept when you share this recipe." |
 *
 */
 export const metadata_source_travels_with_the_recipe: ((inputs?: Metadata_Source_Travels_With_The_RecipeInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Metadata_Source_Travels_With_The_RecipeInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -11739,7 +11263,7 @@ export const organization_editor_take_out_of_book: ((inputs: Organization_Editor
 /**
 * | output |
 * | --- |
-* | "Facets could not be loaded." |
+* | "Categories could not be loaded." |
 *
 */
 export const organization_facets_could_not_be_loaded: ((inputs?: Organization_Facets_Could_Not_Be_LoadedInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Organization_Facets_Could_Not_Be_LoadedInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -11844,28 +11368,28 @@ export const organization_tags_could_not_be_loaded: ((inputs?: Organization_Tags
 /**
 * | output |
 * | --- |
-* | "The facet could not be created." |
+* | "The category could not be created." |
 *
 */
 export const organization_the_facet_could_not_be_created: ((inputs?: Organization_The_Facet_Could_Not_Be_CreatedInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Organization_The_Facet_Could_Not_Be_CreatedInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
-* | "The facet could not be deleted." |
+* | "The category could not be deleted." |
 *
 */
 export const organization_the_facet_could_not_be_deleted: ((inputs?: Organization_The_Facet_Could_Not_Be_DeletedInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Organization_The_Facet_Could_Not_Be_DeletedInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
-* | "The facet could not be merged." |
+* | "The category could not be merged." |
 *
 */
 export const organization_the_facet_could_not_be_merged: ((inputs?: Organization_The_Facet_Could_Not_Be_MergedInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Organization_The_Facet_Could_Not_Be_MergedInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
-* | "The facet could not be saved." |
+* | "The category could not be saved." |
 *
 */
 export const organization_the_facet_could_not_be_saved: ((inputs?: Organization_The_Facet_Could_Not_Be_SavedInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Organization_The_Facet_Could_Not_Be_SavedInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -13001,13 +12525,6 @@ export const plan_saved_empty: ((inputs?: Plan_Saved_EmptyInputs, options?: { lo
 /**
 * | output |
 * | --- |
-* | "Meals you like to make again." |
-*
-*/
-export const plan_saved_hint: ((inputs?: Plan_Saved_HintInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Plan_Saved_HintInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
 * | "Saved meals could not be loaded." |
 *
 */
@@ -13719,13 +13236,6 @@ export const print_controls_measurements_to_print: ((inputs?: Print_Controls_Mea
 *
 */
 export const print_controls_metric: ((inputs?: Print_Controls_MetricInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Print_Controls_MetricInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Adjusted print keeps the recipe timing visible and identifies the output basis." |
-*
-*/
-export const print_controls_microwave_hint: ((inputs?: Print_Controls_Microwave_HintInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Print_Controls_Microwave_HintInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
@@ -14941,7 +14451,7 @@ export const recipe_history_page_restored: ((inputs?: Recipe_History_Page_Restor
 /**
 * | output |
 * | --- |
-* | "Retained original files" |
+* | "Original files" |
 *
 */
 export const recipe_history_page_retained_original_files: ((inputs?: Recipe_History_Page_Retained_Original_FilesInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Recipe_History_Page_Retained_Original_FilesInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -15032,7 +14542,7 @@ export const recipe_merge_page_comparing_recipes: ((inputs?: Recipe_Merge_Page_C
 /**
 * | output |
 * | --- |
-* | "Comparing ordinarily starts in Recipes: choose two there and pick Compare. Choose them here if you arrived at this page directly." |
+* | "Choose two recipes to compare." |
 *
 */
 export const recipe_merge_page_comparing_usually_starts_from_a_selection: ((inputs?: Recipe_Merge_Page_Comparing_Usually_Starts_From_A_SelectionInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Recipe_Merge_Page_Comparing_Usually_Starts_From_A_SelectionInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -15207,7 +14717,7 @@ export const recipes_merge_compare_recipes_savorum: ((inputs?: Recipes_Merge_Com
 /**
 * | output |
 * | --- |
-* | "Microwave timings could not be reanalyzed." |
+* | "Microwave times could not be updated." |
 *
 */
 export const recipes_microwave_timings_could_not_be_reanalyzed: ((inputs?: Recipes_Microwave_Timings_Could_Not_Be_ReanalyzedInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Recipes_Microwave_Timings_Could_Not_Be_ReanalyzedInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -15332,7 +14842,7 @@ export const recipes_the_recipe_revision_could_not_be_loaded: ((inputs?: Recipes
 /**
 * | output |
 * | --- |
-* | "The retained originals could not be loaded." |
+* | "The original imported files could not be loaded." |
 *
 */
 export const recipes_the_retained_originals_could_not_be_loaded: ((inputs?: Recipes_The_Retained_Originals_Could_Not_Be_LoadedInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Recipes_The_Retained_Originals_Could_Not_Be_LoadedInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -15346,7 +14856,7 @@ export const recipes_the_revision_could_not_be_restored: ((inputs?: Recipes_The_
 /**
 * | output |
 * | --- |
-* | "The saved view could not be executed." |
+* | "This saved search could not be run." |
 *
 */
 export const recipes_the_saved_view_could_not_be_executed: ((inputs?: Recipes_The_Saved_View_Could_Not_Be_ExecutedInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Recipes_The_Saved_View_Could_Not_Be_ExecutedInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -15364,13 +14874,6 @@ export const recipes_the_trashed_recipe_could_not_be_loaded: ((inputs?: Recipes_
 *
 */
 export const recipes_trash_could_not_be_emptied: ((inputs?: Recipes_Trash_Could_Not_Be_EmptiedInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Recipes_Trash_Could_Not_Be_EmptiedInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "It joins the saved searches beside the sort order." |
-*
-*/
-export const save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order: ((inputs?: Save_Search_Dialog_It_Joins_The_Saved_Searches_Beside_The_Sort_OrderInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Save_Search_Dialog_It_Joins_The_Saved_Searches_Beside_The_Sort_OrderInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
@@ -15507,35 +15010,35 @@ export const saved_searches_saved_searches_savorum: ((inputs?: Saved_Searches_Sa
 /**
 * | output |
 * | --- |
-* | "Saved views could not be loaded." |
+* | "Saved searches could not be loaded." |
 *
 */
 export const saved_views_saved_views_could_not_be_loaded: ((inputs?: Saved_Views_Saved_Views_Could_Not_Be_LoadedInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Saved_Views_Saved_Views_Could_Not_Be_LoadedInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
-* | "The saved view could not be created." |
+* | "The saved search could not be created." |
 *
 */
 export const saved_views_the_saved_view_could_not_be_created: ((inputs?: Saved_Views_The_Saved_View_Could_Not_Be_CreatedInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Saved_Views_The_Saved_View_Could_Not_Be_CreatedInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
-* | "The saved view could not be deleted." |
+* | "The saved search could not be deleted." |
 *
 */
 export const saved_views_the_saved_view_could_not_be_deleted: ((inputs?: Saved_Views_The_Saved_View_Could_Not_Be_DeletedInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Saved_Views_The_Saved_View_Could_Not_Be_DeletedInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
-* | "The saved view could not be loaded." |
+* | "The saved search could not be loaded." |
 *
 */
 export const saved_views_the_saved_view_could_not_be_loaded: ((inputs?: Saved_Views_The_Saved_View_Could_Not_Be_LoadedInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Saved_Views_The_Saved_View_Could_Not_Be_LoadedInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
-* | "The saved view could not be saved." |
+* | "The saved search could not be saved." |
 *
 */
 export const saved_views_the_saved_view_could_not_be_saved: ((inputs?: Saved_Views_The_Saved_View_Could_Not_Be_SavedInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Saved_Views_The_Saved_View_Could_Not_Be_SavedInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -15870,13 +15373,6 @@ export const shopping_add_placeholder: ((inputs?: Shopping_Add_PlaceholderInputs
 *
 */
 export const shopping_added: ((inputs?: Shopping_AddedInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Shopping_AddedInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Your selected ingredients are saved to the shopping list." |
-*
-*/
-export const shopping_added_hint: ((inputs?: Shopping_Added_HintInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Shopping_Added_HintInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
@@ -16797,7 +16293,7 @@ export const step_details_attach_step_photos: ((inputs?: Step_Details_Attach_Ste
 /**
 * | output |
 * | --- |
-* | "Authored wording" |
+* | "Original wording" |
 *
 */
 export const step_details_authored_wording: ((inputs?: Step_Details_Authored_WordingInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Step_Details_Authored_WordingInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -16808,20 +16304,6 @@ export const step_details_authored_wording: ((inputs?: Step_Details_Authored_Wor
 *
 */
 export const step_details_celsius: ((inputs?: Step_Details_CelsiusInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Step_Details_CelsiusInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Choose a recipe photo or attach another without leaving this step." |
-*
-*/
-export const step_details_choose_a_recipe_photo_or_attach_another_without_leaving: ((inputs?: Step_Details_Choose_A_Recipe_Photo_Or_Attach_Another_Without_LeavingInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Step_Details_Choose_A_Recipe_Photo_Or_Attach_Another_Without_LeavingInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
-/**
-* | output |
-* | --- |
-* | "Choose the ingredients a cook should have alongside this instruction." |
-*
-*/
-export const step_details_choose_the_ingredients_a_cook_should_have_alongside_thi: ((inputs?: Step_Details_Choose_The_Ingredients_A_Cook_Should_Have_Alongside_ThiInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Step_Details_Choose_The_Ingredients_A_Cook_Should_Have_Alongside_ThiInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
@@ -17266,7 +16748,7 @@ export const timing_add_another: ((inputs?: Timing_Add_AnotherInputs, options?: 
 /**
 * | output |
 * | --- |
-* | "{value1} Both claims are kept, and the total is shown as what the source said rather than as the time the recipe takes." |
+* | "{value1} The source’s total time doesn’t match its steps. Savorum shows the source’s total." |
 *
 */
 export const timing_both_claims_are_kept_and_the_total_is_shown_as_what_the: ((inputs: Timing_Both_Claims_Are_Kept_And_The_Total_Is_Shown_As_What_TheInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Timing_Both_Claims_Are_Kept_And_The_Total_Is_Shown_As_What_TheInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -17882,7 +17364,7 @@ export const unit_choices_weight: ((inputs?: Unit_Choices_WeightInputs, options?
 /**
 * | output |
 * | --- |
-* | "The operation was aborted." |
+* | "Upload cancelled." |
 *
 */
 export const upload_the_operation_was_aborted: ((inputs?: Upload_The_Operation_Was_AbortedInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Upload_The_Operation_Was_AbortedInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
@@ -17931,7 +17413,6 @@ export const yield_timing_what_it_makes: ((inputs?: Yield_Timing_What_It_MakesIn
 export type LocalizedString = import("../runtime.js").LocalizedString;
 export type _Root_Skip_To_Main_ContentInputs = {};
 export type Account_Activity_HeadingInputs = {};
-export type Account_Admin_ActiveInputs = {};
 export type Account_Admin_Audit_LedeInputs = {};
 export type Account_Admin_Audit_Page_TitleInputs = {};
 export type Account_Admin_Audit_TitleInputs = {};
@@ -18401,66 +17882,6 @@ export type Api_Problem_Sref_InvalidInputs = {};
 export type Api_Problem_Tag_Name_ConflictInputs = {};
 export type Api_Problem_Token_Scope_RequiredInputs = {};
 export type Api_Problem_Tokens_UnavailableInputs = {};
-export type Api_Violation_Amount_InvalidInputs = {};
-export type Api_Violation_Amount_Range_OrderInputs = {};
-export type Api_Violation_Amount_RequiredInputs = {};
-export type Api_Violation_Amount_ShapeInputs = {};
-export type Api_Violation_Asset_PathInputs = {};
-export type Api_Violation_Asset_Path_DuplicateInputs = {};
-export type Api_Violation_Author_KindInputs = {};
-export type Api_Violation_Author_Kind_LabelInputs = {};
-export type Api_Violation_Author_UrlInputs = {};
-export type Api_Violation_Choice_ShapeInputs = {};
-export type Api_Violation_Chronology_ImpossibleInputs = {};
-export type Api_Violation_Chronology_InvalidInputs = {};
-export type Api_Violation_Duration_InvalidInputs = {};
-export type Api_Violation_Duration_Opaque_ApproximateInputs = {};
-export type Api_Violation_Duration_Opaque_ExclusiveInputs = {};
-export type Api_Violation_Duration_Range_IncompleteInputs = {};
-export type Api_Violation_Duration_RequiredInputs = {};
-export type Api_Violation_Duration_Value_ExclusiveInputs = {};
-export type Api_Violation_Extension_NameInputs = {};
-export type Api_Violation_Id_DuplicateInputs = {};
-export type Api_Violation_Id_InvalidInputs = {};
-export type Api_Violation_Language_InvalidInputs = {};
-export type Api_Violation_List_DuplicateInputs = {};
-export type Api_Violation_List_Too_LongInputs = {};
-export type Api_Violation_Normalization_MethodInputs = {};
-export type Api_Violation_Normalization_ReviewInputs = {};
-export type Api_Violation_Normalization_SourceInputs = {};
-export type Api_Violation_Normalization_WarningInputs = {};
-export type Api_Violation_Quantity_KindInputs = {};
-export type Api_Violation_Quantity_OptionsInputs = {};
-export type Api_Violation_Quantity_ShapeInputs = {};
-export type Api_Violation_Quantity_TermsInputs = {};
-export type Api_Violation_Source_ApplicationInputs = {};
-export type Api_Violation_Source_EmptyInputs = {};
-export type Api_Violation_Source_IdentityInputs = {};
-export type Api_Violation_Source_Retrieved_AtInputs = {};
-export type Api_Violation_Source_UrlInputs = {};
-export type Api_Violation_Sref_Opaque_AddressInputs = {};
-export type Api_Violation_Sref_Opaque_DetachedInputs = {};
-export type Api_Violation_Sref_Opaque_ShapeInputs = {};
-export type Api_Violation_Sref_Opaque_Too_ManyInputs = {};
-export type Api_Violation_Temperature_Opaque_ExclusiveInputs = {};
-export type Api_Violation_Temperature_Purpose_KindInputs = {};
-export type Api_Violation_Temperature_Purpose_Kind_RequiredInputs = {};
-export type Api_Violation_Temperature_Purpose_LabelInputs = {};
-export type Api_Violation_Text_Control_CharacterInputs = {};
-export type Api_Violation_Text_RequiredInputs = {};
-export type Api_Violation_Text_Too_LongInputs = {};
-export type Api_Violation_Timing_Assertion_AttentionInputs = {};
-export type Api_Violation_Timing_Assertion_KindInputs = {};
-export type Api_Violation_Timing_Assertion_Label_RequiredInputs = {};
-export type Api_Violation_Timing_Assertion_ProvenanceInputs = {};
-export type Api_Violation_Timing_Assertion_SourceInputs = {};
-export type Api_Violation_Unit_CatalogInputs = {};
-export type Api_Violation_Unit_IdInputs = {};
-export type Api_Violation_Unit_Physical_RequiredInputs = {};
-export type Api_Violation_Unit_Temperature_ContextInputs = {};
-export type Api_Violation_Unit_Temperature_RequiredInputs = {};
-export type Api_Violation_Variant_Text_RequiredInputs = {};
-export type Api_Violation_Variants_Too_ManyInputs = {};
 export type App_Loading_1Inputs = {};
 export type App_Loading_2Inputs = {};
 export type App_Loading_3Inputs = {};
@@ -18563,7 +17984,6 @@ export type Books_Page_Group_Recipes_However_You_LikeInputs = {};
 export type Books_Page_Keeps_The_Publishing_Details_And_Recipes_Can_Cite_It_AsInputs = {};
 export type Books_Page_New_BookInputs = {};
 export type Books_Page_OfInputs = { value1: NonNullable<unknown>, value2: NonNullable<unknown>, value3: NonNullable<unknown>, value4: NonNullable<unknown> };
-export type Books_Page_Start_With_Its_Title_And_What_Kind_Of_Collection_It_IsInputs = {};
 export type Books_Page_Sunday_BakingInputs = {};
 export type Books_Page_TitleInputs = {};
 export type Books_Recipes_Sourced_From_This_Book_Could_Not_Be_LoadedInputs = {};
@@ -18730,7 +18150,6 @@ export type Cooking_Mode_Exit_CookingInputs = {};
 export type Cooking_Mode_Finish_CookingInputs = {};
 export type Cooking_Mode_Next_StepInputs = {};
 export type Cooking_Mode_Previous_StepInputs = {};
-export type Cooking_Mode_Screen_Awake_UnavailableInputs = {};
 export type Cooking_Mode_The_Cooking_Session_Could_Not_Be_Finished_Try_AgainInputs = {};
 export type Cooking_More_ActionsInputs = {};
 export type Cooking_NowInputs = {};
@@ -18901,7 +18320,6 @@ export type Editor_Yield_WordingInputs = {};
 export type Equipment_Add_EquipmentInputs = {};
 export type Equipment_Baking_SheetInputs = {};
 export type Equipment_EquipmentInputs = {};
-export type Equipment_Equipment_Is_What_This_Recipe_Expects_Not_A_Record_Of_WInputs = {};
 export type Equipment_NameInputs = {};
 export type Equipment_Note_OptionalInputs = {};
 export type Equipment_QuantityInputs = {};
@@ -18949,7 +18367,6 @@ export type Import_Candidate_Update_The_Existing_RecipeInputs = {};
 export type Import_Candidate_When_This_Recipe_Is_SelectedInputs = {};
 export type Import_Candidate_YieldInputs = {};
 export type Import_History_This_Recipe_S_Import_History_Could_Not_Be_ReadInputs = {};
-export type Import_Job_AutomaticInputs = {};
 export type Import_Job_DiagnosticInputs = { classification: NonNullable<unknown>, area: NonNullable<unknown>, occurrences: NonNullable<unknown>, recipes: NonNullable<unknown> };
 export type Import_Job_FailedInputs = { count: NonNullable<unknown> };
 export type Import_Job_Failed_HeadlineInputs = {};
@@ -18959,7 +18376,6 @@ export type Import_Job_Interrupted_GuidanceInputs = {};
 export type Import_Job_Not_ImportedInputs = { count: NonNullable<unknown> };
 export type Import_Job_Page_Back_To_ImportsInputs = {};
 export type Import_Job_Page_Back_To_Your_LibraryInputs = {};
-export type Import_Job_Page_Batch_OfInputs = { value1: NonNullable<unknown>, value2: NonNullable<unknown>, value3: NonNullable<unknown> };
 export type Import_Job_Page_ElapsedInputs = { value1: NonNullable<unknown> };
 export type Import_Job_Page_Find_These_RecipesInputs = {};
 export type Import_Job_Page_Finish_The_RestInputs = {};
@@ -19028,7 +18444,6 @@ export type Import_Jobs_This_Photograph_Could_Not_Be_ReadInputs = {};
 export type Import_Jobs_Your_Imports_Could_Not_Be_ListedInputs = {};
 export type Import_Menu_A_Copied_Or_Written_RecipeInputs = {};
 export type Import_Menu_A_Recipe_You_Found_OnlineInputs = {};
-export type Import_Menu_Bring_Recipes_InInputs = {};
 export type Import_Menu_From_A_FileInputs = {};
 export type Import_Menu_From_A_WebsiteInputs = {};
 export type Import_Menu_From_TextInputs = {};
@@ -19072,7 +18487,6 @@ export type Import_Progress_Min_SecInputs = { value1: NonNullable<unknown>, valu
 export type Import_Progress_MinuteInputs = {};
 export type Import_Progress_MinutesInputs = { count: NonNullable<unknown> };
 export type Import_Progress_RateInputs = { count: NonNullable<unknown> };
-export type Import_Progress_Reading_DetailInputs = {};
 export type Import_Progress_SecInputs = { value1: NonNullable<unknown> };
 export type Import_Reading_FilesInputs = { count: NonNullable<unknown> };
 export type Import_Review_Panel_All_RecipesInputs = {};
@@ -19767,7 +19181,6 @@ export type Plan_SavedInputs = {};
 export type Plan_Saved_CombinationsInputs = {};
 export type Plan_Saved_Create_FailedInputs = {};
 export type Plan_Saved_EmptyInputs = {};
-export type Plan_Saved_HintInputs = {};
 export type Plan_Saved_Load_FailedInputs = {};
 export type Plan_SavingInputs = {};
 export type Plan_SectionsInputs = {};
@@ -19870,7 +19283,6 @@ export type Print_Controls_LayoutInputs = {};
 export type Print_Controls_MeasurementsInputs = {};
 export type Print_Controls_Measurements_To_PrintInputs = {};
 export type Print_Controls_MetricInputs = {};
-export type Print_Controls_Microwave_HintInputs = {};
 export type Print_Controls_Microwave_TimingInputs = {};
 export type Print_Controls_NotesInputs = {};
 export type Print_Controls_NutritionInputs = {};
@@ -20104,7 +19516,6 @@ export type Recipes_The_Revision_Could_Not_Be_RestoredInputs = {};
 export type Recipes_The_Saved_View_Could_Not_Be_ExecutedInputs = {};
 export type Recipes_The_Trashed_Recipe_Could_Not_Be_LoadedInputs = {};
 export type Recipes_Trash_Could_Not_Be_EmptiedInputs = {};
-export type Save_Search_Dialog_It_Joins_The_Saved_Searches_Beside_The_Sort_OrderInputs = {};
 export type Save_Search_Dialog_Name_For_This_SearchInputs = {};
 export type Save_Search_Dialog_SaveInputs = {};
 export type Save_Search_Dialog_Save_This_SearchInputs = {};
@@ -20176,7 +19587,6 @@ export type Shopping_Add_AgainInputs = {};
 export type Shopping_Add_Again_HintInputs = {};
 export type Shopping_Add_PlaceholderInputs = {};
 export type Shopping_AddedInputs = {};
-export type Shopping_Added_HintInputs = {};
 export type Shopping_AlternativeInputs = {};
 export type Shopping_ApplyInputs = {};
 export type Shopping_ArrangeInputs = {};
@@ -20310,8 +19720,6 @@ export type Step_Details_Attach_A_Photo_Here_And_It_Will_Also_Be_Available_To_Th
 export type Step_Details_Attach_Step_PhotosInputs = {};
 export type Step_Details_Authored_WordingInputs = {};
 export type Step_Details_CelsiusInputs = {};
-export type Step_Details_Choose_A_Recipe_Photo_Or_Attach_Another_Without_LeavingInputs = {};
-export type Step_Details_Choose_The_Ingredients_A_Cook_Should_Have_Alongside_ThiInputs = {};
 export type Step_Details_E_G_Sugar_SyrupInputs = {};
 export type Step_Details_FahrenheitInputs = {};
 export type Step_Details_Ingredients_Used_In_This_StepInputs = {};
