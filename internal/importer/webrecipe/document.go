@@ -421,76 +421,15 @@ func stripScriptWrappers(text string) string {
 func balancedJSONSpans(ctx context.Context, budget *workBudget, text string) ([]string, error) {
 	var spans []string
 
-	stack := make([]byte, 0, 16)
-	start, inString, escaped := -1, false, false
-
-	for index := 0; index < len(text); index++ {
-		if err := budget.spend(1); err != nil {
-			return nil, err
-		}
-
-		if err := checkJSONScanContext(ctx, index); err != nil {
-			return nil, err
-		}
-
-		current := text[index]
-		if len(stack) == 0 {
-			if current == '{' || current == '[' {
-				start = index
-
-				stack = append(stack, current)
-			}
-
-			continue
-		}
-
-		switch {
-		case escaped:
-			escaped = false
-		case current == '\\' && inString:
-			escaped = true
-		case current == '"':
-			inString = !inString
-		case inString:
-		case current == '{' || current == '[':
-			stack = append(stack, current)
-			if len(stack) > maximumJSONNesting {
-				return nil, errExtractionLimited
-			}
-		case current == '}' || current == ']':
-			var mismatched, complete bool
-
-			stack, mismatched, complete = closeJSONSpan(stack, current)
-			if mismatched {
-				stack = stack[:0]
-				start, inString, escaped = -1, false, false
-
-				continue
-			}
-
-			if complete {
-				spans = append(spans, text[start:index+1])
-				if len(spans) > maximumJSONSpans {
-					return nil, errExtractionLimited
-				}
-
-				start = -1
-			}
-		}
+	err := scanJSONSpans(ctx, budget, text, nil, func(span string) error {
+		spans = append(spans, span)
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 
 	return spans, nil
-}
-
-func closeJSONSpan(stack []byte, closer byte) ([]byte, bool, bool) {
-	open := stack[len(stack)-1]
-	if open == '{' && closer != '}' || open == '[' && closer != ']' {
-		return stack, true, false
-	}
-
-	stack = stack[:len(stack)-1]
-
-	return stack, false, len(stack) == 0
 }
 
 func checkJSONScanContext(ctx context.Context, index int) error {

@@ -32,7 +32,7 @@ type PlannedImport struct {
 	item             ImportItem
 	metadata         importer.LibraryMetadata
 	diagnostics      []importer.Diagnostic
-	importerMetadata map[string]any
+	importerMetadata map[string]json.RawMessage
 	payload          []byte
 }
 
@@ -55,7 +55,12 @@ func (planned PlannedImport) Diagnostics() []importer.Diagnostic {
 // MeasurementResolutionRecords decodes an independent copy of the item's stored
 // resolution decisions. Missing or malformed metadata yields nil.
 func (planned PlannedImport) MeasurementResolutionRecords() []MeasurementResolutionRecord {
-	return measurementResolutionRecords(planned.importerMetadata)
+	var records []MeasurementResolutionRecord
+	if json.Unmarshal(planned.importerMetadata["measurement_resolution_plans"], &records) != nil {
+		return nil
+	}
+
+	return records
 }
 
 // ImportPlan is a whole selection, ready to be given to a job.
@@ -73,20 +78,20 @@ type ImportPlan struct {
 // plannedPayload is Savorum's private record of an item's work. The recipe is
 // stored as SREF, the encoding kept readable across versions.
 type plannedPayload struct {
-	History          library.ImportContext    `json:"history"`
-	ItemID           string                   `json:"item_id"`
-	Title            string                   `json:"title"`
-	ReviewRequired   bool                     `json:"review_required,omitempty"`
-	Source           ImportPreviewSource      `json:"source"`
-	Document         json.RawMessage          `json:"document"`
-	RemoteAssets     []importer.RemoteAsset   `json:"remote_assets,omitempty"`
-	Metadata         importer.LibraryMetadata `json:"library_metadata"`
-	Diagnostics      []importer.Diagnostic    `json:"diagnostics,omitempty"`
-	ImporterMetadata map[string]any           `json:"importer_metadata,omitempty"`
-	Resolution       *plannedResolution       `json:"resolution,omitempty"`
-	SourceBytes      []byte                   `json:"source_bytes,omitempty"`
-	SourceFilename   string                   `json:"source_filename,omitempty"`
-	SourceMediaType  string                   `json:"source_media_type,omitempty"`
+	History          library.ImportContext      `json:"history"`
+	ItemID           string                     `json:"item_id"`
+	Title            string                     `json:"title"`
+	ReviewRequired   bool                       `json:"review_required,omitempty"`
+	Source           ImportPreviewSource        `json:"source"`
+	Document         json.RawMessage            `json:"document"`
+	RemoteAssets     []importer.RemoteAsset     `json:"remote_assets,omitempty"`
+	Metadata         importer.LibraryMetadata   `json:"library_metadata"`
+	Diagnostics      []importer.Diagnostic      `json:"diagnostics,omitempty"`
+	ImporterMetadata map[string]json.RawMessage `json:"importer_metadata,omitempty"`
+	Resolution       *plannedResolution         `json:"resolution,omitempty"`
+	SourceBytes      []byte                     `json:"source_bytes,omitempty"`
+	SourceFilename   string                     `json:"source_filename,omitempty"`
+	SourceMediaType  string                     `json:"source_media_type,omitempty"`
 }
 
 type plannedResolution struct {
@@ -207,9 +212,18 @@ func buildImportPlan(claim claimedSelection, options PreviewCommitOptions, resol
 }
 
 func buildPlannedImport(candidate *previewCandidate, retainedIDs []string) (PlannedImport, error) {
-	metadata, err := cloneMetadata(candidate.importerMetadata)
-	if err != nil {
-		return PlannedImport{}, fmt.Errorf("copy importer metadata for plan: %w", err)
+	var metadata map[string]json.RawMessage
+	if len(candidate.importerMetadata) > 0 {
+		metadata = make(map[string]json.RawMessage, len(candidate.importerMetadata))
+	}
+
+	for key, value := range candidate.importerMetadata {
+		encoded, err := json.Marshal(value)
+		if err != nil {
+			return PlannedImport{}, fmt.Errorf("encode importer metadata %q: %w", key, err)
+		}
+
+		metadata[key] = encoded
 	}
 
 	planned := PlannedImport{
@@ -427,7 +441,7 @@ func PlannedRetainedBytes(items []PlannedImport) int64 {
 		}
 	}
 	for _, planned := range items {
-		add(retainedCandidateBytes(&previewCandidate{item: planned.item, metadata: planned.metadata, importerMetadata: planned.importerMetadata, diagnostics: planned.diagnostics}))
+		add(retainedCandidateBytesWithMetadata(&previewCandidate{item: planned.item, metadata: planned.metadata, diagnostics: planned.diagnostics}, planned.importerMetadata))
 		add(int64(len(planned.payload)))
 
 		for _, asset := range planned.item.stagedRemote {

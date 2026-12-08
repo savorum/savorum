@@ -87,22 +87,6 @@ func isMelaJSON(data []byte) bool {
 	return hasTitle && (hasIngredients || hasInstructions) && hasMelaKey
 }
 
-func zipContainsExtension(data []byte, ext string) bool {
-	found := false
-	_ = readNativeZip(data, 5000, func(name string, _ []byte) error {
-		if strings.HasSuffix(strings.ToLower(name), ext) {
-			found = true
-			return errStopProbe
-		}
-
-		return nil
-	})
-
-	return found
-}
-
-var errStopProbe = fmt.Errorf("probe matched")
-
 func (melaAdapter) Import(ctx context.Context, in Input, options Options) (ImportBatch, error) {
 	return importNativeRecipes(ctx, in, options, ".melarecipe", parseMelaRecipe)
 }

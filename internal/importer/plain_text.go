@@ -425,9 +425,9 @@ func (p *plainTextParser) readFact(line string) bool {
 		return false
 	}
 
-	*field = &recipe.DurationExpression{Text: value}
-	if length, ok := recipetext.Duration(value); ok {
-		*field = &recipe.DurationExpression{Value: recipe.FormatDuration(length), SourceText: value}
+	*field = wordDuration(value, value)
+	if *field == nil {
+		*field = &recipe.DurationExpression{Text: value}
 	}
 
 	return true

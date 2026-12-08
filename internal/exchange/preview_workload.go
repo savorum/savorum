@@ -198,6 +198,10 @@ func exceedsInt64(current, added, maximum int64) bool {
 }
 
 func retainedCandidateBytes(candidate *previewCandidate) int64 {
+	return retainedCandidateBytesWithMetadata(candidate, candidate.importerMetadata)
+}
+
+func retainedCandidateBytesWithMetadata(candidate *previewCandidate, importerMetadata any) int64 {
 	// Only the encoded length is read, so the field names are irrelevant and the
 	// domain types this embeds stay free of tags they would otherwise carry
 	// solely for an accounting measurement.
@@ -214,7 +218,7 @@ func retainedCandidateBytes(candidate *previewCandidate) int64 {
 	}{
 		candidate.view, candidate.item.Document, candidate.item.Opened,
 		candidate.item.RemoteAssets, candidate.item.EmbeddedAssets, candidate.item.PortableAssetReferences,
-		candidate.metadata, candidate.importerMetadata, candidate.diagnostics,
+		candidate.metadata, importerMetadata, candidate.diagnostics,
 	})
 	if err != nil || int64(len(encoded)) > (math.MaxInt64-previewCandidateOverhead)/2 {
 		return math.MaxInt64

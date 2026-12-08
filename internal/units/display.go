@@ -206,63 +206,73 @@ var volumePresentationPolicy = VolumePresentationPolicy{
 
 // VolumePresentation returns the kitchen-friendly volume policy.
 func VolumePresentation() VolumePresentationPolicy {
-	fractions := make([][]string, len(volumePresentationPolicy.Fractions))
-	for index, rung := range volumePresentationPolicy.Fractions {
-		fractions[index] = append([]string(nil), rung...)
-	}
+	policy := volumePresentationPolicy
+	cloneRows := func(rows [][]string) [][]string {
+		result := slices.Clone(rows)
+		for i, row := range rows {
+			result[i] = slices.Clone(row)
+		}
 
-	compound := make([][]string, len(volumePresentationPolicy.CompoundFractions))
-	for index, rung := range volumePresentationPolicy.CompoundFractions {
-		compound[index] = append([]string(nil), rung...)
+		return result
 	}
+	policy.Fractions = cloneRows(policy.Fractions)
+	policy.CompoundFractions = cloneRows(policy.CompoundFractions)
+	policy.RemainderSteps = slices.Clone(policy.RemainderSteps)
 
-	return VolumePresentationPolicy{
-		Fractions:             fractions,
-		CompoundFractions:     compound,
-		RemainderSteps:        append([]string(nil), volumePresentationPolicy.RemainderSteps...),
-		MaxRemainder:          volumePresentationPolicy.MaxRemainder,
-		MaxRelativeError:      volumePresentationPolicy.MaxRelativeError,
-		MaxTeaspoonError:      volumePresentationPolicy.MaxTeaspoonError,
-		RelativeErrorWeight:   volumePresentationPolicy.RelativeErrorWeight,
-		MinimumSimplicityGain: volumePresentationPolicy.MinimumSimplicityGain,
-	}
+	return policy
 }
 
-// rungFractions reports the measures the rung at index offers, falling back to
-// the coarsest rung the policy names for a family with more rungs than the
-// policy enumerates.
-func rungFractions(index int) []string {
-	if index < len(volumePresentationPolicy.Fractions) {
-		return volumePresentationPolicy.Fractions[index]
+// policyRationals holds read-only operands for the published display policy.
+var policyRationals = compilePolicyRationals()
+
+func compilePolicyRationals() map[string]*big.Rat {
+	values := make(map[string]*big.Rat)
+	register := func(text string) {
+		if _, exists := values[text]; exists {
+			return
+		}
+
+		r, ok := new(big.Rat).SetString(text)
+		if !ok || r.Sign() <= 0 {
+			panic("invalid display policy rational: " + text)
+		}
+
+		values[text] = r
 	}
 
-	return volumePresentationPolicy.Fractions[len(volumePresentationPolicy.Fractions)-1]
+	p := volumePresentationPolicy
+	for _, rows := range [][][]string{p.Fractions, p.CompoundFractions} {
+		for _, row := range rows {
+			for _, value := range row {
+				register(value)
+			}
+		}
+	}
+
+	for _, value := range p.RemainderSteps {
+		register(value)
+	}
+
+	for _, value := range []string{p.MaxRelativeError, p.MaxTeaspoonError, p.RelativeErrorWeight, p.MinimumSimplicityGain, p.MaxRemainder} {
+		register(value)
+	}
+
+	for _, dimensions := range ladders {
+		for _, rungs := range dimensions {
+			for _, rung := range rungs {
+				register(rung.Step)
+
+				if rung.Ceiling != "" {
+					register(rung.Ceiling)
+				}
+			}
+		}
+	}
+
+	return values
 }
 
-// compoundRungFractions reports what the larger measure of a two-measure plan
-// may read as at the rung at index.
-func compoundRungFractions(index int) []string {
-	if index < len(volumePresentationPolicy.CompoundFractions) {
-		return volumePresentationPolicy.CompoundFractions[index]
-	}
-
-	return volumePresentationPolicy.CompoundFractions[len(volumePresentationPolicy.CompoundFractions)-1]
-}
-
-// remainderStep reports the step a compound plan's smaller measure rounds to.
-func remainderStep(index int) (*big.Rat, error) {
-	value := volumePresentationPolicy.RemainderSteps[len(volumePresentationPolicy.RemainderSteps)-1]
-	if index < len(volumePresentationPolicy.RemainderSteps) {
-		value = volumePresentationPolicy.RemainderSteps[index]
-	}
-
-	step, ok := new(big.Rat).SetString(value)
-	if !ok || step.Sign() <= 0 {
-		return nil, fmt.Errorf("invalid volume remainder step %q", value)
-	}
-
-	return step, nil
-}
+func policyRung[T any](rungs []T, index int) T { return rungs[min(index, len(rungs)-1)] }
 
 // ladders is the rounding policy for each system: a converted amount is
 // rounded to something a cook can measure and marked approximate when the
@@ -331,9 +341,19 @@ var ladders = map[MeasurementSystem]map[recipe.Dimension][]Rung{
 
 // Ladders reports the complete rounding policy so a client can be published
 // from it rather than restating it.
-func Ladders() map[MeasurementSystem]map[recipe.Dimension][]Rung {
-	return ladders
-}
+func Ladders() map[MeasurementSystem]map[recipe.Dimension][]Rung { return publishedLadders }
+
+var publishedLadders = func() map[MeasurementSystem]map[recipe.Dimension][]Rung {
+	result := make(map[MeasurementSystem]map[recipe.Dimension][]Rung, len(ladders))
+	for system, dimensions := range ladders {
+		result[system] = make(map[recipe.Dimension][]Rung, len(dimensions))
+		for dimension, rungs := range dimensions {
+			result[system][dimension] = slices.Clone(rungs)
+		}
+	}
+
+	return result
+}()
 
 // Presented is one amount written for a reader: the value, the unit it is
 // written in, and whether reaching a measurable amount moved it.
@@ -434,10 +454,7 @@ func (c Catalog) present(value recipe.Rational, unitID string, system Measuremen
 		return unchanged, nil
 	}
 
-	step, ok := new(big.Rat).SetString(rung.Step)
-	if !ok || step.Sign() <= 0 {
-		return unchanged, nil
-	}
+	step := policyRationals[rung.Step]
 
 	exact := converted.Rat()
 	rounded := roundToStep(exact, step)
@@ -500,29 +517,17 @@ func (c Catalog) presentFriendlyVolume(value recipe.Rational, unitID string, sys
 		return Presented{}, false, nil
 	}
 
-	maxRelative, ok := new(big.Rat).SetString(volumePresentationPolicy.MaxRelativeError)
-	if !ok {
-		return Presented{}, false, errors.New("invalid volume maximum relative error")
-	}
+	maxRelative := policyRationals[volumePresentationPolicy.MaxRelativeError]
 
 	if convention == ConventionMetric {
 		maxRelative = big.NewRat(1, 8)
 	}
 
-	maxAbsolute, ok := new(big.Rat).SetString(volumePresentationPolicy.MaxTeaspoonError)
-	if !ok {
-		return Presented{}, false, errors.New("invalid volume maximum teaspoon error")
-	}
+	maxAbsolute := policyRationals[volumePresentationPolicy.MaxTeaspoonError]
 
-	errorWeight, ok := new(big.Rat).SetString(volumePresentationPolicy.RelativeErrorWeight)
-	if !ok {
-		return Presented{}, false, errors.New("invalid volume relative error weight")
-	}
+	errorWeight := policyRationals[volumePresentationPolicy.RelativeErrorWeight]
 
-	minimumGain, ok := new(big.Rat).SetString(volumePresentationPolicy.MinimumSimplicityGain)
-	if !ok {
-		return Presented{}, false, errors.New("invalid volume minimum simplicity gain")
-	}
+	minimumGain := policyRationals[volumePresentationPolicy.MinimumSimplicityGain]
 
 	var bestExact, bestApproximate *volumeCandidate
 
@@ -589,11 +594,8 @@ func (c Catalog) considerSimpleVolumes(value recipe.Rational, unitID string, uni
 			return err
 		}
 
-		for _, fraction := range rungFractions(unitIndex) {
-			step, ok := new(big.Rat).SetString(fraction)
-			if !ok || step.Sign() <= 0 {
-				return fmt.Errorf("invalid volume presentation fraction %q", fraction)
-			}
+		for _, fraction := range policyRung(volumePresentationPolicy.Fractions, unitIndex) {
+			step := policyRationals[fraction]
 
 			rounded := roundToStep(converted.Rat(), step)
 			if rounded.Sign() <= 0 {
@@ -651,15 +653,9 @@ func (c Catalog) considerCompoundPlans(units []string, larger int, actualTsp, ma
 		return err
 	}
 
-	step, err := remainderStep(smaller)
-	if err != nil {
-		return err
-	}
+	step := policyRationals[policyRung(volumePresentationPolicy.RemainderSteps, smaller)]
 
-	maxRemainder, ok := new(big.Rat).SetString(volumePresentationPolicy.MaxRemainder)
-	if !ok {
-		return errors.New("invalid volume maximum remainder")
-	}
+	maxRemainder := policyRationals[volumePresentationPolicy.MaxRemainder]
 
 	actualInLarger := new(big.Rat).Quo(actualTsp, largerInTsp.Rat())
 
@@ -719,11 +715,8 @@ func compoundLargerAmounts(actualInLarger *big.Rat, rung int) []*big.Rat {
 		add(big.NewRat(count, 1))
 	}
 
-	for _, fraction := range compoundRungFractions(rung) {
-		step, ok := new(big.Rat).SetString(fraction)
-		if !ok || step.Sign() <= 0 {
-			continue
-		}
+	for _, fraction := range policyRung(volumePresentationPolicy.CompoundFractions, rung) {
+		step := policyRationals[fraction]
 
 		add(floorToStep(actualInLarger, step))
 	}
@@ -859,10 +852,7 @@ func (c Catalog) rungFor(rungs []Rung, value recipe.Rational, unitID string) (Ru
 			return Rung{}, err
 		}
 
-		ceiling, ok := new(big.Rat).SetString(rung.Ceiling)
-		if !ok {
-			return Rung{}, fmt.Errorf("rounding ladder ceiling %q is not a rational", rung.Ceiling)
-		}
+		ceiling := policyRationals[rung.Ceiling]
 
 		if converted.Rat().Cmp(ceiling) < 0 {
 			return rung, nil

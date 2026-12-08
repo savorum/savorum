@@ -1,6 +1,7 @@
 package webrecipe
 
 import (
+	"iter"
 	"slices"
 	"strconv"
 	"strings"
@@ -248,34 +249,44 @@ func singleContent(node *html.Node) *html.Node {
 	return node
 }
 
+func childElements(parent *html.Node, tags ...string) iter.Seq[*html.Node] {
+	return func(yield func(*html.Node) bool) {
+		for child := range parent.ChildNodes() {
+			if child.Type == html.ElementNode && (len(tags) == 0 || slices.Contains(tags, child.Data)) && !yield(child) {
+				return
+			}
+		}
+	}
+}
+
+func consecutiveParagraphs(first *html.Node) iter.Seq[*html.Node] {
+	return func(yield func(*html.Node) bool) {
+		for node := first; node != nil && node.Data == "p"; node = nextElement(node) {
+			if !yield(node) {
+				return
+			}
+		}
+	}
+}
+
 func (d *document) directListRows(list *html.Node, kind string) []string {
 	var rows []string
 
-	for row := list.FirstChild; row != nil; row = row.NextSibling {
-		if row.Type != html.ElementNode {
-			continue
-		}
-
-		if (row.Data == "ul" || row.Data == "ol") && row.Data == list.Data {
+	for row := range childElements(list, list.Data, "li") {
+		if row.Data == list.Data {
 			rows = append(rows, d.directListRows(row, kind)...)
 			continue
 		}
 
-		if row.Data != "li" {
-			continue
-		}
-
-		if semanticLinkedOnly(row) {
+		if semanticLinkedOnly(row) || !d.canRead(row) {
 			return nil
 		}
 
-		if !d.canRead(row) {
-			return nil
-		}
-
-		line := ingredientRowText(row)
+		var line string
 		if kind == "instructions" {
 			line = strings.Join(markupLines(row, lineOptions{visible: true}), " ")
+		} else {
+			line = ingredientRowText(row)
 		}
 
 		if line != "" {
@@ -289,7 +300,7 @@ func (d *document) directListRows(list *html.Node, kind string) []string {
 func (d *document) paragraphLines(first *html.Node, kind string) []string {
 	var rows []string
 
-	for p := first; p != nil && p.Data == "p"; p = nextElement(p) {
+	for p := range consecutiveParagraphs(first) {
 		if p != first && d.paragraphHeading(p) {
 			break
 		}
@@ -329,7 +340,7 @@ func (d *document) numberedParagraphs(root *html.Node) []InstructionSection {
 		}
 
 		section := InstructionSection{Title: d.text(heading)}
-		for p := nextElement(heading); p != nil && p.Data == "p"; p = nextElement(p) {
+		for p := range consecutiveParagraphs(nextElement(heading)) {
 			text := d.text(p)
 			n := strconv.Itoa(len(section.Steps) + 1)
 

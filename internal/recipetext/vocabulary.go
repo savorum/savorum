@@ -411,21 +411,30 @@ func NumericText(text string) string {
 			return '.'
 		}
 
-		for _, span := range unicode.Nd.R16 {
-			if character >= rune(span.Lo) && character <= rune(span.Hi) && (character-rune(span.Lo))%rune(span.Stride) == 0 {
-				return '0' + ((character-rune(span.Lo))/rune(span.Stride))%10
-			}
-		}
-
-		for _, span := range unicode.Nd.R32 {
-			value, low, high, stride := int64(character), int64(span.Lo), int64(span.Hi), int64(span.Stride)
-			if value >= low && value <= high && (value-low)%stride == 0 {
-				return '0' + rune(((value-low)/stride)%10)
-			}
-		}
-
-		return character
+		return ASCIIDigit(character)
 	}, text)
+}
+
+// ASCIIDigit maps a Unicode decimal digit to its ASCII equivalent.
+func ASCIIDigit(character rune) rune {
+	if character <= unicode.MaxASCII {
+		return character
+	}
+
+	for _, span := range unicode.Nd.R16 {
+		if character >= rune(span.Lo) && character <= rune(span.Hi) && (character-rune(span.Lo))%rune(span.Stride) == 0 {
+			return '0' + ((character-rune(span.Lo))/rune(span.Stride))%10
+		}
+	}
+
+	for _, span := range unicode.Nd.R32 {
+		value, low, high, stride := int64(character), int64(span.Lo), int64(span.Hi), int64(span.Stride)
+		if value >= low && value <= high && (value-low)%stride == 0 {
+			return '0' + rune(((value-low)/stride)%10)
+		}
+	}
+
+	return character
 }
 
 var instructionPattern = buildInstructionPattern()

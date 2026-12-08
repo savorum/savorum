@@ -10,7 +10,7 @@ import (
 )
 
 func previewDiagnostic(diagnostic importer.Diagnostic) ImportDiagnostic {
-	severity := ImportSeverity(diagnostic.Severity)
+	severity := diagnostic.Severity
 
 	area := diagnostic.Area
 	if area == "" {
@@ -36,10 +36,12 @@ func previewDiagnostic(diagnostic importer.Diagnostic) ImportDiagnostic {
 		severity = SeverityWarning
 	}
 
-	return ImportDiagnostic{
-		Code: diagnostic.Code, Class: diagnostic.EffectiveClass(), Severity: severity,
-		Area: area, Message: diagnostic.Message, Count: diagnostic.Occurrences(), Targets: diagnostic.Targets,
-	}
+	diagnostic.Class = diagnostic.EffectiveClass()
+	diagnostic.Count = diagnostic.Occurrences()
+	diagnostic.Severity = severity
+	diagnostic.Area = area
+
+	return diagnostic
 }
 
 func diagnosticMessages(diagnostics []importer.Diagnostic) []string {

@@ -165,7 +165,7 @@ func semanticNumberedNext(following []semanticBlock) bool {
 func (c *semanticCandidate) readSteps(d *document, list *html.Node, title string) error {
 	section := InstructionSection{Title: title}
 
-	for row := list.FirstChild; row != nil; row = row.NextSibling {
+	for row := range childElements(list, "li") {
 		if !c.semanticEntry(row) {
 			continue
 		}
@@ -256,7 +256,7 @@ func (d *document) recipeParagraphs(root *html.Node, title string) []Instruction
 
 		var steps []Step
 
-		for n := first; n != nil && n.Data == "p"; n = nextElement(n) {
+		for n := range consecutiveParagraphs(first) {
 			text := d.text(n)
 			if !semanticProcedure(text) || semanticMostlyLinked(n) {
 				break

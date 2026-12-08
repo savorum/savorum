@@ -83,6 +83,36 @@ func orderedNativeZIP(t *testing.T, members ...nativeZIPMember) []byte {
 	return data.Bytes()
 }
 
+func TestMelaArchiveProbeUsesMemberNames(t *testing.T) {
+	var archive bytes.Buffer
+
+	writer := zip.NewWriter(&archive)
+	// An empty BZIP2 member uses ZIP method 12, which archive/zip cannot inflate.
+	emptyBZIP2 := []byte("BZh9\x17\x72\x45\x38\x50\x90\x00\x00\x00\x00")
+
+	member, err := writer.CreateRaw(&zip.FileHeader{Name: "notes.txt", Method: 12, CompressedSize64: uint64(len(emptyBZIP2))})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := member.Write(emptyBZIP2); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := writer.Create("soup.melarecipe"); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	input := Input{Name: "export.zip", Data: archive.Bytes()}
+	if result := (melaAdapter{}).Probe(t.Context(), input); result.Confidence != ConfidenceContent {
+		t.Fatalf("archive probe = %+v", result)
+	}
+}
+
 func gzipBytes(t *testing.T, b []byte) []byte {
 	t.Helper()
 

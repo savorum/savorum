@@ -60,12 +60,9 @@ func prepareResolutionApplication(session *previewSession, stored *storedResolut
 	// so what is written is what was reviewed.
 	for _, scope := range resolutionScopes(plan.Occurrences) {
 		if _, found := snapshots[scope.itemID]; !found {
-			snapshot, document, err := cloneResolutionCandidate(session.candidates[scope.itemID])
-			if err != nil {
-				return nil, nil, nil, nil, nil, fmt.Errorf("snapshot measurement resolution candidate: %w", err)
-			}
-
-			snapshots[scope.itemID], working[scope.itemID] = snapshot, document
+			candidate := session.candidates[scope.itemID]
+			snapshots[scope.itemID] = snapshotResolutionCandidate(candidate)
+			working[scope.itemID] = resolutionWorkingDocument(candidate.view.Recipe)
 		}
 
 		document := working[scope.itemID]
@@ -90,12 +87,7 @@ func prepareResolutionApplication(session *previewSession, stored *storedResolut
 		// The recipe is untouched, but its review notes are about to change,
 		// so removing the decision has to be able to put them back.
 		if _, found := snapshots[scope.itemID]; !found {
-			snapshot, _, err := cloneResolutionCandidate(session.candidates[scope.itemID])
-			if err != nil {
-				return nil, nil, nil, nil, nil, fmt.Errorf("snapshot measurement resolution candidate: %w", err)
-			}
-
-			snapshots[scope.itemID] = snapshot
+			snapshots[scope.itemID] = snapshotResolutionCandidate(session.candidates[scope.itemID])
 		}
 
 		retained[pendingKey(scope.itemID, scope.ingredientID)] = &pendingIngredientDecisions{
@@ -114,12 +106,7 @@ func prepareResolutionApplication(session *previewSession, stored *storedResolut
 			return nil, nil, nil, nil, nil, fmt.Errorf("%w: %w", ErrResolutionPlanInvalid, err)
 		}
 
-		value, err := appendResolutionSummary(session.candidates[itemID].importerMetadata, stored.request, plan)
-		if err != nil {
-			return nil, nil, nil, nil, nil, fmt.Errorf("record measurement resolution summary: %w", err)
-		}
-
-		metadata[itemID] = value
+		metadata[itemID] = appendResolutionSummary(session.candidates[itemID].importerMetadata, stored.request, plan)
 	}
 
 	return snapshots, working, selected, metadata, retained, nil
@@ -138,7 +125,7 @@ func installResolutionCandidates(previewID string, session *previewSession, stor
 	for itemID := range touched {
 		candidate := session.candidates[itemID]
 		candidate.view.Diagnostics = applyResolutionDiagnostics(previewID, itemID, session, candidate.view.Diagnostics, selected, stored.request.Interpretation.Kind)
-		candidate.diagnostics = importer.AggregateDiagnostics(durablePreviewDiagnostics(candidate.view.Diagnostics))
+		candidate.diagnostics = importer.AggregateDiagnostics(candidate.view.Diagnostics)
 		candidate.retainedBytes = retainedCandidateBytes(candidate)
 	}
 }
@@ -223,7 +210,8 @@ func applyResolutionDiagnostics(previewID, itemID string, session *previewSessio
 			continue
 		}
 
-		remaining := diagnostic.Targets[:0]
+		var remaining []importer.DiagnosticTarget
+
 		for _, target := range diagnostic.Targets {
 			if target.Resolution == nil {
 				remaining = append(remaining, target)
@@ -246,7 +234,7 @@ func applyResolutionDiagnostics(previewID, itemID string, session *previewSessio
 		}
 
 		if len(remaining) > 0 {
-			diagnostic.Targets = append([]importer.DiagnosticTarget(nil), remaining...)
+			diagnostic.Targets = remaining
 
 			diagnostic.Count = len(remaining)
 			if diagnostic.Code == "ingredient-review-required" {
@@ -268,11 +256,8 @@ func applyResolutionDiagnostics(previewID, itemID string, session *previewSessio
 	return result
 }
 
-func appendResolutionSummary(metadata map[string]any, request MeasurementResolutionPlanRequest, plan MeasurementResolutionPlan) (map[string]any, error) {
-	result, err := cloneMetadata(metadata)
-	if err != nil {
-		return nil, err
-	}
+func appendResolutionSummary(metadata map[string]any, request MeasurementResolutionPlanRequest, plan MeasurementResolutionPlan) map[string]any {
+	result := maps.Clone(metadata)
 
 	if result == nil {
 		result = map[string]any{}
@@ -316,47 +301,25 @@ func appendResolutionSummary(metadata map[string]any, request MeasurementResolut
 		ImpactDigest: plan.ImpactDigest,
 	}
 	values, _ := result["measurement_resolution_plans"].([]any)
-	result["measurement_resolution_plans"] = append(values, summary)
+	result["measurement_resolution_plans"] = append(slices.Clip(values), summary)
 
-	return result, nil
+	return result
 }
 
-func cloneResolutionCandidate(candidate *previewCandidate) (candidateResolutionSnapshot, recipe.Document, error) {
-	document, err := cloneDocument(candidate.view.Recipe)
-	if err != nil {
-		return candidateResolutionSnapshot{}, recipe.Document{}, err
-	}
-
-	working, err := cloneDocument(candidate.view.Recipe)
-	if err != nil {
-		return candidateResolutionSnapshot{}, recipe.Document{}, err
-	}
-
-	diagnostics, err := cloneDiagnostics(candidate.view.Diagnostics)
-	if err != nil {
-		return candidateResolutionSnapshot{}, recipe.Document{}, err
-	}
-
-	metadata, err := cloneMetadata(candidate.importerMetadata)
-	if err != nil {
-		return candidateResolutionSnapshot{}, recipe.Document{}, err
-	}
-
+func snapshotResolutionCandidate(candidate *previewCandidate) candidateResolutionSnapshot {
 	return candidateResolutionSnapshot{
-		document: document, diagnostics: diagnostics,
-		analysis: candidate.view.Analysis, importerMetadata: metadata,
-	}, working, nil
+		document: candidate.view.Recipe, diagnostics: candidate.view.Diagnostics,
+		analysis: candidate.view.Analysis, importerMetadata: candidate.importerMetadata,
+	}
 }
 
 func restoreCandidate(candidate *previewCandidate, snapshot candidateResolutionSnapshot) {
-	// Each snapshot is an independent deep copy and is discarded immediately
-	// after restoration, so transferring its values cannot alias live state.
 	candidate.view.Recipe = snapshot.document
 	candidate.item.Document = &candidate.view.Recipe
 	candidate.view.Diagnostics = snapshot.diagnostics
 	candidate.view.Analysis = snapshot.analysis
 	candidate.importerMetadata = snapshot.importerMetadata
-	candidate.diagnostics = importer.AggregateDiagnostics(durablePreviewDiagnostics(candidate.view.Diagnostics))
+	candidate.diagnostics = importer.AggregateDiagnostics(candidate.view.Diagnostics)
 	candidate.retainedBytes = retainedCandidateBytes(candidate)
 }
 

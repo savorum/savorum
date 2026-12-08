@@ -83,12 +83,15 @@ func scanPageData(ctx context.Context, document *document, identifiers []string,
 // Only bounded objects containing a requested identifier are decoded. Large
 // surrounding application state is scanned without building its object tree.
 func visitIdentifiedJSONObjects(ctx context.Context, budget *workBudget, text string, identifiers []string, visit func(map[string]any)) error {
-	type frame struct {
-		start      int
-		identified bool
-	}
+	return scanJSONSpans(ctx, budget, text, func(literal string) bool { return identifierLiteral(literal, identifiers) }, func(span string) error {
+		return visitJSONObject(ctx, budget, span, visit)
+	})
+}
 
-	var stack []frame
+// A nil identifier predicate selects complete top-level spans. Otherwise, only
+// bounded objects containing a matching string literal are visited.
+func scanJSONSpans(ctx context.Context, budget *workBudget, text string, identify func(string) bool, visit func(string) error) error {
+	var stack []jsonFrame
 
 	candidates := 0
 
@@ -97,16 +100,24 @@ func visitIdentifiedJSONObjects(ctx context.Context, budget *workBudget, text st
 			return err
 		}
 
+		if err := checkJSONScanContext(ctx, i); err != nil {
+			return err
+		}
+
 		c := text[i]
 
 		switch c {
 		case '"':
+			if identify == nil && len(stack) == 0 {
+				continue
+			}
+
 			end, err := jsonStringEnd(budget, text, i+1)
 			if err != nil {
 				return err
 			}
 
-			if len(stack) > 0 && text[stack[len(stack)-1].start] == '{' && identifierLiteral(text[i:end], identifiers) {
+			if identify != nil && len(stack) > 0 && text[stack[len(stack)-1].start] == '{' && identify(text[i:end]) {
 				stack[len(stack)-1].identified = true
 			}
 
@@ -116,21 +127,12 @@ func visitIdentifiedJSONObjects(ctx context.Context, budget *workBudget, text st
 				return errExtractionLimited
 			}
 
-			stack = append(stack, frame{start: i})
+			stack = append(stack, jsonFrame{start: i})
 		case '}', ']':
-			if len(stack) == 0 {
-				continue
-			}
+			var start int
 
-			f := stack[len(stack)-1]
-
-			stack = stack[:len(stack)-1]
-			if (text[f.start] == '{') != (c == '}') {
-				stack = stack[:0]
-				continue
-			}
-
-			if !boundedIdentifiedObject(f.identified, i+1-f.start) {
+			stack, start = closeJSONFrame(text, stack, i, identify != nil)
+			if start < 0 {
 				continue
 			}
 
@@ -139,13 +141,41 @@ func visitIdentifiedJSONObjects(ctx context.Context, budget *workBudget, text st
 				return errExtractionLimited
 			}
 
-			if err := visitJSONObject(ctx, budget, text[f.start:i+1], visit); err != nil {
+			if err := visit(text[start : i+1]); err != nil {
 				return err
 			}
 		}
 	}
 
 	return budget.spend(0)
+}
+
+type jsonFrame struct {
+	start      int
+	identified bool
+}
+
+func closeJSONFrame(text string, stack []jsonFrame, end int, identifiedOnly bool) ([]jsonFrame, int) {
+	if len(stack) == 0 {
+		return stack, -1
+	}
+
+	f := stack[len(stack)-1]
+
+	stack = stack[:len(stack)-1]
+	if (text[f.start] == '{') != (text[end] == '}') {
+		return stack[:0], -1
+	}
+
+	if identifiedOnly {
+		if !boundedIdentifiedObject(f.identified, end+1-f.start) {
+			return stack, -1
+		}
+	} else if len(stack) > 0 {
+		return stack, -1
+	}
+
+	return stack, f.start
 }
 
 func boundedIdentifiedObject(identified bool, size int) bool {

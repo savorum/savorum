@@ -6,9 +6,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"fmt"
-	"io"
 	"maps"
-	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -16,9 +14,6 @@ import (
 
 	"github.com/savorum/savorum/internal/ingredientparser"
 	"github.com/savorum/savorum/internal/recipe"
-	"github.com/savorum/savorum/internal/sref/archivepolicy"
-	"golang.org/x/text/cases"
-	"golang.org/x/text/unicode/norm"
 	"gopkg.in/yaml.v3"
 )
 
@@ -26,7 +21,6 @@ const (
 	cookbookManagerMaxArchiveBytes    = 64 << 20
 	cookbookManagerMaxRecipeBytes     = 4 << 20
 	cookbookManagerMaxExpandedBytes   = 64 << 20
-	cookbookManagerMaxDirectoryBytes  = 8 << 20
 	cookbookManagerMaxArchiveEntries  = 1_000
 	cookbookManagerMaxArchiveRecipes  = 500
 	cookbookManagerMaxCompressionRate = 200
@@ -221,11 +215,7 @@ func decodeCookbookManagerArchive(ctx context.Context, data []byte) ([]cookbookM
 		return nil, fmt.Errorf("CookbookManager ZIP is empty or too large")
 	}
 
-	if err := archivepolicy.Preflight(data, cookbookManagerMaxArchiveEntries, cookbookManagerMaxDirectoryBytes); err != nil {
-		return nil, fmt.Errorf("CookbookManager ZIP directory exceeds the import policy")
-	}
-
-	reader, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	reader, err := openNativeArchive(data, cookbookManagerMaxArchiveEntries)
 	if err != nil {
 		return nil, fmt.Errorf("read CookbookManager ZIP: %w", err)
 	}
@@ -247,16 +237,9 @@ func decodeCookbookManagerArchive(ctx context.Context, data []byte) ([]cookbookM
 
 		name := filepath.ToSlash(entry.Name)
 
-		opened, err := entry.Open()
+		body, err := readArchiveMember(entry, cookbookManagerMaxRecipeBytes)
 		if err != nil {
-			return nil, fmt.Errorf("open CookbookManager ZIP member %q: %w", name, err)
-		}
-
-		body, readErr := io.ReadAll(io.LimitReader(opened, cookbookManagerMaxRecipeBytes+1))
-
-		closeErr := opened.Close()
-		if readErr != nil || closeErr != nil || len(body) > cookbookManagerMaxRecipeBytes {
-			return nil, fmt.Errorf("read CookbookManager ZIP member %q", name)
+			return nil, err
 		}
 
 		expanded += int64(len(body))
@@ -304,17 +287,13 @@ func cookbookManagerArchiveMembers(ctx context.Context, files []*zip.File) ([]*z
 			continue
 		}
 
-		clean := path.Clean(name)
-		if clean != name || clean == "." || clean == ".." || strings.HasPrefix(clean, "../") || path.IsAbs(clean) || strings.ContainsRune(clean, 0) || (len(clean) >= 2 && clean[1] == ':') {
-			return nil, fmt.Errorf("unsafe CookbookManager ZIP member path %q", entry.Name)
+		if err := checkArchiveName(name); err != nil {
+			return nil, err
 		}
 
-		key := norm.NFC.String(cases.Fold().String(norm.NFC.String(clean)))
-		if _, duplicate := seen[key]; duplicate {
-			return nil, fmt.Errorf("duplicate CookbookManager ZIP member %q", entry.Name)
+		if err := recordArchiveName(seen, name); err != nil {
+			return nil, err
 		}
-
-		seen[key] = struct{}{}
 
 		if entry.UncompressedSize64 > cookbookManagerMaxRecipeBytes {
 			return nil, fmt.Errorf("CookbookManager ZIP member %q is too large", name)
@@ -450,11 +429,7 @@ func (adapter cookbookManagerAdapter) Probe(_ context.Context, input Input) Prob
 }
 
 func zipContainsCookbookManagerYAML(data []byte) bool {
-	if archivepolicy.Preflight(data, 10_000, 8<<20) != nil {
-		return false
-	}
-
-	archive, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	archive, err := openNativeArchive(data, 10_000)
 	if err != nil {
 		return false
 	}
