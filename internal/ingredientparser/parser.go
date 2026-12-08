@@ -36,7 +36,7 @@ const unresolvedWarning = "Savorum could not safely identify every amount and un
 // Ambiguity kinds explain which ingredient interpretation requires review.
 const (
 	// ParserVersion invalidates resolution plans; bump it when parsing behavior changes.
-	ParserVersion      = "9"
+	ParserVersion      = "10"
 	AmbiguityUnitAlias = "unit_alias"
 )
 
@@ -122,6 +122,13 @@ func ParseWithContext(line, id, sourceLocale string, context ResolutionContext) 
 	}
 
 	parsed := parseStatedAs(stated, id, source, read)
+	if size := parsed.PackageSize; size != nil {
+		unit, ok := catalog.Lookup(size.Unit)
+		if !ok || unit.Kind != recipe.UnitPhysical || unit.Dimension == recipe.DimensionTemperature {
+			parsed = unresolved(recipe.Ingredient{ID: id, Name: stated})
+		}
+	}
+
 	parsed.SourceText = written
 	parsed.Optional = optional
 
@@ -276,24 +283,14 @@ func readLeadingAmount(original string, grammar *dialect, read reading) (recipe.
 		return recipe.Amount{}, "", "", lineUnmeasured
 	}
 
-	minimum, ok := rational(match[1])
+	amount, ok := measuredAmount(working, match[1], match[2])
 	remainder := strings.TrimSpace(match[3])
 
 	if !ok || remainder == "" {
 		return recipe.Amount{}, "", "", lineAsWritten
 	}
 
-	amount := recipe.Amount{Approximate: isApproximate, Value: &minimum}
-
-	if match[2] != "" {
-		maximum, valid := rational(match[2])
-		if !valid {
-			return recipe.Amount{}, "", "", lineAsWritten
-		}
-
-		amount.Value, amount.Min, amount.Max = nil, &minimum, &maximum
-	}
-
+	amount.Approximate = isApproximate
 	amount, remainder = grammar.multiply(amount, cutMultiplier(remainder))
 
 	remainder = grammar.cutConnectiveBeforeUnit(remainder, read)
@@ -1002,6 +999,7 @@ func sizedMeasure(
 
 // MeasureOnly reports a standalone measure that may continue on the next text line.
 func MeasureOnly(line, locale string) bool {
+	locale = readingLocale(locale)
 	match := dialectFor(locale).amount.FindStringSubmatch(normalizeAmounts(strings.TrimSpace(line)))
 
 	return len(match) == 4 && namesUnitAlone(match[3], reading{locale: locale, walk: &aliasWalk{}})
@@ -1036,21 +1034,9 @@ func followingMeasure(working string, read reading) (recipe.SimpleQuantity, stri
 		return recipe.SimpleQuantity{}, "", false
 	}
 
-	minimum, ok := rational(match[1])
+	amount, ok := measuredAmount(working, match[1], match[2])
 	if !ok {
 		return recipe.SimpleQuantity{}, "", false
-	}
-
-	amount := recipe.Amount{}
-	if match[2] == "" {
-		amount.Value = &minimum
-	} else {
-		maximum, valid := rational(match[2])
-		if !valid {
-			return recipe.SimpleQuantity{}, "", false
-		}
-
-		amount.Min, amount.Max = &minimum, &maximum
 	}
 
 	unitID, rest, resolution := leadingUnitAs(strings.TrimSpace(match[3]), read)
@@ -1285,6 +1271,30 @@ func ambiguityResolutionKey(descriptor units.AliasDescriptor) string {
 		AmbiguityUnitAlias, descriptor.NormalizedForm, caseMode, strings.Join(candidates, ","),
 		"parser=" + ParserVersion, "units=" + units.RegistryVersion,
 	}, "|")
+}
+
+func measuredAmount(text, first, last string) (recipe.Amount, bool) {
+	minimum, ok := rational(first)
+	if !ok || last == "" {
+		return recipe.Amount{Value: &minimum}, ok
+	}
+
+	maximum, ok := rational(last)
+	if !ok {
+		return recipe.Amount{}, false
+	}
+
+	if order, _ := minimum.Cmp(maximum); order <= 0 {
+		return recipe.Amount{Min: &minimum, Max: &maximum}, true
+	}
+
+	// A whole number joined to a proper fraction spells a mixed number, as in 1-1/2.
+	if order, _ := maximum.Cmp("1"); order < 0 && strings.Contains(last, "/") && !strings.ContainsAny(first, " /.,") && strings.HasPrefix(text, first+"-") {
+		value, valid := rational(first + " " + last)
+		return recipe.Amount{Value: &value}, valid
+	}
+
+	return recipe.Amount{}, false
 }
 
 func rational(value string) (recipe.Rational, bool) {

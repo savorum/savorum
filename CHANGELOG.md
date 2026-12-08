@@ -20,6 +20,7 @@ Notable changes to Savorum Core. Each release publishes
 
 ### Fixed
 
+- Import exact worded durations, duration ranges, and hyphenated mixed quantities such as `1-1/2 cups`, keeping unclear package sizes for review.
 - Require the library read scope to create and retrieve book PDFs with a personal token.
 - Reject RecipeKeeper archives that exceed HTML parsing limits.
 - Limit pending OAuth registrations and expire them after 24 hours.
