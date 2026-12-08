@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -26,6 +28,8 @@ type InstanceOverrides struct {
 // Service resolves the effective instance settings without ever writing a
 // deployment override back to SQLite.
 type Service struct {
+	mu         sync.Mutex
+	current    atomic.Pointer[InstanceSettings]
 	repository Repository
 	overrides  InstanceOverrides
 	clock      func() time.Time
@@ -50,6 +54,17 @@ func NewService(repository Repository, overrides InstanceOverrides) (*Service, e
 // CLI/environment precedence is resolved before InstanceOverrides reaches the
 // service.
 func (s *Service) Current(ctx context.Context) (InstanceSettings, error) {
+	if cached := s.current.Load(); cached != nil {
+		return *cached, nil
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if cached := s.current.Load(); cached != nil {
+		return *cached, nil
+	}
+
 	settings, err := s.repository.LoadInstanceSettings(ctx)
 	if errors.Is(err, ErrNotFound) {
 		settings = DefaultInstanceSettings()
@@ -62,7 +77,14 @@ func (s *Service) Current(ctx context.Context) (InstanceSettings, error) {
 		return InstanceSettings{}, fmt.Errorf("validate persisted instance settings: %w", err)
 	}
 
-	return s.applyOverrides(settings)
+	effective, err := s.applyOverrides(settings)
+	if err != nil {
+		return InstanceSettings{}, err
+	}
+
+	s.current.Store(&effective)
+
+	return effective, nil
 }
 
 // Replace validates and persists ordinary settings. Overrides remain external
@@ -74,6 +96,10 @@ func (s *Service) Replace(ctx context.Context, expectedRevision uint64, settings
 	}
 
 	normalized.UpdatedAt = s.clock().UTC()
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	defer s.current.Store(nil)
 
 	written, err := s.repository.ReplaceInstanceSettings(ctx, expectedRevision, normalized)
 	if err != nil {

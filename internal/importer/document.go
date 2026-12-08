@@ -1024,8 +1024,11 @@ func normalizeOCRText(text string) string {
 
 func ocrLanguageToLocale(raw string) string {
 	first, _, _ := strings.Cut(strings.ToLower(strings.TrimSpace(raw)), "+")
-	if first == "" {
+	switch first {
+	case "":
 		return ""
+	case "nor":
+		return "nb"
 	}
 
 	for tag, code := range bcp47ToOCRCode {

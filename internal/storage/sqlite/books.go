@@ -94,40 +94,36 @@ func (s *LibraryStore) ListBooks(ctx context.Context, options library.BookListOp
 
 	// CROSS JOIN keeps this book's candidates ahead of recipe lookups.
 	return queryList(ctx, s.db, "books", `
-		SELECT books.id, books.kind, books.title, COALESCE(books.cover_asset_id, ''),
-		       books.author, COUNT(book_entries.id),
-		       MAX(CASE WHEN book_entries.entry_id = ? THEN 1 ELSE 0 END),
-		       books.revision, books.updated_at, books.deleted_at,
-		       COALESCE((SELECT recipe.primary_asset_id FROM (
-                         SELECT entry_id, 0 AS source_order, position, id
-                         FROM book_entries WHERE book_id=books.id
-                         UNION ALL
-                         SELECT entry_id, 1, 0, id
-                         FROM recipe_sources WHERE publication_book_id=books.id
-                       ) AS candidate
-                       CROSS JOIN library_recipes AS recipe ON recipe.id=candidate.entry_id
-                       JOIN assets AS photo ON photo.id=recipe.primary_asset_id
-                       WHERE recipe.library_id=books.library_id
-                         AND recipe.deleted_at IS NULL AND photo.storage_key IS NOT NULL
-                       ORDER BY candidate.source_order, candidate.position, candidate.id LIMIT 1), ''),
-		       COALESCE((SELECT recipe.id FROM (
-                         SELECT entry_id, 0 AS source_order, position, id
-                         FROM book_entries WHERE book_id=books.id
-                         UNION ALL
-                         SELECT entry_id, 1, 0, id
-                         FROM recipe_sources WHERE publication_book_id=books.id
-                       ) AS candidate
-                       CROSS JOIN library_recipes AS recipe ON recipe.id=candidate.entry_id
-                       JOIN assets AS photo ON photo.id=recipe.primary_asset_id
-                       WHERE recipe.library_id=books.library_id
-                         AND recipe.deleted_at IS NULL AND photo.storage_key IS NOT NULL
-                       ORDER BY candidate.source_order, candidate.position, candidate.id LIMIT 1), '')
-		FROM books
-		LEFT JOIN book_entries ON book_entries.book_id = books.id
-		WHERE books.library_id=? AND ((?='active' AND books.deleted_at IS NULL) OR (?='trash' AND books.deleted_at IS NOT NULL))
-		GROUP BY books.id
-		ORDER BY books.title COLLATE NOCASE, books.id
-		LIMIT ? OFFSET ?`, func(row rowScanner) (library.BookListItem, error) {
+		WITH page AS (
+			SELECT books.id, books.library_id, books.kind, books.title, books.cover_asset_id, books.author,
+			       books.revision, books.updated_at, books.deleted_at, COUNT(book_entries.id) AS entry_count,
+			       MAX(CASE WHEN book_entries.entry_id = ? THEN 1 ELSE 0 END) AS contains_entry
+			FROM books
+			LEFT JOIN book_entries ON book_entries.book_id = books.id
+			WHERE books.library_id=? AND ((?='active' AND books.deleted_at IS NULL) OR (?='trash' AND books.deleted_at IS NOT NULL))
+			GROUP BY books.id
+			ORDER BY books.title COLLATE NOCASE, books.id
+			LIMIT ? OFFSET ?
+		)
+		SELECT page.id, page.kind, page.title, COALESCE(page.cover_asset_id, ''),
+		       page.author, page.entry_count, page.contains_entry, page.revision, page.updated_at, page.deleted_at,
+		       COALESCE(preview.primary_asset_id, ''), COALESCE(preview.id, '')
+		FROM page
+		LEFT JOIN library_recipes AS preview ON preview.id=(
+			SELECT recipe.id FROM (
+			  SELECT entry_id, 0 AS source_order, position, id
+			  FROM book_entries WHERE book_id=page.id
+			  UNION ALL
+			  SELECT entry_id, 1, 0, id
+			  FROM recipe_sources WHERE publication_book_id=page.id
+			) AS candidate
+			CROSS JOIN library_recipes AS recipe ON recipe.id=candidate.entry_id
+			JOIN assets AS photo ON photo.id=recipe.primary_asset_id
+			WHERE recipe.library_id=page.library_id
+			  AND recipe.deleted_at IS NULL AND photo.storage_key IS NOT NULL
+			ORDER BY candidate.source_order, candidate.position, candidate.id LIMIT 1
+		)
+		ORDER BY page.title COLLATE NOCASE, page.id`, func(row rowScanner) (library.BookListItem, error) {
 		var (
 			book      library.BookListItem
 			updated   string
@@ -577,7 +573,14 @@ func writeBookHead(ctx context.Context, tx *sql.Tx, book library.Book, expectedR
 	if affected, err := result.RowsAffected(); err != nil {
 		return fmt.Errorf("read book update result: %w", err)
 	} else if affected != 1 {
-		return &library.PreconditionError{Expected: expectedRevision, Current: expectedRevision}
+		var current uint64
+		if err := tx.QueryRowContext(ctx, "SELECT revision FROM books WHERE id=?", book.ID).Scan(&current); errors.Is(err, sql.ErrNoRows) {
+			return library.ErrNotFound
+		} else if err != nil {
+			return fmt.Errorf("read current book revision: %w", err)
+		}
+
+		return &library.PreconditionError{Expected: expectedRevision, Current: current}
 	}
 
 	return nil

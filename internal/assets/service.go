@@ -196,6 +196,14 @@ func (s *Service) Ingest(ctx context.Context, source io.Reader, options IngestOp
 	sum := sha256.Sum256(data)
 	digest := hex.EncodeToString(sum[:])
 
+	var perceptualHash *uint64
+
+	if imaging.Decodable(options.MediaType) {
+		if phash, _, _, err := ComputeBytesPHash(data); err == nil {
+			perceptualHash = &phash
+		}
+	}
+
 	ctx, durableRelease, err := s.budget.Acquire(ctx)
 	if err != nil {
 		return Blob{}, err
@@ -224,10 +232,8 @@ func (s *Service) Ingest(ctx context.Context, source io.Reader, options IngestOp
 	now := s.now().UTC()
 	blob.CreatedAt = now
 
-	if imaging.Decodable(options.MediaType) {
-		if phash, _, _, err := ComputeBytesPHash(data); err == nil {
-			blob.PHash = &phash
-		}
+	if perceptualHash != nil {
+		blob.PHash = perceptualHash
 	}
 
 	registered, err := s.repository.RegisterStoredAsset(ctx, blob, now)

@@ -25,6 +25,7 @@ Notable changes to Savorum Core. Each release publishes
 
 ### Fixed
 
+- Report the actual current revision on book update conflicts, and resolve Norwegian OCR language codes deterministically.
 - Preserve source order and author/timestamp metadata in Crouton and Cooklang imports, and report unreadable native fields.
 - Preserve web recipe step order, serving-sized nutrition statements, referenced ingredients and yields, author comments, and photograph credits.
 - Keep SREF extensions and future fields attached across variant reorders and separate from recipe IDs, and reject nulls or empty arrays in required standard fields.
