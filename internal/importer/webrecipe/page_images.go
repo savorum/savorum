@@ -4,6 +4,8 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+
+	"golang.org/x/net/html"
 )
 
 // Page images are a fallback for a recipe without its own photograph. Keep
@@ -40,6 +42,40 @@ func (d *document) pageImages() []string {
 	}
 
 	return images
+}
+
+func (d *document) recipePageImage(title string) []string {
+	for _, link := range elementsByTag(d.root, "link") {
+		if strings.EqualFold(attribute(link, "rel"), "image_src") {
+			if image := pageImageURL(attribute(link, "href"), d.page.URL); image != "" {
+				return []string{image}
+			}
+		}
+	}
+
+	if title == "" {
+		return nil
+	}
+
+	for _, img := range elementsByTag(d.root, "img") {
+		if strings.EqualFold(attribute(img, "alt"), title) && visibleWithin(img, d.root) {
+			if image := pageImageURL(attribute(img, "src"), d.page.URL); image != "" {
+				return []string{image}
+			}
+		}
+	}
+
+	return nil
+}
+
+func visibleWithin(node, ancestor *html.Node) bool {
+	for n := node; n != nil && n != ancestor; n = n.Parent {
+		if semanticExcluded(n) || hasClass(n, "hide") {
+			return false
+		}
+	}
+
+	return true
 }
 
 func pageImageURL(value, base string) string {

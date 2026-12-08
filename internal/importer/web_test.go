@@ -641,7 +641,7 @@ func TestRecipeCardRowKeepsOnlyWhatTheRecipeSays(t *testing.T) {
 		<div class="wprm-recipe"><div class="wprm-recipe-ingredient-group">
 		  <li class="wprm-recipe-ingredient"><span class="wprm-checkbox">▢</span>
 		    <span class="wprm-recipe-ingredient-amount">1</span>
-		    <span class="wprm-recipe-ingredient-name">brown onion</span>
+		    <span class="wprm-recipe-ingredient-name">brown onion<noscript><img src="onion.jpg"></noscript></span>
 		    <span class="wprm-recipe-ingredient-notes">, finely diced</span></li>
 		  <li class="wprm-recipe-ingredient"><span class="wprm-checkbox">▢</span>
 		    <span class="wprm-recipe-ingredient-amount">2</span>

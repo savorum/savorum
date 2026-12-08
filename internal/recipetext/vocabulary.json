@@ -1,11 +1,16 @@
 [
   {
     "locale": "en",
+    "method_labels": ["step by step"],
+    "method_prefixes": ["how to make"],
+    "equipment": ["equipment", "tools", "utensils"],
+    "step_labels": ["step"],
     "ingredients": [
       "ingredients",
       "ingredient",
       "what you need",
       "what you'll need",
+      "ingredients you'll need",
       "you will need"
     ],
     "instructions": [
@@ -133,6 +138,7 @@
   },
   {
     "locale": "de",
+    "step_labels": ["schritt"],
     "ingredients": [
       "zutaten"
     ],
@@ -228,6 +234,9 @@
   },
   {
     "locale": "fr",
+    "method_labels": ["la recette"],
+    "equipment": ["équipement", "ustensiles"],
+    "step_labels": ["étape"],
     "ingredients": [
       "ingrédients"
     ],
@@ -324,6 +333,8 @@
   },
   {
     "locale": "es",
+    "equipment": ["accesorios", "utensilios"],
+    "step_labels": ["paso"],
     "ingredients": [
       "ingredientes"
     ],
@@ -614,6 +625,7 @@
   },
   {
     "locale": "nl",
+    "method_prefixes": ["aan de slag met"],
     "ingredients": [
       "ingrediënten",
       "benodigdheden"
@@ -635,6 +647,7 @@
         "rusten"
       ],
       "prepare": [
+        "maken",
         "meng",
         "roer",
         "voeg",
@@ -1214,6 +1227,7 @@
   },
   {
     "locale": "hu",
+    "method_labels": ["a recept"],
     "ingredients": [
       "hozzávalók"
     ],

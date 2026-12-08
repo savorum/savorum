@@ -9,7 +9,7 @@ import (
 	"golang.org/x/net/html"
 )
 
-func (d *document) semanticMethod() []InstructionSection {
+func (d *document) semanticMethod(recipeName string) []InstructionSection {
 	roots, err := d.semanticRoots()
 	if err != nil || len(roots) == 0 {
 		return nil
@@ -30,6 +30,10 @@ func (d *document) semanticMethod() []InstructionSection {
 
 		candidate := semanticCandidate{blocks: blocks}
 		if candidate.read(d) != nil || candidate.instructionMarkers == 0 {
+			continue
+		}
+
+		if candidate.ingredientMarkers > 0 && candidate.title != "" && !sameTitle(candidate.title, recipeName) {
 			continue
 		}
 
@@ -176,7 +180,7 @@ func (c *semanticCandidate) readSteps(d *document, list *html.Node, title string
 		}
 
 		section.Steps = append(section.Steps, Step{Text: text})
-		if semanticProcedure(text) {
+		if semanticProcedure(plainStep(semanticPlain(text))) {
 			c.procedures++
 		}
 	}
@@ -187,6 +191,15 @@ func (c *semanticCandidate) readSteps(d *document, list *html.Node, title string
 	}
 
 	return nil
+}
+
+func plainStep(text string) string {
+	label, rest, ok := strings.Cut(collapseSpace(text), " ")
+	if ok && semanticStepNumber.MatchString(strings.TrimRight(label, ".)")) {
+		return strings.TrimSpace(rest)
+	}
+
+	return semanticNumber.ReplaceAllString(text, "$1")
 }
 
 func semanticProcedure(text string) bool {
@@ -226,4 +239,42 @@ func semanticProseParagraph(block semanticBlock) bool {
 	}
 
 	return true
+}
+
+func (d *document) recipeParagraphs(root *html.Node, title string) []InstructionSection {
+	var method []InstructionSection
+
+	for _, article := range d.tags(root, "article") {
+		first := firstElementChild(article)
+		if first == nil || !visibleWithin(article, root) || !containsWords(d.text(first), title) {
+			continue
+		}
+
+		if headingLevel(first) > 0 {
+			first = nextElement(first)
+		}
+
+		var steps []Step
+
+		for n := first; n != nil && n.Data == "p"; n = nextElement(n) {
+			text := d.text(n)
+			if !semanticProcedure(text) || semanticMostlyLinked(n) {
+				break
+			}
+
+			steps = append(steps, Step{Text: text})
+		}
+
+		if len(steps) == 0 {
+			continue
+		}
+
+		if method != nil {
+			return nil
+		}
+
+		method = []InstructionSection{{Steps: steps}}
+	}
+
+	return method
 }

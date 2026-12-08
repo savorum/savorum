@@ -3,6 +3,7 @@ package webrecipe
 import (
 	"cmp"
 	"maps"
+	"slices"
 	"strings"
 	"time"
 )
@@ -23,7 +24,7 @@ func (d *document) semanticMetadata(title string) *Recipe {
 	}
 
 	if result.Name == "" {
-		result.Name = cmp.Or(collapseSpace(d.pageHeading()), "Untitled recipe")
+		result.Name = cmp.Or(collapseSpace(d.heading), "Untitled recipe")
 	}
 
 	if result.Description == "" {
@@ -144,6 +145,32 @@ func (d *document) semanticPageAddress(address string) bool {
 	}
 
 	return d.page.URL == "" && d.canonicalURL() == ""
+}
+
+func (d *document) pageAuthors(title string) []Author {
+	if authors := d.normalizeAuthors(d.semanticArticle(title)["author"]); len(authors) > 0 {
+		return authors
+	}
+
+	if authors := d.normalizeAuthors(d.semanticMetaValue("author")); len(authors) > 0 {
+		return authors
+	}
+
+	var names []string
+
+	for _, link := range elementsByTag(d.root, "a") {
+		if slices.Contains(strings.Fields(strings.ToLower(attribute(link, "rel"))), "author") && visibleWithin(link, d.root) {
+			if name := textContent(link); name != "" && !slices.Contains(names, name) {
+				names = append(names, name)
+			}
+		}
+	}
+
+	if len(names) == 1 {
+		return d.normalizeAuthors(names[0])
+	}
+
+	return nil
 }
 
 func (d *document) semanticMetaValue(keys ...string) string {

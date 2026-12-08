@@ -121,6 +121,7 @@ type Recipe struct {
 	ReviewText       string
 	ExtractionMethod string
 	MetadataSource   string
+	scopedFields     bool
 }
 
 // Author preserves only the authorship facts a page states explicitly. Kind
@@ -197,27 +198,11 @@ func (r *Recipe) Usable() bool {
 }
 
 func (r *Recipe) ingredientCount() int {
-	total := 0
-	for _, group := range r.IngredientGroups {
-		total += len(group.Ingredients)
-	}
-
-	return total
+	return countIngredients(r.IngredientGroups)
 }
 
 func (r *Recipe) stepCount() int {
-	var count func([]InstructionSection) int
-
-	count = func(sections []InstructionSection) int {
-		total := 0
-		for _, section := range sections {
-			total += len(section.Steps) + count(section.Sections)
-		}
-
-		return total
-	}
-
-	return count(r.Sections)
+	return countSteps(r.Sections)
 }
 
 func (r *Recipe) warn(code, message string) {

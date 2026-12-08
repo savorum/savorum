@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"iter"
 	"unicode/utf8"
 
 	"github.com/savorum/savorum/internal/importer/webrecipe/boundedhtml"
@@ -12,7 +13,10 @@ import (
 	"golang.org/x/net/html/charset"
 )
 
-const maximumHTMLTokenBytes = 256 << 10
+const (
+	maximumHTMLTokenBytes    = 256 << 10
+	maximumHTMLStartTagBytes = 512 << 10
+)
 
 func htmlBody(ctx context.Context, page *Page) ([]byte, error) {
 	if len(page.Body) > maximumStructuredBytes {
@@ -53,4 +57,82 @@ func parseHTML(ctx context.Context, body []byte, options ...boundedhtml.ParseOpt
 	}
 
 	return boundedhtml.Parse(ctx, body, boundedhtml.Limits{Nodes: maximumDOMNodes, Work: maximumExtractionWork, TokenBytes: maximumHTMLTokenBytes, AttributeBytes: 64 << 10}, options...)
+}
+
+type subtreeSize struct {
+	nodes, text int
+	excluded    bool
+}
+
+// Record subtree costs once so repeated field scans charge before reading or allocating.
+func (d *document) indexDOM(node *html.Node, depth int) error {
+	if d.subtrees == nil {
+		d.subtrees = make(map[*html.Node]subtreeSize)
+	}
+
+	if depth > maximumDOMNesting || len(d.subtrees)+depth > maximumDOMNodes {
+		return errExtractionLimited
+	}
+
+	if err := d.budget.spend(1); err != nil {
+		return err
+	}
+
+	size := subtreeSize{nodes: 1, excluded: semanticExcluded(node) || hasClass(node, "hide")}
+	if node.Type == html.TextNode {
+		size.text = len(node.Data)
+	}
+
+	for child := node.FirstChild; child != nil; child = child.NextSibling {
+		if err := d.indexDOM(child, depth+1); err != nil {
+			return err
+		}
+
+		childSize := d.subtrees[child]
+		size.nodes += childSize.nodes
+		size.text += childSize.text
+	}
+
+	d.subtrees[node] = size
+
+	return nil
+}
+
+func (d *document) canRead(root *html.Node) bool {
+	size := d.subtrees[root]
+	return d.budget.spend(size.nodes+size.text) == nil
+}
+
+func (d *document) text(root *html.Node) string {
+	if !d.canRead(root) {
+		return ""
+	}
+
+	return textContent(root)
+}
+
+func (d *document) descendants(root *html.Node) iter.Seq[*html.Node] {
+	return func(yield func(*html.Node) bool) {
+		for n := range root.Descendants() {
+			if d.budget.spend(1) != nil || !yield(n) {
+				return
+			}
+		}
+	}
+}
+
+func (d *document) tags(root *html.Node, tag string) []*html.Node {
+	if d.budget.spend(d.subtrees[root].nodes) != nil {
+		return nil
+	}
+
+	return elementsByTag(root, tag)
+}
+
+func (d *document) classes(root *html.Node, class string) []*html.Node {
+	if class == "" || d.budget.spend(d.subtrees[root].nodes) != nil {
+		return nil
+	}
+
+	return elementsWithClass(root, class)
 }

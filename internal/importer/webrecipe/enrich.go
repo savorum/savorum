@@ -2,56 +2,19 @@ package webrecipe
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 
+	"github.com/savorum/savorum/internal/recipetext"
 	"golang.org/x/net/html"
 )
 
-// Enricher repairs individual fields of an extracted recipe from the rendered
-// page, chiefly ingredient grouping and the split of a line into amount, unit,
-// name, and note. It is not a scraper: it fills fields it is confident about
-// and leaves the rest of the recipe alone.
-type Enricher interface {
-	// Name identifies the enricher in warnings.
-	Name() string
-	// Applies reports whether the page is one this enricher understands. It
-	// runs before any work and should be cheap.
-	Applies(page *document) bool
-	// Enrich fills or replaces fields on the recipe in place.
-	Enrich(page *document, target *Recipe)
-}
-
-// enrichers are tried in order and all applicable ones run. Recipe-card
-// enrichers come first because their generated markup is the most reliable;
-// host-specific enrichers belong at the end.
-func defaultEnrichers() []Enricher {
-	return []Enricher{
-		recipeCardEnricher{spec: wpRecipeMaker},
-		recipeCardEnricher{spec: tastyRecipes},
-	}
-}
-
-func enrich(page *document, target *Recipe) {
-	if page.root == nil {
-		return
-	}
-
-	for _, enricher := range defaultEnrichers() {
-		if !enricher.Applies(page) {
-			continue
-		}
-
-		enricher.Enrich(page, target)
-	}
-}
-
-// cardSpec describes one recipe-card plugin by the class names it renders.
 type cardSpec struct {
-	product string
-	// container identifies the card itself.
-	container string
-	// ingredientGroup and ingredientGroupName recover the grouping that
-	// Schema.org flattened away.
+	container            string
+	wrapper              string
+	title                string
+	author               string
+	yield                string
 	ingredientGroup      string
 	ingredientGroupName  string
 	ingredient           string
@@ -63,11 +26,17 @@ type cardSpec struct {
 	instructionGroupName string
 	instruction          string
 	equipment            string
+	equipmentList        string
+	notes                string
+	notesBody            string
 }
 
 var wpRecipeMaker = cardSpec{
-	product:              "WP Recipe Maker",
 	container:            "wprm-recipe",
+	wrapper:              "wprm-recipe-container",
+	title:                "wprm-recipe-name",
+	author:               "wprm-recipe-author",
+	yield:                "wprm-recipe-servings",
 	ingredientGroup:      "wprm-recipe-ingredient-group",
 	ingredientGroupName:  "wprm-recipe-group-name",
 	ingredient:           "wprm-recipe-ingredient",
@@ -79,82 +48,187 @@ var wpRecipeMaker = cardSpec{
 	instructionGroupName: "wprm-recipe-group-name",
 	instruction:          "wprm-recipe-instruction",
 	equipment:            "wprm-recipe-equipment-name",
+	notes:                "wprm-recipe-notes",
 }
 
 var tastyRecipes = cardSpec{
-	product:             "Tasty Recipes",
-	container:           "tasty-recipes",
-	ingredientGroup:     "tasty-recipes-ingredients-body",
-	ingredientGroupName: "tasty-recipes-ingredients-header",
-	ingredient:          "tasty-recipe-ingredients",
-	instructionGroup:    "tasty-recipes-instructions-body",
-	instruction:         "tasty-recipes-instructions",
+	container:        "tasty-recipes",
+	title:            "tasty-recipes-title",
+	author:           "tasty-recipes-author-name",
+	yield:            "tasty-recipes-yield",
+	ingredientGroup:  "tasty-recipes-ingredients",
+	instructionGroup: "tasty-recipes-instructions",
+	equipmentList:    "tasty-recipes-equipment",
+	notes:            "tasty-recipes-notes",
+	notesBody:        "tasty-recipes-notes-body",
 }
 
-type recipeCardEnricher struct{ spec cardSpec }
-
-func (e recipeCardEnricher) Name() string { return e.spec.product }
-
-func (e recipeCardEnricher) Applies(page *document) bool {
-	return firstElementWithClass(page.root, e.spec.container) != nil
+var mediavineCreate = cardSpec{
+	container:        "mv-create-card",
+	author:           "mv-create-author",
+	yield:            "mv-create-time-yield",
+	equipment:        "mv-create-products-product-name",
+	ingredientGroup:  "mv-create-ingredients",
+	instructionGroup: "mv-create-instructions",
+	title:            "mv-create-title",
+	notes:            "mv-create-notes",
+	notesBody:        "mv-create-notes-content",
 }
 
-// Enrich replaces the ingredient list only when the card offers something the
-// structured data did not: real groups, or a separation of the line into its
-// parts. An equal or poorer reading is left alone, because the structured data
-// is what the site maintains deliberately.
-func (e recipeCardEnricher) Enrich(page *document, target *Recipe) {
-	card := firstElementWithClass(page.root, e.spec.container)
-	if card == nil {
+type recipeCard struct {
+	*cardSpec
+	root *html.Node
+}
+
+func (d *document) findCard(name string) recipeCard {
+	var only recipeCard
+
+	count := 0
+	nameKey := textKey(name)
+
+	for _, spec := range []*cardSpec{&wpRecipeMaker, &tastyRecipes, &mediavineCreate} {
+		cards := d.classes(d.root, spec.wrapper)
+		if len(cards) == 0 {
+			cards = d.classes(d.root, spec.container)
+		}
+
+		for _, node := range cards {
+			if hasClass(node, "wprm-recipe-snippet") {
+				continue
+			}
+
+			card := recipeCard{cardSpec: spec, root: node}
+			if name != "" && textKey(d.text(d.firstClass(node, spec.title))) == nameKey {
+				return card
+			}
+
+			only = card
+			count++
+		}
+	}
+
+	if count == 1 {
+		title := d.text(d.firstClass(only.root, only.title))
+		if name != "" && title != "" && !sameTitle(title, name) {
+			return recipeCard{}
+		}
+
+		return only
+	}
+
+	return recipeCard{}
+}
+
+func (c recipeCard) enrich(d *document, target *Recipe) {
+	if c.root == nil {
 		return
 	}
 
-	if groups := e.ingredientGroups(card); improvesIngredients(groups, target.IngredientGroups) {
+	card := c.root
+	if len(target.Notes) == 0 {
+		body := d.firstClass(card, c.notesBody)
+
+		skipHeading := body == nil && c.notesBody != ""
+		if body == nil {
+			body = d.firstClass(card, c.notes)
+		}
+
+		if body != nil && d.canRead(body) {
+			target.Notes = markupLines(body, lineOptions{divisions: true, skipHeading: skipHeading})
+		}
+	}
+
+	if len(target.Authors) == 0 {
+		target.Authors = d.normalizeAuthors(d.text(d.firstClass(card, c.author)))
+	}
+
+	if len(target.Yields) == 0 {
+		target.Yields = normalizeYields(d.text(d.firstClass(card, c.yield)))
+	}
+
+	if groups := c.ingredientGroups(d); improvesIngredients(groups, target.IngredientGroups) {
+		preserveIngredientText(groups, target.IngredientGroups)
 		target.IngredientGroups = groups
 		target.warn("ingredients-enriched", "Ingredient groups were read from the page's recipe card.")
 	}
 
-	if sections := e.instructionSections(card); improvesInstructions(sections, target.Sections) {
-		target.Sections = sections
-		target.warn("instructions-enriched", "Instruction groups were read from the page's recipe card.")
+	if sections := c.instructionSections(d); improvesInstructions(sections, target.Sections) {
+		if merged := mergeSteps(sections, target.Sections); merged != nil {
+			sections = merged
+		} else if hasStepDetails(target.Sections) {
+			sections = nil
+		}
+
+		if len(sections) > 0 {
+			target.Sections = sections
+			target.warn("instructions-enriched", "Instruction groups were read from the page's recipe card.")
+		}
 	}
 
-	if len(target.Equipment) == 0 && e.spec.equipment != "" {
-		for _, node := range elementsWithClass(card, e.spec.equipment) {
-			if value := textContent(node); value != "" {
-				target.Equipment = append(target.Equipment, value)
-			}
-		}
+	if len(target.Equipment) == 0 {
+		target.Equipment = c.equipmentNames(d)
 	}
 }
 
-func (e recipeCardEnricher) ingredientGroups(card *html.Node) []IngredientGroup {
+func (c recipeCard) equipmentNames(d *document) []string {
+	items := d.classes(c.root, c.equipment)
+	for _, area := range d.classes(c.root, c.equipmentList) {
+		items = append(items, d.tags(area, "li")...)
+		for _, product := range d.classes(area, "tasty-link-card") {
+			items = append(items, d.tags(product, "p")...)
+		}
+	}
+
+	var names []string
+
+	for _, item := range items {
+		if name := d.text(item); name != "" {
+			names = append(names, name)
+		}
+	}
+
+	return names
+}
+
+func (c recipeCard) ingredientGroups(d *document) []IngredientGroup {
 	var groups []IngredientGroup
 
-	containers := elementsWithClass(card, e.spec.ingredientGroup)
+	containers := d.classes(c.root, c.ingredientGroup)
+	if len(containers) == 0 && c.ingredient == "" {
+		return nil
+	}
+
 	if len(containers) == 0 {
-		containers = []*html.Node{card}
+		containers = []*html.Node{c.root}
 	}
 
 	for _, container := range containers {
-		group := IngredientGroup{}
-
-		if e.spec.ingredientGroupName != "" {
-			if heading := firstElementWithClass(container, e.spec.ingredientGroupName); heading != nil {
-				group.Title = textContent(heading)
-			}
+		if c.ingredient == "" {
+			groups = append(groups, d.listIngredients(container)...)
+			continue
 		}
 
-		for _, row := range elementsWithClass(container, e.spec.ingredient) {
-			ingredient := Ingredient{
-				Amount: textContent(firstElementWithClass(row, e.spec.amount)),
-				Unit:   textContent(firstElementWithClass(row, e.spec.unit)),
-				Name:   trimNameClosing(textContent(firstElementWithClass(row, e.spec.name))),
-				Note:   trimNoteOpening(textContent(firstElementWithClass(row, e.spec.note))),
+		group := IngredientGroup{Title: d.text(d.firstClass(container, c.ingredientGroupName))}
+
+		for _, row := range d.classes(container, c.ingredient) {
+			line := trimRowFurniture(d.text(row))
+			if looksLikeIngredientHeading(line) {
+				if len(group.Ingredients) > 0 {
+					groups = append(groups, group)
+				}
+
+				group = IngredientGroup{Title: strings.TrimSuffix(line, ":")}
+
+				continue
 			}
-			// The whole row remains the source line. The parts are an
-			// interpretation offered beside it, never a replacement for it.
-			ingredient.Text = trimRowFurniture(textContent(row))
+
+			ingredient := Ingredient{
+				Text:   line,
+				Amount: d.text(d.firstClass(row, c.amount)),
+				Unit:   d.text(d.firstClass(row, c.unit)),
+				Name:   trimNameClosing(d.text(d.firstClass(row, c.name))),
+				Note:   trimNoteOpening(d.text(d.firstClass(row, c.note))),
+			}
 			if ingredient.Text == "" {
 				continue
 			}
@@ -170,17 +244,12 @@ func (e recipeCardEnricher) ingredientGroups(card *html.Node) []IngredientGroup 
 	return groups
 }
 
-// rowFurniture is the checkbox glyph a recipe card puts in front of an
-// ingredient; left in place it stops the amount from being read.
 var rowFurniture = regexp.MustCompile(`^[\p{Zs}\p{Cf}▢☐☑☒✓✔✅□■◻◼•·▪‣∙*+\-–—]+`)
 
 func trimRowFurniture(value string) string {
 	return strings.TrimSpace(rowFurniture.ReplaceAllString(value, ""))
 }
 
-// noteOpening is the punctuation a card leaves at the front of a note because
-// its markup appends the note to the name: the note element itself begins
-// ", finely diced".
 var noteOpening = regexp.MustCompile(`^[\p{Zs},;:.\-–—]+`)
 
 func trimNoteOpening(value string) string {
@@ -193,25 +262,24 @@ func trimNameClosing(value string) string {
 	return strings.TrimSpace(nameClosing.ReplaceAllString(value, ""))
 }
 
-func (e recipeCardEnricher) instructionSections(card *html.Node) []InstructionSection {
+func (c recipeCard) instructionSections(d *document) []InstructionSection {
 	var sections []InstructionSection
 
-	containers := elementsWithClass(card, e.spec.instructionGroup)
+	containers := d.classes(c.root, c.instructionGroup)
 	if len(containers) == 0 {
 		return nil
 	}
 
 	for _, container := range containers {
-		section := InstructionSection{}
-
-		if e.spec.instructionGroupName != "" {
-			if heading := firstElementWithClass(container, e.spec.instructionGroupName); heading != nil {
-				section.Title = textContent(heading)
-			}
+		if c.instruction == "" {
+			sections = append(sections, d.listSections(container, textContent)...)
+			continue
 		}
 
-		for _, row := range elementsWithClass(container, e.spec.instruction) {
-			if text := textContent(row); text != "" {
+		section := InstructionSection{Title: d.text(d.firstClass(container, c.instructionGroupName))}
+
+		for _, row := range d.classes(container, c.instruction) {
+			if text := d.text(row); text != "" {
 				section.Steps = append(section.Steps, Step{Text: text})
 			}
 		}
@@ -224,14 +292,170 @@ func (e recipeCardEnricher) instructionSections(card *html.Node) []InstructionSe
 	return sections
 }
 
-// improvesIngredients reports whether a card's reading says more than the
-// structured data: new groups, or lines split into parts, without losing lines.
+type listGroup struct {
+	title string
+	rows  []string
+}
+
+func appendList(groups []listGroup, group listGroup) []listGroup {
+	if len(group.rows) == 0 {
+		return groups
+	}
+
+	return append(groups, group)
+}
+
+func (d *document) cardLists(root *html.Node, isRow func(*html.Node) bool, rowText func(*html.Node) string) []listGroup {
+	var sections []listGroup
+
+	section := listGroup{}
+
+	var walk func(*html.Node)
+
+	walk = func(n *html.Node) {
+		if d.budget.spend(1) != nil || semanticExcluded(n) {
+			return
+		}
+
+		if title, heading := d.listHeading(n); heading {
+			if title != "" {
+				sections = appendList(sections, section)
+				section = listGroup{title: title}
+			}
+
+			return
+		}
+
+		row := isRow(n)
+		if n.Data == "p" && !row {
+			return
+		}
+
+		if row {
+			if !d.canRead(n) {
+				return
+			}
+
+			if child := firstElementChild(n); child != nil && headingLevel(child) > 0 && textContent(child) == textContent(n) {
+				walk(child)
+				return
+			}
+
+			if text := rowText(n); text != "" {
+				section.rows = append(section.rows, text)
+			}
+
+			return
+		}
+
+		for child := n.FirstChild; child != nil; child = child.NextSibling {
+			walk(child)
+		}
+	}
+	walk(root)
+
+	return appendList(sections, section)
+}
+
+func (d *document) listHeading(n *html.Node) (string, bool) {
+	if n.Type != html.ElementNode {
+		return "", false
+	}
+
+	heading := headingLevel(n) > 0
+	if !heading && n.Data != "p" && n.Data != "strong" && n.Data != "b" {
+		return "", false
+	}
+
+	value := d.text(n)
+	if kind, _ := recipetext.Heading(value); kind != "" {
+		return "", true
+	}
+
+	if value == "" || n.Data == "p" && !looksLikeIngredientHeading(value) && groupHeading(n) == "" {
+		return "", false
+	}
+
+	return strings.TrimSuffix(value, ":"), true
+}
+
+func (d *document) listSections(root *html.Node, rowText func(*html.Node) string) []InstructionSection {
+	return instructionSections(d.cardLists(root, func(n *html.Node) bool { return n.Data == "li" }, rowText))
+}
+
+func instructionSections(lists []listGroup) []InstructionSection {
+	var sections []InstructionSection
+
+	for _, list := range lists {
+		section := InstructionSection{Title: list.title}
+		for _, row := range list.rows {
+			section.Steps = append(section.Steps, Step{Text: row})
+		}
+
+		sections = append(sections, section)
+	}
+
+	return sections
+}
+
+func (d *document) listIngredients(root *html.Node) []IngredientGroup {
+	return ingredientGroups(d.cardLists(root, ingredientListRow, ingredientRowText))
+}
+
+func ingredientGroups(lists []listGroup) []IngredientGroup {
+	var groups []IngredientGroup
+
+	for _, list := range lists {
+		group := IngredientGroup{Title: list.title}
+		for _, row := range list.rows {
+			group.Ingredients = append(group.Ingredients, Ingredient{Text: row})
+		}
+
+		groups = append(groups, group)
+	}
+
+	return groups
+}
+
+// Retain structured wording when the card supplies parts for the same ordered rows.
+func preserveIngredientText(groups, existing []IngredientGroup) {
+	if countIngredients(groups) != countIngredients(existing) {
+		return
+	}
+
+	var lines []Ingredient
+	for _, g := range existing {
+		lines = append(lines, g.Ingredients...)
+	}
+
+	index := 0
+
+	for _, g := range groups {
+		for i := range g.Ingredients {
+			line := &g.Ingredients[i]
+			old := lines[index].Text
+			index++
+
+			if line.Name == "" && textKey(old) == textKey(line.Text) {
+				line.Text = old
+				continue
+			}
+
+			if line.Name != "" && strings.Contains(normalizeTitle(old), normalizeTitle(line.Name)) &&
+				semanticAmount.MatchString(old) && !strings.Contains(normalizeTitle(line.Text), normalizeTitle(old)) {
+				line.Text = old
+			}
+		}
+	}
+}
+
 func improvesIngredients(candidate, existing []IngredientGroup) bool {
-	if countIngredients(candidate) == 0 {
+	candidateRows, existingRows := countIngredients(candidate), countIngredients(existing)
+	if candidateRows == 0 {
 		return false
 	}
 
-	if countIngredients(candidate) < countIngredients(existing) {
+	if candidateRows < existingRows {
 		return false
 	}
 
@@ -239,7 +463,10 @@ func improvesIngredients(candidate, existing []IngredientGroup) bool {
 		return true
 	}
 
-	return namedGroups(candidate) > namedGroups(existing) || structuredLines(candidate) > structuredLines(existing)
+	candidateGroups, existingGroups := namedGroups(candidate), namedGroups(existing)
+
+	return candidateGroups >= existingGroups && (candidateRows > existingRows ||
+		candidateGroups > existingGroups || structuredLines(candidate) > structuredLines(existing))
 }
 
 func improvesInstructions(candidate, existing []InstructionSection) bool {
@@ -252,7 +479,7 @@ func improvesInstructions(candidate, existing []InstructionSection) bool {
 		return false
 	}
 
-	return namedSections(candidate) > namedSections(existing)
+	return candidateSteps > existingSteps && namedSections(candidate) >= namedSections(existing) || namedSections(candidate) > namedSections(existing)
 }
 
 func countIngredients(groups []IngredientGroup) int {
@@ -276,12 +503,14 @@ func namedGroups(groups []IngredientGroup) int {
 	return total
 }
 
+func (i Ingredient) hasParts() bool { return i.Amount != "" || i.Unit != "" || i.Name != "" }
+
 func structuredLines(groups []IngredientGroup) int {
 	total := 0
 
 	for _, group := range groups {
 		for _, ingredient := range group.Ingredients {
-			if ingredient.Amount != "" || ingredient.Unit != "" || ingredient.Name != "" {
+			if ingredient.hasParts() {
 				total++
 			}
 		}
@@ -333,8 +562,8 @@ func elementsWithClass(root *html.Node, class string) []*html.Node {
 	return result
 }
 
-func firstElementWithClass(root *html.Node, class string) *html.Node {
-	found := elementsWithClass(root, class)
+func (d *document) firstClass(root *html.Node, class string) *html.Node {
+	found := d.classes(root, class)
 	if len(found) == 0 {
 		return nil
 	}
@@ -342,14 +571,56 @@ func firstElementWithClass(root *html.Node, class string) *html.Node {
 	return found[0]
 }
 
-// cardApplies reports whether any recipe-card enricher recognizes the page, so
-// a page with a card and no structured data can still be imported.
-func cardApplies(page *document) bool {
-	for _, enricher := range defaultEnrichers() {
-		if enricher.Applies(page) {
+// Preserve structured step metadata when the visible method includes additional steps.
+func mergeSteps(sections, existing []InstructionSection) []InstructionSection {
+	if len(existing) != 1 || existing[0].Title != "" || len(existing[0].Sections) != 0 {
+		return nil
+	}
+
+	merged := slices.Clone(sections)
+
+	remaining := existing[0].Steps
+	for g, section := range merged {
+		merged[g].Steps = slices.Clone(section.Steps)
+		for i, step := range section.Steps {
+			if len(remaining) == 0 {
+				return merged
+			}
+
+			text := strings.TrimSpace(semanticNumber.ReplaceAllString(step.Text, "$1"))
+
+			prior := remaining[0]
+			switch {
+			case text == prior.Text:
+				merged[g].Steps[i] = prior
+			case prior.Text != "" && (strings.Contains(text, prior.Text) || text == decodeEntities(prior.Text)):
+				prior.Text = text
+				merged[g].Steps[i] = prior
+			default:
+				continue
+			}
+
+			remaining = remaining[1:]
+		}
+	}
+
+	if len(remaining) > 0 {
+		return nil
+	}
+
+	return merged
+}
+
+func hasStepDetails(sections []InstructionSection) bool {
+	for _, section := range sections {
+		if slices.ContainsFunc(section.Steps, Step.hasDetails) || hasStepDetails(section.Sections) {
 			return true
 		}
 	}
 
 	return false
+}
+
+func (step Step) hasDetails() bool {
+	return step.Name != "" || step.URL != "" || len(step.Directions)+len(step.Tips)+len(step.Tools)+len(step.Supply)+len(step.Images) > 0
 }

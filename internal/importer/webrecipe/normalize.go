@@ -1,13 +1,19 @@
 package webrecipe
 
 import (
+	"errors"
 	"fmt"
+	"io"
+	"net/mail"
 	"net/url"
 	"regexp"
 	"sort"
 	"strconv"
 	"strings"
 
+	"github.com/savorum/savorum/internal/ingredientparser"
+	"golang.org/x/net/html"
+	"golang.org/x/net/html/atom"
 	"golang.org/x/text/language"
 )
 
@@ -66,7 +72,7 @@ func (d *document) normalize(chosen candidate) (*Recipe, error) {
 		Total: firstString(node["totalTime"]),
 	}
 	result.Images = normalizeImages(d.resolveAll(node["image"]), d.page.URL)
-	result.IngredientGroups = normalizeIngredients(recipeIngredients(node), result)
+	result.IngredientGroups = d.normalizeIngredients(recipeIngredients(node), result)
 	result.Sections = d.normalizeInstructions(node["recipeInstructions"], result)
 	result.Equipment = mergeEquipment(result.Equipment, toolsInSections(result.Sections))
 
@@ -113,7 +119,7 @@ func (d *document) recipeLanguage(node map[string]any) string {
 		}
 	}
 
-	if stated := strings.TrimSpace(d.pageLanguage()); valid(stated) {
+	if stated := strings.TrimSpace(d.language); valid(stated) {
 		return stated
 	}
 
@@ -173,6 +179,19 @@ func mergeEquipment(groups ...[]string) []string {
 	return result
 }
 
+func validAuthorName(name string) bool {
+	if name == "" || looksLikeAddress(name) {
+		return false
+	}
+
+	if strings.Contains(name, "@") {
+		address, err := mail.ParseAddress(name)
+		return err != nil || address.Address != name
+	}
+
+	return true
+}
+
 func (d *document) normalizeAuthors(value any) []Author {
 	var (
 		result []Author
@@ -183,7 +202,7 @@ func (d *document) normalizeAuthors(value any) []Author {
 		switch typed := value.(type) {
 		case string:
 			name := collapseSpace(typed)
-			if name != "" && !looksLikeAddress(name) {
+			if validAuthorName(name) {
 				result = append(result, Author{Name: name})
 			}
 		case []any:
@@ -197,7 +216,7 @@ func (d *document) normalizeAuthors(value any) []Author {
 			}
 
 			name := collapseSpace(firstString(resolved["name"]))
-			if name == "" || looksLikeAddress(name) {
+			if !validAuthorName(name) {
 				return
 			}
 
@@ -326,7 +345,7 @@ func normalizeImages(value any, base string) []string {
 
 	seen := map[string]bool{}
 	add := func(address string) {
-		if !looksLikeAddress(address) {
+		if !looksLikeAddress(address) && !strings.HasPrefix(address, "/") {
 			return
 		}
 
@@ -378,10 +397,33 @@ func looksLikeIngredientHeading(text string) bool {
 	return ingredientHeading.MatchString(text)
 }
 
+func (d *document) appendIngredientLines(lines []Ingredient, source, locale string) []Ingredient {
+	start := len(lines)
+
+	for line := range strings.SplitSeq(d.recipeProse(source), "\n") {
+		text := collapseSpace(line)
+		if text == "" {
+			continue
+		}
+
+		if len(lines) > start {
+			previous := &lines[len(lines)-1]
+			if bareNumber.MatchString(previous.Text) || ingredientparser.MeasureOnly(previous.Text, locale) {
+				previous.Text += " " + text
+				continue
+			}
+		}
+
+		lines = append(lines, Ingredient{Text: text})
+	}
+
+	return lines
+}
+
 // normalizeIngredients reads recipeIngredient as Text, PropertyValue, ItemList,
 // arrays, or single objects. A structured interpretation is recorded only when
 // the page itself supplied one.
-func normalizeIngredients(value any, into *Recipe) []IngredientGroup {
+func (d *document) normalizeIngredients(value any, into *Recipe) []IngredientGroup {
 	var (
 		flat  []Ingredient
 		visit func(any)
@@ -390,9 +432,7 @@ func normalizeIngredients(value any, into *Recipe) []IngredientGroup {
 	visit = func(value any) {
 		switch typed := value.(type) {
 		case string:
-			if text := collapseSpace(decodeEntities(typed)); text != "" {
-				flat = append(flat, Ingredient{Text: text})
-			}
+			flat = d.appendIngredientLines(flat, typed, into.Language)
 		case float64:
 			flat = append(flat, Ingredient{Text: trimNumber(typed)})
 		case []any:
@@ -405,22 +445,7 @@ func normalizeIngredients(value any, into *Recipe) []IngredientGroup {
 				return
 			}
 
-			ingredient := Ingredient{
-				Amount: firstString(typed["value"]),
-				Name:   collapseSpace(firstString(typed["name"])),
-				Note:   collapseSpace(firstString(typed["description"])),
-			}
-
-			ingredient.Unit = firstString(typed["unitText"])
-			if ingredient.Unit == "" {
-				ingredient.Unit = firstString(typed["unitCode"])
-			}
-			// Rebuild the line a PropertyValue stands for; keep the parts too.
-			ingredient.Text = collapseSpace(strings.Join(nonEmpty(ingredient.Amount, ingredient.Unit, ingredient.Name), " "))
-			if ingredient.Text == "" {
-				ingredient.Text = collapseSpace(firstString(typed["text"]))
-			}
-
+			ingredient := propertyIngredient(typed)
 			if ingredient.Text != "" {
 				flat = append(flat, ingredient)
 			}
@@ -428,31 +453,33 @@ func normalizeIngredients(value any, into *Recipe) []IngredientGroup {
 	}
 	visit(value)
 
-	if len(flat) == 0 {
-		return nil
+	groups, recovered := groupIngredientLines(flat, "")
+	if recovered {
+		into.warn("ingredient-headings-recovered",
+			"This page listed its ingredient group headings among the ingredients. Savorum read them as headings.")
 	}
 
-	groups := []IngredientGroup{{}}
-	headings := 0
+	return groups
+}
+
+func groupIngredientLines(flat []Ingredient, title string) ([]IngredientGroup, bool) {
+	if len(flat) == 0 {
+		return nil, false
+	}
+
+	groups := []IngredientGroup{{Title: title}}
+	recovered := false
 
 	for index, ingredient := range flat {
-		// A heading only counts as one when something follows it that is not
-		// itself a heading. A trailing "Optional:" with nothing under it is a
-		// line of the recipe, not an empty group.
 		if ingredient.Amount == "" && looksLikeIngredientHeading(ingredient.Text) && followedByContent(flat, index) {
 			title := strings.TrimSuffix(strings.TrimSpace(ingredient.Text), ":")
 			groups = append(groups, IngredientGroup{Title: collapseSpace(title)})
-			headings++
+			recovered = true
 
 			continue
 		}
 
 		groups[len(groups)-1].Ingredients = append(groups[len(groups)-1].Ingredients, ingredient)
-	}
-
-	if headings > 0 {
-		into.warn("ingredient-headings-recovered",
-			"This page listed its ingredient group headings among the ingredients. Savorum read them as headings.")
 	}
 
 	result := groups[:0]
@@ -462,7 +489,27 @@ func normalizeIngredients(value any, into *Recipe) []IngredientGroup {
 		}
 	}
 
-	return result
+	return result, recovered
+}
+
+func propertyIngredient(value map[string]any) Ingredient {
+	ingredient := Ingredient{
+		Amount: firstString(value["value"]),
+		Name:   collapseSpace(firstString(value["name"])),
+		Note:   collapseSpace(firstString(value["description"])),
+	}
+
+	ingredient.Unit = firstString(value["unitText"])
+	if ingredient.Unit == "" {
+		ingredient.Unit = firstString(value["unitCode"])
+	}
+
+	ingredient.Text = collapseSpace(strings.Join(nonEmpty(ingredient.Amount, ingredient.Unit, ingredient.Name), " "))
+	if ingredient.Text == "" {
+		ingredient.Text = collapseSpace(firstString(value["text"]))
+	}
+
+	return ingredient
 }
 
 func followedByContent(list []Ingredient, index int) bool {
@@ -495,7 +542,7 @@ func (d *document) instructionMembers(value any, into *Recipe) ([]InstructionSec
 
 	switch typed := value.(type) {
 	case string:
-		for _, text := range splitInstructionText(decodeEntities(typed)) {
+		for _, text := range splitInstructionText(d.recipeProse(typed)) {
 			steps = append(steps, Step{Text: text})
 		}
 	case []any:
@@ -517,7 +564,10 @@ func (d *document) instructionMembers(value any, into *Recipe) ([]InstructionSec
 
 		switch {
 		case hasType(resolved["@type"], "HowToSection"):
-			section := InstructionSection{Title: collapseSpace(firstString(resolved["name"]))}
+			var section InstructionSection
+			if names := rawStrings(resolved["name"]); len(names) > 0 {
+				section.Title = collapseSpace(d.recipeProse(names[0]))
+			}
 
 			inner := resolved["itemListElement"]
 			if inner == nil {
@@ -549,9 +599,13 @@ func (d *document) instructionMembers(value any, into *Recipe) ([]InstructionSec
 func (d *document) normalizeStep(node map[string]any, into *Recipe) (Step, bool) {
 	step := Step{
 		Name: collapseSpace(firstString(node["name"])),
-		Text: collapseSpace(firstString(node["text"])),
+		Text: collapseSpace(d.recipeProse(strings.Join(rawStrings(node["text"]), ", "))),
 		URL:  firstString(node["url"]),
 	}
+	if step.Text == "" && (hasType(node["@type"], "HowToStep") || hasType(node["@type"], "ListItem")) {
+		step.Text = collapseSpace(d.recipeProse(strings.Join(rawStrings(node["description"]), ", ")))
+	}
+
 	if hasType(node["@type"], "HowToTip") {
 		step.Tips = append(step.Tips, step.Text)
 	}
@@ -601,6 +655,97 @@ func (d *document) normalizeStep(node map[string]any, into *Recipe) (Step, bool)
 	return step, true
 }
 
+func (d *document) recipeProse(text string) string {
+	if d.budget.spend(len(text)) != nil {
+		return ""
+	}
+
+	text = strings.ReplaceAll(text, "Â\u00a0", "\u00a0")
+
+	decoded := !strings.Contains(text, "<")
+	if decoded {
+		text = decodeEntities(text)
+		if !strings.Contains(text, "<") {
+			return text
+		}
+	}
+
+	return d.proseLines(text, decoded)
+}
+
+func (d *document) proseLines(text string, decoded bool) string {
+	tokens := html.NewTokenizer(strings.NewReader(text))
+	tokens.SetMaxBuf(maximumHTMLTokenBytes)
+
+	var out strings.Builder
+
+	hidden := ""
+
+	for d.budget.spend(1) == nil {
+		kind := tokens.Next()
+		switch kind {
+		case html.CommentToken, html.DoctypeToken:
+			continue
+		case html.ErrorToken:
+			if !errors.Is(tokens.Err(), io.EOF) {
+				d.budget.remaining = -1
+				return ""
+			}
+
+			return strings.TrimSpace(out.String())
+		case html.TextToken:
+			if hidden != "" {
+				continue
+			}
+
+			data := tokens.Raw()
+			if !decoded {
+				data = tokens.Text()
+			}
+
+			out.Write(data)
+		case html.StartTagToken, html.EndTagToken, html.SelfClosingTagToken:
+			raw := string(tokens.Raw())
+			tag, _ := tokens.TagName()
+
+			name := string(tag)
+			if hidden != "" {
+				if kind == html.EndTagToken && name == hidden {
+					hidden = ""
+				}
+
+				continue
+			}
+
+			if kind == html.StartTagToken && hiddenProseTag(name) {
+				hidden = name
+				continue
+			}
+
+			writeProseTag(&out, tag, raw)
+		}
+	}
+
+	return ""
+}
+
+func writeProseTag(out *strings.Builder, tag []byte, raw string) {
+	if proseBoundary(string(tag)) {
+		out.WriteByte('\n')
+	} else if atom.Lookup(tag) == 0 {
+		out.WriteString(raw)
+	}
+}
+
+func hiddenProseTag(tag string) bool {
+	switch tag {
+	case "script", "style", "template", "noscript":
+		return true
+	}
+
+	return false
+}
+
 // splitInstructionText divides a method given as one string at line breaks and
 // explicit step numbering only; splitting on full stops would break "350 F."
 func splitInstructionText(value string) []string {
@@ -627,7 +772,7 @@ func splitInstructionText(value string) []string {
 	return result
 }
 
-var numberedStep = regexp.MustCompile(`(?:^|\s)(\d{1,2})[.)]\s+`)
+var numberedStep = regexp.MustCompile(`(?:^|\s)(\d{1,2})[.):]\s+`)
 
 var numberingOnly = regexp.MustCompile(`^(?:\p{L}{1,12}\.?\s*)?\p{Nd}{1,3}[.:]?$`)
 
@@ -636,7 +781,7 @@ var numberingOnly = regexp.MustCompile(`^(?:\p{L}{1,12}\.?\s*)?\p{Nd}{1,3}[.:]?$
 // that happens to contain a number followed by a full stop.
 func splitNumberedSteps(value string) []string {
 	positions := numberedStep.FindAllStringSubmatchIndex(value, -1)
-	if len(positions) < 2 {
+	if len(positions) < 2 || positions[0][0] != 0 {
 		return nil
 	}
 

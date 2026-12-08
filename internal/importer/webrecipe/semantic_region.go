@@ -6,6 +6,7 @@ import (
 
 	"golang.org/x/net/html"
 
+	"github.com/savorum/savorum/internal/ingredientparser"
 	"github.com/savorum/savorum/internal/recipetext"
 )
 
@@ -38,6 +39,10 @@ type localizedCandidate struct {
 func (d *document) headingBoundedRecipe() (*semanticCandidate, error) {
 	if d.root == nil {
 		return nil, nil
+	}
+
+	if draft, err := d.labelledPanelDraft(); draft != nil || err != nil {
+		return draft, err
 	}
 
 	labels, err := d.semanticLabels()
@@ -80,6 +85,207 @@ func (d *document) headingBoundedRecipe() (*semanticCandidate, error) {
 	return d.inPageLanguage(candidates), nil
 }
 
+// Keep labelled accordion panels together when their columns lack row markup.
+func (d *document) labelledPanelDraft() (*semanticCandidate, error) {
+	panels := fieldRegions{}
+
+	for node := range d.descendants(d.root) {
+		labelID := attribute(node, "aria-labelledby")
+		if labelID == "" {
+			continue
+		}
+
+		kind := d.panelSection(node, labelID)
+		if kind == "" || !visibleWithin(node, d.root) {
+			continue
+		}
+
+		if _, exists := panels[kind]; exists {
+			return nil, nil
+		}
+
+		panels[kind] = node
+	}
+
+	ingredients, method := panels["ingredients"], panels["instructions"]
+	if ingredients == nil || method == nil || nearestArticle(ingredients) != nearestArticle(method) || d.heading == "" {
+		return nil, nil
+	}
+
+	for row := range d.descendants(ingredients) {
+		if row.Type == html.ElementNode && (row.Data == "li" || row.Data == "tr") {
+			return nil, nil
+		}
+	}
+
+	candidate := semanticCandidate{title: d.heading, uncertain: true}
+	if groups := d.ingredientGrid(ingredients); len(groups) > 0 {
+		sections := d.panelMethod(method)
+
+		if countSteps(sections) >= 2 {
+			candidate.groups, candidate.sections = groups, sections
+			candidate.ingredientMarkers, candidate.instructionMarkers = 1, 1
+			candidate.procedures = countSteps(sections)
+			candidate.measuredGrid, candidate.uncertain = true, false
+
+			return &candidate, nil
+		}
+	}
+
+	for _, panel := range []*html.Node{ingredients, method} {
+		text, err := d.semanticText(panel, false)
+		if err != nil {
+			return nil, err
+		}
+
+		for line := range strings.SplitSeq(text, "\n") {
+			line = semanticPlain(line)
+			switch {
+			case panel == ingredients && semanticStatesAmount(line):
+				candidate.amounts++
+			case panel == method && semanticProcedure(semanticNumber.ReplaceAllString(line, "$1")):
+				candidate.procedures++
+			}
+		}
+
+		candidate.blocks = append(candidate.blocks, semanticBlock{node: panel, text: text})
+	}
+
+	if candidate.amounts < 2 || candidate.procedures < 2 {
+		return nil, nil
+	}
+
+	return &candidate, nil
+}
+
+func (d *document) panelMethod(method *html.Node) []InstructionSection {
+	if !d.canRead(method) {
+		return nil
+	}
+
+	sections := d.listSections(method, textContent)
+	if len(sections) == 0 {
+		var steps []Step
+
+		for _, p := range d.tags(method, "p") {
+			for _, line := range markupLines(p, lineOptions{}) {
+				if semanticProcedure(plainStep(line)) {
+					steps = append(steps, Step{Text: line})
+				}
+			}
+		}
+
+		sections = []InstructionSection{{Steps: steps}}
+	}
+
+	return sections
+}
+
+// A shared header establishes the order and units of each repeated group of cells.
+func (d *document) ingredientGrid(panel *html.Node) []IngredientGroup {
+	var groups []IngredientGroup
+
+	for header := range d.descendants(panel) {
+		if header.Type != html.ElementNode || firstElementChild(header) != nil {
+			continue
+		}
+
+		if kind, _ := recipetext.Heading(d.text(header)); kind != "ingredients" {
+			continue
+		}
+
+		group, ok := d.ingredientGridGroup(header)
+		if !ok {
+			return nil
+		}
+
+		if len(group.Ingredients) > 0 {
+			groups = append(groups, group)
+		}
+	}
+
+	return groups
+}
+
+func (d *document) ingredientGridGroup(header *html.Node) (IngredientGroup, bool) {
+	var group IngredientGroup
+
+	cell := header
+	if nextElement(cell) == nil {
+		cell = cell.Parent
+	}
+
+	unitCell := nextElement(cell)
+	if unitCell == nil {
+		return group, true
+	}
+
+	unit := strings.ToLower(d.text(unitCell))
+	if !ingredientparser.MeasureOnly("1 "+unit, d.language) {
+		return group, true
+	}
+
+	name := nextElement(unitCell)
+
+	percent := name != nil && d.text(name) == "%"
+	if percent {
+		name = nextElement(name)
+	}
+
+	if first := firstElementChild(cell.Parent); first != cell && nextElement(first) == cell {
+		group.Title = d.text(first)
+	}
+
+	for name != nil {
+		amount := nextElement(name)
+		if amount == nil || d.budget.spend(1) != nil {
+			return group, false
+		}
+
+		line := d.text(name)
+		q := d.text(amount)
+
+		if line == "" {
+			return group, false
+		}
+
+		if bareNumber.MatchString(q) {
+			line = q + " " + unit + " " + line
+		} else if q != "-" && q != "–" {
+			return group, false
+		}
+
+		name = nextElement(amount)
+		if percent {
+			if name == nil || !bareNumber.MatchString(d.text(name)) {
+				return group, false
+			}
+
+			line += " (" + d.text(name) + "%)"
+			name = nextElement(name)
+		}
+
+		group.Ingredients = append(group.Ingredients, Ingredient{Text: line})
+	}
+
+	return group, true
+}
+
+func (d *document) panelSection(node *html.Node, labelID string) string {
+	for label := node.PrevSibling; label != nil; label = label.PrevSibling {
+		if label.Type == html.ElementNode {
+			if attribute(label, "id") == labelID {
+				kind, _ := recipetext.Heading(d.text(label))
+				return kind
+			}
+
+			break
+		}
+	}
+
+	return ""
+}
+
 const maximumLabelTries = 8
 
 func (d *document) labelRegion(first, second semanticLabel, visited map[*html.Node]bool) (semanticCandidate, bool, error) {
@@ -96,7 +302,9 @@ func (d *document) labelRegion(first, second semanticLabel, visited map[*html.No
 
 	candidate, err := d.regionCandidate(region)
 
-	return candidate, err == nil && candidate.strong(), err
+	reviewable := candidate.ingredientMarkers == 1 && candidate.instructionMarkers == 1 && candidate.amounts >= 3 && countSteps(candidate.sections) >= 2
+
+	return candidate, err == nil && (candidate.strong() || reviewable), err
 }
 
 func (d *document) semanticLabels() ([]semanticLabel, error) {
@@ -126,13 +334,13 @@ func (d *document) regionCandidate(region *html.Node) (semanticCandidate, error)
 		return semanticCandidate{}, err
 	}
 
-	candidate := semanticCandidate{blocks: blocks}
+	candidate := semanticCandidate{root: region, blocks: blocks}
 	if err := candidate.read(d); err != nil {
 		return semanticCandidate{}, err
 	}
 
 	if candidate.title == "" {
-		candidate.title = semanticPlain(d.pageHeading())
+		candidate.title = semanticPlain(d.heading)
 	}
 
 	return candidate, nil
@@ -143,7 +351,7 @@ func (d *document) inPageLanguage(candidates []localizedCandidate) *semanticCand
 		return &candidates[0].candidate
 	}
 
-	page, _, _ := strings.Cut(strings.ToLower(strings.ReplaceAll(d.pageLanguage(), "_", "-")), "-")
+	page, _, _ := strings.Cut(strings.ToLower(strings.ReplaceAll(d.language, "_", "-")), "-")
 
 	var chosen *semanticCandidate
 

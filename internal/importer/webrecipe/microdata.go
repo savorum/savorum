@@ -40,7 +40,7 @@ func (d *document) microdataRecipe() (map[string]any, bool, error) {
 	}
 
 	if found == nil {
-		return nil, false, nil
+		return d.unscopedRecipe(d.root)
 	}
 
 	node, err := d.microdataObject(found, 1)
@@ -49,12 +49,133 @@ func (d *document) microdataRecipe() (map[string]any, bool, error) {
 	}
 
 	if firstString(node["name"]) == "" {
-		if heading := d.pageHeading(); heading != "" {
+		if heading := d.heading; heading != "" {
 			node["name"] = heading
 		}
 	}
 
+	if recipeContent(node) == 0 && sameTitle(firstString(node["name"]), d.heading) {
+		if region := nearestArticle(found); region != nil {
+			orphan, ok, err := d.unscopedRecipe(region)
+			if err != nil {
+				return nil, false, err
+			}
+
+			if ok {
+				node["recipeIngredient"] = recipeIngredients(orphan)
+				node["recipeInstructions"] = orphan["recipeInstructions"]
+			}
+		}
+	}
+
 	return node, true, nil
+}
+
+// Recover a pair of orphaned recipe properties only inside the same article.
+func (d *document) unscopedRecipe(root *html.Node) (map[string]any, bool, error) {
+	ingredients, methods := d.orphanProperties(root)
+
+	if len(ingredients) == 0 || len(methods) == 0 || len(methods) > maximumSemanticCandidates {
+		return nil, false, nil
+	}
+
+	if len(methods) > 1 {
+		panel := methods[0].Parent
+		for panel != nil && !slices.ContainsFunc(ingredients, func(row *html.Node) bool { return withinNode(row, panel) }) {
+			if d.budget.spend(len(ingredients)) != nil {
+				return nil, false, d.check()
+			}
+
+			panel = panel.Parent
+		}
+
+		if panel != nil && !slices.ContainsFunc(methods[1:], func(method *html.Node) bool { return withinNode(method, panel) }) {
+			first := d.text(methods[0])
+			for _, method := range methods[1:] {
+				if d.text(method) != first {
+					return nil, false, nil
+				}
+			}
+
+			ingredients = slices.DeleteFunc(ingredients, func(row *html.Node) bool { return !withinNode(row, panel) })
+			methods = methods[:1]
+		}
+	}
+
+	region := nearestArticle(methods[0])
+
+	if region == nil {
+		return nil, false, nil
+	}
+
+	result := map[string]any{"@type": "Recipe", "name": d.heading}
+
+	c := microdataCollector{document: d, result: result, ingredientElements: len(ingredients)}
+	for _, node := range append(ingredients, methods...) {
+		if nearestArticle(node) != region {
+			return nil, false, nil
+		}
+
+		if err := c.readElement(node); err != nil {
+			return nil, false, controlledExtractionError(err)
+		}
+	}
+
+	return result, true, nil
+}
+
+func (d *document) orphanProperties(root *html.Node) (ingredients, methods []*html.Node) {
+	var visit func(*html.Node)
+
+	visit = func(node *html.Node) {
+		if d.budget.spend(1) != nil || semanticExcluded(node) {
+			return
+		}
+
+		if hasItemScope(node) && !articlePropertyScope(node) {
+			if attribute(node, "itemprop") == "recipeInstructions" && (hasType(attribute(node, "itemtype"), "HowToSection") || hasType(attribute(node, "itemtype"), "HowToStep")) {
+				methods = append(methods, node)
+			}
+
+			return
+		}
+
+		switch attribute(node, "itemprop") {
+		case "recipeIngredient", "ingredients":
+			ingredients = append(ingredients, node)
+			return
+		case "recipeInstructions":
+			methods = append(methods, node)
+			return
+		}
+
+		for child := node.FirstChild; child != nil; child = child.NextSibling {
+			visit(child)
+		}
+	}
+	visit(root)
+
+	return ingredients, methods
+}
+
+func articlePropertyScope(node *html.Node) bool {
+	if !semanticEntryRegion(node) {
+		return false
+	}
+
+	t := attribute(node, "itemtype")
+
+	return t == "" || hasType(t, "Article") || hasType(t, "BlogPosting") || hasType(t, "NewsArticle")
+}
+
+func nearestArticle(node *html.Node) *html.Node {
+	for n := node.Parent; n != nil; n = n.Parent {
+		if semanticEntryRegion(n) || n.Data == "main" {
+			return n
+		}
+	}
+
+	return nil
 }
 
 func hasItemScope(node *html.Node) bool {
@@ -95,6 +216,16 @@ func (d *document) microdataObject(scope *html.Node, scopeDepth int) (map[string
 
 	if err := collector.walk(scope); err != nil {
 		return nil, err
+	}
+
+	if hasType(result["@type"], "Recipe") {
+		for _, pair := range [][2]string{{"ingredient", "recipeIngredient"}, {"instructions", "recipeInstructions"}, {"yield", "recipeYield"}} {
+			if result[pair[1]] == nil && result[pair[0]] != nil {
+				result[pair[1]] = result[pair[0]]
+			}
+		}
+	} else if hasType(result["@type"], "RecipeIngredient") && result["value"] == nil {
+		result["value"] = result["amount"]
 	}
 
 	return result, nil
@@ -140,6 +271,10 @@ func (c *microdataCollector) readElement(node *html.Node) error {
 			return err
 		}
 
+		if property == "recipeInstructions" && hasType(c.result["@type"], "HowToSection") {
+			property = "itemListElement"
+		}
+
 		addMicrodataProperty(c.result, property, value)
 
 		return nil
@@ -157,7 +292,7 @@ func (c *microdataCollector) readElement(node *html.Node) error {
 	}
 
 	if property == "recipeIngredient" || property == "ingredients" {
-		if lines := microdataLines(node, true, c.ingredientElements == 1); len(lines) > 1 {
+		if lines := markupLines(node, lineOptions{ingredients: true, divisions: c.ingredientElements == 1}); len(lines) > 1 {
 			for _, line := range lines {
 				addMicrodataProperty(c.result, property, line)
 			}
@@ -166,14 +301,18 @@ func (c *microdataCollector) readElement(node *html.Node) error {
 		}
 	}
 
-	if property == "recipeInstructions" {
-		if lines := microdataLines(node, false, true); len(lines) > 1 {
+	if property == "recipeInstructions" || property == "instructions" {
+		if lines := markupLines(node, lineOptions{divisions: true}); len(lines) > 1 {
 			addMicrodataProperty(c.result, property, strings.Join(lines, "\n"))
 			return nil
 		}
 	}
 
 	value, found := microdataMachineValue(node)
+	if found && (strings.HasPrefix(value, "[{") || strings.HasPrefix(value, `["`)) && (property == "recipeIngredient" || property == "recipeInstructions") {
+		return c.readArray(property, value)
+	}
+
 	if !found {
 		if err := c.document.budget.spend(c.text.Len() - start); err != nil {
 			return err
@@ -182,7 +321,7 @@ func (c *microdataCollector) readElement(node *html.Node) error {
 		value = collapseSpace(c.text.String()[start:])
 	}
 
-	if text, ok := value.(string); ok && strings.TrimSpace(text) == "" {
+	if strings.TrimSpace(value) == "" {
 		return nil
 	}
 
@@ -191,11 +330,38 @@ func (c *microdataCollector) readElement(node *html.Node) error {
 	return nil
 }
 
+func (c *microdataCollector) readArray(property, value string) error {
+	values, _, err := parseJSONValues(c.document.budget.ctx, c.document.budget, value)
+	if err != nil {
+		return err
+	}
+
+	if len(values) == 1 {
+		if list, ok := values[0].([]any); ok {
+			for _, entry := range list {
+				addMicrodataProperty(c.result, property, entry)
+			}
+
+			return nil
+		}
+	}
+
+	return nil
+}
+
 func appendBlockSpace(builder *strings.Builder, node *html.Node) {
-	switch node.Data {
-	case "p", "div", "li", "br", "tr", "section", "h1", "h2", "h3", "h4", "h5", "h6":
+	if proseBoundary(node.Data) {
 		builder.WriteByte(' ')
 	}
+}
+
+func proseBoundary(tag string) bool {
+	switch tag {
+	case "p", "div", "li", "br", "tr", "td", "th", "section", "h1", "h2", "h3", "h4", "h5", "h6":
+		return true
+	}
+
+	return false
 }
 
 // addMicrodataProperty accumulates repeated properties into an array, because
@@ -233,7 +399,7 @@ func isRepeatedMicrodataProperty(property string) bool {
 
 // microdataMachineValue reads a property's explicit machine-readable value.
 // The caller indexes visible subtree text once and uses that as the fallback.
-func microdataMachineValue(node *html.Node) (any, bool) {
+func microdataMachineValue(node *html.Node) (string, bool) {
 	for _, name := range []string{"content", "datetime", "value"} {
 		if value := strings.TrimSpace(attribute(node, name)); value != "" {
 			return value, true
@@ -257,7 +423,7 @@ func microdataMachineValue(node *html.Node) (any, bool) {
 		}
 	}
 
-	return nil, false
+	return "", false
 }
 
 func lastPathSegment(value string) string {
@@ -269,59 +435,85 @@ func lastPathSegment(value string) string {
 	return value
 }
 
-// Preserve group headings and line boundaries; divisions within one ingredient separate columns.
-func microdataLines(root *html.Node, ingredients, divisions bool) []string {
-	var (
-		lines       []string
-		line        strings.Builder
-		bold, plain bool
-		walk        func(*html.Node, bool)
-	)
+type lineOptions struct {
+	visible     bool
+	method      bool
+	ingredients bool
+	divisions   bool
+	skipHeading bool
+}
 
-	flush := func() {
-		text := collapseSpace(line.String())
-		if text != "" {
-			if ingredients && bold && !plain && !strings.HasSuffix(text, ":") {
-				text += ":"
-			}
+type markupReader struct {
+	lineOptions
+	root                          *html.Node
+	lines                         []string
+	line                          strings.Builder
+	bold, plain, linked, unlinked bool
+	finished                      bool
+}
 
-			lines = append(lines, text)
-		}
+func markupLines(root *html.Node, options lineOptions) []string {
+	r := markupReader{root: root, lineOptions: options}
+	r.walk(root, false, false)
+	r.flush()
 
-		line.Reset()
+	return r.lines
+}
 
-		bold, plain = false, false
+func (r *markupReader) flush() {
+	text := collapseSpace(r.line.String())
+	if r.method && r.linked && !r.unlinked && len(r.lines) > 0 {
+		r.finished = true
 	}
 
-	walk = func(node *html.Node, inBold bool) {
-		for child := node.FirstChild; child != nil; child = child.NextSibling {
-			switch {
-			case child.Type == html.TextNode:
-				if strings.TrimSpace(child.Data) != "" {
-					bold, plain = bold || inBold, plain || !inBold
-				}
+	if text != "" && !r.finished {
+		if r.ingredients && r.bold && !r.plain && !strings.HasSuffix(text, ":") {
+			text += ":"
+		}
 
-				line.WriteString(child.Data)
-			case child.Type != html.ElementNode || child.Data == "script" || child.Data == "style":
-			case child.Data == "br":
-				flush()
-			default:
-				block := child.Data == "p" || child.Data == "li" || divisions && child.Data == "div"
-				if block {
-					flush()
-				}
+		r.lines = append(r.lines, text)
+	}
 
-				walk(child, inBold || child.Data == "strong" || child.Data == "b")
+	r.line.Reset()
+	r.bold, r.plain, r.linked, r.unlinked = false, false, false, false
+}
 
-				if block {
-					flush()
-				}
+func (r *markupReader) walk(node *html.Node, emphasized, linked bool) {
+	for child := node.FirstChild; child != nil && !r.finished; child = child.NextSibling {
+		switch {
+		case child.Type == html.TextNode:
+			if strings.TrimSpace(child.Data) != "" {
+				r.bold, r.plain = r.bold || emphasized, r.plain || !emphasized
+				r.linked, r.unlinked = r.linked || linked, r.unlinked || !linked
+			}
+
+			r.line.WriteString(child.Data)
+		case child.Type != html.ElementNode || semanticExcluded(child) || r.visible && visuallyHidden(child):
+		case r.skipHeading && node == r.root && headingLevel(child) > 0:
+		case child.Data == "br":
+			r.flush()
+		default:
+			block := child.Data == "p" || child.Data == "li" || r.divisions && child.Data == "div"
+			if block {
+				r.flush()
+			}
+
+			r.walk(child, emphasized || child.Data == "strong" || child.Data == "b", linked || child.Data == "a")
+
+			if block {
+				r.flush()
 			}
 		}
 	}
+}
 
-	walk(root, false)
-	flush()
+func visuallyHidden(n *html.Node) bool {
+	for class := range strings.FieldsSeq(attribute(n, "class")) {
+		switch strings.TrimPrefix(strings.TrimPrefix(class, "u-"), "d-") {
+		case "visuallyhidden", "visually-hidden", "sr-only":
+			return true
+		}
+	}
 
-	return lines
+	return false
 }

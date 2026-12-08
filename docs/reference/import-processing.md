@@ -44,72 +44,59 @@ stated English, or no stated language, is checked against the ingredient lines:
 when another language's units name at least three measures and twice as many
 as English does, the recipe takes that language.
 
-JSON-LD decoding escapes literal line breaks and tabs inside strings while
-preserving their values. A capitalized property name, such as `"Name"`, is read
-as its Schema.org form when that form is absent. A page without JSON-LD Recipe
-data is read from Schema.org microdata, then from an
-[h-recipe](https://microformats.org/wiki/h-recipe). A microdata ingredient or
-instruction element that holds several lines gives one entry per line, and a
-wholly bold ingredient line titles the lines after it.
+JSON-LD decoding reads `<script type="application/ld+json">` and
+`<meta name="application/ld+json">` blocks and escapes literal line breaks and
+tabs inside strings while preserving their values. A capitalized property name,
+such as `"Name"`, is read as its Schema.org form when that form is absent. A
+page without JSON-LD Recipe data is read from Schema.org microdata, then from an
+[h-recipe](https://microformats.org/wiki/h-recipe) or a legacy hRecipe card. A microdata
+ingredient or instruction element that holds several lines gives one entry per
+line, and a wholly bold ingredient line titles the lines after it.
 
 Article extraction reads HTML landmarks, [h-entry and hentry](https://microformats.org/wiki/h-entry)
-entries, and [Schema.org article bodies](https://schema.org/articleBody). Nested
-entries remain separate. Explicit section labels and entry boundaries govern
-ingredient and instruction extraction:
+entries, and [Schema.org article bodies](https://schema.org/articleBody).
+Ingredient and method sections must belong to the same recipe. Headings,
+labelled panels, checkbox checklists, and list boundaries identify the fields. A
+method heading can name the recipe. On a single-recipe page without section
+headings, a title heading followed directly by a measured list and procedural
+paragraphs can supply the recipe. If multiple articles contain recipes, the page
+language can distinguish translated copies.
 
-- A label may say what its section is for, such as "Ingredients for the dough"
-  or "なす田楽の材料". A further label of the same kind within a section starts
-  a titled group, as does a short line between two ingredient lists.
-- Ingredient lines may give the amount first or last, in digits or words, and
-  may start with a bullet character. The ingredient parser decides whether a
-  line states an amount.
-- Ingredient lines written in paragraphs end at a paragraph of sentences.
-- Steps may be numbered "1.", "1)", "1-", "1.-", or "①". A paragraph holding
-  only a step number, a photo, or a duration is skipped.
-- An untitled method is a list or paragraphs, not both. Steps under their own
-  sub-headings may be either.
-- A heading after the ingredients that leads straight into numbered steps, or
-  into a numbered step heading such as "Step 1" or "①", is the method heading,
-  whatever its wording.
-- A short numbered line followed by a paragraph that is not numbered titles
-  that paragraph's steps. A short line that is not numbered does the same at
-  the start of the method or after another titled part.
-- Numbered steps end at the first unnumbered paragraph that no numbered step
-  follows.
-- A label followed by a duration, such as "Preparation" then "15 minutes" or
-  "Preparation 15 minutes", is a timing, not a section.
-- On a page that labels no method, paragraphs of steps after an ingredient list
-  are its method.
-- Ingredients set out in a table of at most three columns, or in a definition
-  list, are read one row or term per line; a single-cell row titles the rows
-  after it. Any other table that holds a section leaves the reading uncertain.
-- A line that only states the servings, such as "6 people", is not an
-  ingredient. A group of radio buttons, such as a servings switch, is not
-  recipe content.
-- An equipment, notes, or tips label, a list of links, a table, or a paragraph
-  that is not a step ends a section. A link to another recipe between steps is
-  skipped.
+Ingredient groups preserve their headings and source order. Tables and grids
+need identifiable rows and columns to associate names, amounts, and units.
+Labelled equipment goes into the equipment field.
 
-A page that marks no landmark, entry, or article body is read within the
-smallest element that holds an ingredients label and the instructions label
-next to it. Only a complete reading is imported. When the page repeats the
-recipe in several languages, the one in the page's language is imported.
+Steps keep their order and section titles. Numbered paragraphs and consecutive
+cooking directions in an article naming the same recipe can supply a method.
+Links within a direction stay with the step. Timing labels, serving controls,
+and link-only footers fall outside the method. When the page leaves field
+boundaries uncertain, Savorum keeps the source text for review.
 
 Recipe records that share an identifier, or a name without an address,
 describe one recipe; the one with the most ingredients and steps is read. When
 a page's Recipe data names the recipe without its ingredients or method, and
-the article names the same recipe, the article supplies them. Names match when
-one contains the other, or when they open with the same words, two or more
-and at least 60% of the shorter name. Names written without spaces compare
-characters, four or more. When the Recipe data has ingredients but no method, a single
-labelled method on the page supplies the steps even if the article is not a
-complete recipe. Recipe data may list its ingredients under the older
-`ingredients` property.
+one article names the same recipe, its content supplies the missing fields or
+a draft for review. Names match when one contains the other, or when they open
+with at least two words in common covering at least 60% of the shorter name.
+Names written without spaces compare four or more characters. When the Recipe
+data has ingredients but no method, a single labelled method can supply the
+steps. An article with its own ingredient list must also match the recipe name.
+Visible ingredient rows can supply missing measures and group headings when
+they match the structured ingredients. Paired metric and imperial lists retain
+both measures when their ingredient names agree in order. Visible steps can
+expand a structured step title while keeping its tools, links, and images.
+Recipe data may list its ingredients under the older `ingredients` property.
 
-When an element exceeds the HTML attribute limit, a bounded token scan can
-read JSON-LD without constructing the page tree. Page, token, JSON, cancellation,
-and extraction work limits apply. The preview warns that page details may be
-missing.
+When structured recipe data supplies no notes, Savorum reads them from
+WP Recipe Maker, Tasty Recipes, and Mediavine Create cards. Paragraphs and list
+items become separate note entries, with the visible text of links.
+
+The HTML reader skips oversized inline image and script data URLs. When other
+attributes exceed the limit, a bounded scan can recover JSON-LD and the preview
+warns that page details may be missing.
+
+Exact durations and ranges retain their source wording. Ambiguous times remain
+editable as text.
 
 ## Unlabeled measures
 
@@ -142,7 +129,7 @@ not asked about.
 | Boundary                       |                                          Limit |
 | ------------------------------ | ---------------------------------------------: |
 | Imported recipe page           |                                          8 MiB |
-| Single HTML token              |                                        256 KiB |
+| HTML token                     |         256 KiB, 512 KiB for recipe start tags |
 | Imported remote image          |                                         16 MiB |
 | PDF or image file              | 32 MiB, 8 PDF pages, 20 seconds per tool (45 seconds for `savorum-ocr`) |
 | Document extractions at a time |     1 per process; overlapping work is refused |

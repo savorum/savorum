@@ -15,7 +15,7 @@ func (d *document) hRecipe() (map[string]any, bool) {
 	var root *html.Node
 
 	forEachElement(d.root, func(node *html.Node) {
-		if root == nil && hasClass(node, "h-recipe") {
+		if root == nil && (hasClass(node, "h-recipe") || hasClass(node, "hrecipe")) {
 			root = node
 		}
 	})
@@ -24,28 +24,54 @@ func (d *document) hRecipe() (map[string]any, bool) {
 		return nil, false
 	}
 
+	if hasClass(root, "h-recipe") {
+		if result, ok := d.readHRecipe(root, false); ok {
+			return result, true
+		}
+	}
+
+	if hasClass(root, "hrecipe") {
+		return d.readHRecipe(root, true)
+	}
+
+	return nil, false
+}
+
+func (d *document) readHRecipe(root *html.Node, legacy bool) (map[string]any, bool) {
 	recipe := map[string]any{"@type": "Recipe"}
 
-	var ingredients []any
+	name, ingredient, method, yield, photo := "p-name", "p-ingredient", "e-instructions", "p-yield", "u-photo"
+
+	if legacy {
+		name, ingredient, method, yield, photo = "fn", "ingredient", "instructions", "yield", "photo"
+	}
+
+	var ingredients, methods []any
+
+	setText := func(key string, node *html.Node) {
+		if value := textContent(node); value != "" {
+			recipe[key] = value
+		}
+	}
 
 	forEachElement(root, func(node *html.Node) {
-		text := collapseSpace(textContent(node))
-
 		switch {
-		case hasClass(node, "p-name") && recipe["name"] == nil && text != "":
-			recipe["name"] = text
-		case hasClass(node, "p-ingredient") && text != "":
-			ingredients = append(ingredients, text)
-		case hasClass(node, "e-instructions") && recipe["recipeInstructions"] == nil:
-			recipe["recipeInstructions"] = hRecipeSteps(node)
-		case hasClass(node, "p-yield") && text != "":
-			recipe["recipeYield"] = text
-		case hasClass(node, "p-summary") && text != "":
-			recipe["description"] = text
+		case hasClass(node, name) && recipe["name"] == nil:
+			setText("name", node)
+		case hasClass(node, ingredient) && (!legacy || node.Data != "a"):
+			if text := textContent(node); text != "" {
+				ingredients = append(ingredients, text)
+			}
+		case hasClass(node, method) && attribute(node, "itemprop") != "about":
+			methods = append(methods, hRecipeSteps(node))
+		case hasClass(node, yield) || legacy && hasClass(node, "servings"):
+			setText("recipeYield", node)
+		case hasClass(node, "p-summary"):
+			setText("description", node)
 		case hasClass(node, "dt-duration"):
-			recipe["totalTime"] = cmpOr(attribute(node, "datetime"), text)
-		case hasClass(node, "u-photo"):
-			recipe["image"] = cmpOr(attribute(node, "src"), attribute(node, "href"), text)
+			recipe["totalTime"] = cmpOr(attribute(node, "datetime"), textContent(node))
+		case hasClass(node, photo) && recipe["image"] == nil && (!legacy || node.Data == "img"):
+			recipe["image"] = cmpOr(attribute(node, "src"), attribute(node, "href"), textContent(node))
 		}
 	})
 
@@ -53,8 +79,16 @@ func (d *document) hRecipe() (map[string]any, bool) {
 		recipe["recipeIngredient"] = ingredients
 	}
 
+	if len(methods) > 0 {
+		recipe["recipeInstructions"] = methods
+	}
+
+	if legacy && len(ingredients) == 0 {
+		return nil, false
+	}
+
 	if recipe["name"] == nil {
-		if heading := d.pageHeading(); heading != "" {
+		if heading := d.heading; heading != "" {
 			recipe["name"] = heading
 		}
 	}

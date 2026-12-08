@@ -78,6 +78,10 @@ func semanticExcluded(node *html.Node) bool {
 		return true
 	}
 
+	return hiddenMarkup(node)
+}
+
+func hiddenMarkup(node *html.Node) bool {
 	for _, attr := range node.Attr {
 		if attr.Key == "hidden" || attr.Key == "inert" || (attr.Key == "aria-hidden" && strings.EqualFold(attr.Val, "true")) {
 			return true
@@ -214,6 +218,14 @@ func semanticLines(node *html.Node, text string) []semanticBlock {
 }
 
 func (d *document) semanticNodeBlocks(node *html.Node) ([]semanticBlock, bool, error) {
+	if node.Data == "table" {
+		for child := range d.descendants(node) {
+			if child.Type == html.ElementNode && (headingLevel(child) > 0 || child.Data == "ol" || child.Data == "ul" || child.Data == "table") {
+				return nil, false, nil
+			}
+		}
+	}
+
 	level := headingLevel(node)
 
 	inline := node.Data == "p" || node.Data == "li"
