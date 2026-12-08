@@ -17,11 +17,13 @@ import (
 )
 
 type memoryRepository struct {
+	loads    int
 	settings InstanceSettings
 	err      error
 }
 
 func (r *memoryRepository) LoadInstanceSettings(context.Context) (InstanceSettings, error) {
+	r.loads++
 	if r.err != nil {
 		return InstanceSettings{}, r.err
 	}
@@ -94,6 +96,10 @@ func TestServiceDefaultsValidatesAndNormalizesReplacements(t *testing.T) {
 		t.Fatalf("defaults = %#v", defaults)
 	}
 
+	if cached, err := service.Current(t.Context()); err != nil || cached != defaults || repository.loads != 1 {
+		t.Fatalf("second read = %#v, %v after %d repository loads", cached, err, repository.loads)
+	}
+
 	next := defaults
 	next.DisplayName = "  Family recipes  "
 	next.PublicURL = "https://recipes.example/"
@@ -105,6 +111,10 @@ func TestServiceDefaultsValidatesAndNormalizesReplacements(t *testing.T) {
 
 	if written.DisplayName != "Family recipes" || written.PublicURL != "https://recipes.example" || written.Revision != 1 {
 		t.Fatalf("written settings = %#v", written)
+	}
+
+	if current, err := service.Current(t.Context()); err != nil || current != written {
+		t.Fatalf("current settings after replace = %#v, %v, want %#v", current, err, written)
 	}
 
 	invalid := written
