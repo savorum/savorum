@@ -1,6 +1,7 @@
 package print
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -8,12 +9,11 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"strconv"
 	"strings"
 	"sync"
 
 	"github.com/savorum/savorum/internal/recipe"
-
-	"github.com/savorum/savorum/internal/render/pdfinspect"
 	"github.com/savorum/savorum/internal/units"
 )
 
@@ -159,18 +159,13 @@ func (s *Service) Render(ctx context.Context, request Request) (Artifact, error)
 	scope := s.requestScope(ctx)
 
 	signature := renderSignature(s.renderer.Version(), scope, source, options, snapshots)
-	if cached, found, err := s.cache.get(signature, scope); err != nil {
-		return Artifact{}, err
-	} else if found {
-		return cached, nil
-	}
 
 	var book *PrintBook
 	if bs, ok := request.Source.(bookPrintSource); ok {
 		book = bs.BookMeta()
 	}
 
-	job, err := s.admit(renderRequest{
+	return s.renderJob(callerContext, ctx, renderRequest{
 		signature: signature,
 		scope:     scope,
 		authority: captureRenderAuthority(ctx),
@@ -179,6 +174,16 @@ func (s *Service) Render(ctx context.Context, request Request) (Artifact, error)
 		snapshots: snapshots,
 		book:      book,
 	})
+}
+
+func (s *Service) renderJob(callerContext, ctx context.Context, request renderRequest) (Artifact, error) {
+	if cached, found, err := s.cache.get(request.signature, request.scope); err != nil {
+		return Artifact{}, err
+	} else if found {
+		return cached, nil
+	}
+
+	job, err := s.admit(request)
 	if err != nil {
 		return Artifact{}, err
 	}
@@ -281,7 +286,7 @@ func (s *Service) run(job *renderJob) {
 	artifact := Artifact{
 		ID:                 job.request.signature,
 		PDF:                pdf,
-		Pages:              pdfinspect.PageCount(pdf),
+		Pages:              pageCount(pdf),
 		Title:              document.Title,
 		Format:             document.Format,
 		Warnings:           document.Warnings,
@@ -406,23 +411,14 @@ func (s *Service) WorkloadStats() WorkloadStats {
 // compose resolves the frozen snapshots into the presentation model. After
 // this, nothing about the recipe domain is left for anyone else to decide.
 func (s *Service) compose(ctx context.Context, title string, options Options, snapshots []RecipeSnapshot, book *PrintBook) (PrintDocument, error) {
-	format, err := formatOf(options)
+	locale := documentLocale(options.Locale, snapshots)
+
+	document, err := baseDocument(locale, options)
 	if err != nil {
 		return PrintDocument{}, err
 	}
 
-	locale := documentLocale(options.Locale, snapshots)
-
-	document := PrintDocument{
-		Title:     strings.TrimSpace(title),
-		Labels:    printMessages(locale),
-		Direction: labelDirection(locale),
-		Language:  locale,
-		Digits:    (presenter{locale: locale}).localizeNumber("0123456789"),
-		Format:    format,
-		Options:   options,
-		Assets:    map[string][]byte{},
-	}
+	document.Title = strings.TrimSpace(title)
 
 	imageBytes, imagePixels := 0, 0
 
@@ -577,6 +573,10 @@ func renderSignature(version, scope string, source SourceIdentity, options Optio
 		})
 	}
 
+	return hashSignature(version, payload)
+}
+
+func hashSignature(version string, payload any) string {
 	encoded, err := json.Marshal(payload)
 	if err != nil {
 		// Every field is a plain value, so this cannot fail; a signature that
@@ -635,4 +635,44 @@ func (s *Service) HeldFor(ctx context.Context, id string) (Artifact, bool, error
 // so English fallback labels are never set right to left.
 func labelDirection(locale string) string {
 	return recipe.LanguageDirection(catalogLocale(locale))
+}
+
+// Typst writes the physical page count in the final XMP packet. Authored
+// metadata inside the packet is XML-escaped.
+func pageCount(pdf []byte) int {
+	const start = "<xmpTPg:NPages>"
+
+	end := bytes.LastIndex(pdf, []byte("</xmpTPg:NPages>"))
+	if end < 0 {
+		return 0
+	}
+
+	index := bytes.LastIndex(pdf[:end], []byte(start))
+	if index < 0 {
+		return 0
+	}
+
+	count, err := strconv.Atoi(string(pdf[index+len(start) : end]))
+	if err != nil || count < 1 {
+		return 0
+	}
+
+	return count
+}
+
+func baseDocument(locale string, options Options) (PrintDocument, error) {
+	format, err := formatOf(options)
+	if err != nil {
+		return PrintDocument{}, err
+	}
+
+	return PrintDocument{
+		Labels:    printMessages(locale),
+		Direction: labelDirection(locale),
+		Language:  locale,
+		Digits:    (presenter{locale: locale}).localizeNumber("0123456789"),
+		Format:    format,
+		Options:   options,
+		Assets:    map[string][]byte{},
+	}, nil
 }

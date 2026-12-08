@@ -21,12 +21,12 @@ import (
 
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/configuration"
+	"github.com/savorum/savorum/internal/devtools/pdfinspect"
 	"github.com/savorum/savorum/internal/devtools/testfixture"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/preferences"
 	"github.com/savorum/savorum/internal/print"
 	"github.com/savorum/savorum/internal/recipe"
-	"github.com/savorum/savorum/internal/render/pdfinspect"
 	"github.com/savorum/savorum/internal/render/typst"
 	"github.com/savorum/savorum/internal/units"
 )
@@ -528,6 +528,10 @@ func TestACollectionPrintsEveryRecipeInTheOrderItWasSelected(t *testing.T) {
 	pages, err := pdfinspect.Pages(artifact.PDF)
 	if err != nil {
 		t.Fatal(err)
+	}
+
+	if artifact.Pages != len(pages) {
+		t.Fatalf("artifact reports %d pages, page tree has %d", artifact.Pages, len(pages))
 	}
 
 	// Every corpus recipe fits on one page, so the nth page holds the nth recipe.

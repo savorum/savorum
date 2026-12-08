@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/savorum/savorum/internal/devtools/pdfinspect"
 	"github.com/savorum/savorum/internal/devtools/testfixture"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/print"
-	"github.com/savorum/savorum/internal/render/pdfinspect"
 	"github.com/savorum/savorum/internal/units"
 )
 

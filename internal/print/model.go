@@ -1,19 +1,24 @@
 package print
 
+import (
+	"reflect"
+	"strings"
+)
+
 // PrintDocument contains presentation-ready content; renderers only arrange it.
 type PrintDocument struct {
 	Title string `json:"title"`
 	// Language and Digits describe application labels and page counters.
-	Language string `json:"language,omitempty"`
+	Language string `json:"language,omitempty" content:"-"`
 	Digits   string `json:"digits,omitempty"`
 	// Direction is the writing direction of Labels, from the print locale.
-	Direction string `json:"direction"`
+	Direction string `json:"direction" content:"-"`
 	// Labels are application UI text resolved independently of authored recipe language.
 	Labels map[string]string `json:"labels"`
 
-	Format PrintFormat `json:"format"`
+	Format PrintFormat `json:"format" content:"-"`
 	// Sheet is present only when exact-size cards are imposed onto sheets.
-	Sheet *SheetPlan `json:"sheet,omitempty"`
+	Sheet *SheetPlan `json:"sheet,omitempty" content:"-"`
 
 	Recipes []PrintRecipe `json:"recipes"`
 
@@ -31,7 +36,7 @@ type PrintDocument struct {
 	// Warnings report recoverable omissions, such as unavailable images.
 	Warnings []string `json:"-"`
 
-	Options Options `json:"options"`
+	Options Options `json:"options" content:"-"`
 }
 
 // PrintFormat preserves physical units. For imposed cards, Width and Height
@@ -60,16 +65,16 @@ type SheetPlan struct {
 
 // PrintRecipe contains final display strings for one recipe.
 type PrintRecipe struct {
-	EntryID  string `json:"entry_id"`
-	RecipeID string `json:"recipe_id"`
+	EntryID  string `json:"entry_id" content:"-"`
+	RecipeID string `json:"recipe_id" content:"-"`
 	Revision uint64 `json:"revision"`
 
 	Title       string `json:"title"`
 	Description string `json:"description,omitempty"`
-	Language    string `json:"language,omitempty"`
+	Language    string `json:"language,omitempty" content:"-"`
 	// Direction comes from Language, or from the recipe's own text when its
 	// language is unknown.
-	Direction string `json:"direction"`
+	Direction string `json:"direction" content:"-"`
 
 	Yield           *PrintYield   `json:"yield,omitempty"`
 	OtherYields     []PrintYield  `json:"other_yields,omitempty"`
@@ -199,11 +204,11 @@ type PrintAttribution struct {
 // print-resolution derivative held in PrintDocument.Assets under Name; the
 // original is never embedded unchanged.
 type PrintImage struct {
-	Name string `json:"name"`
+	Name string `json:"name" content:"-"`
 	// Width and Height are pixel dimensions.
 	Width  int    `json:"width"`
 	Height int    `json:"height"`
-	Alt    string `json:"alt,omitempty"`
+	Alt    string `json:"alt,omitempty" content:"-"`
 	Credit string `json:"credit,omitempty"`
 }
 
@@ -275,4 +280,53 @@ type PrintMealDish struct {
 	Title string `json:"title"`
 	Scale string `json:"scale,omitempty"`
 	Notes string `json:"notes,omitempty"`
+}
+
+// ContentText collects the strings used to select fonts for a document.
+func (d PrintDocument) ContentText() string {
+	var text strings.Builder
+
+	d.visitText(func(s string) { text.WriteString(s) })
+
+	return text.String()
+}
+
+// visitText also counts collection entries and optional content blocks.
+func (d PrintDocument) visitText(add func(string)) int {
+	items := 0
+
+	var visit func(reflect.Value)
+
+	visit = func(v reflect.Value) {
+		switch v.Kind() { //nolint:exhaustive // only strings and their containers contribute printable content
+		case reflect.Struct:
+			for i := range v.NumField() {
+				tag := v.Type().Field(i).Tag
+				if tag.Get("json") != "-" && tag.Get("content") != "-" {
+					visit(v.Field(i))
+				}
+			}
+		case reflect.Pointer:
+			if !v.IsNil() {
+				items++
+
+				visit(v.Elem())
+			}
+		case reflect.Slice:
+			items += v.Len()
+			for i := range v.Len() {
+				visit(v.Index(i))
+			}
+		case reflect.Map:
+			entries := v.MapRange()
+			for entries.Next() {
+				visit(entries.Value())
+			}
+		case reflect.String:
+			add(v.String())
+		}
+	}
+	visit(reflect.ValueOf(d))
+
+	return items
 }

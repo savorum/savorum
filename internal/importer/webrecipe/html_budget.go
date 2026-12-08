@@ -8,6 +8,8 @@ import (
 	"iter"
 	"unicode/utf8"
 
+	"github.com/savorum/savorum/internal/contextio"
+
 	"github.com/savorum/savorum/internal/importer/webrecipe/boundedhtml"
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/charset"
@@ -39,7 +41,7 @@ func htmlBody(ctx context.Context, page *Page) ([]byte, error) {
 		return nil, fmt.Errorf("read HTML character encoding: %w", err)
 	}
 
-	body, err := io.ReadAll(io.LimitReader(&contextReader{ctx: ctx, reader: reader}, maximumStructuredBytes+1))
+	body, err := io.ReadAll(io.LimitReader(contextio.Reader(ctx, reader), maximumStructuredBytes+1))
 	if err != nil {
 		return nil, fmt.Errorf("decode HTML characters: %w", err)
 	}

@@ -89,22 +89,9 @@ func (s *recipeSelectionSource) Resolve(ctx context.Context, maximum int) ([]Rec
 		return nil, collectionTooLarge(maximum)
 	}
 
-	snapshots := make([]RecipeSnapshot, 0, len(s.entryIDs))
-
-	seen := make(map[library.EntryID]bool, len(s.entryIDs))
-	for _, id := range s.entryIDs {
-		if seen[id] {
-			continue
-		}
-
-		seen[id] = true
-
-		snapshot, err := resolveSnapshot(ctx, s.library, id)
-		if err != nil {
-			return nil, err
-		}
-
-		snapshots = append(snapshots, snapshot)
+	snapshots, err := resolveSnapshots(ctx, s.library, s.entryIDs, true)
+	if err != nil {
+		return nil, err
 	}
 
 	if len(snapshots) == 1 && s.title == "" {
@@ -171,17 +158,7 @@ func (s *bookSource) Resolve(ctx context.Context, maximum int) ([]RecipeSnapshot
 
 	s.sections = bookPrintSections(book, ordered)
 
-	snapshots := make([]RecipeSnapshot, 0, len(ordered))
-	for _, id := range ordered {
-		snapshot, err := resolveSnapshot(ctx, s.library, id)
-		if err != nil {
-			return nil, err
-		}
-
-		snapshots = append(snapshots, snapshot)
-	}
-
-	return snapshots, nil
+	return resolveSnapshots(ctx, s.library, ordered, false)
 }
 
 func bookPrintSections(book library.Book, ordered []library.EntryID) []PrintBookSection {
@@ -224,21 +201,23 @@ func bookPrintSections(book library.Book, ordered []library.EntryID) []PrintBook
 	return sections
 }
 
-func resolveSnapshot(ctx context.Context, reader RecipeLibrary, id library.EntryID) (RecipeSnapshot, error) {
-	entry, err := reader.Get(ctx, id)
-	if err != nil {
-		return RecipeSnapshot{}, err
-	}
+func resolveSnapshots(ctx context.Context, reader RecipeLibrary, ids []library.EntryID, selection bool) ([]RecipeSnapshot, error) {
+	return library.ResolveEntries(ctx, ids, selection, func(ctx context.Context, id library.EntryID) (RecipeSnapshot, error) {
+		entry, err := reader.Get(ctx, id)
+		if err != nil {
+			return RecipeSnapshot{}, err
+		}
 
-	snapshot := RecipeSnapshot{EntryID: entry.ID, Revision: entry.Revision, Recipe: entry.Recipe}
+		snapshot := RecipeSnapshot{EntryID: entry.ID, Revision: entry.Revision, Recipe: entry.Recipe}
 
-	organization, err := reader.GetOrganization(ctx, string(id))
-	if err == nil {
-		snapshot.PreferredScale = preferredScaleOf(entry.Recipe, organization)
-		snapshot.PreferredYield = organization.State.PreferredYieldAssertion
-	}
+		organization, err := reader.GetOrganization(ctx, string(id))
+		if err == nil {
+			snapshot.PreferredScale = preferredScaleOf(entry.Recipe, organization)
+			snapshot.PreferredYield = organization.State.PreferredYieldAssertion
+		}
 
-	return snapshot, nil
+		return snapshot, nil
+	})
 }
 
 // preferredScaleOf turns the yield a reader remembered into the factor that

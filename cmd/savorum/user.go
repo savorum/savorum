@@ -8,6 +8,8 @@ import (
 	"os"
 	"strings"
 
+	"github.com/savorum/savorum/internal/storage/filepolicy"
+
 	"github.com/spf13/cobra"
 
 	"github.com/savorum/savorum/internal/identity"
@@ -170,11 +172,13 @@ func newResetPasswordCommand(savorum *application) *cobra.Command {
 				return err
 			}
 
-			store, closeStore, err := savorum.openAccounts(maintenanceContext(cmd), account.database)
+			db, _, err := savorum.openDatabase(maintenanceContext(cmd), account.database)
 			if err != nil {
 				return err
 			}
-			defer closeStore()
+			defer db.Close()
+
+			store := sqlite.NewAccountStore(db)
 
 			password, err := readAccountPassword(cmd, savorum, account.passwordFile)
 			if err != nil {
@@ -220,11 +224,13 @@ func runAccountCommand(
 		return err
 	}
 
-	store, closeStore, err := savorum.openAccounts(maintenanceContext(cmd), account.database)
+	db, _, err := savorum.openDatabase(maintenanceContext(cmd), account.database)
 	if err != nil {
 		return err
 	}
-	defer closeStore()
+	defer db.Close()
+
+	store := sqlite.NewAccountStore(db)
 
 	login := strings.TrimSpace(account.login)
 	if login == "" {
@@ -241,36 +247,15 @@ func runAccountCommand(
 	return act(maintenanceContext(cmd), store, login, password)
 }
 
-func (a *application) openAccounts(ctx context.Context, databasePath string) (*sqlite.AccountStore, func(), error) {
-	db, closeDB, err := a.openDatabase(ctx, databasePath)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	return sqlite.NewAccountStore(db), closeDB, nil
-}
-
-func (a *application) openInstance(ctx context.Context, databasePath string) (*sqlite.InstanceStore, func(), error) {
-	db, closeDB, err := a.openDatabase(ctx, databasePath)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	return sqlite.NewInstanceStore(db), closeDB, nil
-}
-
-func (a *application) openDatabase(ctx context.Context, databasePath string) (*sqlite.DB, func(), error) {
+func (a *application) openDatabase(ctx context.Context, path string) (*sqlite.DB, filepolicy.Policy, error) {
 	policy, err := a.storagePolicy()
 	if err != nil {
-		return nil, nil, err
+		return nil, policy, err
 	}
 
-	db, err := sqlite.Open(ctx, databasePath, sqlite.WithFilePolicy(policy))
-	if err != nil {
-		return nil, nil, fmt.Errorf("open account database: %w", err)
-	}
+	db, err := sqlite.Open(ctx, path, sqlite.WithFilePolicy(policy))
 
-	return db, func() { _ = db.Close() }, nil
+	return db, policy, err
 }
 
 // readAccountPassword reads the password from the named file, from standard

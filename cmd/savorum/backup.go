@@ -33,12 +33,7 @@ func newBackupCommand(savorum *application) *cobra.Command {
 			"  savorum backup --database /data/library.db --encrypt --output /var/backups/library.savorum-backup.age",
 		Args: usageArgs(cobra.NoArgs),
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			policy, err := savorum.storagePolicy()
-			if err != nil {
-				return err
-			}
-
-			store, err := sqlite.Open(maintenanceContext(cmd), databasePath, sqlite.WithFilePolicy(policy))
+			store, policy, err := savorum.openDatabase(maintenanceContext(cmd), databasePath)
 			if err != nil {
 				return err
 			}

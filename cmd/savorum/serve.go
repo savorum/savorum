@@ -64,7 +64,7 @@ func newServeCommand(savorum *application) *cobra.Command {
 				return usageError{err: err}
 			}
 
-			return serve(cmd.Context(), deployment)
+			return serve(cmd.Context(), deployment, memoryspace.RuntimeLimit(savorum.environ))
 		},
 	}
 
@@ -74,14 +74,14 @@ func newServeCommand(savorum *application) *cobra.Command {
 	return command
 }
 
-func serve(rootContext context.Context, deployment configuration.Deployment) error {
+func serve(rootContext context.Context, deployment configuration.Deployment, memoryLimit int64) error {
 	rootContext, stop := context.WithCancel(rootContext)
 	defer stop()
 
 	// Print budgets are derived from this limit when the application is built.
-	if deployment.MemoryLimit > 0 {
-		debug.SetMemoryLimit(deployment.MemoryLimit)
-		slog.Info("memory budget set from host memory; set GOMEMLIMIT to choose another", "bytes", deployment.MemoryLimit)
+	if memoryLimit > 0 {
+		debug.SetMemoryLimit(memoryLimit)
+		slog.Info("memory budget set from host memory; set GOMEMLIMIT to choose another", "bytes", memoryLimit)
 	}
 
 	if err := configureSQLiteMemory(deployment.SQLiteMemoryLimit); err != nil {

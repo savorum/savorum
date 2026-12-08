@@ -6,8 +6,8 @@ import (
 	"net"
 	"net/netip"
 	"net/url"
+	"os"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -21,54 +21,18 @@ import (
 
 const environmentPrefix = "SAVORUM_"
 
-// serveEnvironment names the environment variable that supplies each
-// deployment flag when the operator did not pass the flag itself.
-var serveEnvironment = map[string]string{ //nolint:gosec // G101: these are environment variable names, not credentials
-	"suggestion-limit":         "SAVORUM_SUGGESTION_LIMIT",
-	"lookup-limit":             "SAVORUM_LOOKUP_LIMIT",
-	"grocery-addition-limit":   "SAVORUM_GROCERY_ADDITION_LIMIT",
-	"bulk-limit":               "SAVORUM_BULK_LIMIT",
-	"print-recipe-limit":       "SAVORUM_PRINT_RECIPE_LIMIT",
-	"webhook-trusted-networks": "SAVORUM_WEBHOOK_TRUSTED_NETWORKS",
-	"webhook-failure-limit":    "SAVORUM_WEBHOOK_FAILURE_LIMIT",
-	"auth-providers-file":      "SAVORUM_AUTH_PROVIDERS_FILE",
-	"token-default-days":       "SAVORUM_TOKEN_DEFAULT_DAYS",
-	"token-maximum-days":       "SAVORUM_TOKEN_MAXIMUM_DAYS",
-	"token-allow-nonexpiring":  "SAVORUM_TOKEN_ALLOW_NONEXPIRING",
-	"auth-enabled":             "SAVORUM_AUTH_ENABLED",
-	"assistant-allow-lan-http": "SAVORUM_ASSISTANT_ALLOW_LAN_HTTP",
-	"session-idle":             "SAVORUM_SESSION_IDLE",
-	"session-absolute":         "SAVORUM_SESSION_ABSOLUTE",
-	"database":                 "SAVORUM_DATABASE",
-	"assets":                   "SAVORUM_ASSETS",
-	"listen":                   "SAVORUM_LISTEN",
-	"display-name":             "SAVORUM_DISPLAY_NAME",
-	"public-url":               "SAVORUM_PUBLIC_URL",
-	"connect-origin":           "SAVORUM_CONNECT_ORIGIN",
-	"default-locale":           "SAVORUM_DEFAULT_LOCALE",
-	"default-measurement":      "SAVORUM_DEFAULT_MEASUREMENT",
-	"storage-access":           "SAVORUM_STORAGE_ACCESS",
-	"dns-sd":                   "SAVORUM_DNS_SD",
-	"idle-timeout":             "SAVORUM_IDLE_TIMEOUT",
-	"hosting-bootstrap-file":   "SAVORUM_HOSTING_BOOTSTRAP_FILE",
-	"maintenance-socket":       "SAVORUM_MAINTENANCE_SOCKET",
-	"durable-byte-limit":       "SAVORUM_DURABLE_BYTE_LIMIT",
-	"sqlite-memory-limit":      "SAVORUM_SQLITE_MEMORY_LIMIT",
-	"sqlite-readers":           "SAVORUM_SQLITE_READERS",
-	"backup-keys-file":         "SAVORUM_BACKUP_KEYS_FILE",
-	"backup-issuer":            "SAVORUM_BACKUP_ISSUER",
-}
+// serveEnvironment contains only flags registered by BindServeFlags.
+var serveEnvironment = func() map[string]string {
+	flags := pflag.NewFlagSet("serve", pflag.ContinueOnError)
+	BindServeFlags(flags)
 
-// deploymentEnvironment is every SAVORUM_* name Savorum accepts. Any other
-// name is a misspelling rather than configuration this process ignores.
-var deploymentEnvironment = func() map[string]struct{} {
-	names := map[string]struct{}{
-		trustedProxyEnvironment: {},
-		ocrModelsEnvironment:    {},
-	}
-	for _, variable := range serveEnvironment {
-		names[variable] = struct{}{}
-	}
+	names := map[string]string{}
+
+	flags.VisitAll(func(flag *pflag.Flag) {
+		if flag.Name != "trusted-proxy" {
+			names[environmentPrefix+strings.ToUpper(strings.ReplaceAll(flag.Name, "-", "_"))] = flag.Name
+		}
+	})
 
 	return names
 }()
@@ -116,9 +80,6 @@ type Deployment struct {
 	// directory.
 	PrintCacheDirectory string
 	PrintRecipeLimit    int
-	// MemoryLimit is the Go memory limit to set, or zero to keep GOMEMLIMIT
-	// or the runtime default.
-	MemoryLimit int64
 }
 
 // BackupCollection names the keys and issuer a hosting service signs backup
@@ -130,41 +91,16 @@ type BackupCollection struct {
 
 // ServeFlags holds the deployment options bound to a command's flag set.
 type ServeFlags struct {
-	durableByteLimit      int64
-	sqliteMemoryLimit     int64
-	sqliteReaders         int
-	bulkLimit             int
-	suggestionLimit       int
-	lookupLimit           int
-	groceryAdditionLimit  int
-	printRecipeLimit      int
-	webhookNetworks       []string
-	webhookFailureLimit   int
-	flags                 *pflag.FlagSet
-	providerFile          string
-	tokenDays             int
-	tokenMaximum          int
-	tokenNonexpiring      bool
-	authEnabled           bool
-	assistantAllowLANHTTP bool
-	sessionIdle           time.Duration
-	sessionAbsolute       time.Duration
-	databasePath          string
-	assetPath             string
-	listenAddress         string
-	displayName           string
-	publicURL             string
-	connectOrigin         string
-	defaultLocale         string
-	defaultMeasurement    string
-	storageAccess         string
-	trustedProxies        []string
-	dnssdEnabled          bool
-	idleTimeout           time.Duration
-	maintenanceSocket     string
-	backupKeysFile        string
-	backupIssuer          string
-	hostingBootstrapFile  string
+	webhookNetworks    []string
+	flags              *pflag.FlagSet
+	providerFile       string
+	displayName        string
+	publicURL          string
+	defaultLocale      string
+	defaultMeasurement string
+	storageAccess      string
+	trustedProxies     []string
+	values             Deployment
 }
 
 // BindServeFlags registers the deployment options on a command's flag set with
@@ -173,43 +109,43 @@ type ServeFlags struct {
 func BindServeFlags(flags *pflag.FlagSet) *ServeFlags {
 	options := &ServeFlags{flags: flags}
 
-	flags.IntVar(&options.suggestionLimit, "suggestion-limit", 50, "maximum suggestion page size")
-	flags.IntVar(&options.lookupLimit, "lookup-limit", 200, "maximum explicit-ID lookup size")
-	flags.IntVar(&options.groceryAdditionLimit, "grocery-addition-limit", 200, "maximum atomic grocery additions")
-	flags.IntVar(&options.bulkLimit, "bulk-limit", 100, "maximum synchronous bulk items (1-500); larger work becomes a durable job")
-	flags.IntVar(&options.printRecipeLimit, "print-recipe-limit", DefaultPrintRecipeLimit, "most recipes one printed document holds (1-1000000); memory still bounds each document")
+	flags.IntVar(&options.values.SuggestionLimit, "suggestion-limit", 50, "maximum suggestion page size")
+	flags.IntVar(&options.values.LookupLimit, "lookup-limit", 200, "maximum explicit-ID lookup size")
+	flags.IntVar(&options.values.GroceryAdditionLimit, "grocery-addition-limit", 200, "maximum atomic grocery additions")
+	flags.IntVar(&options.values.BulkLimit, "bulk-limit", 100, "maximum synchronous bulk items (1-500); larger work becomes a durable job")
+	flags.IntVar(&options.values.PrintRecipeLimit, "print-recipe-limit", DefaultPrintRecipeLimit, "most recipes one printed document holds (1-1000000); memory still bounds each document")
 	flags.StringSliceVar(&options.webhookNetworks, "webhook-trusted-networks", nil, "explicit private destination CIDRs for HTTPS webhooks (empty permits public addresses only)")
-	flags.IntVar(&options.webhookFailureLimit, "webhook-failure-limit", 10, "consecutive failed deliveries before a webhook automatically pauses (1-100)")
+	flags.IntVar(&options.values.WebhookFailureLimit, "webhook-failure-limit", 10, "consecutive failed deliveries before a webhook automatically pauses (1-100)")
 	flags.StringVar(&options.providerFile, "auth-providers-file", "", "JSON authentication provider configuration with secret-file references")
-	flags.IntVar(&options.tokenDays, "token-default-days", 90, "default personal token lifetime in days")
-	flags.IntVar(&options.tokenMaximum, "token-maximum-days", 365, "maximum personal token lifetime in days")
-	flags.BoolVar(&options.tokenNonexpiring, "token-allow-nonexpiring", false, "allow explicitly nonexpiring personal tokens")
-	flags.BoolVar(&options.assistantAllowLANHTTP, "assistant-allow-lan-http", false, "allow assistant authorization over unencrypted HTTP on private IP addresses for LAN testing")
-	flags.BoolVar(&options.authEnabled, "auth-enabled", false, "require account authentication (bootstrap administrator with savorum user create-admin)")
-	flags.DurationVar(&options.sessionIdle, "session-idle", 720*time.Hour, "browser session idle lifetime")
-	flags.DurationVar(&options.sessionAbsolute, "session-absolute", 4320*time.Hour, "browser session maximum lifetime")
-	flags.StringVar(&options.databasePath, "database", "", "path to the SQLite database")
-	flags.StringVar(&options.assetPath, "assets", "", "content-addressed asset storage directory")
-	flags.StringVar(&options.listenAddress, "listen", "127.0.0.1:8080", "HTTP listen address")
+	flags.IntVar(&options.values.TokenPolicy.DefaultDays, "token-default-days", 90, "default personal token lifetime in days")
+	flags.IntVar(&options.values.TokenPolicy.MaximumDays, "token-maximum-days", 365, "maximum personal token lifetime in days")
+	flags.BoolVar(&options.values.TokenPolicy.AllowNonexpiring, "token-allow-nonexpiring", false, "allow explicitly nonexpiring personal tokens")
+	flags.BoolVar(&options.values.AssistantAllowLANHTTP, "assistant-allow-lan-http", false, "allow assistant authorization over unencrypted HTTP on private IP addresses for LAN testing")
+	flags.BoolVar(&options.values.AuthEnabled, "auth-enabled", false, "require account authentication (bootstrap administrator with savorum user create-admin)")
+	flags.DurationVar(&options.values.SessionIdle, "session-idle", 720*time.Hour, "browser session idle lifetime")
+	flags.DurationVar(&options.values.SessionAbsolute, "session-absolute", 4320*time.Hour, "browser session maximum lifetime")
+	flags.StringVar(&options.values.DatabasePath, "database", "", "path to the SQLite database")
+	flags.StringVar(&options.values.AssetPath, "assets", "", "content-addressed asset storage directory")
+	flags.StringVar(&options.values.ListenAddress, "listen", "127.0.0.1:8080", "HTTP listen address")
 	flags.StringVar(&options.displayName, "display-name", "", "deployment override for the instance display name")
 	flags.StringVar(&options.publicURL, "public-url", "", "deployment override for the canonical public URL")
-	flags.StringVar(&options.connectOrigin, "connect-origin", "", "optional Savorum Connect remote origin")
+	flags.StringVar(&options.values.ConnectOrigin, "connect-origin", "", "optional Savorum Connect remote origin")
 	flags.StringVar(&options.defaultLocale, "default-locale", "", "deployment override for the default BCP 47 locale")
 	flags.StringVar(&options.defaultMeasurement, "default-measurement", "", "deployment override: original, metric, us, or au")
 	flags.StringVar(&options.storageAccess, "storage-access", string(filepolicy.OwnerOnly), "sensitive file access: owner or group")
 	flags.StringArrayVar(&options.trustedProxies, "trusted-proxy", nil, "immediate reverse-proxy IP address or CIDR; repeat for more than one")
-	flags.BoolVar(&options.dnssdEnabled, "dns-sd", true, "advertise instance via DNS-SD (Bonjour / mDNS)")
-	flags.DurationVar(&options.idleTimeout, "idle-timeout", 0, "exit cleanly after inactivity and background work drain (0 disables; minimum 1m)")
+	flags.BoolVar(&options.values.DNSSDEnabled, "dns-sd", true, "advertise instance via DNS-SD (Bonjour / mDNS)")
+	flags.DurationVar(&options.values.IdleTimeout, "idle-timeout", 0, "exit cleanly after inactivity and background work drain (0 disables; minimum 1m)")
 
-	flags.StringVar(&options.maintenanceSocket, "maintenance-socket", "", "private local operator socket for maintenance and managed members")
+	flags.StringVar(&options.values.MaintenanceSocket, "maintenance-socket", "", "private local operator socket for maintenance and managed members")
 
-	flags.StringVar(&options.hostingBootstrapFile, "hosting-bootstrap-file", "", "optional immutable hosting bootstrap request applied before the listener opens")
+	flags.StringVar(&options.values.HostingBootstrapFile, "hosting-bootstrap-file", "", "optional immutable hosting bootstrap request applied before the listener opens")
 
-	flags.Int64Var(&options.durableByteLimit, "durable-byte-limit", 0, "Maximum expanded native backup bytes; zero disables durable admission")
-	flags.Int64Var(&options.sqliteMemoryLimit, "sqlite-memory-limit", 0, "Process SQLite allocation budget in bytes; zero derives it from available memory")
-	flags.IntVar(&options.sqliteReaders, "sqlite-readers", 0, "Read-only SQLite connections serving reads beside the writer; zero uses the CPU count, clamped between 2 and 8")
-	flags.StringVar(&options.backupKeysFile, "backup-keys-file", "", "Ed25519 JWKS trusted to sign hosting backup requests (requires hosting-bootstrap-file)")
-	flags.StringVar(&options.backupIssuer, "backup-issuer", "", "issuer required in hosting backup requests")
+	flags.Int64Var(&options.values.DurableByteLimit, "durable-byte-limit", 0, "Maximum expanded native backup bytes; zero disables durable admission")
+	flags.Int64Var(&options.values.SQLiteMemoryLimit, "sqlite-memory-limit", 0, "Process SQLite allocation budget in bytes; zero derives it from available memory")
+	flags.IntVar(&options.values.SQLiteReaders, "sqlite-readers", 0, "Read-only SQLite connections serving reads beside the writer; zero uses the CPU count, clamped between 2 and 8")
+	flags.StringVar(&options.values.Backup.KeysFile, "backup-keys-file", "", "Ed25519 JWKS trusted to sign hosting backup requests (requires hosting-bootstrap-file)")
+	flags.StringVar(&options.values.Backup.Issuer, "backup-issuer", "", "issuer required in hosting backup requests")
 
 	return options
 }
@@ -234,15 +170,15 @@ func (options *ServeFlags) Deployment(environment []string) (Deployment, error) 
 		trustedProxyValues = splitCommaSeparated(environmentValues[trustedProxyEnvironment])
 	}
 
-	if strings.TrimSpace(options.databasePath) == "" {
+	if strings.TrimSpace(options.values.DatabasePath) == "" {
 		return Deployment{}, errors.New("database path is required; use --database or SAVORUM_DATABASE")
 	}
 
-	if err := validateListenAddress(options.listenAddress); err != nil {
+	if err := validateListenAddress(options.values.ListenAddress); err != nil {
 		return Deployment{}, err
 	}
 
-	if err := validateConnectOrigin(options.connectOrigin, options.authEnabled); err != nil {
+	if err := validateConnectOrigin(options.values.ConnectOrigin, options.values.AuthEnabled); err != nil {
 		return Deployment{}, err
 	}
 
@@ -256,9 +192,9 @@ func (options *ServeFlags) Deployment(environment []string) (Deployment, error) 
 		return Deployment{}, err
 	}
 
-	resolvedAssets := strings.TrimSpace(options.assetPath)
+	resolvedAssets := strings.TrimSpace(options.values.AssetPath)
 	if resolvedAssets == "" {
-		resolvedAssets = filepath.Join(filepath.Dir(strings.TrimSpace(options.databasePath)), "assets")
+		resolvedAssets = filepath.Join(filepath.Dir(strings.TrimSpace(options.values.DatabasePath)), "assets")
 	}
 
 	overrides, err := options.instanceOverrides()
@@ -275,7 +211,7 @@ func (options *ServeFlags) Deployment(environment []string) (Deployment, error) 
 		return Deployment{}, err
 	}
 
-	if len(providers.Providers) > 0 && !options.authEnabled {
+	if len(providers.Providers) > 0 && !options.values.AuthEnabled {
 		return Deployment{}, errors.New("external providers require auth-enabled")
 	}
 
@@ -288,29 +224,21 @@ func (options *ServeFlags) Deployment(environment []string) (Deployment, error) 
 		return Deployment{}, fmt.Errorf("webhook trusted networks: %w", err)
 	}
 
-	return Deployment{
-		DurableByteLimit: options.durableByteLimit, SQLiteMemoryLimit: options.sqliteMemoryLimit, SQLiteReaders: options.sqliteReaders, BulkLimit: options.bulkLimit, SuggestionLimit: options.suggestionLimit, LookupLimit: options.lookupLimit, GroceryAdditionLimit: options.groceryAdditionLimit, WebhookNetworks: webhookNetworks, WebhookFailureLimit: options.webhookFailureLimit,
-		Providers: providers,
-		TokenPolicy: identity.TokenPolicy{
-			DefaultDays: options.tokenDays, MaximumDays: options.tokenMaximum, AllowNonexpiring: options.tokenNonexpiring,
-		},
-		AssistantAllowLANHTTP: options.assistantAllowLANHTTP, AuthEnabled: options.authEnabled, SessionIdle: options.sessionIdle, SessionAbsolute: options.sessionAbsolute,
-		DatabasePath:         filepath.Clean(strings.TrimSpace(options.databasePath)),
-		AssetPath:            filepath.Clean(resolvedAssets),
-		ListenAddress:        strings.TrimSpace(options.listenAddress),
-		ConnectOrigin:        options.connectOrigin,
-		TrustedProxies:       trustedProxies,
-		StoragePolicy:        storagePolicy,
-		Overrides:            overrides,
-		DNSSDEnabled:         options.dnssdEnabled,
-		IdleTimeout:          options.idleTimeout,
-		MaintenanceSocket:    options.maintenanceSocket,
-		HostingBootstrapFile: options.hostingBootstrapFile,
-		Backup:               BackupCollection{KeysFile: options.backupKeysFile, Issuer: options.backupIssuer},
-		PrintCacheDirectory:  printCacheDirectory(environment),
-		PrintRecipeLimit:     options.printRecipeLimit,
-		MemoryLimit:          memoryLimit(environment, hostMemory),
-	}, nil
+	result := options.values
+	result.DatabasePath = filepath.Clean(strings.TrimSpace(result.DatabasePath))
+	result.AssetPath = filepath.Clean(resolvedAssets)
+	result.ListenAddress = strings.TrimSpace(result.ListenAddress)
+	result.TrustedProxies = trustedProxies
+	result.StoragePolicy = storagePolicy
+	result.Overrides = overrides
+	result.Providers = providers
+
+	result.WebhookNetworks = webhookNetworks
+	if root, err := os.UserCacheDir(); err == nil && filepath.IsAbs(root) {
+		result.PrintCacheDirectory = filepath.Join(root, "savorum", "typst")
+	}
+
+	return result, nil
 }
 
 func validateConnectOrigin(connectOrigin string, authEnabled bool) error {
@@ -333,29 +261,29 @@ func validateConnectOrigin(connectOrigin string, authEnabled bool) error {
 // validateLifetimes checks the session, idle, maintenance, and bootstrap
 // settings that depend on one another.
 func (options *ServeFlags) validateLifetimes() error {
-	if options.sessionIdle < time.Minute || options.sessionIdle > 180*24*time.Hour ||
-		options.sessionAbsolute < options.sessionIdle || options.sessionAbsolute > 365*24*time.Hour {
+	if options.values.SessionIdle < time.Minute || options.values.SessionIdle > 180*24*time.Hour ||
+		options.values.SessionAbsolute < options.values.SessionIdle || options.values.SessionAbsolute > 365*24*time.Hour {
 		return errors.New("invalid session lifetimes")
 	}
 
-	if options.idleTimeout < 0 || options.idleTimeout > 0 && options.idleTimeout < time.Minute {
+	if options.values.IdleTimeout < 0 || options.values.IdleTimeout > 0 && options.values.IdleTimeout < time.Minute {
 		return errors.New("idle-timeout must be 0 or at least 1m")
 	}
 
-	if options.maintenanceSocket != "" && !filepath.IsAbs(options.maintenanceSocket) {
+	if options.values.MaintenanceSocket != "" && !filepath.IsAbs(options.values.MaintenanceSocket) {
 		return errors.New("maintenance-socket requires an absolute path")
 	}
 
-	if options.durableByteLimit < 0 || options.durableByteLimit == 1<<63-1 || options.sqliteMemoryLimit < 0 || options.sqliteReaders < 0 {
+	if options.values.DurableByteLimit < 0 || options.values.DurableByteLimit == 1<<63-1 || options.values.SQLiteMemoryLimit < 0 || options.values.SQLiteReaders < 0 {
 		return errors.New("execution budgets must be nonnegative and durable-byte-limit must leave room for overflow checks")
 	}
 
-	if (options.backupKeysFile != "" || options.backupIssuer != "") &&
-		(!filepath.IsAbs(options.backupKeysFile) || options.backupIssuer == "" || options.hostingBootstrapFile == "") {
+	if (options.values.Backup.KeysFile != "" || options.values.Backup.Issuer != "") &&
+		(!filepath.IsAbs(options.values.Backup.KeysFile) || options.values.Backup.Issuer == "" || options.values.HostingBootstrapFile == "") {
 		return errors.New("backup-keys-file requires an absolute path, backup-issuer, and hosting-bootstrap-file")
 	}
 
-	if options.hostingBootstrapFile != "" && !options.authEnabled {
+	if options.values.HostingBootstrapFile != "" && !options.values.AuthEnabled {
 		return errors.New("hosting-bootstrap-file requires auth-enabled")
 	}
 
@@ -364,19 +292,19 @@ func (options *ServeFlags) validateLifetimes() error {
 
 // validateLimits checks the token, bulk, webhook, and print bounds.
 func (options *ServeFlags) validateLimits() error {
-	if options.tokenDays < 1 || options.tokenMaximum < options.tokenDays || options.tokenMaximum > 3650 {
+	if options.values.TokenPolicy.DefaultDays < 1 || options.values.TokenPolicy.MaximumDays < options.values.TokenPolicy.DefaultDays || options.values.TokenPolicy.MaximumDays > 3650 {
 		return errors.New("token lifetimes require 1 <= default <= maximum <= 3650 days")
 	}
 
-	if options.suggestionLimit < 10 || options.lookupLimit < 1 || options.groceryAdditionLimit < 1 {
+	if options.values.SuggestionLimit < 10 || options.values.LookupLimit < 1 || options.values.GroceryAdditionLimit < 1 {
 		return errors.New("selection and grocery limits must be positive; suggestion limit must be at least 10")
 	}
 
-	if options.bulkLimit < 1 || options.bulkLimit > 500 || options.webhookFailureLimit < 1 || options.webhookFailureLimit > 100 {
+	if options.values.BulkLimit < 1 || options.values.BulkLimit > 500 || options.values.WebhookFailureLimit < 1 || options.values.WebhookFailureLimit > 100 {
 		return errors.New("bulk-limit requires 1-500 and webhook-failure-limit requires 1-100")
 	}
 
-	if options.printRecipeLimit < 1 || options.printRecipeLimit > maximumPrintRecipeLimit {
+	if options.values.PrintRecipeLimit < 1 || options.values.PrintRecipeLimit > maximumPrintRecipeLimit {
 		return errors.New("print-recipe-limit requires 1-1000000")
 	}
 
@@ -390,38 +318,11 @@ const DefaultPrintRecipeLimit = 250
 // recipe limit, within integer range.
 const maximumPrintRecipeLimit = 1_000_000
 
-// printCacheDirectory places the print compiler cache in the user cache
-// directory, resolved as os.UserCacheDir resolves it.
-func printCacheDirectory(environment []string) string {
-	values := map[string]string{}
-
-	for _, entry := range environment {
-		name, value, _ := strings.Cut(entry, "=")
-		values[name] = value
-	}
-
-	root := values["XDG_CACHE_HOME"]
-	if runtime.GOOS == "darwin" {
-		root = ""
-		if values["HOME"] != "" {
-			root = filepath.Join(values["HOME"], "Library", "Caches")
-		}
-	} else if root == "" && values["HOME"] != "" {
-		root = filepath.Join(values["HOME"], ".cache")
-	}
-
-	if !filepath.IsAbs(root) {
-		return ""
-	}
-
-	return filepath.Join(root, "savorum", "typst")
-}
-
 // applyEnvironment sets each flag the operator left out from its SAVORUM_*
 // counterpart. Setting through the flag set reuses one parser per type and
 // marks the value as supplied, which is what override detection reads.
 func (options *ServeFlags) applyEnvironment(values map[string]string) error {
-	for name, variable := range serveEnvironment {
+	for variable, name := range serveEnvironment {
 		value, found := values[variable]
 		if !found || options.flags.Changed(name) {
 			continue
@@ -477,7 +378,7 @@ func parseEnvironment(entries []string) (map[string]string, error) {
 			continue
 		}
 
-		if _, known := deploymentEnvironment[name]; !known {
+		if _, known := serveEnvironment[name]; !known && name != trustedProxyEnvironment && name != ocrModelsEnvironment {
 			return nil, fmt.Errorf("unknown Savorum environment variable %s", name)
 		}
 

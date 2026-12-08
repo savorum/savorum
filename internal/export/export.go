@@ -12,11 +12,7 @@
 // organisation, ratings, history, and trash state do not travel with it.
 package export
 
-import (
-	"context"
-	"errors"
-	"io"
-)
+import "errors"
 
 // Format names a portable representation.
 type Format string
@@ -38,18 +34,6 @@ type Descriptor struct {
 	MediaType          string
 	SupportsSingle     bool
 	SupportsCollection bool
-}
-
-// RecipeExporter writes one recipe.
-type RecipeExporter interface {
-	Format() Format
-	ExportRecipe(ctx context.Context, snapshot RecipeSnapshot, destination io.Writer) error
-}
-
-// CollectionExporter writes an ordered set of recipes as one artifact.
-type CollectionExporter interface {
-	Format() Format
-	ExportCollection(ctx context.Context, snapshots []RecipeSnapshot, destination io.Writer) error
 }
 
 var (

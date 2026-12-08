@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"strings"
 
+	"github.com/savorum/savorum/internal/contextio"
+
 	"golang.org/x/net/html"
 )
 
@@ -26,7 +28,7 @@ func (p *parser) skipRawText() {
 	}
 
 	p.inputOffset = end
-	p.tokenizer = html.NewTokenizer(&contextReader{ctx: p.guard.ctx, reader: bytes.NewReader(p.input[end:])})
+	p.tokenizer = html.NewTokenizer(contextio.Reader(p.guard.ctx, bytes.NewReader(p.input[end:])))
 	p.tokenizer.SetMaxBuf(p.guard.limits.TokenBytes)
 }
 

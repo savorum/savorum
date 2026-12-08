@@ -14,6 +14,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/savorum/savorum/internal/contextio"
 )
 
 // StateReport describes the migrated snapshot without exposing application rows or credentials.
@@ -194,7 +196,7 @@ func readWebhookKey(ctx context.Context, root *os.Root, ref string, limit int64)
 		return nil, errors.New("webhook signing key changed during read")
 	}
 
-	var reader io.Reader = contextReader{ctx: ctx, reader: file}
+	reader := contextio.Reader(ctx, file)
 	if limit > 0 {
 		reader = io.LimitReader(reader, limit+1)
 	}

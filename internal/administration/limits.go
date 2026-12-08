@@ -12,6 +12,8 @@ import (
 	"math"
 	"os"
 
+	"github.com/savorum/savorum/internal/contextio"
+
 	"github.com/savorum/savorum/internal/administration/capacity"
 	"github.com/savorum/savorum/internal/diskspace"
 	"github.com/savorum/savorum/internal/memoryspace"
@@ -42,24 +44,6 @@ func (l Limits) validate() error {
 	}
 
 	return nil
-}
-
-type contextReader struct {
-	ctx    context.Context //nolint:containedctx // the reader carries cancellation through io.Copy and JSON decoding
-	reader io.Reader
-}
-
-func (r contextReader) Read(p []byte) (int, error) {
-	if err := r.ctx.Err(); err != nil {
-		return 0, err
-	}
-
-	n, err := r.reader.Read(p[:min(len(p), 32<<10)])
-	if cancelled := r.ctx.Err(); cancelled != nil {
-		return 0, cancelled
-	}
-
-	return n, err //nolint:wrapcheck // io.Reader preserves EOF and archive-integrity error identity
 }
 
 func openBackupArchive(ctx context.Context, input string, budgets ...Limits) (*os.File, *zip.Reader, func(), error) {
@@ -115,10 +99,10 @@ func openBackupArchive(ctx context.Context, input string, budgets ...Limits) (*o
 
 func configureArchiveReaders(ctx context.Context, archive *zip.Reader) {
 	archive.RegisterDecompressor(zip.Store, func(reader io.Reader) io.ReadCloser {
-		return io.NopCloser(contextReader{ctx: ctx, reader: reader})
+		return io.NopCloser(contextio.Reader(ctx, reader))
 	})
 	archive.RegisterDecompressor(zip.Deflate, func(reader io.Reader) io.ReadCloser {
-		return flate.NewReader(contextReader{ctx: ctx, reader: reader})
+		return flate.NewReader(contextio.Reader(ctx, reader))
 	})
 }
 
@@ -213,7 +197,7 @@ func countArchiveDirectory(ctx context.Context, reader io.ReaderAt, offset, size
 	}
 
 	section := io.NewSectionReader(reader, offset, size)
-	buffer := bufio.NewReaderSize(contextReader{ctx: ctx, reader: section}, 64<<10)
+	buffer := bufio.NewReaderSize(contextio.Reader(ctx, section), 64<<10)
 
 	var (
 		count  uint64

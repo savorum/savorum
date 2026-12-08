@@ -12,16 +12,16 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/savorum/savorum/internal/contextio"
+
 	"github.com/spf13/cobra"
 
 	"github.com/savorum/savorum/internal/access"
-	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/export"
 	"github.com/savorum/savorum/internal/identity"
 	"github.com/savorum/savorum/internal/importer"
 	"github.com/savorum/savorum/internal/library"
-	"github.com/savorum/savorum/internal/storage/files"
 	"github.com/savorum/savorum/internal/storage/sqlite"
 	"github.com/savorum/savorum/internal/units"
 	"golang.org/x/sys/unix"
@@ -313,7 +313,7 @@ func (s *exchangeInputFiles) read(ctx context.Context, name string, maximum int6
 		return nil, err
 	}
 
-	data, err := io.ReadAll(io.LimitReader(exchangeContextReader{ctx: ctx, reader: source}, maximum+1))
+	data, err := io.ReadAll(io.LimitReader(contextio.Reader(ctx, source), maximum+1))
 	if err != nil {
 		return nil, fmt.Errorf("read import input: %w", err)
 	}
@@ -323,24 +323,6 @@ func (s *exchangeInputFiles) read(ctx context.Context, name string, maximum int6
 	}
 
 	return data, nil
-}
-
-type exchangeContextReader struct {
-	ctx    context.Context //nolint:containedctx // cancellation follows the bounded input reader
-	reader io.Reader
-}
-
-func (r exchangeContextReader) Read(p []byte) (int, error) {
-	if err := r.ctx.Err(); err != nil {
-		return 0, err
-	}
-
-	n, err := r.reader.Read(p)
-	if cancelled := r.ctx.Err(); cancelled != nil {
-		return 0, cancelled
-	}
-
-	return n, err //nolint:wrapcheck // io.Reader preserves EOF for io.ReadAll
 }
 
 // exchangeServices are the services recipe exchange needs together, because a
@@ -356,17 +338,10 @@ type exchangeServices struct {
 // context the services act under: the command line is a principal like any
 // other caller. The returned function closes the database.
 func (a *application) openExchange(ctx context.Context, databasePath, assetPath string) (context.Context, *exchangeServices, error) {
-	policy, err := a.storagePolicy()
+	store, blobs, closeStore, err := a.openAssets(ctx, databasePath, assetPath)
 	if err != nil {
 		return nil, nil, err
 	}
-
-	store, err := sqlite.Open(ctx, databasePath, sqlite.WithFilePolicy(policy))
-	if err != nil {
-		return nil, nil, err
-	}
-
-	closeStore := func() { _ = store.Close() }
 
 	principal, err := sqlite.NewAccountStore(store).LocalPrincipal(ctx)
 	if err != nil {
@@ -378,23 +353,6 @@ func (a *application) openExchange(ctx context.Context, databasePath, assetPath 
 	ctx = access.WithLibrary(identity.WithPrincipal(ctx, principal), "default")
 
 	recipes, err := library.NewService(sqlite.NewLibraryStore(store), units.DefaultCatalog())
-	if err != nil {
-		closeStore()
-		return nil, nil, err
-	}
-
-	blobStore, err := files.NewAssetStore(resolveAssetPath(databasePath, assetPath), files.DefaultMaximumAssetSize, files.WithFilePolicy(policy))
-	if err != nil {
-		closeStore()
-		return nil, nil, err
-	}
-
-	closeStore = func() {
-		_ = blobStore.Close()
-		_ = store.Close()
-	}
-
-	blobs, err := assets.NewService(sqlite.NewAssetStore(store), blobStore)
 	if err != nil {
 		closeStore()
 		return nil, nil, err
