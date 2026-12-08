@@ -169,53 +169,39 @@ func captureIncrementalKeys(ctx context.Context, database, secrets, target strin
 	}
 	defer db.Close()
 
-	rows, err := db.QueryContext(ctx, `SELECT DISTINCT secret_ref FROM webhook_subscriptions WHERE deleted_at=0 ORDER BY secret_ref`)
-	if err != nil {
-		return fmt.Errorf("query snapshot webhook keys: %w", err)
-	}
-	defer rows.Close()
-
 	if err := os.Mkdir(target, 0o700); err != nil {
 		return fmt.Errorf("create snapshot key directory: %w", err)
 	}
 
+	var root *os.Root
+	defer func() {
+		if root != nil {
+			_ = root.Close()
+		}
+	}()
+
 	count := 0
-	for rows.Next() {
+
+	return walkWebhookReferences(ctx, db, func(ref string) error {
 		if count >= maxKeys {
 			return errors.New("incremental keys exceed the shared capture file bound")
 		}
 
 		count++
 
-		var ref string
-		if err := rows.Scan(&ref); err != nil {
-			return fmt.Errorf("read snapshot webhook key: %w", err)
+		if root == nil {
+			root, err = os.OpenRoot(secrets)
+			if err != nil {
+				return fmt.Errorf("open snapshot webhook keys: %w", err)
+			}
 		}
 
-		if ref == "" || filepath.Base(ref) != ref || ref == "." || ref == ".." {
-			return errors.New("invalid snapshot webhook key reference")
-		}
-
-		info, err := os.Lstat(filepath.Join(secrets, ref))
-		if err != nil || !info.Mode().IsRegular() || info.Size() > 4096 {
-			return errors.New("snapshot webhook key is missing or oversized")
-		}
-
-		if err := VerifyWebhookSecrets(StateReport{WebhookSecrets: []string{ref}}, secrets); err != nil {
+		data, err := readWebhookKey(ctx, root, ref, 4096)
+		if err != nil {
 			return err
 		}
 
-		file, err := os.Open(filepath.Join(secrets, ref)) //nolint:gosec // The snapshot reference and protected key file are validated above.
-		if err != nil {
-			return fmt.Errorf("open snapshot webhook key: %w", err)
-		}
-
-		data, readErr := io.ReadAll(io.LimitReader(contextReader{ctx: ctx, reader: file}, 4097))
-		if err := errors.Join(readErr, file.Close()); err != nil {
-			return fmt.Errorf("copy snapshot webhook key: %w", err)
-		}
-
-		if len(data) > 4096 || int64(len(data)) > *remaining {
+		if int64(len(data)) > *remaining {
 			return errors.New("snapshot webhook keys exceed collection bound")
 		}
 
@@ -224,13 +210,9 @@ func captureIncrementalKeys(ctx context.Context, database, secrets, target strin
 		}
 
 		*remaining -= int64(len(data))
-	}
 
-	if err := rows.Err(); err != nil {
-		return fmt.Errorf("iterate snapshot webhook keys: %w", err)
-	}
-
-	return nil
+		return nil
+	})
 }
 
 // WriteIncrementalMetadata streams the native manifest, SQLite snapshot and

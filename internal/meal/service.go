@@ -124,17 +124,7 @@ func (s *Service) GetMeal(ctx context.Context, id string) (Meal, error) {
 
 // ListMeals retrieves meals matching the given options.
 func (s *Service) ListMeals(ctx context.Context, options ListOptions) ([]Meal, int, error) {
-	if options.Limit <= 0 {
-		options.Limit = DefaultListLimit
-	}
-
-	if options.Limit > MaximumListLimit {
-		options.Limit = MaximumListLimit
-	}
-
-	if options.Offset < 0 {
-		options.Offset = 0
-	}
+	options.Limit, options.Offset = pageBounds(options.Limit, options.Offset)
 
 	meals, total, err := s.meals.ListMeals(ctx, access.LibraryID(ctx), options)
 	if err != nil {
@@ -172,30 +162,64 @@ func (s *Service) UpdateMeal(ctx context.Context, id string, expectedRevision ui
 
 func (s *Service) prepareDishes(mealID string, dishes []Dish, preserveIDs bool) error {
 	for i := range dishes {
-		if !preserveIDs || strings.TrimSpace(dishes[i].ID) == "" {
-			dishID, err := s.newID("d")
-			if err != nil {
-				return fmt.Errorf("generate dish ID: %w", err)
-			}
-
-			dishes[i].ID = dishID
+		d := &dishes[i]
+		if err := s.prepareDishIDs(&d.ID, d.PlainItems, preserveIDs, false); err != nil {
+			return err
 		}
 
-		dishes[i].MealID = mealID
-		dishes[i].Position = i
+		d.MealID, d.Position = mealID, i
+	}
 
-		for j := range dishes[i].PlainItems {
-			if preserveIDs && strings.TrimSpace(dishes[i].PlainItems[j].ID) != "" {
-				continue
-			}
+	return nil
+}
 
-			itemID, err := s.newID("pi")
-			if err != nil {
-				return fmt.Errorf("generate plain item ID: %w", err)
-			}
-
-			dishes[i].PlainItems[j].ID = itemID
+func (s *Service) prepareSavedDishes(meal *SavedMeal, preserveIDs bool) error {
+	for i := range meal.Dishes {
+		d := &meal.Dishes[i]
+		if err := s.prepareDishIDs(&d.ID, d.PlainItems, preserveIDs, true); err != nil {
+			return err
 		}
+
+		d.SavedMealID, d.Position = meal.ID, i
+	}
+
+	return nil
+}
+
+func (s *Service) prepareDishIDs(id *string, items []PlainItem, preserveIDs, saved bool) error {
+	keep := func(value string) bool {
+		if !saved {
+			value = strings.TrimSpace(value)
+		}
+
+		return preserveIDs && value != ""
+	}
+
+	if !keep(*id) {
+		prefix, noun := "d", "dish"
+		if saved {
+			prefix, noun = "sd", "saved dish"
+		}
+
+		value, err := s.newID(prefix)
+		if err != nil {
+			return fmt.Errorf("generate %s ID: %w", noun, err)
+		}
+
+		*id = value
+	}
+
+	for i := range items {
+		if keep(items[i].ID) {
+			continue
+		}
+
+		value, err := s.newID("pi")
+		if err != nil {
+			return fmt.Errorf("generate plain item ID: %w", err)
+		}
+
+		items[i].ID = value
 	}
 
 	return nil
@@ -226,22 +250,11 @@ func (s *Service) AddDish(ctx context.Context, mealID string, dish Dish) (Dish, 
 		return Dish{}, err
 	}
 
-	dishID, err := s.newID("d")
-	if err != nil {
-		return Dish{}, fmt.Errorf("generate dish ID: %w", err)
+	if err := s.prepareDishIDs(&dish.ID, dish.PlainItems, false, false); err != nil {
+		return Dish{}, err
 	}
 
-	dish.ID = dishID
 	dish.MealID = mealID
-
-	for i := range dish.PlainItems {
-		itemID, err := s.newID("pi")
-		if err != nil {
-			return Dish{}, fmt.Errorf("generate plain item ID: %w", err)
-		}
-
-		dish.PlainItems[i].ID = itemID
-	}
 
 	if err := s.meals.AddDish(ctx, access.LibraryID(ctx), mealID, dish); err != nil {
 		return Dish{}, fmt.Errorf("add dish: %w", err)
@@ -325,12 +338,7 @@ func (s *Service) CopyMeal(ctx context.Context, sourceID string, date *library.D
 			Scale:       d.Scale,
 			Notes:       d.Notes,
 		}
-		for _, pi := range d.PlainItems {
-			newDish.PlainItems = append(newDish.PlainItems, PlainItem{
-				Name:     pi.Name,
-				Quantity: pi.Quantity,
-			})
-		}
+		newDish.PlainItems = freshPlainItems(d.PlainItems)
 
 		newMeal.Dishes = append(newMeal.Dishes, newDish)
 	}
@@ -357,24 +365,8 @@ func (s *Service) CreateSavedMeal(ctx context.Context, input SavedMeal) (SavedMe
 	input.UpdatedAt = now
 	input.Revision = 1
 
-	for i := range input.Dishes {
-		dishID, err := s.newID("sd")
-		if err != nil {
-			return SavedMeal{}, fmt.Errorf("generate saved dish ID: %w", err)
-		}
-
-		input.Dishes[i].ID = dishID
-		input.Dishes[i].SavedMealID = input.ID
-		input.Dishes[i].Position = i
-
-		for j := range input.Dishes[i].PlainItems {
-			itemID, err := s.newID("pi")
-			if err != nil {
-				return SavedMeal{}, fmt.Errorf("generate plain item ID: %w", err)
-			}
-
-			input.Dishes[i].PlainItems[j].ID = itemID
-		}
+	if err := s.prepareSavedDishes(&input, false); err != nil {
+		return SavedMeal{}, err
 	}
 
 	if err := s.savedMeals.CreateSavedMeal(ctx, input.LibraryID, input); err != nil {
@@ -401,17 +393,7 @@ func (s *Service) GetSavedMeal(ctx context.Context, id string) (SavedMeal, error
 
 // ListSavedMeals retrieves saved meals.
 func (s *Service) ListSavedMeals(ctx context.Context, limit, offset int) ([]SavedMeal, int, error) {
-	if limit <= 0 {
-		limit = DefaultListLimit
-	}
-
-	if limit > MaximumListLimit {
-		limit = MaximumListLimit
-	}
-
-	if offset < 0 {
-		offset = 0
-	}
+	limit, offset = pageBounds(limit, offset)
 
 	meals, total, err := s.savedMeals.ListSavedMeals(ctx, access.LibraryID(ctx), limit, offset)
 	if err != nil {
@@ -419,6 +401,14 @@ func (s *Service) ListSavedMeals(ctx context.Context, limit, offset int) ([]Save
 	}
 
 	return meals, total, nil
+}
+
+func pageBounds(limit, offset int) (int, int) {
+	if limit <= 0 {
+		limit = DefaultListLimit
+	}
+
+	return min(limit, MaximumListLimit), max(offset, 0)
 }
 
 // UpdateSavedMeal replaces a saved meal's content.
@@ -436,29 +426,8 @@ func (s *Service) UpdateSavedMeal(ctx context.Context, id string, expectedRevisi
 	input.LibraryID = access.LibraryID(ctx)
 	input.UpdatedAt = s.now().UTC()
 
-	for i := range input.Dishes {
-		if input.Dishes[i].ID == "" {
-			dishID, err := s.newID("sd")
-			if err != nil {
-				return SavedMeal{}, fmt.Errorf("generate saved dish ID: %w", err)
-			}
-
-			input.Dishes[i].ID = dishID
-		}
-
-		input.Dishes[i].SavedMealID = input.ID
-		input.Dishes[i].Position = i
-
-		for j := range input.Dishes[i].PlainItems {
-			if input.Dishes[i].PlainItems[j].ID == "" {
-				itemID, err := s.newID("pi")
-				if err != nil {
-					return SavedMeal{}, fmt.Errorf("generate plain item ID: %w", err)
-				}
-
-				input.Dishes[i].PlainItems[j].ID = itemID
-			}
-		}
+	if err := s.prepareSavedDishes(&input, true); err != nil {
+		return SavedMeal{}, err
 	}
 
 	if err := s.savedMeals.UpdateSavedMeal(ctx, input.LibraryID, input, expectedRevision); err != nil {
@@ -497,23 +466,25 @@ func (s *Service) InstantiateSavedMeal(ctx context.Context, savedMealID string, 
 	}
 
 	for _, d := range saved.Dishes {
-		dish := Dish{
-			EntryID:     d.EntryID,
-			DisplayName: d.DisplayName,
-			Scale:       d.Scale,
-			Notes:       d.Notes,
-		}
-		for _, pi := range d.PlainItems {
-			dish.PlainItems = append(dish.PlainItems, PlainItem{
-				Name:     pi.Name,
-				Quantity: pi.Quantity,
-			})
-		}
-
+		dish := d.occurrence()
+		dish.PlainItems = freshPlainItems(dish.PlainItems)
 		newMeal.Dishes = append(newMeal.Dishes, dish)
 	}
 
 	return s.CreateMeal(ctx, newMeal)
+}
+
+func freshPlainItems(items []PlainItem) []PlainItem {
+	var result []PlainItem
+	for _, item := range items {
+		result = append(result, PlainItem{Name: item.Name, Quantity: item.Quantity})
+	}
+
+	return result
+}
+
+func (d SavedDish) occurrence() Dish {
+	return Dish{EntryID: d.EntryID, DisplayName: d.DisplayName, Scale: d.Scale, Notes: d.Notes, PlainItems: d.PlainItems}
 }
 
 func validateMeal(m *Meal) error {
@@ -532,22 +503,31 @@ func validateMeal(m *Meal) error {
 		return fmt.Errorf("%w: unrecognized meal type", ErrInvalidMeal)
 	}
 
-	if len(m.Dishes) > MaximumDishesCount {
+	return validateDishes("meal", len(m.Dishes), func(i int) (Dish, error) {
+		d := &m.Dishes[i]
+		err := validateDish(d)
+
+		return *d, err
+	})
+}
+
+func validateDishes(noun string, count int, validate func(int) (Dish, error)) error {
+	if count > MaximumDishesCount {
 		return fmt.Errorf("%w: too many dishes", ErrInvalidMeal)
 	}
 
-	if len(m.Dishes) == 0 {
-		return fmt.Errorf("%w: a meal needs at least one dish", ErrInvalidMeal)
+	if count == 0 {
+		return fmt.Errorf("%w: a %s needs at least one dish", ErrInvalidMeal, noun)
 	}
 
-	for i := range m.Dishes {
-		if err := validateDish(&m.Dishes[i]); err != nil {
+	var dishIDs, itemIDs []string
+
+	for i := range count {
+		dish, err := validate(i)
+		if err != nil {
 			return err
 		}
-	}
 
-	dishIDs, itemIDs := []string{}, []string{}
-	for _, dish := range m.Dishes {
 		dishIDs = append(dishIDs, dish.ID)
 		for _, item := range dish.PlainItems {
 			itemIDs = append(itemIDs, item.ID)
@@ -642,53 +622,15 @@ func validateSavedMeal(m *SavedMeal) error {
 		return fmt.Errorf("%w: saved meal notes are too long", ErrInvalidMeal)
 	}
 
-	if len(m.Dishes) > MaximumDishesCount {
-		return fmt.Errorf("%w: too many dishes", ErrInvalidMeal)
-	}
+	return validateDishes("saved meal", len(m.Dishes), func(i int) (Dish, error) {
+		saved := &m.Dishes[i]
+		dish := saved.occurrence()
+		dish.ID = saved.ID
+		err := validateDish(&dish)
+		saved.DisplayName, saved.Notes = dish.DisplayName, dish.Notes
 
-	if len(m.Dishes) == 0 {
-		return fmt.Errorf("%w: a saved meal needs at least one dish", ErrInvalidMeal)
-	}
-
-	for i := range m.Dishes {
-		d := &m.Dishes[i]
-		d.DisplayName = strings.TrimSpace(d.DisplayName)
-		d.Notes = strings.TrimSpace(d.Notes)
-
-		if d.DisplayName == "" {
-			return fmt.Errorf("%w: dish name is required", ErrInvalidMeal)
-		}
-
-		if len([]rune(d.DisplayName)) > MaximumDishName {
-			return fmt.Errorf("%w: dish name is too long", ErrInvalidMeal)
-		}
-
-		if len([]rune(d.Notes)) > MaximumDishNotes {
-			return fmt.Errorf("%w: dish notes are too long", ErrInvalidMeal)
-		}
-
-		if d.Scale != nil {
-			if err := validatePositiveRational(*d.Scale); err != nil {
-				return fmt.Errorf("%w: %w", ErrInvalidMeal, err)
-			}
-		}
-
-		// Planning a saved meal validates its dishes as a planned meal does, so
-		// anything saved must also be plannable.
-		if err := validatePlainItems(d.EntryID, d.PlainItems); err != nil {
-			return err
-		}
-	}
-
-	dishIDs, itemIDs := []string{}, []string{}
-	for _, dish := range m.Dishes {
-		dishIDs = append(dishIDs, dish.ID)
-		for _, item := range dish.PlainItems {
-			itemIDs = append(itemIDs, item.ID)
-		}
-	}
-
-	return distinctIdentities(dishIDs, itemIDs)
+		return dish, err
+	})
 }
 
 func validatePositiveRational(r recipe.Rational) error {

@@ -24,22 +24,14 @@ const (
 
 // GetOrganization returns a recipe's local classifications and user state.
 func (s *Service) GetOrganization(ctx context.Context, recipeID string) (Organization, error) {
-	repository := s.repository
-
-	organization, err := repository.GetOrganization(ctx, strings.TrimSpace(recipeID), principalUserID(ctx))
-	if err != nil {
-		return Organization{}, fmt.Errorf("get recipe organization: %w", err)
-	}
-
-	return organization, nil
+	organization, err := s.repository.GetOrganization(ctx, strings.TrimSpace(recipeID), principalUserID(ctx))
+	return organizationResult(organization, err, "get recipe organization")
 }
 
 // ReplaceOrganization writes recipe organization and any book-membership
 // changes as one operation. Either every named aggregate advances or none of
 // them does, so a partly saved curation cannot be observed.
 func (s *Service) ReplaceOrganization(ctx context.Context, recipeID string, expectedRevision uint64, replacement Organization, membership []BookMembershipChange) (Organization, error) {
-	repository := s.repository
-
 	if expectedRevision == 0 {
 		return Organization{}, errors.New("expected organization revision is required")
 	}
@@ -54,12 +46,9 @@ func (s *Service) ReplaceOrganization(ctx context.Context, recipeID string, expe
 		return Organization{}, err
 	}
 
-	result, err := repository.ReplaceOrganization(ctx, string(replacement.EntryID), principalUserID(ctx), expectedRevision, replacement, membership, s.now().UTC())
-	if err != nil {
-		return Organization{}, fmt.Errorf("replace recipe organization: %w", err)
-	}
+	result, err := s.repository.ReplaceOrganization(ctx, string(replacement.EntryID), principalUserID(ctx), expectedRevision, replacement, membership, s.now().UTC())
 
-	return result, nil
+	return organizationResult(result, err, "replace recipe organization")
 }
 
 func (s *Service) prepareBookMembership(changes []BookMembershipChange) ([]BookMembershipChange, error) {
@@ -106,8 +95,6 @@ func (s *Service) prepareBookMembership(changes []BookMembershipChange) ([]BookM
 
 // CreateBook validates collection metadata and assigns its first revision and identity.
 func (s *Service) CreateBook(ctx context.Context, book Book) (Book, error) {
-	repository := s.repository
-
 	id, err := s.newTypedID("b")
 	if err != nil {
 		return Book{}, fmt.Errorf("generate book ID: %w", err)
@@ -123,46 +110,29 @@ func (s *Service) CreateBook(ctx context.Context, book Book) (Book, error) {
 	book.CreatedAt = now
 
 	book.UpdatedAt = now
-	if err := repository.CreateBook(ctx, book); err != nil {
+	if err := s.repository.CreateBook(ctx, book); err != nil {
 		return Book{}, fmt.Errorf("create book: %w", err)
 	}
 
-	created, err := repository.GetBook(ctx, book.ID, StateActive)
-	if err != nil {
-		return Book{}, fmt.Errorf("read created book: %w", err)
-	}
+	created, err := s.repository.GetBook(ctx, book.ID, StateActive)
 
-	return created, nil
+	return organizationResult(created, err, "read created book")
 }
 
 // GetBook returns an active book with its ordered contents.
 func (s *Service) GetBook(ctx context.Context, id string) (Book, error) {
-	repository := s.repository
-
-	book, err := repository.GetBook(ctx, strings.TrimSpace(id), StateActive)
-	if err != nil {
-		return Book{}, fmt.Errorf("get book: %w", err)
-	}
-
-	return book, nil
+	book, err := s.repository.GetBook(ctx, strings.TrimSpace(id), StateActive)
+	return organizationResult(book, err, "get book")
 }
 
 // GetTrashedBook returns a book retained in trash.
 func (s *Service) GetTrashedBook(ctx context.Context, id string) (Book, error) {
-	repository := s.repository
-
-	book, err := repository.GetBook(ctx, strings.TrimSpace(id), StateTrash)
-	if err != nil {
-		return Book{}, fmt.Errorf("get trashed book: %w", err)
-	}
-
-	return book, nil
+	book, err := s.repository.GetBook(ctx, strings.TrimSpace(id), StateTrash)
+	return organizationResult(book, err, "get trashed book")
 }
 
 // ListBooks returns a bounded page of book summaries and the total count in that state.
 func (s *Service) ListBooks(ctx context.Context, options BookListOptions) ([]BookListItem, int, error) {
-	repository := s.repository
-
 	if options.Limit <= 0 || options.Limit > 200 || options.Offset < 0 {
 		return nil, 0, invalidOrganization("book list pagination is invalid")
 	}
@@ -175,12 +145,12 @@ func (s *Service) ListBooks(ctx context.Context, options BookListOptions) ([]Boo
 		return nil, 0, invalidOrganization("book state must be active or trash")
 	}
 
-	books, err := repository.ListBooks(ctx, options)
+	books, err := s.repository.ListBooks(ctx, options)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list books: %w", err)
 	}
 
-	total, err := repository.CountBooks(ctx, options.State)
+	total, err := s.repository.CountBooks(ctx, options.State)
 	if err != nil {
 		return nil, 0, fmt.Errorf("count books: %w", err)
 	}
@@ -190,19 +160,12 @@ func (s *Service) ListBooks(ctx context.Context, options BookListOptions) ([]Boo
 
 // ListBookSourceRecipes returns recipes whose provenance names this publication.
 func (s *Service) ListBookSourceRecipes(ctx context.Context, id string) ([]BookSourceRecipe, error) {
-	repository := s.repository
-
-	recipes, err := repository.ListBookSourceRecipes(ctx, strings.TrimSpace(id))
-	if err != nil {
-		return nil, fmt.Errorf("list book source recipes: %w", err)
-	}
-
-	return recipes, nil
+	recipes, err := s.repository.ListBookSourceRecipes(ctx, strings.TrimSpace(id))
+	return organizationResult(recipes, err, "list book source recipes")
 }
 
 // ReplaceBook validates new contents and advances the expected book revision.
 func (s *Service) ReplaceBook(ctx context.Context, id string, expectedRevision uint64, book Book) (Book, error) {
-	repository := s.repository
 	book.ID = strings.TrimSpace(id)
 
 	if expectedRevision == 0 {
@@ -215,23 +178,18 @@ func (s *Service) ReplaceBook(ctx context.Context, id string, expectedRevision u
 
 	book.UpdatedAt = s.now().UTC()
 
-	result, err := repository.ReplaceBook(ctx, expectedRevision, book)
-	if err != nil {
-		return Book{}, fmt.Errorf("replace book: %w", err)
-	}
+	result, err := s.repository.ReplaceBook(ctx, expectedRevision, book)
 
-	return result, nil
+	return organizationResult(result, err, "replace book")
 }
 
 // DeleteBook moves an active book to recoverable trash at its expected revision.
 func (s *Service) DeleteBook(ctx context.Context, id string, expectedRevision uint64) error {
-	repository := s.repository
-
 	if expectedRevision == 0 {
 		return errors.New("expected book revision is required")
 	}
 
-	if _, err := repository.ReviseBookState(ctx, strings.TrimSpace(id), expectedRevision, StateActive, StateTrash, RevisionMetadata{Cause: RevisionCauseTrash}, s.now().UTC()); err != nil {
+	if _, err := s.repository.ReviseBookState(ctx, strings.TrimSpace(id), expectedRevision, StateActive, StateTrash, RevisionMetadata{Cause: RevisionCauseTrash}, s.now().UTC()); err != nil {
 		return fmt.Errorf("move book to trash: %w", err)
 	}
 
@@ -244,9 +202,7 @@ func (s *Service) RestoreBook(ctx context.Context, id string, expectedRevision u
 		return Book{}, errors.New("expected book revision is required")
 	}
 
-	repository := s.repository
-
-	return repository.ReviseBookState(ctx, strings.TrimSpace(id), expectedRevision, StateTrash, StateActive, RevisionMetadata{Cause: RevisionCauseRestore, SourceRevision: new(expectedRevision)}, s.now().UTC())
+	return s.repository.ReviseBookState(ctx, strings.TrimSpace(id), expectedRevision, StateTrash, StateActive, RevisionMetadata{Cause: RevisionCauseRestore, SourceRevision: new(expectedRevision)}, s.now().UTC())
 }
 
 // GetBookRevision returns one immutable book snapshot.
@@ -255,14 +211,9 @@ func (s *Service) GetBookRevision(ctx context.Context, id string, revision uint6
 		return BookRevision{}, ErrNotFound
 	}
 
-	repository := s.repository
+	result, err := s.repository.GetBookRevision(ctx, strings.TrimSpace(id), revision)
 
-	result, err := repository.GetBookRevision(ctx, strings.TrimSpace(id), revision)
-	if err != nil {
-		return BookRevision{}, fmt.Errorf("get book revision: %w", err)
-	}
-
-	return result, nil
+	return organizationResult(result, err, "get book revision")
 }
 
 // ListBookRevisions returns a bounded page of book history summaries.
@@ -271,9 +222,7 @@ func (s *Service) ListBookRevisions(ctx context.Context, id string, options Revi
 		return nil, invalidOrganization("book revision pagination is invalid")
 	}
 
-	repository := s.repository
-
-	return repository.ListBookRevisions(ctx, strings.TrimSpace(id), options)
+	return s.repository.ListBookRevisions(ctx, strings.TrimSpace(id), options)
 }
 
 // RestoreBookRevision restores a historical snapshot as a new book revision.
@@ -282,9 +231,7 @@ func (s *Service) RestoreBookRevision(ctx context.Context, id string, sourceRevi
 		return Book{}, errors.New("source and expected book revisions are required")
 	}
 
-	repository := s.repository
-
-	revision, err := repository.GetBookRevision(ctx, strings.TrimSpace(id), sourceRevision)
+	revision, err := s.repository.GetBookRevision(ctx, strings.TrimSpace(id), sourceRevision)
 	if err != nil {
 		return Book{}, fmt.Errorf("get book revision for restore: %w", err)
 	}
@@ -294,7 +241,7 @@ func (s *Service) RestoreBookRevision(ctx context.Context, id string, sourceRevi
 		return Book{}, err
 	}
 
-	return repository.RestoreBookRevision(ctx, strings.TrimSpace(id), sourceRevision, expectedRevision, RevisionMetadata{Cause: RevisionCauseRestore, SourceRevision: new(sourceRevision)}, s.now().UTC())
+	return s.repository.RestoreBookRevision(ctx, strings.TrimSpace(id), sourceRevision, expectedRevision, RevisionMetadata{Cause: RevisionCauseRestore, SourceRevision: new(sourceRevision)}, s.now().UTC())
 }
 
 // PurgeBook permanently removes a book after checking its expected revision.
@@ -303,8 +250,7 @@ func (s *Service) PurgeBook(ctx context.Context, id string, expectedRevision uin
 		return errors.New("expected book revision is required")
 	}
 
-	repository := s.repository
-	if err := repository.PurgeBook(ctx, strings.TrimSpace(id), expectedRevision, s.now().UTC()); err != nil {
+	if err := s.repository.PurgeBook(ctx, strings.TrimSpace(id), expectedRevision, s.now().UTC()); err != nil {
 		return fmt.Errorf("purge book: %w", err)
 	}
 
@@ -313,8 +259,6 @@ func (s *Service) PurgeBook(ctx context.Context, id string, expectedRevision uin
 
 // CreateSavedView validates and stores a reusable search under a new identity.
 func (s *Service) CreateSavedView(ctx context.Context, view SavedView) (SavedView, error) {
-	repository := s.repository
-
 	id, err := s.newTypedID("v")
 	if err != nil {
 		return SavedView{}, fmt.Errorf("generate saved view ID: %w", err)
@@ -331,7 +275,7 @@ func (s *Service) CreateSavedView(ctx context.Context, view SavedView) (SavedVie
 	view.CreatedAt = now
 
 	view.UpdatedAt = now
-	if err := repository.CreateSavedView(ctx, view); err != nil {
+	if err := s.repository.CreateSavedView(ctx, view); err != nil {
 		return SavedView{}, fmt.Errorf("create saved view: %w", err)
 	}
 
@@ -340,31 +284,18 @@ func (s *Service) CreateSavedView(ctx context.Context, view SavedView) (SavedVie
 
 // GetSavedView returns a stored search and ordering by identity.
 func (s *Service) GetSavedView(ctx context.Context, id string) (SavedView, error) {
-	repository := s.repository
-
-	view, err := repository.GetSavedView(ctx, strings.TrimSpace(id))
-	if err != nil {
-		return SavedView{}, fmt.Errorf("get saved view: %w", err)
-	}
-
-	return view, nil
+	view, err := s.repository.GetSavedView(ctx, strings.TrimSpace(id))
+	return organizationResult(view, err, "get saved view")
 }
 
 // ListSavedViews returns the library's reusable searches.
 func (s *Service) ListSavedViews(ctx context.Context) ([]SavedView, error) {
-	repository := s.repository
-
-	views, err := repository.ListSavedViews(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("list saved views: %w", err)
-	}
-
-	return views, nil
+	views, err := s.repository.ListSavedViews(ctx)
+	return organizationResult(views, err, "list saved views")
 }
 
 // ReplaceSavedView validates a stored search change against its expected revision.
 func (s *Service) ReplaceSavedView(ctx context.Context, id string, expectedRevision uint64, view SavedView) (SavedView, error) {
-	repository := s.repository
 	view.ID = strings.TrimSpace(id)
 
 	if expectedRevision == 0 {
@@ -378,23 +309,18 @@ func (s *Service) ReplaceSavedView(ctx context.Context, id string, expectedRevis
 	view.Sort, _ = normalizeListSort(view.Sort)
 	view.UpdatedAt = s.now().UTC()
 
-	result, err := repository.ReplaceSavedView(ctx, expectedRevision, view)
-	if err != nil {
-		return SavedView{}, fmt.Errorf("replace saved view: %w", err)
-	}
+	result, err := s.repository.ReplaceSavedView(ctx, expectedRevision, view)
 
-	return result, nil
+	return organizationResult(result, err, "replace saved view")
 }
 
 // DeleteSavedView removes a stored search after checking its expected revision.
 func (s *Service) DeleteSavedView(ctx context.Context, id string, expectedRevision uint64) error {
-	repository := s.repository
-
 	if expectedRevision == 0 {
 		return errors.New("expected saved view revision is required")
 	}
 
-	if err := repository.DeleteSavedView(ctx, strings.TrimSpace(id), expectedRevision); err != nil {
+	if err := s.repository.DeleteSavedView(ctx, strings.TrimSpace(id), expectedRevision); err != nil {
 		return fmt.Errorf("delete saved view: %w", err)
 	}
 
@@ -699,3 +625,12 @@ func (*Service) newTypedID(prefix string) (string, error) {
 }
 
 var _ = time.Time{}
+
+func organizationResult[T any](result T, err error, operation string) (T, error) {
+	if err != nil {
+		var zero T
+		return zero, fmt.Errorf("%s: %w", operation, err)
+	}
+
+	return result, nil
+}

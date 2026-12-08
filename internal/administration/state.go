@@ -1,6 +1,7 @@
 package administration
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"database/sql"
@@ -8,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -52,28 +54,14 @@ func inspectState(ctx context.Context, path string) (StateReport, error) {
 		return state, fmt.Errorf("inspect tenant identity: %w", err)
 	}
 
-	rows, err := db.QueryContext(ctx, `SELECT DISTINCT secret_ref FROM webhook_subscriptions WHERE deleted_at=0 ORDER BY secret_ref`)
-	if err != nil {
-		return state, fmt.Errorf("inspect webhook key references: %w", err)
-	}
-
-	defer rows.Close()
-
-	for rows.Next() {
-		var ref string
-		if err := rows.Scan(&ref); err != nil {
-			return state, fmt.Errorf("read webhook key reference: %w", err)
-		}
-
+	err = walkWebhookReferences(ctx, db, func(ref string) error {
 		state.WebhookSecrets = append(state.WebhookSecrets, ref)
-	}
-
-	err = rows.Err()
-	_ = rows.Close()
-
+		return nil
+	})
 	if err != nil {
-		return state, fmt.Errorf("read webhook references: %w", err)
+		return state, err
 	}
+
 	// Application tables exclude derived search indexes and the migration ledger.
 	for _, table := range []string{
 		"users", "identities", "auth_providers", "libraries", "library_memberships", "library_recipes", "library_assets", "user_preferences", "instance_settings", "instance_identity", "hosting_tenant", "hosting_member_operations", "hosting_member_revocations",
@@ -92,6 +80,31 @@ func inspectState(ctx context.Context, path string) (StateReport, error) {
 	}
 
 	return state, nil
+}
+
+func walkWebhookReferences(ctx context.Context, db *sql.DB, visit func(string) error) error {
+	rows, err := db.QueryContext(ctx, `SELECT DISTINCT secret_ref FROM webhook_subscriptions WHERE deleted_at=0 ORDER BY secret_ref`)
+	if err != nil {
+		return fmt.Errorf("inspect webhook key references: %w", err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var ref string
+		if err := rows.Scan(&ref); err != nil {
+			return fmt.Errorf("read webhook key reference: %w", err)
+		}
+
+		if err := visit(ref); err != nil {
+			return err
+		}
+	}
+
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("read webhook references: %w", err)
+	}
+
+	return nil
 }
 
 func inspectTable(ctx context.Context, db *sql.DB, table string) (TableState, error) {
@@ -148,20 +161,56 @@ func VerifyWebhookSecrets(state StateReport, directory string) error {
 	defer root.Close()
 
 	for _, ref := range state.WebhookSecrets {
-		if ref == "" || filepath.Base(ref) != ref || ref == "." || ref == ".." {
-			return errors.New("invalid webhook key reference")
-		}
-
-		info, err := root.Lstat(ref)
-		if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0o077 != 0 {
-			return errors.New("required webhook signing key is missing or unprotected; restore the key or rotate the subscription")
-		}
-
-		key, err := root.ReadFile(ref)
-		if err != nil || !strings.HasPrefix(string(key), "whsec_") || len(key) < 32 {
-			return errors.New("required webhook signing key is invalid; restore the key or rotate the subscription")
+		if _, err := readWebhookKey(context.Background(), root, ref, 0); err != nil {
+			return err
 		}
 	}
 
 	return nil
+}
+
+func readWebhookKey(ctx context.Context, root *os.Root, ref string, limit int64) ([]byte, error) {
+	if ref == "" || filepath.Base(ref) != ref || ref == "." || ref == ".." {
+		return nil, errors.New("invalid webhook key reference")
+	}
+
+	info, err := root.Lstat(ref)
+	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0o077 != 0 {
+		return nil, errors.New("required webhook signing key is missing or unprotected; restore the key or rotate the subscription")
+	}
+
+	if limit > 0 && info.Size() > limit {
+		return nil, errors.New("snapshot webhook key is oversized")
+	}
+
+	file, err := root.Open(ref)
+	if err != nil {
+		return nil, fmt.Errorf("open webhook signing key: %w", err)
+	}
+	defer file.Close()
+
+	opened, err := file.Stat()
+	if err != nil || !os.SameFile(info, opened) {
+		return nil, errors.New("webhook signing key changed during read")
+	}
+
+	var reader io.Reader = contextReader{ctx: ctx, reader: file}
+	if limit > 0 {
+		reader = io.LimitReader(reader, limit+1)
+	}
+
+	key, err := io.ReadAll(reader)
+	if err != nil {
+		return nil, fmt.Errorf("read webhook signing key: %w", err)
+	}
+
+	if limit > 0 && int64(len(key)) > limit {
+		return nil, errors.New("snapshot webhook key is oversized")
+	}
+
+	if !bytes.HasPrefix(key, []byte("whsec_")) || len(key) < 32 {
+		return nil, errors.New("required webhook signing key is invalid; restore the key or rotate the subscription")
+	}
+
+	return key, nil
 }

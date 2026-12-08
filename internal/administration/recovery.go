@@ -388,10 +388,8 @@ func stageRestoreKeys(ctx context.Context, opened *Opened, stagedDatabase, datab
 		return "", errors.New("webhook signing keys and asset targets must not overlap")
 	}
 
-	if existing, err := os.ReadDir(keys); err == nil && len(existing) > 0 {
-		return "", errors.New("webhook signing key directory already holds keys")
-	} else if err != nil && !errors.Is(err, os.ErrNotExist) {
-		return "", fmt.Errorf("inspect webhook signing keys: %w", err)
+	if err := checkEmptyKeyDirectory(keys); err != nil {
+		return "", err
 	}
 
 	state, err := inspectState(ctx, stagedDatabase)
@@ -425,15 +423,7 @@ func stageRestoreKeys(ctx context.Context, opened *Opened, stagedDatabase, datab
 	}
 
 	for _, entry := range entries {
-		file, err := os.Open(filepath.Join(keyStaging, entry.Name())) //nolint:gosec // Key names come from the verified backup in private staging.
-		if err != nil {
-			return "", fmt.Errorf("open staged key: %w", err)
-		}
-
-		syncErr := file.Sync()
-
-		closeErr := file.Close()
-		if err := errors.Join(syncErr, closeErr); err != nil {
+		if err := syncFile(filepath.Join(keyStaging, entry.Name())); err != nil {
 			return "", fmt.Errorf("sync staged key: %w", err)
 		}
 	}
@@ -1016,9 +1006,8 @@ func syncFile(path string) error {
 	if err != nil {
 		return fmt.Errorf("open file for sync: %w", err)
 	}
-	defer handle.Close()
 
-	if err := handle.Sync(); err != nil {
+	if err := errors.Join(handle.Sync(), handle.Close()); err != nil {
 		return fmt.Errorf("sync file: %w", err)
 	}
 

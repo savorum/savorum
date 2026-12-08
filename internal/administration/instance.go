@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/savorum/savorum/internal/storage/filepolicy"
+	"github.com/savorum/savorum/internal/storage/stagedfile"
 	"golang.org/x/sys/unix"
 )
 
@@ -400,38 +401,14 @@ func reservePreviousPath(target string) (string, bool, error) {
 }
 
 func writeRestoreJournal(path string, journal restoreJournal, policy filepolicy.Policy) error {
-	temporary, err := os.CreateTemp(filepath.Dir(path), ".savorum-restore-journal-*")
+	err := stagedfile.Write(path, policy.FileMode(), func(file *os.File) error {
+		encoder := json.NewEncoder(file)
+		encoder.SetIndent("", "  ")
+
+		return encoder.Encode(journal)
+	}, os.Rename)
 	if err != nil {
-		return fmt.Errorf("create restore journal: %w", err)
-	}
-
-	temporaryPath := temporary.Name()
-	defer func() { _ = os.Remove(temporaryPath) }()
-
-	if err := temporary.Chmod(policy.FileMode()); err != nil {
-		_ = temporary.Close()
-		return fmt.Errorf("secure restore journal: %w", err)
-	}
-
-	encoder := json.NewEncoder(temporary)
-	encoder.SetIndent("", "  ")
-
-	if err := encoder.Encode(journal); err != nil {
-		_ = temporary.Close()
 		return fmt.Errorf("write restore journal: %w", err)
-	}
-
-	if err := temporary.Sync(); err != nil {
-		_ = temporary.Close()
-		return fmt.Errorf("sync restore journal: %w", err)
-	}
-
-	if err := temporary.Close(); err != nil {
-		return fmt.Errorf("close restore journal: %w", err)
-	}
-
-	if err := os.Rename(temporaryPath, path); err != nil {
-		return fmt.Errorf("publish restore journal: %w", err)
 	}
 
 	return syncDirectory(filepath.Dir(path))

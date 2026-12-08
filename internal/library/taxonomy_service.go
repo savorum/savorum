@@ -5,12 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 )
 
 // CreateTag validates and stores a reusable label under a new identity.
 func (s *Service) CreateTag(ctx context.Context, tag Tag) (Tag, error) {
-	repository := s.repository
-
 	id, err := s.newTypedID("t")
 	if err != nil {
 		return Tag{}, fmt.Errorf("generate tag ID: %w", err)
@@ -24,7 +23,7 @@ func (s *Service) CreateTag(ctx context.Context, tag Tag) (Tag, error) {
 	now := s.now().UTC()
 
 	tag.Revision, tag.CreatedAt, tag.UpdatedAt = 1, now, now
-	if err := repository.CreateTag(ctx, tag); err != nil {
+	if err := s.repository.CreateTag(ctx, tag); err != nil {
 		return Tag{}, fmt.Errorf("create tag: %w", err)
 	}
 
@@ -33,26 +32,14 @@ func (s *Service) CreateTag(ctx context.Context, tag Tag) (Tag, error) {
 
 // GetTag returns a reusable label by identity.
 func (s *Service) GetTag(ctx context.Context, id string) (Tag, error) {
-	repository := s.repository
-
-	tag, err := repository.GetTag(ctx, strings.TrimSpace(id))
-	if err != nil {
-		return Tag{}, fmt.Errorf("get tag: %w", err)
-	}
-
-	return tag, nil
+	tag, err := s.repository.GetTag(ctx, strings.TrimSpace(id))
+	return organizationResult(tag, err, "get tag")
 }
 
 // ListTags returns the library's reusable labels.
 func (s *Service) ListTags(ctx context.Context) ([]Tag, error) {
-	repository := s.repository
-
-	tags, err := repository.ListTags(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("list tags: %w", err)
-	}
-
-	return tags, nil
+	tags, err := s.repository.ListTags(ctx)
+	return organizationResult(tags, err, "list tags")
 }
 
 // ReplaceTag validates changes to a label against its expected revision.
@@ -61,19 +48,14 @@ func (s *Service) ReplaceTag(ctx context.Context, id string, expectedRevision ui
 		return Tag{}, errors.New("expected tag revision is required")
 	}
 
-	repository := s.repository
-
 	tag.ID, tag.UpdatedAt = strings.TrimSpace(id), s.now().UTC()
 	if err := validateTag(&tag); err != nil {
 		return Tag{}, err
 	}
 
-	result, err := repository.ReplaceTag(ctx, expectedRevision, tag)
-	if err != nil {
-		return Tag{}, fmt.Errorf("replace tag: %w", err)
-	}
+	result, err := s.repository.ReplaceTag(ctx, expectedRevision, tag)
 
-	return result, nil
+	return organizationResult(result, err, "replace tag")
 }
 
 // DeleteTag removes a label and its assignments after checking its expected revision.
@@ -82,8 +64,7 @@ func (s *Service) DeleteTag(ctx context.Context, id string, expectedRevision uin
 		return errors.New("expected tag revision is required")
 	}
 
-	repository := s.repository
-	if err := repository.DeleteTag(ctx, strings.TrimSpace(id), expectedRevision, s.now().UTC()); err != nil {
+	if err := s.repository.DeleteTag(ctx, strings.TrimSpace(id), expectedRevision, s.now().UTC()); err != nil {
 		return fmt.Errorf("delete tag: %w", err)
 	}
 
@@ -92,27 +73,11 @@ func (s *Service) DeleteTag(ctx context.Context, id string, expectedRevision uin
 
 // MergeTag moves a label's assignments to another label and removes the source.
 func (s *Service) MergeTag(ctx context.Context, id string, expectedRevision uint64, targetID string) error {
-	if expectedRevision == 0 {
-		return errors.New("expected tag revision is required")
-	}
-
-	id, targetID = strings.TrimSpace(id), strings.TrimSpace(targetID)
-	if id == "" || targetID == "" || id == targetID {
-		return invalidOrganization("tag merge requires a different target tag")
-	}
-
-	repository := s.repository
-	if err := repository.MergeTag(ctx, id, expectedRevision, targetID, s.now().UTC()); err != nil {
-		return fmt.Errorf("merge tag: %w", err)
-	}
-
-	return nil
+	return s.mergeClassification(ctx, "tag", id, expectedRevision, targetID, s.repository.MergeTag)
 }
 
 // CreateFacet validates and stores a classification value under a new identity.
 func (s *Service) CreateFacet(ctx context.Context, facet Facet) (Facet, error) {
-	repository := s.repository
-
 	id, err := s.newTypedID("f")
 	if err != nil {
 		return Facet{}, fmt.Errorf("generate facet ID: %w", err)
@@ -126,7 +91,7 @@ func (s *Service) CreateFacet(ctx context.Context, facet Facet) (Facet, error) {
 	now := s.now().UTC()
 
 	facet.Revision, facet.CreatedAt, facet.UpdatedAt = 1, now, now
-	if err := repository.CreateFacet(ctx, facet); err != nil {
+	if err := s.repository.CreateFacet(ctx, facet); err != nil {
 		return Facet{}, fmt.Errorf("create facet: %w", err)
 	}
 
@@ -135,14 +100,8 @@ func (s *Service) CreateFacet(ctx context.Context, facet Facet) (Facet, error) {
 
 // GetFacet returns a classification value by identity.
 func (s *Service) GetFacet(ctx context.Context, id string) (Facet, error) {
-	repository := s.repository
-
-	facet, err := repository.GetFacet(ctx, strings.TrimSpace(id))
-	if err != nil {
-		return Facet{}, fmt.Errorf("get facet: %w", err)
-	}
-
-	return facet, nil
+	facet, err := s.repository.GetFacet(ctx, strings.TrimSpace(id))
+	return organizationResult(facet, err, "get facet")
 }
 
 // ListFacets returns classification values, optionally restricted to one category.
@@ -151,14 +110,9 @@ func (s *Service) ListFacets(ctx context.Context, kind FacetKind) ([]Facet, erro
 		return nil, invalidOrganization("facet kind must be course, cuisine, method, or dietary")
 	}
 
-	repository := s.repository
+	facets, err := s.repository.ListFacets(ctx, kind)
 
-	facets, err := repository.ListFacets(ctx, kind)
-	if err != nil {
-		return nil, fmt.Errorf("list facets: %w", err)
-	}
-
-	return facets, nil
+	return organizationResult(facets, err, "list facets")
 }
 
 // ReplaceFacet validates changes to a classification value against its expected revision.
@@ -167,19 +121,14 @@ func (s *Service) ReplaceFacet(ctx context.Context, id string, expectedRevision 
 		return Facet{}, errors.New("expected facet revision is required")
 	}
 
-	repository := s.repository
-
 	facet.ID, facet.UpdatedAt = strings.TrimSpace(id), s.now().UTC()
 	if err := validateFacet(&facet); err != nil {
 		return Facet{}, err
 	}
 
-	result, err := repository.ReplaceFacet(ctx, expectedRevision, facet)
-	if err != nil {
-		return Facet{}, fmt.Errorf("replace facet: %w", err)
-	}
+	result, err := s.repository.ReplaceFacet(ctx, expectedRevision, facet)
 
-	return result, nil
+	return organizationResult(result, err, "replace facet")
 }
 
 // DeleteFacet removes a classification value and its assignments at the expected revision.
@@ -188,8 +137,7 @@ func (s *Service) DeleteFacet(ctx context.Context, id string, expectedRevision u
 		return errors.New("expected facet revision is required")
 	}
 
-	repository := s.repository
-	if err := repository.DeleteFacet(ctx, strings.TrimSpace(id), expectedRevision, s.now().UTC()); err != nil {
+	if err := s.repository.DeleteFacet(ctx, strings.TrimSpace(id), expectedRevision, s.now().UTC()); err != nil {
 		return fmt.Errorf("delete facet: %w", err)
 	}
 
@@ -198,21 +146,7 @@ func (s *Service) DeleteFacet(ctx context.Context, id string, expectedRevision u
 
 // MergeFacet moves assignments to another classification value and removes the source.
 func (s *Service) MergeFacet(ctx context.Context, id string, expectedRevision uint64, targetID string) error {
-	if expectedRevision == 0 {
-		return errors.New("expected facet revision is required")
-	}
-
-	id, targetID = strings.TrimSpace(id), strings.TrimSpace(targetID)
-	if id == "" || targetID == "" || id == targetID {
-		return invalidOrganization("facet merge requires a different target facet")
-	}
-
-	repository := s.repository
-	if err := repository.MergeFacet(ctx, id, expectedRevision, targetID, s.now().UTC()); err != nil {
-		return fmt.Errorf("merge facet: %w", err)
-	}
-
-	return nil
+	return s.mergeClassification(ctx, "facet", id, expectedRevision, targetID, s.repository.MergeFacet)
 }
 
 func validateTag(tag *Tag) error {
@@ -243,4 +177,21 @@ func validateFacet(facet *Facet) error {
 
 func validFacetKind(kind FacetKind) bool {
 	return kind == FacetCourse || kind == FacetCuisine || kind == FacetMethod || kind == FacetDietary
+}
+
+func (s *Service) mergeClassification(ctx context.Context, noun, id string, revision uint64, targetID string, merge func(context.Context, string, uint64, string, time.Time) error) error {
+	if revision == 0 {
+		return fmt.Errorf("expected %s revision is required", noun)
+	}
+
+	id, targetID = strings.TrimSpace(id), strings.TrimSpace(targetID)
+	if id == "" || targetID == "" || id == targetID {
+		return invalidOrganization(noun + " merge requires a different target " + noun)
+	}
+
+	if err := merge(ctx, id, revision, targetID, s.now().UTC()); err != nil {
+		return fmt.Errorf("merge %s: %w", noun, err)
+	}
+
+	return nil
 }
