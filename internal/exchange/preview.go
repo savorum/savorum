@@ -37,27 +37,17 @@ var (
 // ImportSeverity is deliberately small and stable so the same diagnostics can
 // later be persisted as import history without translating an adapter's private
 // vocabulary.
-type ImportSeverity string
+type ImportSeverity = importer.Severity
 
-// SeverityInfo and related constants enumerate supported ImportSeverity values.
+// Severity values describe the emphasis of an import diagnostic.
 const (
-	SeverityInfo    ImportSeverity = "info"
-	SeverityWarning ImportSeverity = "warning"
-	SeverityError   ImportSeverity = "error"
+	SeverityInfo    = importer.SeverityInfo
+	SeverityWarning = importer.SeverityWarning
+	SeverityError   = importer.SeverityError
 )
 
-// ImportDiagnostic says what was interpreted, retained imperfectly, or could
-// not be brought in. Area is a presentation-friendly group rather than a path
-// into Savorum's storage schema.
-type ImportDiagnostic struct {
-	Code     string                      `json:"code"`
-	Class    importer.DiagnosticClass    `json:"class"`
-	Severity ImportSeverity              `json:"severity"`
-	Area     string                      `json:"area"`
-	Message  string                      `json:"message"`
-	Count    int                         `json:"count"`
-	Targets  []importer.DiagnosticTarget `json:"targets"`
-}
+// ImportDiagnostic describes a source finding in an import preview.
+type ImportDiagnostic = importer.Diagnostic
 
 // ImportPreviewSource identifies the uploaded or remote input that produced a preview item.
 type ImportPreviewSource struct {

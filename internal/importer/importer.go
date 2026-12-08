@@ -205,16 +205,7 @@ type DiagnosticTarget struct {
 
 // ResolutionDescriptor marks a diagnostic occurrence as safely bulk
 // resolvable. Diagnostics without one remain individual review work.
-type ResolutionDescriptor struct {
-	ID               string   `json:"id"`
-	Kind             string   `json:"kind"`
-	AuthoredForm     string   `json:"authored_form"`
-	SourceStart      int      `json:"source_start"`
-	SourceEnd        int      `json:"source_end"`
-	CandidateUnitIDs []string `json:"candidate_unit_ids"`
-	ResolutionKey    string   `json:"resolution_key"`
-	OccurrenceKey    string   `json:"occurrence_key"`
-}
+type ResolutionDescriptor = ingredientparser.Ambiguity
 
 // Diagnostic is the fidelity-report model shared by every adapter and import
 // preview. It records normalization, unsupported content, and actual errors
@@ -493,12 +484,7 @@ func unresolvedIngredientTargets(document recipe.Document) []DiagnosticTarget {
 
 				for _, ambiguity := range parsed.Ambiguities {
 					resolved := target
-					resolved.Resolution = &ResolutionDescriptor{
-						ID: ambiguity.ID, Kind: ambiguity.Kind, AuthoredForm: ambiguity.AuthoredForm,
-						SourceStart: ambiguity.SourceStart, SourceEnd: ambiguity.SourceEnd,
-						CandidateUnitIDs: append([]string(nil), ambiguity.CandidateUnitIDs...),
-						ResolutionKey:    ambiguity.ResolutionKey, OccurrenceKey: ambiguity.OccurrenceKey,
-					}
+					resolved.Resolution = &ambiguity
 					targets = append(targets, resolved)
 				}
 			}

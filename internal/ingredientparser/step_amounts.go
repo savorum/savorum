@@ -1,7 +1,6 @@
 package ingredientparser
 
 import (
-	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -29,32 +28,35 @@ type StepAmount struct {
 // decimal (dot, comma, or Arabic decimal separator), or integer in any decimal script.
 const stepSingleNumber = `(?:[\p{Nd}]+\s+[\p{Nd}]+\s*/\s*[\p{Nd}]+|[\p{Nd}]+\s*[¼½¾⅓⅔⅛⅜⅝⅞]|[\p{Nd}]+\s*/\s*[\p{Nd}]+|[¼½¾⅓⅔⅛⅜⅝⅞]|[\p{Nd}]+(?:[.,٫][\p{Nd}]{1,3})?)`
 
-var (
-	stepSuffixRangePattern = regexp.MustCompile(`(?i)(` + stepSingleNumber + `)(?:\s*(?:-|–|—|~|〜|～|\b(?:to|bis|à|a|al|tot|til|till|do)\b)\s*(` + stepSingleNumber + `))?`)
-	stepPrefixRangePattern = regexp.MustCompile(`(?i)^[\s\p{Zs}]*(` + stepSingleNumber + `)(?:\s*(?:-|–|—|~|〜|～|\b(?:to|bis|à|a|al|tot|til|till|do)\b)\s*(` + stepSingleNumber + `))?`)
-	stepRangeWordPattern   = regexp.MustCompile(`^(?:to|bis|à|a|al|tot|til|till|do)$`)
-)
+// A package size stays fixed when a step is scaled. Some packaging words
+// identify packages in prose without denoting a registry unit.
+var packageContainers = func() map[string]map[string]bool {
+	words := map[string]map[string]bool{
+		"en": {
+			"pouch": true, "pouches": true, "block": true, "blocks": true, "stick": true, "sticks": true,
+			"bar": true, "bars": true, "tube": true, "tubes": true, "container": true, "containers": true,
+		},
+		"de": {"becher": true, "glas": true, "gläser": true},
+		"fr": {"boîte": true, "boîtes": true, "boite": true, "boites": true},
+	}
 
-// packageContainers names container words that turn a preceding measure into a
-// package size ("14 oz can", "400 g Dose"), which scaling must not alter.
-var packageContainers = map[string]bool{
-	"can": true, "cans": true, "tin": true, "tins": true,
-	"jar": true, "jars": true, "package": true, "packages": true, "pkg": true,
-	"box": true, "boxes": true, "bag": true, "bags": true,
-	"bottle": true, "bottles": true, "packet": true, "packets": true,
-	"pouch": true, "pouches": true, "block": true, "blocks": true,
-	"stick": true, "sticks": true, "bar": true, "bars": true,
-	"tube": true, "tubes": true, "carton": true, "cartons": true,
-	"container": true, "containers": true,
-	"dose": true, "dosen": true, "packung": true, "packungen": true,
-	"becher": true, "glas": true, "gläser": true, "päckchen": true,
-	"boîte": true, "boîtes": true, "boite": true, "boites": true,
-	"sachet": true, "sachets": true, "paquet": true, "paquets": true,
-	"lata": true, "latas": true, "bote": true, "botes": true,
-	"paquete": true, "paquetes": true, "tarro": true, "tarros": true,
-	"barattolo": true, "barattoli": true, "confezione": true, "confezioni": true,
-	"lattina": true, "lattine": true,
-}
+	for _, set := range catalog.AliasSets() {
+		if !containers(set.UnitID) {
+			continue
+		}
+
+		base := grammarLanguage(set.Language)
+		if words[base] == nil {
+			words[base] = make(map[string]bool)
+		}
+
+		for _, form := range set.Forms {
+			words[base][strings.ToLower(form)] = true
+		}
+	}
+
+	return words
+}()
 
 var unspacedPackageContainers = []string{"パック", "缶", "袋", "本", "箱", "瓶"}
 
@@ -219,13 +221,15 @@ func extractStepAmountsFromText(text, locale string, convention units.Convention
 func extractPrefixStepAmounts(text, locale string, convention units.Convention, recipeUnits map[string]bool, grammar *dialect) []byteSpan {
 	var spans []byteSpan
 
-	for index := 0; index < len(text); {
+	endOfMatch := 0
+	for index := range text {
+		if index < endOfMatch {
+			continue
+		}
+
 		if index > 0 {
 			prev, _ := utf8.DecodeLastRuneInString(text[:index])
 			if !grammar.unspaced && (unicode.IsLetter(prev) || unicode.IsDigit(prev)) {
-				_, size := utf8.DecodeRuneInString(text[index:])
-				index += size
-
 				continue
 			}
 		}
@@ -240,9 +244,6 @@ func extractPrefixStepAmounts(text, locale string, convention units.Convention, 
 		}
 
 		if matchedUnit == "" {
-			_, size := utf8.DecodeRuneInString(text[index:])
-			index += size
-
 			continue
 		}
 
@@ -251,25 +252,16 @@ func extractPrefixStepAmounts(text, locale string, convention units.Convention, 
 
 		unitID, ok := resolveStepUnit(matchedUnit, locale, convention, recipeUnits)
 		if !ok {
-			_, size := utf8.DecodeRuneInString(text[index:])
-			index += size
-
 			continue
 		}
 
-		numMatch := stepPrefixRangePattern.FindStringSubmatchIndex(text[unitEnd:])
+		numMatch := grammar.stepPrefix.FindStringSubmatchIndex(text[unitEnd:])
 		if numMatch == nil {
-			_, size := utf8.DecodeRuneInString(text[index:])
-			index += size
-
 			continue
 		}
 
 		end := unitEnd + numMatch[1]
-		if !validAfterStepUnit(text[end:], grammar.unspaced) || followedByContainer(text[end:]) {
-			_, size := utf8.DecodeRuneInString(text[index:])
-			index += size
-
+		if !validAfterStepUnit(text[end:], grammar.unspaced) || grammar.followedByContainer(text[end:]) {
 			continue
 		}
 
@@ -278,9 +270,6 @@ func extractPrefixStepAmounts(text, locale string, convention units.Convention, 
 			sliceSubmatch(text[unitEnd:], numMatch[4], numMatch[5]),
 		)
 		if !valid {
-			_, size := utf8.DecodeRuneInString(text[index:])
-			index += size
-
 			continue
 		}
 
@@ -293,7 +282,7 @@ func extractPrefixStepAmounts(text, locale string, convention units.Convention, 
 				Unit:   unitID,
 			},
 		})
-		index = end
+		endOfMatch = end
 	}
 
 	return spans
@@ -302,7 +291,7 @@ func extractPrefixStepAmounts(text, locale string, convention units.Convention, 
 func extractSuffixStepAmounts(text, locale string, convention units.Convention, recipeUnits map[string]bool, grammar *dialect) []byteSpan {
 	var spans []byteSpan
 
-	for _, match := range stepSuffixRangePattern.FindAllStringSubmatchIndex(text, -1) {
+	for _, match := range grammar.stepSuffix.FindAllStringSubmatchIndex(text, -1) {
 		numStart, numEnd := match[0], match[1]
 		if !validBeforeStepNumber(text[:numStart]) {
 			continue
@@ -333,7 +322,7 @@ func extractSuffixStepAmounts(text, locale string, convention units.Convention, 
 			after = text[end:]
 		}
 
-		if !validAfterStepUnit(after, grammar.unspaced) || followedByContainer(after) {
+		if !validAfterStepUnit(after, grammar.unspaced) || grammar.followedByContainer(after) {
 			continue
 		}
 
@@ -417,7 +406,7 @@ func isAbbreviationPeriod(after string) bool {
 	return next != 0 && !unicode.IsUpper(next)
 }
 
-func followedByContainer(after string) bool {
+func (d *dialect) followedByContainer(after string) bool {
 	trimmed := strings.TrimLeftFunc(after, unicode.IsSpace)
 	if trimmed == "" {
 		return false
@@ -438,7 +427,7 @@ func followedByContainer(after string) bool {
 		return false
 	}
 
-	return packageContainers[strings.ToLower(word)]
+	return d.containerWords[strings.ToLower(word)]
 }
 
 func leadingWord(value string) string {
@@ -474,7 +463,7 @@ func matchLeadingStepUnit(rest, locale string, convention units.Convention, reci
 	}
 
 	for _, c := range slices.Backward(candidates) {
-		if stepRangeWordPattern.MatchString(strings.ToLower(c.form)) {
+		if slices.Contains(grammar.rangeWords, strings.ToLower(c.form)) {
 			continue
 		}
 
@@ -635,73 +624,47 @@ func aliasMatchesBaseLanguage(form, locale string) bool {
 	}
 
 	base, _ := tag.Base()
-	folded := strings.ToLower(strings.TrimRight(norm.NFC.String(form), "."))
+
+	return baseLanguageForms[base][aliasLanguageKey(form)]
+}
+
+func aliasLanguageKey(form string) string {
+	return strings.ToLower(strings.TrimRight(norm.NFC.String(form), "."))
+}
+
+var baseLanguageForms = func() map[language.Base]map[string]bool {
+	result := make(map[language.Base]map[string]bool)
 
 	for _, set := range catalog.AliasSets() {
-		setTag, err := language.Parse(set.Language)
-		if err != nil {
-			continue
+		tag := language.MustParse(set.Language)
+
+		base, _ := tag.Base()
+		if result[base] == nil {
+			result[base] = make(map[string]bool)
 		}
 
-		setBase, _ := setTag.Base()
-		if setBase != base {
-			continue
-		}
-
-		for _, candidate := range set.Forms {
-			if strings.ToLower(strings.TrimRight(norm.NFC.String(candidate), ".")) == folded {
-				return true
-			}
+		for _, form := range set.Forms {
+			result[base][aliasLanguageKey(form)] = true
 		}
 	}
 
-	return false
-}
+	return result
+}()
 
 func parseStepAmountPair(first, second string) (recipe.Amount, bool) {
-	minVal, ok := parseStepRational(first)
-	if !ok {
+	normalize := func(value string) string {
+		value = recipetext.NumericText(unicodeFractions.Replace(value))
+		value = strings.Join(strings.Fields(value), " ")
+
+		return strings.ReplaceAll(strings.ReplaceAll(value, " /", "/"), "/ ", "/")
+	}
+
+	amount, ok := measuredAmount("", normalize(first), normalize(second))
+	if !ok || amount.Value != nil && *amount.Value == "0" || amount.Min != nil && *amount.Min == "0" {
 		return recipe.Amount{}, false
 	}
 
-	if strings.TrimSpace(second) == "" {
-		return recipe.Amount{Value: &minVal}, true
-	}
-
-	maxVal, ok := parseStepRational(second)
-	if !ok {
-		return recipe.Amount{}, false
-	}
-
-	minRat, errMin := minVal.Rat()
-
-	maxRat, errMax := maxVal.Rat()
-	if errMin != nil || errMax != nil || maxRat.Cmp(minRat) < 0 {
-		return recipe.Amount{}, false
-	}
-
-	return recipe.Amount{Min: &minVal, Max: &maxVal}, true
-}
-
-func parseStepRational(raw string) (recipe.Rational, bool) {
-	normalized := strings.TrimSpace(recipetext.NumericText(unicodeFractions.Replace(raw)))
-
-	normalized = strings.Join(strings.Fields(normalized), " ")
-	if normalized == "" {
-		return "", false
-	}
-
-	value, ok := rational(normalized)
-	if !ok {
-		return "", false
-	}
-
-	rat, err := value.Rat()
-	if err != nil || rat.Sign() <= 0 {
-		return "", false
-	}
-
-	return value, true
+	return amount, true
 }
 
 func sliceSubmatch(text string, start, end int) string {

@@ -59,11 +59,7 @@ func zipContainsPaprika(ctx context.Context, data []byte) bool {
 		return false
 	}
 
-	if archivepolicy.Preflight(data, 1000, 8<<20) != nil {
-		return false
-	}
-
-	z, e := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	z, e := openNativeArchive(data, 1000)
 	if e != nil {
 		return false
 	}

@@ -12,7 +12,6 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/savorum/savorum/internal/recipe"
-	"github.com/savorum/savorum/internal/recipetext"
 )
 
 // cooklangMetadataKeys are the metadata keys the importer reads.
@@ -170,8 +169,8 @@ func cooklangDuration(value string) *recipe.DurationExpression {
 	parsed, err := time.ParseDuration(strings.ToLower(strings.ReplaceAll(value, " ", "")))
 	if minutes, minutesErr := strconv.ParseUint(value, 10, 16); minutesErr == nil {
 		parsed, err = time.Duration(minutes)*time.Minute, nil
-	} else if words, ok := recipetext.Duration(value); ok {
-		parsed, err = words, nil
+	} else if words := wordDuration(value, value); words != nil {
+		return words
 	}
 
 	switch {

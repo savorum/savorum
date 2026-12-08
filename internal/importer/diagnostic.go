@@ -1,5 +1,7 @@
 package importer
 
+import "slices"
+
 // EffectiveClass supplies the compatibility rule for diagnostics created by
 // older adapters. New producers should state the class directly; old errors,
 // warnings, and information retain their previous meaning.
@@ -60,6 +62,7 @@ func AggregateDiagnostics(values []Diagnostic) []Diagnostic {
 		}
 
 		positions[key] = len(result)
+		value.Targets = slices.Clone(value.Targets)
 		result = append(result, value)
 	}
 

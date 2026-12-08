@@ -112,6 +112,20 @@ func TestExtractStepAmountsAcrossLanguages(t *testing.T) {
 		}
 	})
 
+	t.Run("French range keeps both spaced fractions and ignores a package size", func(t *testing.T) {
+		doc := recipe.Document{Language: "fr", InstructionSections: []recipe.InstructionSection{{Steps: []recipe.Step{{ID: "mix", Text: "Ajouter 1 / 2 à 3 / 4 g de sel et ouvrir une barquette de tomates (250 g barquette)."}}}}}
+
+		spans := ingredientparser.ExtractStepAmounts(doc)["mix"]
+		if len(spans) != 1 {
+			t.Fatalf("step amounts = %+v", spans)
+		}
+
+		a := spans[0].Quantity.Amount
+		if a == nil || a.Min == nil || *a.Min != "1/2" || a.Max == nil || *a.Max != "3/4" {
+			t.Fatalf("amount = %+v", a)
+		}
+	})
+
 	t.Run("japanese prefix units and metric suffix units", func(t *testing.T) {
 		t.Parallel()
 

@@ -1,17 +1,14 @@
 package importer
 
 import (
-	"archive/zip"
 	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"path/filepath"
 	"strings"
 
 	"github.com/savorum/savorum/internal/sref"
-	"github.com/savorum/savorum/internal/sref/archivepolicy"
 	"github.com/savorum/savorum/internal/sref/bundle"
 )
 
@@ -184,12 +181,8 @@ func probeSREFArchive(data []byte) string {
 		return ""
 	}
 
-	if archivepolicy.Preflight(data, 10_002, 8<<20) != nil {
-		return ""
-	}
-
-	archive, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
-	if err != nil || len(archive.File) > 10_002 {
+	archive, err := openNativeArchive(data, 10_002)
+	if err != nil {
 		return ""
 	}
 
@@ -198,15 +191,8 @@ func probeSREFArchive(data []byte) string {
 			continue
 		}
 
-		opened, err := entry.Open()
+		manifest, err := readArchiveMember(entry, 64<<10)
 		if err != nil {
-			return ""
-		}
-
-		manifest, readErr := io.ReadAll(io.LimitReader(opened, (64<<10)+1))
-
-		closeErr := opened.Close()
-		if readErr != nil || closeErr != nil || len(manifest) > 64<<10 {
 			return ""
 		}
 

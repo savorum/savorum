@@ -1300,6 +1300,10 @@ func measuredAmount(text, first, last string) (recipe.Amount, bool) {
 func rational(value string) (recipe.Rational, bool) {
 	parts := strings.Fields(strings.Replace(value, ",", ".", 1))
 
+	if len(parts) == 0 || len(parts) > 2 {
+		return "", false
+	}
+
 	result := new(big.Rat)
 	if len(parts) == 2 {
 		whole, ok := new(big.Rat).SetString(parts[0])

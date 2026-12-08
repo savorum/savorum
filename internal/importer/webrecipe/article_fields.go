@@ -301,11 +301,7 @@ func (d *document) siblingAsideIngredients(article *html.Node, title string) []I
 		return nil
 	}
 
-	for sibling := article.Parent.FirstChild; sibling != nil; sibling = sibling.NextSibling {
-		if sibling.Type != html.ElementNode || sibling.Data != "aside" {
-			continue
-		}
-
+	for sibling := range childElements(article.Parent, "aside") {
 		if found := d.headedFields(sibling, title, true); len(found.ingredients) > 0 {
 			return found.ingredients
 		}
@@ -429,7 +425,7 @@ func (d *document) headinglessRecipe() *Recipe {
 			continue
 		}
 
-		group := measuredList(list)
+		group := measuredList(list, false)
 		if len(group.Ingredients) < 3 {
 			continue
 		}

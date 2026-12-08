@@ -34,10 +34,7 @@ func buildMeasurementResolutionPlan(previewID string, session *previewSession, r
 
 	plan := MeasurementResolutionPlan{PreviewRevision: request.ExpectedRevision, CurrentActionableOccurrences: actionableOccurrenceCount(session), UnchangedOccurrences: unchanged}
 
-	working, affected, selected, unchanged, err := applyResolutionOccurrences(session, request, selected, unitsByOccurrence, fingerprints, &plan)
-	if err != nil {
-		return MeasurementResolutionPlan{}, nil, nil, err
-	}
+	working, affected, selected, unchanged := applyResolutionOccurrences(session, request, selected, unitsByOccurrence, fingerprints, &plan)
 
 	plan.Occurrences = append([]MeasurementResolutionOccurrence(nil), selected...)
 
@@ -196,7 +193,7 @@ func selectResolutionUnit(occurrence MeasurementResolutionOccurrence, request Me
 // One ingredient is one decision scope (SREF section 9.5), so every occurrence
 // of it that this plan selects is submitted together; a compound amount only
 // resolves once all its measures are answered.
-func applyResolutionOccurrences(session *previewSession, request MeasurementResolutionPlanRequest, selected []MeasurementResolutionOccurrence, unitsByOccurrence, fingerprints map[string]string, plan *MeasurementResolutionPlan) (map[string]recipe.Document, map[string]bool, []MeasurementResolutionOccurrence, int, error) {
+func applyResolutionOccurrences(session *previewSession, request MeasurementResolutionPlanRequest, selected []MeasurementResolutionOccurrence, unitsByOccurrence, fingerprints map[string]string, plan *MeasurementResolutionPlan) (map[string]recipe.Document, map[string]bool, []MeasurementResolutionOccurrence, int) {
 	working := map[string]recipe.Document{}
 	affected := map[string]bool{}
 	resolved := make([]MeasurementResolutionOccurrence, 0, len(selected))
@@ -208,12 +205,7 @@ func applyResolutionOccurrences(session *previewSession, request MeasurementReso
 	for _, scope := range resolutionScopes(selected) {
 		document, found := working[scope.itemID]
 		if !found {
-			var err error
-
-			document, err = cloneDocument(session.candidates[scope.itemID].view.Recipe)
-			if err != nil {
-				return nil, nil, nil, 0, fmt.Errorf("prepare measurement resolution: %w", err)
-			}
+			document = resolutionWorkingDocument(session.candidates[scope.itemID].view.Recipe)
 		}
 
 		outcome, conflict := applyResolutionScope(&document, scope, request, unitsByOccurrence,
@@ -252,7 +244,7 @@ func applyResolutionOccurrences(session *previewSession, request MeasurementReso
 	plan.PendingOccurrences = append([]MeasurementResolutionOccurrence(nil), pending...)
 	plan.UnresolvableOccurrences = append([]MeasurementResolutionOccurrence(nil), unresolvable...)
 
-	return working, affected, resolved, unchanged, nil
+	return working, affected, resolved, unchanged
 }
 
 // resolutionScope is every occurrence one plan selected inside one authored
@@ -320,13 +312,13 @@ func applyResolutionScope(document *recipe.Document, scope resolutionScope, requ
 	}
 
 	if request.Interpretation.Kind == ResolutionKeepWritten {
-		normalization := ingredient.Normalization
-		if normalization == nil {
-			normalization = &recipe.Normalization{Method: recipe.NormalizationUnresolved}
+		normalization := recipe.Normalization{Method: recipe.NormalizationUnresolved}
+		if ingredient.Normalization != nil {
+			normalization = *ingredient.Normalization
 		}
 
 		normalization.Review = recipe.ReviewConfirmed
-		ingredient.Normalization = normalization
+		ingredient.Normalization = &normalization
 
 		return resolutionApplied, ""
 	}

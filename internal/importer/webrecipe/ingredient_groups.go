@@ -137,8 +137,8 @@ func (d *document) titledSectionItems(content *html.Node) ([]Ingredient, int) {
 			add(li)
 		}
 	case "div", "section":
-		for child := content.FirstChild; child != nil; child = child.NextSibling {
-			if child.Type == html.ElementNode && child.Data == "p" && !semanticExcluded(child) {
+		for child := range childElements(content, "p") {
+			if !semanticExcluded(child) {
 				add(child)
 			}
 		}
@@ -201,8 +201,8 @@ func (d *document) matchIngredientRows(list *html.Node, source []Ingredient) ([]
 	group := IngredientGroup{Title: listTitle(list)}
 	consumed := 0
 
-	for row := list.FirstChild; row != nil; row = row.NextSibling {
-		if row.Type != html.ElementNode || semanticExcluded(row) {
+	for row := range childElements(list) {
+		if semanticExcluded(row) {
 			continue
 		}
 

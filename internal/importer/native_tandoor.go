@@ -1,7 +1,6 @@
 package importer
 
 import (
-	"archive/zip"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -39,61 +38,11 @@ func zipContainsNestedJSONKey(data []byte, key string) bool {
 		return false
 	}
 
-	if archivepolicy.Preflight(data, 1000, 8<<20) != nil {
-		return false
-	}
-
-	z, e := zip.NewReader(bytes.NewReader(data), int64(len(data)))
-	if e != nil {
-		return false
-	}
-
 	remaining := int64(8 << 20)
 
-	for _, f := range z.File {
-		if f.FileInfo().IsDir() {
-			continue
-		}
-
-		b, ok := readProbeMember(f, &remaining)
-		if !ok {
-			return false
-		}
-
-		if bytes.HasPrefix(b, []byte("PK\x03\x04")) && zipContainsJSONKeyNested(b, key, &remaining) {
-			return true
-		}
-	}
-
-	return false
-}
-
-func zipContainsJSONKeyNested(data []byte, key string, remaining *int64) bool {
-	if archivepolicy.Preflight(data, 20, 8<<20) != nil {
-		return false
-	}
-
-	z, e := zip.NewReader(bytes.NewReader(data), int64(len(data)))
-	if e != nil {
-		return false
-	}
-
-	for _, f := range z.File {
-		if f.FileInfo().IsDir() {
-			continue
-		}
-
-		b, ok := readProbeMember(f, remaining)
-		if !ok {
-			return false
-		}
-
-		if bytes.Contains(b, []byte(key)) {
-			return true
-		}
-	}
-
-	return false
+	return probeArchiveContents(data, 1000, &remaining, func(body []byte) bool {
+		return bytes.HasPrefix(body, []byte("PK\x03\x04")) && probeArchiveContents(body, 20, &remaining, func(inner []byte) bool { return bytes.Contains(inner, []byte(key)) })
+	})
 }
 
 type tandoorRecipeData struct {

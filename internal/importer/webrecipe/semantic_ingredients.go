@@ -49,8 +49,8 @@ func semanticEmphasized(block semanticBlock) bool {
 func (c *semanticCandidate) readIngredients(d *document, list *html.Node, title string) error {
 	group := IngredientGroup{Title: title}
 
-	for row := list.FirstChild; row != nil; row = row.NextSibling {
-		if row.Type == html.ElementNode && (row.Data == "ul" || row.Data == "ol") && row.Data == list.Data {
+	for row := range childElements(list, "li", "ul", "ol") {
+		if row.Data == list.Data && row.Data != "li" {
 			if err := c.readIngredients(d, row, title); err != nil {
 				return err
 			}
@@ -179,8 +179,8 @@ func (d *document) nestedIngredientNotes(lists []*html.Node) ([]string, bool, er
 
 	var notes []string
 
-	for child := lists[0].FirstChild; child != nil; child = child.NextSibling {
-		if child.Type != html.ElementNode || child.Data != "li" || semanticExcluded(child) {
+	for child := range childElements(lists[0], "li") {
+		if semanticExcluded(child) {
 			continue
 		}
 
@@ -270,10 +270,8 @@ func (d *document) ingredientTableRows(table *html.Node) [][]string {
 		for _, tableRow := range elementsByTag(table, "tr") {
 			var row []string
 
-			for cell := tableRow.FirstChild; cell != nil; cell = cell.NextSibling {
-				if cell.Type == html.ElementNode && (cell.Data == "td" || cell.Data == "th") {
-					row = append(row, text(cell))
-				}
+			for cell := range childElements(tableRow, "td", "th") {
+				row = append(row, text(cell))
 			}
 
 			rows = append(rows, row)
@@ -398,7 +396,7 @@ func (d *document) measuredIngredientLists(root *html.Node) []IngredientGroup {
 			return nil
 		}
 
-		group := measuredList(list)
+		group := measuredList(list, false)
 		if len(group.Ingredients) < 2 {
 			continue
 		}
@@ -465,7 +463,7 @@ func (d *document) nearbyMeasuredGroups(root, parent, owner *html.Node) []Ingred
 			return nil
 		}
 
-		if group := measuredList(list); len(group.Ingredients) > 0 {
+		if group := measuredList(list, false); len(group.Ingredients) > 0 {
 			groups = append(groups, group)
 		}
 	}
@@ -487,7 +485,7 @@ func (d *document) nearbyMeasuredGroups(root, parent, owner *html.Node) []Ingred
 			continue
 		}
 
-		if group := measuredCheckboxList(list); len(group.Ingredients) > 0 {
+		if group := measuredList(list, true); len(group.Ingredients) > 0 {
 			groups = append(groups, group)
 		}
 	}
@@ -495,44 +493,17 @@ func (d *document) nearbyMeasuredGroups(root, parent, owner *html.Node) []Ingred
 	return groups
 }
 
-func measuredCheckboxList(list *html.Node) IngredientGroup {
+func measuredList(list *html.Node, checkboxes bool) IngredientGroup {
 	group := IngredientGroup{Title: listTitle(list)}
 	amounts := 0
 
 	for row := list.FirstChild; row != nil; row = row.NextSibling {
-		if checkboxIngredientContent(row) == nil {
+		if checkboxes && checkboxIngredientContent(row) == nil || !checkboxes && (row.Type != html.ElementNode || row.Data != "li") {
 			continue
 		}
 
 		line := ingredientRowText(row)
-		if line == "" || semanticProse(line) && !semanticStatesAmount(line) {
-			return IngredientGroup{}
-		}
-
-		group.Ingredients = append(group.Ingredients, Ingredient{Text: line})
-		if semanticStatesAmount(line) {
-			amounts++
-		}
-	}
-
-	if amounts*2 < len(group.Ingredients) {
-		return IngredientGroup{}
-	}
-
-	return group
-}
-
-func measuredList(list *html.Node) IngredientGroup {
-	group := IngredientGroup{Title: listTitle(list)}
-	amounts := 0
-
-	for row := list.FirstChild; row != nil; row = row.NextSibling {
-		if row.Type != html.ElementNode || row.Data != "li" {
-			continue
-		}
-
-		line := ingredientRowText(row)
-		if line == "" || semanticProse(line) && !semanticStatesAmount(line) || semanticLinkedOnly(row) && len(group.Ingredients) == 0 {
+		if line == "" || semanticProse(line) && !semanticStatesAmount(line) || !checkboxes && semanticLinkedOnly(row) && len(group.Ingredients) == 0 {
 			return IngredientGroup{}
 		}
 

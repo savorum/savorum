@@ -9,9 +9,11 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"math"
+	"path"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -106,26 +108,84 @@ func importNativeRecipes(ctx context.Context, in Input, options Options, suffix 
 	return out, nil
 }
 
+func openNativeArchive(data []byte, entries int) (*zip.Reader, error) {
+	if err := archivepolicy.Preflight(data, entries, 8<<20); err != nil {
+		return nil, fmt.Errorf("archive directory exceeds policy or is invalid: %w", err)
+	}
+
+	z, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	if err != nil {
+		return nil, fmt.Errorf("open archive: %w", err)
+	}
+
+	if len(z.File) > entries {
+		return nil, fmt.Errorf("archive has too many members")
+	}
+
+	return z, nil
+}
+
+func readArchiveMember(f *zip.File, limit int64) ([]byte, error) {
+	if limit < 0 || f.UncompressedSize64 > uint64(limit) {
+		return nil, fmt.Errorf("member %q exceeds limit", f.Name)
+	}
+
+	r, err := f.Open()
+	if err != nil {
+		return nil, fmt.Errorf("open member %q: %w", f.Name, err)
+	}
+
+	body, readErr := io.ReadAll(io.LimitReader(r, limit+1))
+	closeErr := r.Close()
+
+	if int64(len(body)) > limit {
+		return nil, fmt.Errorf("member %q expands beyond limit", f.Name)
+	}
+
+	if readErr != nil || closeErr != nil {
+		return nil, fmt.Errorf("read member %q: %w", f.Name, errors.Join(readErr, closeErr))
+	}
+
+	return body, nil
+}
+
+var errProbeMatched = errors.New("archive member matched")
+
+func zipContainsExtension(data []byte, ext string) bool {
+	err := visitNativeMembers(data, 5000, archivepolicy.NewBudget(nativeMaxArchive), func(f *zip.File) error {
+		if strings.HasSuffix(strings.ToLower(f.Name), ext) {
+			return errProbeMatched
+		}
+
+		return nil
+	})
+
+	return errors.Is(err, errProbeMatched)
+}
+
 func readNativeZip(data []byte, maxEntries int, fn func(string, []byte) error) error {
 	return readNativeZipBudget(data, maxEntries, archivepolicy.NewBudget(nativeMaxArchive), fn)
 }
 
 func readNativeZipBudget(data []byte, maxEntries int, budget *archivepolicy.Budget, fn func(string, []byte) error) error {
+	return visitNativeMembers(data, maxEntries, budget, func(f *zip.File) error {
+		body, err := readArchiveMember(f, 8<<20)
+		if err != nil {
+			return err
+		}
+
+		return fn(filepath.ToSlash(f.Name), body)
+	})
+}
+
+func visitNativeMembers(data []byte, maxEntries int, budget *archivepolicy.Budget, visit func(*zip.File) error) error {
 	if len(data) == 0 || len(data) > nativeMaxArchive {
 		return fmt.Errorf("native archive exceeds limit")
 	}
 
-	if err := archivepolicy.Preflight(data, maxEntries, 8<<20); err != nil {
-		return fmt.Errorf("preflight native archive: %w", err)
-	}
-
-	z, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	z, err := openNativeArchive(data, maxEntries)
 	if err != nil {
-		return fmt.Errorf("open native archive: %w", err)
-	}
-
-	if len(z.File) > maxEntries {
-		return fmt.Errorf("native archive has too many members")
+		return err
 	}
 
 	seen := make(map[string]struct{}, len(z.File))
@@ -136,23 +196,17 @@ func readNativeZipBudget(data []byte, maxEntries int, budget *archivepolicy.Budg
 			name = strings.TrimSuffix(name, "/")
 		}
 
-		clean := filepath.ToSlash(filepath.Clean(name))
-		if clean != name || clean == "." || clean == ".." || strings.HasPrefix(clean, "../") || strings.HasPrefix(clean, "/") || strings.ContainsRune(clean, 0) || (len(clean) >= 2 && clean[1] == ':') {
-			return fmt.Errorf("unsafe archive member path %q", f.Name)
+		if err := checkArchiveName(name); err != nil {
+			return err
 		}
 
-		if appleDouble(clean) {
+		if appleDouble(name) {
 			continue
 		}
 
-		// Reject names that become the same path on common case-insensitive or
-		// Unicode-normalizing filesystems, even when this importer reads in memory.
-		key := norm.NFC.String(cases.Fold().String(norm.NFC.String(clean)))
-		if _, ok := seen[key]; ok {
-			return fmt.Errorf("duplicate archive member %q", f.Name)
+		if err := recordArchiveName(seen, name); err != nil {
+			return err
 		}
-
-		seen[key] = struct{}{}
 
 		if f.FileInfo().IsDir() {
 			continue
@@ -166,26 +220,29 @@ func readNativeZipBudget(data []byte, maxEntries int, budget *archivepolicy.Budg
 			return fmt.Errorf("reserve expanded size for member %q: %w", f.Name, err)
 		}
 
-		r, e := f.Open()
-		if e != nil {
-			return fmt.Errorf("open native archive member %q: %w", f.Name, e)
-		}
-
-		b, e := io.ReadAll(io.LimitReader(r, 8<<20+1))
-		_ = r.Close()
-
-		if e != nil {
-			return fmt.Errorf("read native archive member %q: %w", f.Name, e)
-		}
-
-		if len(b) > 8<<20 {
-			return fmt.Errorf("member %q expands beyond limit", f.Name)
-		}
-
-		if e = fn(filepath.ToSlash(f.Name), b); e != nil {
-			return e
+		if err := visit(f); err != nil {
+			return err
 		}
 	}
+
+	return nil
+}
+
+func checkArchiveName(name string) error {
+	if path.Clean(name) != name || name == "." || name == ".." || strings.HasPrefix(name, "../") || path.IsAbs(name) || strings.ContainsRune(name, 0) || (len(name) >= 2 && name[1] == ':') {
+		return fmt.Errorf("unsafe archive member path %q", name)
+	}
+
+	return nil
+}
+
+func recordArchiveName(seen map[string]struct{}, name string) error {
+	key := norm.NFC.String(cases.Fold().String(norm.NFC.String(name)))
+	if _, duplicate := seen[key]; duplicate {
+		return fmt.Errorf("duplicate archive member %q", name)
+	}
+
+	seen[key] = struct{}{}
 
 	return nil
 }
@@ -196,28 +253,32 @@ func appleDouble(name string) bool {
 }
 
 func zipContainsJSONKey(data []byte, key string) bool {
-	if !bytes.HasPrefix(bytes.TrimSpace(data), []byte("PK\x03\x04")) || archivepolicy.Preflight(data, 1000, 8<<20) != nil {
-		return false
-	}
-
-	z, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
-	if err != nil {
+	if !bytes.HasPrefix(bytes.TrimSpace(data), []byte("PK\x03\x04")) {
 		return false
 	}
 
 	remaining := int64(8 << 20)
+
+	return probeArchiveContents(data, 1000, &remaining, func(body []byte) bool { return bytes.Contains(body, []byte(key)) })
+}
+
+func probeArchiveContents(data []byte, entries int, remaining *int64, match func([]byte) bool) bool {
+	z, err := openNativeArchive(data, entries)
+	if err != nil {
+		return false
+	}
 
 	for _, f := range z.File {
 		if f.FileInfo().IsDir() {
 			continue
 		}
 
-		b, ok := readProbeMember(f, &remaining)
+		b, ok := readProbeMember(f, remaining)
 		if !ok {
 			return false
 		}
 
-		if bytes.Contains(b, []byte(key)) {
+		if match(b) {
 			return true
 		}
 	}
@@ -227,19 +288,12 @@ func zipContainsJSONKey(data []byte, key string) bool {
 
 // readProbeMember shares one decompression allowance across format detection.
 func readProbeMember(file *zip.File, remaining *int64) ([]byte, bool) {
-	if *remaining <= 0 || file.UncompressedSize64 > uint64(*remaining) {
+	if *remaining <= 0 {
 		return nil, false
 	}
 
-	opened, err := file.Open()
+	body, err := readArchiveMember(file, *remaining)
 	if err != nil {
-		return nil, false
-	}
-
-	body, readErr := io.ReadAll(io.LimitReader(opened, *remaining+1))
-
-	closeErr := opened.Close()
-	if readErr != nil || closeErr != nil || int64(len(body)) > *remaining {
 		return nil, false
 	}
 
@@ -297,33 +351,23 @@ func duration(v any) *recipe.DurationExpression {
 		return nil
 	}
 
-	if n, e := strconv.Atoi(s); e == nil {
-		return &recipe.DurationExpression{Value: fmt.Sprintf("PT%dM", n), SourceText: s}
+	parts := strings.Fields(strings.ToLower(s))
+	unit := "M"
+
+	if len(parts) == 2 {
+		switch parts[1] {
+		case "hour", "hours", "hr", "hrs":
+			unit = "H"
+		case "minute", "minutes", "min", "mins":
+		default:
+			return &recipe.DurationExpression{Text: s}
+		}
+	} else if len(parts) != 1 {
+		return &recipe.DurationExpression{Text: s}
 	}
 
-	parts := strings.Fields(strings.ToLower(s))
-	// Parse a single numeric/unit pair while retaining compound durations
-	// verbatim. Parsing only the first pair would silently discard the rest
-	// (for example, "1 hour 30 minutes").
-	if len(parts) == 2 {
-		if n, e := strconv.Atoi(parts[0]); e == nil {
-			unit := parts[1]
-
-			var suffix string
-
-			switch unit {
-			case "minute", "minutes", "min", "mins":
-				suffix = "M"
-			case "hour", "hours", "hr", "hrs":
-				suffix = "H"
-			default:
-				return &recipe.DurationExpression{Text: s}
-			}
-
-			iso := "PT" + strconv.Itoa(n) + suffix
-
-			return &recipe.DurationExpression{Value: iso, SourceText: s}
-		}
+	if n, err := strconv.Atoi(parts[0]); err == nil {
+		return &recipe.DurationExpression{Value: "PT" + strconv.Itoa(n) + unit, SourceText: s}
 	}
 
 	return &recipe.DurationExpression{Text: s}

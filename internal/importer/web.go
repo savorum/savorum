@@ -346,6 +346,15 @@ func webTimes(value webrecipe.Times) (*recipe.Times, []Diagnostic) {
 	return times, diagnostics
 }
 
+func wordDuration(value, source string) *recipe.DurationExpression {
+	parsed, ok := recipetext.Duration(value)
+	if !ok {
+		return nil
+	}
+
+	return &recipe.DurationExpression{Value: recipe.FormatDuration(parsed), SourceText: source}
+}
+
 func importedDuration(value string) (*recipe.DurationExpression, bool) {
 	stated := strings.TrimSpace(value)
 	if stated == "" {
@@ -361,8 +370,8 @@ func importedDuration(value string) (*recipe.DurationExpression, bool) {
 		clock = strings.TrimSpace(strings.TrimPrefix(rest, "T"))
 	}
 
-	if duration, ok := recipetext.Duration(clock); ok {
-		return &recipe.DurationExpression{Value: recipe.FormatDuration(duration), SourceText: stated}, true
+	if duration := wordDuration(clock, stated); duration != nil {
+		return duration, true
 	}
 
 	if m := webDurationRange.FindStringSubmatch(stated); m != nil {

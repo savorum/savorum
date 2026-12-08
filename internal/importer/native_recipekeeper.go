@@ -1,8 +1,10 @@
 package importer
 
 import (
+	"archive/zip"
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"strconv"
@@ -12,6 +14,7 @@ import (
 
 	"github.com/savorum/savorum/internal/importer/webrecipe/boundedhtml"
 	"github.com/savorum/savorum/internal/recipe"
+	"github.com/savorum/savorum/internal/sref/archivepolicy"
 )
 
 type recipeKeeperAdapter struct{}
@@ -40,19 +43,27 @@ func (recipeKeeperAdapter) Probe(ctx context.Context, in Input) ProbeResult {
 		return ProbeResult{}
 	}
 
-	matched := false
-	_ = readNativeZip(trimmed, 5000, func(name string, data []byte) error {
-		if strings.EqualFold(filepath.Base(name), "recipes.html") &&
-			bytes.Contains(data, []byte("recipe-details")) &&
-			bytes.Contains(data, []byte(`itemprop="name"`)) {
-			matched = true
-			return errStopProbe
+	err := visitNativeMembers(trimmed, 5000, archivepolicy.NewBudget(nativeMaxArchive), func(f *zip.File) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+
+		if !strings.EqualFold(filepath.Base(f.Name), "recipes.html") {
+			return nil
+		}
+
+		body, err := readArchiveMember(f, 8<<20)
+		if err != nil {
+			return err
+		}
+
+		if bytes.Contains(body, []byte("recipe-details")) && bytes.Contains(body, []byte(`itemprop="name"`)) {
+			return errProbeMatched
 		}
 
 		return nil
 	})
-
-	if matched {
+	if errors.Is(err, errProbeMatched) {
 		return ProbeResult{Confidence: ConfidenceContent, Reason: "RecipeKeeper recipes.html archive"}
 	}
 

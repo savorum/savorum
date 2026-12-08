@@ -16,10 +16,15 @@ import (
 	"golang.org/x/text/language"
 
 	"github.com/savorum/savorum/internal/recipe"
+	"github.com/savorum/savorum/internal/recipetext"
 	"github.com/savorum/savorum/internal/units"
 )
 
 type dialect struct {
+	stepPrefix, stepSuffix *regexp.Regexp
+	rangeWords             []string
+	containerWords         map[string]bool
+
 	approximate   *regexp.Regexp
 	connective    *regexp.Regexp
 	optional      *regexp.Regexp
@@ -229,6 +234,16 @@ func compileDialect(spec dialectSpec) *dialect {
 		`|\s*[,;，、；\-–—]\s*(?:` + optional + `)\s*$` +
 		`|\s+(?:` + optional + `)\s*$`)
 
+	built.rangeWords = append([]string{"to"}, spec.RangeWords...)
+	if spec.Locale == "it" || spec.Locale == "es" {
+		built.rangeWords = append(built.rangeWords, "al")
+	}
+
+	built.containerWords = packageContainers[spec.Locale]
+	stepRange := `(` + stepSingleNumber + `)(?:(?:\s*[-–—~〜～]\s*|\s+(?:` + alternation(built.rangeWords) + `)\s+)(` + stepSingleNumber + `))?`
+	built.stepPrefix = regexp.MustCompile(`(?i)^[\s\p{Zs}]*` + stepRange)
+	built.stepSuffix = regexp.MustCompile(`(?i)` + stepRange)
+
 	separators := `\s*(?:-|–|—|〜|～|~|to)\s*`
 	if len(spec.RangeWords) > 0 {
 		separators += `|\s+(?:` + alternation(spec.RangeWords) + `)\s+`
@@ -322,41 +337,13 @@ func isUnspacedScript(character rune) bool {
 	return unicode.In(character, unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Hangul, unicode.Thai)
 }
 
-// digitZeroes holds the first code point of each decimal digit run.
-var digitZeroes = []rune{
-	0x30, 0x660, 0x6f0, 0x7c0, 0x966, 0x9e6, 0xa66, 0xae6, 0xb66, 0xbe6, 0xc66, 0xce6, 0xd66, 0xe50,
-	0xed0, 0xf20, 0x1040, 0xff10,
-}
-
 var asciiForms = strings.NewReplacer(
 	"٫", ".", "٬", "", "،", ",", "／", "/", "．", ".", "，", ",", "－", "-", "＋", "+", "～", "〜",
 	"、", ",", "（", "(", "）", ")",
 )
 
 func asciiDigits(value string) string {
-	var out strings.Builder
-
-	for _, character := range asciiForms.Replace(value) {
-		converted := false
-
-		if character > unicode.MaxASCII {
-			for _, zero := range digitZeroes {
-				if character >= zero && character < zero+10 {
-					out.WriteRune('0' + character - zero)
-
-					converted = true
-
-					break
-				}
-			}
-		}
-
-		if !converted {
-			out.WriteRune(character)
-		}
-	}
-
-	return out.String()
+	return strings.Map(recipetext.ASCIIDigit, asciiForms.Replace(value))
 }
 
 var (

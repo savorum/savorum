@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"mime"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -242,7 +243,7 @@ func (s *Service) createPreview(ctx context.Context, decoded []decodedCandidate,
 		candidate := &previewCandidate{
 			view: view, item: decoded.item, metadata: decoded.metadata, importerMetadata: decoded.importerMetadata,
 		}
-		candidate.diagnostics = durablePreviewDiagnostics(view.Diagnostics)
+		candidate.diagnostics = slices.Clone(view.Diagnostics)
 		candidate.retainedBytes = retainedCandidateBytes(candidate)
 
 		session.order = append(session.order, id)
@@ -277,29 +278,13 @@ func aggregatedPreviewDiagnostics(values []ImportDiagnostic) []ImportDiagnostic 
 		severities[key(value.Code, value.Class, value.Message)] = value.Severity
 	}
 
-	collapsed := importer.AggregateDiagnostics(durablePreviewDiagnostics(values))
+	collapsed := importer.AggregateDiagnostics(values)
 
-	result := make([]ImportDiagnostic, 0, len(collapsed))
-	for _, value := range collapsed {
-		result = append(result, ImportDiagnostic{
-			Code: value.Code, Class: value.Class, Severity: severities[key(value.Code, value.Class, value.Message)],
-			Area: value.Area, Message: value.Message, Count: value.Count, Targets: value.Targets,
-		})
+	for i, value := range collapsed {
+		collapsed[i].Severity = severities[key(value.Code, value.Class, value.Message)]
 	}
 
-	return result
-}
-
-func durablePreviewDiagnostics(values []ImportDiagnostic) []importer.Diagnostic {
-	diagnostics := make([]importer.Diagnostic, 0, len(values))
-	for _, value := range values {
-		diagnostics = append(diagnostics, importer.Diagnostic{
-			Code: value.Code, Class: value.Class, Severity: importer.Severity(value.Severity),
-			Area: value.Area, Message: value.Message, Count: value.Count, Targets: value.Targets,
-		})
-	}
-
-	return diagnostics
+	return collapsed
 }
 
 // inspectAssets records what photographs a candidate names. It fetches
