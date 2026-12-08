@@ -243,6 +243,10 @@ func (s *Service) process(ctx context.Context, record *Record) error {
 		err = s.runExport(ctx, record)
 	case record.Job.Kind == "import":
 		err = s.prepareImport(ctx, record)
+		if err == nil {
+			// The review or linked import is already durable.
+			return nil
+		}
 	default:
 		err = ErrInvalid
 	}
@@ -450,16 +454,13 @@ func (s *Service) prepareImport(ctx context.Context, record *Record) error {
 		return operationError("prepareImport", err)
 	}
 
-	if input.Policy != "preview-only" {
-		updated, err := s.Commit(ctx, record.Job.ID, input.Policy)
-		if err != nil {
-			return operationError("prepareImport", err)
-		}
-
-		*record = updated
+	if input.Policy == "preview-only" {
+		return nil
 	}
 
-	return nil
+	_, err = s.Commit(ctx, record.Job.ID, input.Policy)
+
+	return operationError("prepareImport", err)
 }
 
 func (s *Service) commitPrepared(ctx context.Context, record *Record, policy string) error {
@@ -571,44 +572,46 @@ func (s *Service) Cancel(ctx context.Context, id string) (Record, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	record, err := s.repository.AutomationJob(ctx, id)
-	if err != nil {
-		return record, operationError("Cancel", err)
-	}
-
-	if record.Job.ImportJobID != "" {
-		if _, err := s.imports.Cancel(ctx, record.Job.ImportJobID); err != nil {
+	for {
+		record, err := s.repository.AutomationJob(ctx, id)
+		if err != nil {
 			return record, operationError("Cancel", err)
 		}
 
-		return s.Get(ctx, id)
+		if record.Job.ImportJobID != "" {
+			if _, err := s.imports.Cancel(ctx, record.Job.ImportJobID); err != nil {
+				return record, operationError("Cancel", err)
+			}
+
+			return s.Get(ctx, id)
+		}
+
+		if slices.Contains([]string{"completed", "completed-with-errors", "failed", "cancelled"}, record.Job.State) {
+			return record, nil
+		}
+
+		record.Job.State = "cancelled"
+
+		var extra []Result
+
+		if record.InFlightID != "" {
+			record.Job.Code = "outcome-unknown"
+			extra = []Result{{ID: record.InFlightID, Status: "failed", Code: "outcome-unknown"}}
+			record.InFlightID = ""
+			record.Job.Finished++
+			record.Failed++
+		}
+
+		record.Payloads = nil
+
+		record.Input = nil
+
+		err = s.repository.SaveAutomationJob(ctx, &record, extra...)
+		if !errors.Is(err, ErrState) {
+			return record, operationError("Cancel", err)
+		}
+		// A worker advanced the revision. Recheck its state before cancelling.
 	}
-
-	// A finished job keeps the outcome it reported.
-	if slices.Contains([]string{"completed", "completed-with-errors", "failed", "cancelled"}, record.Job.State) {
-		return record, nil
-	}
-
-	record.Job.State = "cancelled"
-
-	var extra []Result
-
-	if record.InFlightID != "" {
-		record.Job.Code = "outcome-unknown"
-		extra = []Result{{ID: record.InFlightID, Status: "failed", Code: "outcome-unknown"}}
-		record.InFlightID = ""
-		record.Job.Finished++
-		record.Failed++
-	}
-
-	record.Payloads = nil
-
-	record.Input = nil
-	if err := s.repository.SaveAutomationJob(ctx, &record, extra...); err != nil {
-		return record, operationError("Cancel", err)
-	}
-
-	return record, nil
 }
 
 // Download requires current creator authorization and an unexpired opaque handle.

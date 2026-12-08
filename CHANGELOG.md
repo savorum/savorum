@@ -20,6 +20,7 @@ Notable changes to Savorum Core. Each release publishes
 
 ### Fixed
 
+- Allow import jobs to be cancelled while the worker publishes their review.
 - Preserve both endpoints of localized step quantity ranges with spaced fractions.
 - Validate import preview commit and measurement-plan requests against their documented schemas.
 - Recover recipe-card notes, ingredient groups, graph-referenced authors, and missing fields from structured and labelled recipe pages.

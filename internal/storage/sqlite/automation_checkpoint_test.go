@@ -13,8 +13,10 @@ import (
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/automation"
 	"github.com/savorum/savorum/internal/devtools/testfixture"
+	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/idempotency"
 	"github.com/savorum/savorum/internal/identity"
+	"github.com/savorum/savorum/internal/importjob"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
 )
@@ -24,11 +26,22 @@ type checkpointRepository struct {
 
 	saves, begins, finishes int
 	afterFinish             func(position int)
+	afterReview             func()
+	beforeCancel            func()
 }
 
 func (r *checkpointRepository) SaveAutomationJob(ctx context.Context, record *automation.Record, results ...automation.Result) error {
 	r.saves++
-	return r.Store.SaveAutomationJob(ctx, record, results...)
+	if record.Job.State == "cancelled" && r.beforeCancel != nil {
+		r.beforeCancel()
+	}
+
+	err := r.Store.SaveAutomationJob(ctx, record, results...)
+	if err == nil && record.Job.State == "awaiting-review" && r.afterReview != nil {
+		r.afterReview()
+	}
+
+	return err
 }
 
 func (r *checkpointRepository) BeginAutomationItem(ctx context.Context, record *automation.Record, id string) error {
@@ -192,6 +205,60 @@ func TestBulkCheckpointsKeepAConstantSize(t *testing.T) {
 
 	if remaining := targetCount(ctx, t, s, job.Job.ID); remaining != 0 {
 		t.Fatalf("retained targets: %d", remaining)
+	}
+}
+
+func TestCancelImportWhileWorkerPublishesReview(t *testing.T) {
+	store, ctx, recipes := integrationFixture(t)
+	repo := &checkpointRepository{Store: store}
+	exchanger := exchange.NewService(recipes, nil)
+
+	imports, err := importjob.NewService(store, exchanger)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(imports.Close)
+
+	jobs, err := automation.New(repo, recipes, exchanger, imports, nil, idempotency.New(store), t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() { _ = jobs.Close() })
+
+	job, err := jobs.StartImport(ctx, automation.ImportInput{Kind: "text", Filename: "soup.txt", Data: []byte("Soup\n\nIngredients\n- 2 cups water\n\nInstructions\n1. Boil the water."), Policy: "preview-only", OnDuplicate: "reject"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var reviewed uint64
+
+	repo.afterReview = func() {
+		repo.afterReview = nil
+
+		visible, err := jobs.Get(ctx, job.Job.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		reviewed = visible.Job.Revision
+	}
+	repo.beforeCancel = func() {
+		repo.beforeCancel = nil
+
+		if err := jobs.ProcessPending(access.SystemContext(t.Context())); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	cancelled, err := jobs.Cancel(ctx, job.Job.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if reviewed == 0 || cancelled.Job.State != "cancelled" || cancelled.Job.Revision != reviewed+1 {
+		t.Fatalf("review revision %d, cancellation = %+v", reviewed, cancelled.Job)
 	}
 }
 
