@@ -134,7 +134,7 @@ func (h *Handler) cachedSAMLMetadata(r *http.Request, p federation.Provider) (*s
 func (h *Handler) samlMetadata(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.providers[r.PathValue("provider")]
 	if !ok || p.Kind != "saml" {
-		httpsecurity.WriteProblem(w, http.StatusNotFound, "not_found", "not_found")
+		httpsecurity.WriteProblem(w, http.StatusNotFound, "not-found", "not-found")
 		return
 	}
 
@@ -218,7 +218,7 @@ func samlAttribute(a *saml.Assertion, name string) string {
 func (h *Handler) samlCallback(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.providers[r.PathValue("provider")]
 	if !ok || p.Kind != "saml" {
-		httpsecurity.WriteProblem(w, http.StatusNotFound, "not_found", "not_found")
+		httpsecurity.WriteProblem(w, http.StatusNotFound, "not-found", "not-found")
 		return
 	}
 

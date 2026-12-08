@@ -323,10 +323,12 @@ func (f *nativeFixture) returned(browser *http.Client, c ceremony) url.Values {
 }
 
 type redemption struct {
-	status   int
-	session  string
-	csrf     string
-	userName string
+	problemCode string
+	problemType string
+	status      int
+	session     string
+	csrf        string
+	userName    string
 }
 
 func (f *nativeFixture) redeem(code, verifier, origin, previous string) redemption {

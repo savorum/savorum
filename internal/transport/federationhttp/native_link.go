@@ -27,12 +27,12 @@ func (h *Handler) currentSession(r *http.Request) (identity.Principal, identity.
 
 func (h *Handler) allowClientRequest(w http.ResponseWriter, r *http.Request, bucket string) bool {
 	if !h.originOK(r) {
-		httpsecurity.WriteProblem(w, http.StatusForbidden, "origin_required", "origin_required")
+		httpsecurity.WriteProblem(w, http.StatusForbidden, "origin-required", "origin-required")
 		return false
 	}
 
 	if err := h.store.CredentialRateLimit(r.Context(), bucket, httpsecurity.CredentialClientKey(r), 30); err != nil {
-		httpsecurity.WriteProblem(w, http.StatusTooManyRequests, "rate_limited", "rate_limited")
+		httpsecurity.WriteProblem(w, http.StatusTooManyRequests, "rate-limited", "rate-limited")
 		return false
 	}
 
@@ -44,7 +44,7 @@ func (h *Handler) allowClientRequest(w http.ResponseWriter, r *http.Request, buc
 func (h *Handler) nativeLinkTicket(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.providers[r.PathValue("provider")]
 	if !ok || (p.Kind != "oidc" && p.Kind != "saml") {
-		httpsecurity.WriteProblem(w, http.StatusNotFound, "not_found", "not_found")
+		httpsecurity.WriteProblem(w, http.StatusNotFound, "not-found", "not-found")
 		return
 	}
 
@@ -54,7 +54,7 @@ func (h *Handler) nativeLinkTicket(w http.ResponseWriter, r *http.Request) {
 
 	var in linkTicketRequest
 	if !httpsecurity.DecodeJSON(w, r, 4096, &in) || !federation.NativeChallenge.MatchString(in.CodeChallenge) || in.CodeChallengeMethod != "S256" {
-		httpsecurity.WriteProblem(w, http.StatusBadRequest, "invalid_request", "invalid_request")
+		httpsecurity.WriteProblem(w, http.StatusBadRequest, "invalid-request", "invalid-request")
 		return
 	}
 
@@ -74,7 +74,7 @@ func (h *Handler) nativeLinkTicket(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err != nil {
-		httpsecurity.WriteProblem(w, http.StatusInternalServerError, "authentication_unavailable", "authentication_unavailable")
+		httpsecurity.WriteProblem(w, http.StatusInternalServerError, "authentication-unavailable", "authentication-unavailable")
 		return
 	}
 
@@ -118,7 +118,7 @@ func (h *Handler) issueNativeLinkCode(w http.ResponseWriter, r *http.Request, p 
 // presenting session ended.
 func (h *Handler) rejectLink(w http.ResponseWriter, r *http.Request, status int, code string) {
 	if err := h.recordFailure(r); err != nil {
-		httpsecurity.WriteProblem(w, http.StatusInternalServerError, "authentication_unavailable", "authentication_unavailable")
+		httpsecurity.WriteProblem(w, http.StatusInternalServerError, "authentication-unavailable", "authentication-unavailable")
 		return
 	}
 
@@ -134,7 +134,7 @@ func (h *Handler) nativeLinkFinish(w http.ResponseWriter, r *http.Request) {
 
 	var in nativeCodeRequest
 	if !httpsecurity.DecodeJSON(w, r, 4096, &in) || in.Code == "" {
-		httpsecurity.WriteProblem(w, http.StatusBadRequest, "invalid_request", "invalid_request")
+		httpsecurity.WriteProblem(w, http.StatusBadRequest, "invalid-request", "invalid-request")
 		return
 	}
 
@@ -150,13 +150,13 @@ func (h *Handler) nativeLinkFinish(w http.ResponseWriter, r *http.Request) {
 
 	grant, err := h.store.RedeemNativeLinkGrant(r.Context(), in.Code)
 	if err != nil && !errors.Is(err, identity.ErrCredentials) {
-		httpsecurity.WriteProblem(w, http.StatusInternalServerError, "authentication_unavailable", "authentication_unavailable")
+		httpsecurity.WriteProblem(w, http.StatusInternalServerError, "authentication-unavailable", "authentication-unavailable")
 		return
 	}
 
 	p, known := h.providers[grant.Provider]
 	if err != nil || !known || grant.UserID != user.UserID || grant.SessionID != session.ID || grant.RedirectURI != in.RedirectURI || !verifierMatches(in.CodeVerifier, grant.Challenge) {
-		h.rejectLink(w, r, http.StatusBadRequest, "invalid_grant")
+		h.rejectLink(w, r, http.StatusBadRequest, "invalid-grant")
 		return
 	}
 
@@ -164,13 +164,13 @@ func (h *Handler) nativeLinkFinish(w http.ResponseWriter, r *http.Request) {
 
 	switch {
 	case errors.Is(err, identity.ErrConflict):
-		h.rejectLink(w, r, http.StatusConflict, "identity_conflict")
+		h.rejectLink(w, r, http.StatusConflict, "identity-conflict")
 		return
 	case errors.Is(err, identity.ErrCredentials):
-		h.rejectLink(w, r, http.StatusBadRequest, "invalid_grant")
+		h.rejectLink(w, r, http.StatusBadRequest, "invalid-grant")
 		return
 	case err != nil:
-		httpsecurity.WriteProblem(w, http.StatusInternalServerError, "authentication_unavailable", "authentication_unavailable")
+		httpsecurity.WriteProblem(w, http.StatusInternalServerError, "authentication-unavailable", "authentication-unavailable")
 		return
 	}
 
@@ -179,7 +179,7 @@ func (h *Handler) nativeLinkFinish(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err != nil {
-		httpsecurity.WriteProblem(w, http.StatusInternalServerError, "authentication_unavailable", "authentication_unavailable")
+		httpsecurity.WriteProblem(w, http.StatusInternalServerError, "authentication-unavailable", "authentication-unavailable")
 		return
 	}
 

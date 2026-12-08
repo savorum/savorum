@@ -30,7 +30,7 @@ func singleQuery(q url.Values, name string) string {
 func (h *Handler) nativeBegin(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.providers[r.PathValue("provider")]
 	if !ok || (p.Kind != "oidc" && p.Kind != "saml" && p.Kind != "managed") {
-		httpsecurity.WriteProblem(w, http.StatusNotFound, "not_found", "not_found")
+		httpsecurity.WriteProblem(w, http.StatusNotFound, "not-found", "not-found")
 		return
 	}
 
@@ -39,17 +39,17 @@ func (h *Handler) nativeBegin(w http.ResponseWriter, r *http.Request) {
 
 	// Never redirect to a target that is not exactly permitted.
 	if !slices.Contains(federation.NativeRedirectURIs, t.NativeRedirect) || !federation.NativeState.MatchString(t.NativeState) || !federation.NativeChallenge.MatchString(t.NativeChallenge) || singleQuery(q, "code_challenge_method") != "S256" {
-		httpsecurity.WriteProblem(w, http.StatusBadRequest, "invalid_request", "invalid_request")
+		httpsecurity.WriteProblem(w, http.StatusBadRequest, "invalid-request", "invalid-request")
 		return
 	}
 
 	if err := h.store.CredentialRateLimit(r.Context(), "federation-client:"+p.ID, httpsecurity.CredentialClientKey(r), 30); err != nil {
-		httpsecurity.WriteProblem(w, http.StatusTooManyRequests, "rate_limited", "rate_limited")
+		httpsecurity.WriteProblem(w, http.StatusTooManyRequests, "rate-limited", "rate-limited")
 		return
 	}
 
 	if _, linking := q["link_ticket"]; linking && p.Kind == "managed" {
-		httpsecurity.WriteProblem(w, http.StatusBadRequest, "invalid_request", "invalid_request")
+		httpsecurity.WriteProblem(w, http.StatusBadRequest, "invalid-request", "invalid-request")
 		return
 	} else if linking {
 		err := h.linkTransaction(r, p, &t, singleQuery(q, "link_ticket"))
@@ -59,7 +59,7 @@ func (h *Handler) nativeBegin(w http.ResponseWriter, r *http.Request) {
 		}
 
 		if err != nil {
-			httpsecurity.WriteProblem(w, http.StatusInternalServerError, "authentication_unavailable", "authentication_unavailable")
+			httpsecurity.WriteProblem(w, http.StatusInternalServerError, "authentication-unavailable", "authentication-unavailable")
 			return
 		}
 	}
@@ -96,7 +96,7 @@ func (h *Handler) failAfter(w http.ResponseWriter, r *http.Request, t transactio
 	}
 
 	if err := h.recordFailure(r); err != nil {
-		httpsecurity.WriteProblem(w, http.StatusInternalServerError, "authentication_unavailable", "authentication_unavailable")
+		httpsecurity.WriteProblem(w, http.StatusInternalServerError, "authentication-unavailable", "authentication-unavailable")
 		return
 	}
 
@@ -138,13 +138,13 @@ func (h *Handler) nativeRedeem(w http.ResponseWriter, r *http.Request) {
 
 	var in nativeCodeRequest
 	if !httpsecurity.DecodeJSON(w, r, 4096, &in) || in.Code == "" {
-		httpsecurity.WriteProblem(w, http.StatusBadRequest, "invalid_request", "invalid_request")
+		httpsecurity.WriteProblem(w, http.StatusBadRequest, "invalid-request", "invalid-request")
 		return
 	}
 
 	grant, user, err := h.store.RedeemNativeGrant(r.Context(), in.Code)
 	if err != nil && !errors.Is(err, identity.ErrCredentials) {
-		httpsecurity.WriteProblem(w, http.StatusInternalServerError, "authentication_unavailable", "authentication_unavailable")
+		httpsecurity.WriteProblem(w, http.StatusInternalServerError, "authentication-unavailable", "authentication-unavailable")
 		return
 	}
 

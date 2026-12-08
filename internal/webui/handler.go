@@ -4,7 +4,10 @@
 package webui
 
 import (
+	"bytes"
+	"crypto/sha256"
 	"embed"
+	"encoding/base64"
 	"io/fs"
 	"mime"
 	"net/http"
@@ -12,6 +15,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"golang.org/x/net/html"
 
 	"github.com/savorum/savorum/internal/httpsecurity"
 )
@@ -42,8 +47,37 @@ func Handler() http.Handler {
 	return newHandler(directory)
 }
 
+func shellPolicy(document []byte) string {
+	tokenizer := html.NewTokenizer(bytes.NewReader(document))
+
+	var scripts, styles []string
+
+	for kind := tokenizer.Next(); kind != html.ErrorToken; kind = tokenizer.Next() {
+		if kind != html.StartTagToken {
+			continue
+		}
+
+		tag := tokenizer.Token().Data
+		if (tag != "script" && tag != "style") || tokenizer.Next() != html.TextToken {
+			continue
+		}
+
+		digest := sha256.Sum256(tokenizer.Text())
+
+		hash := " 'sha256-" + base64.StdEncoding.EncodeToString(digest[:]) + "'"
+		if tag == "script" {
+			scripts = append(scripts, hash)
+		} else {
+			styles = append(styles, hash)
+		}
+	}
+
+	return httpsecurity.ContentSecurityPolicy(scripts, styles)
+}
+
 func newHandler(directory fs.FS) http.Handler {
-	_, missing := fs.Stat(directory, "index.html")
+	shell, missing := fs.ReadFile(directory, "index.html")
+	policy := shellPolicy(shell)
 	files := http.FileServer(http.FS(directory))
 
 	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
@@ -86,6 +120,8 @@ func newHandler(directory fs.FS) http.Handler {
 		clone := request.Clone(request.Context())
 
 		if cleaned == "index.html" {
+			writer.Header().Set("Content-Security-Policy", policy)
+
 			clone.URL.Path = "/"
 		}
 

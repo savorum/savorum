@@ -61,8 +61,8 @@ func routes(registry huma.Registry) []route {
 		}},
 		{http.MethodPost, "/api/v1/auth/native-links", "finish-native-provider-link", "Finish a native link", (*Handler).nativeLinkFinish, map[string]*huma.Response{
 			"200": {Description: "Requires authentication within the last five minutes. The provider identity is linked to the current account. Linking ends the account's sessions, so the current session is replaced by a new one, returned in the instance's session cookie.", Content: jsonBody(session)},
-			"400": {Description: "`invalid_grant`: the code is unknown, expired, already used, issued to another session, or does not match the verifier. Nothing is linked and the current session remains.", Content: problem},
-			"409": {Description: "`identity_conflict`: the provider identity belongs to another account. Nothing is linked and the current session remains.", Content: problem},
+			"400": {Description: "`invalid-grant`: the code is unknown, expired, already used, issued to another session, or does not match the verifier. Nothing is linked and the current session remains.", Content: problem},
+			"409": {Description: "`identity-conflict`: the provider identity belongs to another account. Nothing is linked and the current session remains.", Content: problem},
 		}},
 		{http.MethodGet, "/api/v1/auth/{provider}/callback", "complete-oidc-login", "Complete browser sign-in", (*Handler).callback, map[string]*huma.Response{"303": signedIn}},
 		{http.MethodPost, "/api/v1/auth/{provider}/acs", "complete-saml-login", "Complete a SAML sign-in", (*Handler).samlCallback, map[string]*huma.Response{"303": signedIn}},

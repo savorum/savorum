@@ -11,7 +11,7 @@ import (
 func (h *Handler) managedNativeSession(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.providers[r.PathValue("provider")]
 	if !ok || p.Kind != "managed" {
-		httpsecurity.WriteProblem(w, http.StatusNotFound, "not_found", "not_found")
+		httpsecurity.WriteProblem(w, http.StatusNotFound, "not-found", "not-found")
 		return
 	}
 
@@ -21,7 +21,7 @@ func (h *Handler) managedNativeSession(w http.ResponseWriter, r *http.Request) {
 
 	var in managedSessionRequest
 	if !httpsecurity.DecodeJSON(w, r, federation.ManagedMaxGrant+1024, &in) {
-		httpsecurity.WriteProblem(w, http.StatusBadRequest, "invalid_request", "invalid_request")
+		httpsecurity.WriteProblem(w, http.StatusBadRequest, "invalid-request", "invalid-request")
 		return
 	}
 

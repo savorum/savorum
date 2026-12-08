@@ -94,7 +94,7 @@ func TestApplicationSecurityPolicyCoversAPIAndWebResponses(t *testing.T) {
 		handler.ServeHTTP(response, httptest.NewRequestWithContext(t.Context(), http.MethodGet, target, nil))
 
 		for name, expected := range map[string]string{
-			"Content-Security-Policy": "default-src 'self'",
+			"Content-Security-Policy": "default-src 'none'",
 			"Referrer-Policy":         "no-referrer",
 			"X-Content-Type-Options":  "nosniff",
 			"X-Frame-Options":         "DENY",

@@ -93,6 +93,13 @@ func TestImportPreviewStagesReviewAndCommitsOnlySelectedRecipes(t *testing.T) {
 		t.Fatalf("preview changed the library: %#v", listed)
 	}
 
+	for suffix, kind := range map[string]string{"/commit": "import-preview-invalid", "/measurement-resolution-plans": "measurement-resolution-invalid"} {
+		response := request(t, handler, http.MethodPost, "/api/v1/recipes/import-previews/"+preview.ID+suffix, []byte("{"))
+		if response.Code != http.StatusBadRequest || decode[Problem](t, response).Code != kind {
+			t.Fatalf("malformed %s: %d %s", suffix, response.Code, response.Body.String())
+		}
+	}
+
 	for _, invalid := range []struct {
 		path string
 		body any

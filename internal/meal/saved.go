@@ -50,6 +50,6 @@ type SavedMealPersistence interface {
 	CreateSavedMeal(ctx context.Context, libraryID string, meal SavedMeal) error
 	GetSavedMeal(ctx context.Context, libraryID, id string) (SavedMeal, error)
 	ListSavedMeals(ctx context.Context, libraryID string, limit, offset int) ([]SavedMeal, int, error)
-	UpdateSavedMeal(ctx context.Context, libraryID string, meal SavedMeal, expectedRevision uint64) error
-	DeleteSavedMeal(ctx context.Context, libraryID, id string, expectedRevision uint64) error
+	UpdateSavedMeal(ctx context.Context, libraryID string, meal SavedMeal, expectedRevision Precondition[SavedMeal]) error
+	DeleteSavedMeal(ctx context.Context, libraryID, id string, expectedRevision Precondition[SavedMeal]) error
 }

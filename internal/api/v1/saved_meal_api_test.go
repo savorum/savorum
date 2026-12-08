@@ -17,7 +17,7 @@ func TestSavedMealsAreReadChangedAndDeleted(t *testing.T) {
 	send(t, handler, http.MethodGet, path, nil, http.StatusOK)
 
 	changed := send(t, handler, http.MethodPut, path, map[string]any{"name": "Late brunch", "dishes": []any{map[string]any{"display_name": "Eggs"}, map[string]any{"display_name": "Toast"}}}, http.StatusOK, "If-Match", `"`+itoa(saved.Revision)+`"`)
-	revised := decode[SavedMeal](t, changed)
+	send(t, handler, http.MethodDelete, path, nil, http.StatusPreconditionFailed, "If-Match", created.Header().Get("ETag"))
 
-	send(t, handler, http.MethodDelete, path, nil, http.StatusNoContent, "If-Match", `"`+itoa(revised.Revision)+`"`)
+	send(t, handler, http.MethodDelete, path, nil, http.StatusNoContent, "If-Match", changed.Header().Get("ETag"))
 }

@@ -13,8 +13,8 @@ import (
 	"github.com/savorum/savorum/internal/shopping"
 )
 
-func (s *PlanningStore) annotateMealShopping(ctx context.Context, planned *meal.Meal) error {
-	lists, err := readShoppingLists(ctx, s.db, scopeID(ctx))
+func annotateMealShopping(ctx context.Context, db dbQueryer, planned *meal.Meal) error {
+	lists, err := readShoppingLists(ctx, db, scopeID(ctx))
 	if err != nil {
 		return err
 	}

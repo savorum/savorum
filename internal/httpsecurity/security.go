@@ -514,8 +514,13 @@ func CredentialClientKey(request *http.Request) string {
 	return address.String()
 }
 
+// ContentSecurityPolicy permits the embedded shell scripts and styles named by their hashes.
+func ContentSecurityPolicy(scriptHashes, styleHashes []string) string {
+	return "default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; frame-src 'self'; manifest-src 'self'; script-src-attr 'none'; style-src-attr 'none'; style-src 'self'" + strings.Join(styleHashes, "") + "; script-src 'self'" + strings.Join(scriptHashes, "")
+}
+
 func setSecurityHeaders(header http.Header) {
-	header.Set("Content-Security-Policy", "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: blob:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; worker-src 'self' blob:")
+	header.Set("Content-Security-Policy", ContentSecurityPolicy(nil, nil))
 	header.Set("Permissions-Policy", "camera=(), geolocation=(), microphone=()")
 	header.Set("Referrer-Policy", "no-referrer")
 	header.Set("X-Content-Type-Options", "nosniff")

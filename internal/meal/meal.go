@@ -162,11 +162,17 @@ type Persistence interface {
 	CreateMeal(ctx context.Context, libraryID string, meal Meal) error
 	GetMeal(ctx context.Context, libraryID, id string) (Meal, error)
 	ListMeals(ctx context.Context, libraryID string, options ListOptions) ([]Meal, int, error)
-	UpdateMeal(ctx context.Context, libraryID string, meal Meal, expectedRevision uint64) error
-	DeleteMeal(ctx context.Context, libraryID, id string, expectedRevision uint64) error
+	UpdateMeal(ctx context.Context, libraryID string, meal Meal, expectedRevision Precondition[Meal]) error
+	DeleteMeal(ctx context.Context, libraryID, id string, expectedRevision Precondition[Meal]) error
 
 	AddDish(ctx context.Context, libraryID, mealID string, dish Dish) error
 	UpdateDish(ctx context.Context, libraryID, mealID string, dish Dish) error
 	RemoveDish(ctx context.Context, libraryID, mealID, dishID string) error
 	ReorderDishes(ctx context.Context, libraryID, mealID string, dishIDs []string) error
+}
+
+// Precondition selects a write revision or checks the representation inside the write transaction.
+type Precondition[T any] struct {
+	Revision uint64
+	Matches  func(T) bool
 }

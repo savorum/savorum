@@ -14,6 +14,9 @@ Notable changes to Savorum Core. Each release publishes
 
 ### Changed
 
+- Accept the response `ETag` directly in `If-Match` for meals and saved meals, alongside the quoted body revision.
+- Use kebab-case problem codes in federation responses to match the rest of the API.
+- Replace `'unsafe-inline'` in the web Content-Security-Policy with script and style hashes.
 - Keep one job ID through automated import review and commit, advancing the job ETag as progress updates.
 - Speed up first PDF generation after a cold start.
 - Lead an empty recipe library with app imports before manual entry and URL import.

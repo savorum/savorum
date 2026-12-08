@@ -15,12 +15,12 @@ func (h *Handler) nativeBrowserBegin(w http.ResponseWriter, r *http.Request) {
 
 	t := transaction{NativeRedirect: singleQuery(q, "redirect_uri"), NativeState: singleQuery(q, "state"), NativeChallenge: singleQuery(q, "code_challenge"), NativeStartedAt: time.Now().Unix()}
 	if !slices.Contains(federation.NativeRedirectURIs, t.NativeRedirect) || !federation.NativeState.MatchString(t.NativeState) || !federation.NativeChallenge.MatchString(t.NativeChallenge) || singleQuery(q, "code_challenge_method") != "S256" {
-		httpsecurity.WriteProblem(w, http.StatusBadRequest, "invalid_request", "invalid_request")
+		httpsecurity.WriteProblem(w, http.StatusBadRequest, "invalid-request", "invalid-request")
 		return
 	}
 
 	if err := h.store.CredentialRateLimit(r.Context(), "native-browser", httpsecurity.CredentialClientKey(r), 30); err != nil {
-		httpsecurity.WriteProblem(w, http.StatusTooManyRequests, "rate_limited", "rate_limited")
+		httpsecurity.WriteProblem(w, http.StatusTooManyRequests, "rate-limited", "rate-limited")
 		return
 	}
 
@@ -41,13 +41,13 @@ func (h *Handler) nativeBrowserBegin(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) nativeBrowserFinish(w http.ResponseWriter, r *http.Request) {
 	if !h.originOK(r) {
-		httpsecurity.WriteProblem(w, http.StatusForbidden, "origin_required", "origin_required")
+		httpsecurity.WriteProblem(w, http.StatusForbidden, "origin-required", "origin-required")
 		return
 	}
 
 	var in browserFinishRequest
 	if !httpsecurity.DecodeJSON(w, r, 1024, &in) {
-		httpsecurity.WriteProblem(w, http.StatusBadRequest, "invalid_request", "invalid_request")
+		httpsecurity.WriteProblem(w, http.StatusBadRequest, "invalid-request", "invalid-request")
 		return
 	}
 

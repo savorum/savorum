@@ -52,7 +52,7 @@ func TestMealPlanningAPIEndToEnd(t *testing.T) {
 		"dishes":[{"id":"` + planned.Dishes[0].ID + `","display_name":"Lemon chicken","scale":"3"}]
 	}`)
 
-	updated := requestWithIfMatch(t, handler, http.MethodPut, "/api/v1/meals/"+planned.ID, updateBody, `"1"`)
+	updated := requestWithIfMatch(t, handler, http.MethodPut, "/api/v1/meals/"+planned.ID, updateBody, create.Header().Get("ETag"))
 	if updated.Code != http.StatusOK || updated.Header().Get("ETag") == create.Header().Get("ETag") || !strings.Contains(updated.Body.String(), `"revision":2`) {
 		t.Fatalf("update status=%d ETag=%q body=%s", updated.Code, updated.Header().Get("ETag"), updated.Body.String())
 	}
@@ -108,6 +108,14 @@ func TestMealETagFollowsRecipeStatusWithoutAdvancingRevision(t *testing.T) {
 	after := request(t, handler, http.MethodGet, location, nil)
 	if !strings.Contains(after.Body.String(), `"recipe_status":"trashed"`) || !strings.Contains(after.Body.String(), `"revision":1`) {
 		t.Fatalf("meal after trash = %s", after.Body.String())
+	}
+
+	if stale := requestWithIfMatch(t, handler, http.MethodDelete, location, nil, before.Header().Get("ETag")); stale.Code != http.StatusPreconditionFailed {
+		t.Fatalf("stale representation delete = %d", stale.Code)
+	}
+
+	if deleted := requestWithIfMatch(t, handler, http.MethodDelete, location, nil, after.Header().Get("ETag")); deleted.Code != http.StatusNoContent {
+		t.Fatalf("current representation delete = %d", deleted.Code)
 	}
 
 	if after.Header().Get("ETag") == before.Header().Get("ETag") {

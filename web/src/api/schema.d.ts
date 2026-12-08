@@ -4217,7 +4217,7 @@ export interface paths {
           id: string
         }
         header?: {
-          /** The current response body revision in double quotes, such as "4". Do not use the GET response ETag or put revision in the body. */
+          /** The current response ETag or the response body revision in double quotes, such as "4". */
           "If-Match"?: string
         }
       }
@@ -4232,7 +4232,7 @@ export interface paths {
           id: string
         }
         header?: {
-          /** The current response body revision in double quotes, such as "4". Do not use the GET response ETag or put revision in the body. */
+          /** The current response ETag or the response body revision in double quotes, such as "4". */
           "If-Match"?: string
         }
       }
@@ -5175,7 +5175,7 @@ export interface paths {
           id: string
         }
         header?: {
-          /** The current response body revision in double quotes, such as "4". Do not use the GET response ETag or put revision in the body. */
+          /** The current response ETag or the response body revision in double quotes, such as "4". */
           "If-Match"?: string
         }
       }
@@ -5190,7 +5190,7 @@ export interface paths {
           id: string
         }
         header?: {
-          /** The current response body revision in double quotes, such as "4". Do not use the GET response ETag or put revision in the body. */
+          /** The current response ETag or the response body revision in double quotes, such as "4". */
           "If-Match"?: string
         }
       }

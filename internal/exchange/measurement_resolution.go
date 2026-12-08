@@ -73,7 +73,7 @@ type MeasurementResolutionGroup struct {
 	// group never spans two sources, and a reader deciding for one of them is
 	// entitled to see which.
 	SourceLabel      string                          `json:"source_label"`
-	CandidateUnitIDs []string                        `json:"candidate_unit_i_ds"`
+	CandidateUnitIDs []string                        `json:"candidate_unit_ids"`
 	Choices          []MeasurementResolutionChoice   `json:"choices"`
 	Subgroups        []MeasurementResolutionSubgroup `json:"subgroups"`
 	Examples         []MeasurementResolutionExample  `json:"examples"`
@@ -90,11 +90,11 @@ type MeasurementResolutionDecision struct {
 	// AuthoredForms are the spellings the sources actually used, most frequent
 	// first. The wording a person recognises is their own, not the registry's.
 	AuthoredForms    []string                       `json:"authored_forms"`
-	GroupIDs         []string                       `json:"group_i_ds"`
+	GroupIDs         []string                       `json:"group_ids"`
 	Occurrences      int                            `json:"occurrences"`
 	Ingredients      int                            `json:"ingredients"`
 	Recipes          int                            `json:"recipes"`
-	CandidateUnitIDs []string                       `json:"candidate_unit_i_ds"`
+	CandidateUnitIDs []string                       `json:"candidate_unit_ids"`
 	Choices          []MeasurementResolutionChoice  `json:"choices"`
 	Examples         []MeasurementResolutionExample `json:"examples"`
 }
