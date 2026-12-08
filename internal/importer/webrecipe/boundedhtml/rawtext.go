@@ -32,12 +32,29 @@ func (p *parser) skipRawText() {
 
 func (p *parser) rawTextEnd(tag string) int {
 	state, dashes := 0, 0
+	endTag := "/" + tag
+	cost := 1 + len(tag)
 
 	for i := p.inputOffset; i < len(p.input); i++ {
-		p.guard.spend(1 + len(tag))
+		p.guard.spend(cost)
 
 		c := p.input[i]
-		if c == '<' && state != 2 && rawTag(p.input[i:], "/"+tag) {
+		if state == 0 && c != '<' {
+			// Limit each scan to the remaining work and poll cancellation between chunks.
+			remaining := (p.guard.limits.Work - p.guard.work) / cost
+			n := min(4096, remaining, len(p.input)-i-1)
+
+			if next := bytes.IndexByte(p.input[i+1:i+1+n], '<'); next >= 0 {
+				n = next
+			}
+
+			p.guard.spend(n * cost)
+			i += n
+
+			continue
+		}
+
+		if c == '<' && state != 2 && rawTag(p.input[i:], endTag) {
 			return i
 		}
 
