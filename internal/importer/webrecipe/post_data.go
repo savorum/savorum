@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/savorum/savorum/internal/jsonvalue"
+
 	"golang.org/x/text/language"
 )
 
@@ -30,7 +32,7 @@ func (p *Post) readPageData(ctx context.Context, document *document, canonical s
 		return nil
 	}
 
-	if err := scanPageData(ctx, document, identifiers, func(object map[string]any) {
+	if err := scanPageData(ctx, document, identifiers, func(object jsonvalue.Object) {
 		p.readIdentifiedCaption(object, identifiers)
 
 		if story != nil {
@@ -53,7 +55,7 @@ func (p *Post) readPageData(ctx context.Context, document *document, canonical s
 	return nil
 }
 
-func scanPageData(ctx context.Context, document *document, identifiers []string, visit func(map[string]any)) error {
+func scanPageData(ctx context.Context, document *document, identifiers []string, visit func(jsonvalue.Object)) error {
 	for _, script := range elementsByTag(document.root, "script") {
 		body := strings.TrimSpace(scriptData(script))
 		if raw := document.scripts[script]; raw != nil {
@@ -82,7 +84,7 @@ func scanPageData(ctx context.Context, document *document, identifiers []string,
 
 // Only bounded objects containing a requested identifier are decoded. Large
 // surrounding application state is scanned without building its object tree.
-func visitIdentifiedJSONObjects(ctx context.Context, budget *workBudget, text string, identifiers []string, visit func(map[string]any)) error {
+func visitIdentifiedJSONObjects(ctx context.Context, budget *workBudget, text string, identifiers []string, visit func(jsonvalue.Object)) error {
 	return scanJSONSpans(ctx, budget, text, func(literal string) bool { return identifierLiteral(literal, identifiers) }, func(span string) error {
 		return visitJSONObject(ctx, budget, span, visit)
 	})
@@ -215,11 +217,11 @@ func postIdentifiers(address string) []string {
 	return slices.DeleteFunc(identifiers, func(value string) bool { return len(value) < 6 })
 }
 
-func (p *Post) readIdentifiedCaption(object map[string]any, identifiers []string) {
+func (p *Post) readIdentifiedCaption(object jsonvalue.Object, identifiers []string) {
 	matched := false
 
 	for _, key := range []string{"id", "videoId", "identifier"} {
-		if value, ok := object[key].(string); ok && slices.Contains(identifiers, value) {
+		if value, ok := object[key].AsString(); ok && slices.Contains(identifiers, value) {
 			matched = true
 		}
 	}
@@ -232,12 +234,12 @@ func (p *Post) readIdentifiedCaption(object map[string]any, identifiers []string
 	authored := p.readParagraphs(object["contents"])
 	p.readPostImages(object)
 
-	captionLanguage, _ := object["textLanguage"].(string)
-	country, _ := object["locationCreated"].(string)
+	captionLanguage, _ := object["textLanguage"].AsString()
+	country, _ := object["locationCreated"].AsString()
 	p.readLocale(captionLanguage, country)
 
 	for _, key := range []string{"shortDescription", "description", "desc", "articleBody"} {
-		if value, ok := object[key].(string); ok {
+		if value, ok := object[key].AsString(); ok {
 			p.addText(value)
 
 			if !authored && value != "" && len(value) <= 256<<10 {
@@ -247,7 +249,7 @@ func (p *Post) readIdentifiedCaption(object map[string]any, identifiers []string
 		}
 	}
 
-	if title, ok := object["title"].(string); ok && p.Title == "" {
+	if title, ok := object["title"].AsString(); ok && p.Title == "" {
 		p.Title = title
 	}
 }
@@ -287,24 +289,25 @@ func (p *Post) readLocale(captionLanguage, country string) {
 	p.LocaleEvidence = "The post declares caption language " + tag.String() + " and creation country " + region.String() + "."
 }
 
-func (p *Post) readParagraphs(value any) bool {
-	contents, ok := value.([]any)
-	if !ok || len(contents) == 0 || len(contents) > 4096 {
+func (p *Post) readParagraphs(value *jsonvalue.Value) bool {
+	contents := oneOrMany(value)
+	if len(contents) == 0 || len(contents) > 4096 {
 		return false
 	}
 
 	paragraphs := make([]string, 0, len(contents))
 	size := 0
+	complete := true
 
 	for _, content := range contents {
-		paragraph, ok := content.(map[string]any)
-		if !ok {
-			return false
+		if paragraph, ok := content.AsObject(); ok {
+			content = paragraph["desc"]
 		}
 
-		text, ok := paragraph["desc"].(string)
+		text, ok := content.AsString()
 		if !ok {
-			return false
+			complete = false
+			continue
 		}
 
 		size += len(text) + 1
@@ -315,6 +318,10 @@ func (p *Post) readParagraphs(value any) bool {
 		paragraphs = append(paragraphs, text)
 	}
 
+	if len(paragraphs) == 0 {
+		return false
+	}
+
 	p.AuthoredText = strings.Join(paragraphs, "\n")
 	p.addText(p.AuthoredText)
 
@@ -323,14 +330,14 @@ func (p *Post) readParagraphs(value any) bool {
 		p.Title = string(title[:min(200, len(title))])
 	}
 
-	return true
+	return complete
 }
 
 // Only still thumbnails on the identified post are considered; playback and
 // animated-cover addresses are not recipe images.
-func (p *Post) readPostImages(object map[string]any) {
+func (p *Post) readPostImages(object jsonvalue.Object) {
 	for _, key := range []string{"originCover", "cover"} {
-		if value, ok := object[key].(string); ok {
+		if value, ok := object[key].AsString(); ok {
 			before := len(p.Images)
 			p.addImage(value)
 
@@ -340,24 +347,24 @@ func (p *Post) readPostImages(object map[string]any) {
 		}
 	}
 
-	if thumbnail, ok := object["thumbnail"].(map[string]any); ok {
-		if variants, ok := thumbnail["thumbnails"].([]any); ok && len(variants) <= 64 {
+	if thumbnail, ok := object["thumbnail"].AsObject(); ok {
+		if variants, ok := thumbnail["thumbnails"].AsArray(); ok && len(variants) <= 64 {
 			var (
 				best string
 				area float64
 			)
 
 			for _, variant := range variants {
-				image, ok := variant.(map[string]any)
+				image, ok := variant.AsObject()
 				if !ok {
 					continue
 				}
 
-				address, _ := image["url"].(string)
-				width, _ := image["width"].(float64)
+				address, _ := image["url"].AsString()
+				width, _ := image["width"].AsFloat64()
 
-				height, _ := image["height"].(float64)
-				if address != "" && (best == "" || width*height > area) {
+				height, _ := image["height"].AsFloat64()
+				if validPostImage(address) && (best == "" || width*height > area) {
 					best = address
 					area = width * height
 				}
@@ -389,13 +396,13 @@ func jsonStringEnd(budget *workBudget, text string, start int) (int, error) {
 	return len(text), nil
 }
 
-func visitJSONObject(ctx context.Context, budget *workBudget, text string, visit func(map[string]any)) error {
+func visitJSONObject(ctx context.Context, budget *workBudget, text string, visit func(jsonvalue.Object)) error {
 	if err := budget.spend(len(text)); err != nil {
 		return err
 	}
 
-	var object map[string]any
-	if err := decodeJSON(ctx, text, &object); err == nil {
+	if value, err := decodeStructuredValue(ctx, text); err == nil && value.Kind() == '{' {
+		object := value.Members
 		visit(object)
 	}
 

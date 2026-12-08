@@ -168,9 +168,8 @@ type prompter interface {
 
 // terminalPrompt returns a prompter when input is a terminal, and nil for a
 // pipe, a file, or a container without a TTY.
-func terminalPrompt(input io.Reader, diagnostics io.Writer) prompter {
-	file, ok := input.(*os.File)
-	if !ok || !term.IsTerminal(int(file.Fd())) {
+func terminalPrompt(file *os.File, diagnostics io.Writer) prompter {
+	if file == nil || !term.IsTerminal(int(file.Fd())) {
 		return nil
 	}
 

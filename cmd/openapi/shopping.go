@@ -11,6 +11,10 @@ import (
 
 type schemaShoppingService struct{}
 
+func (schemaShoppingService) AddItems(context.Context, string, []shopping.Addition) (shopping.ShoppingList, error) {
+	return shopping.ShoppingList{}, errors.New("schema-only service")
+}
+
 func (schemaShoppingService) Lists(context.Context) ([]shopping.ShoppingListSummary, error) {
 	return nil, errors.New("schema-only service")
 }

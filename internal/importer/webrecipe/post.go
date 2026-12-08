@@ -9,6 +9,8 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/savorum/savorum/internal/jsonvalue"
+
 	"github.com/savorum/savorum/internal/recipetext"
 	"golang.org/x/net/html"
 )
@@ -91,7 +93,7 @@ func ExtractPostContext(ctx context.Context, page *Page) (*Post, error) {
 	}
 
 	for _, block := range parsed.blocks {
-		walkObjects(block.value, func(object map[string]any, _ string, _ []string) { post.readObject(object, page.URL, authors) })
+		walkObjects(block.value, func(object jsonvalue.Object, _ string, _ []string) { post.readObject(object, page.URL, authors) })
 	}
 
 	if err := post.readPageData(ctx, parsed, canonical); err != nil {
@@ -177,7 +179,7 @@ func instructionLinkLabels(label string) []string {
 	return append(phrases, strings.FieldsFunc(label, func(r rune) bool { return !unicode.IsLetter(r) })...)
 }
 
-func postObject(object map[string]any) bool {
+func postObject(object jsonvalue.Object) bool {
 	for _, kind := range typeNames(object["@type"]) {
 		switch kind {
 		case "VideoObject", "SocialMediaPosting", "DiscussionForumPosting":
@@ -264,13 +266,13 @@ func cleanPostLink(link string) string {
 	return strings.TrimRight(link, ").,;!?]")
 }
 
-func (p *Post) readObject(object map[string]any, address string, pageAuthors []string) {
+func (p *Post) readObject(object jsonvalue.Object, address string, pageAuthors []string) {
 	if !postObject(object) {
 		return
 	}
 	// A graph can also describe a recommended video. A stated URL must
 	// identify the requested post before its caption is considered.
-	if objectURL, ok := object["url"].(string); ok && objectURL != "" && objectURL != address {
+	if stated, present := object["url"]; present && (stated.Kind() != '"' || stated.Text != "") && !slices.Contains(structuredURLs(stated), address) {
 		return
 	}
 
@@ -283,11 +285,11 @@ func (p *Post) readObject(object map[string]any, address string, pageAuthors []s
 
 	p.readAuthorComments(object["comment"], authors)
 
-	if title, ok := object["name"].(string); ok && p.Title == "" {
-		p.Title = title
+	if p.Title == "" {
+		p.Title = postText(object["name"])
 	}
 
-	if language, ok := object["inLanguage"].(string); ok {
+	if language := postText(object["inLanguage"]); language != "" {
 		p.readLocale(language, "")
 	}
 
@@ -298,7 +300,7 @@ func (p *Post) readObject(object map[string]any, address string, pageAuthors []s
 	}
 
 	for _, key := range []string{"articleBody", "text", "description"} {
-		if value, ok := object[key].(string); ok {
+		if value := postText(object[key]); value != "" {
 			p.addText(value)
 
 			if p.AuthoredText == "" && len(value) <= 256<<10 {
@@ -313,12 +315,14 @@ func (p *Post) addImage(value string) {
 		return
 	}
 
-	parsed, err := url.Parse(value)
-	if err != nil || parsed.User != nil || parsed.Hostname() == "" || (parsed.Scheme != "https" && parsed.Scheme != "http") {
-		return
+	if validPostImage(value) {
+		p.Images = append(p.Images, value)
 	}
+}
 
-	p.Images = append(p.Images, value)
+func validPostImage(value string) bool {
+	parsed, err := url.Parse(value)
+	return err == nil && parsed.User == nil && parsed.Hostname() != "" && (parsed.Scheme == "https" || parsed.Scheme == "http")
 }
 
 func postFromHTML(ctx context.Context, page *Page) (*Post, error) {
@@ -360,16 +364,18 @@ func postFromHTML(ctx context.Context, page *Page) (*Post, error) {
 	return post, nil
 }
 
-func (p *Post) readSharedContent(value any) {
-	values, ok := value.([]any)
-	if !ok {
-		values = []any{value}
-	}
+func (p *Post) readSharedContent(value *jsonvalue.Value) {
+	values := oneOrMany(value)
 
 	for _, value := range values[:min(64, len(values))] {
-		if object, ok := value.(map[string]any); ok {
-			if address, ok := object["url"].(string); ok {
-				p.addLink(address)
+		switch {
+		case value.IsText():
+			content := value.Text
+			p.addLink(content)
+		case value.IsObject():
+			content := value.Members
+			for _, url := range structuredURLs(content["url"]) {
+				p.addLink(url)
 			}
 		}
 	}
@@ -404,21 +410,20 @@ func fragmentRoot(root *html.Node) *html.Node {
 	return root
 }
 
-func (p *Post) readAuthorComments(value any, authors []string) {
-	comments, ok := value.([]any)
-	if !ok || len(authors) == 0 {
+func (p *Post) readAuthorComments(value *jsonvalue.Value, authors []string) {
+	comments := oneOrMany(value)
+
+	if len(authors) == 0 {
 		return
 	}
 
 	for _, value := range comments[:min(64, len(comments))] {
-		comment, ok := value.(map[string]any)
+		comment, ok := value.AsObject()
 		if !ok {
 			continue
 		}
 
-		text, _ := comment["text"].(string)
-
-		text = strings.TrimSpace(text)
+		text := strings.TrimSpace(postText(comment["text"]))
 		if text == "" || len(text) > 256<<10 || len(p.Comments) >= 8 || slices.Contains(p.Comments, text) {
 			continue
 		}
@@ -431,21 +436,41 @@ func (p *Post) readAuthorComments(value any, authors []string) {
 	}
 }
 
-func authorURLs(values ...any) []string {
+// A JSON-LD text literal can carry its language alongside its value.
+func postText(value *jsonvalue.Value) string {
+	for _, entry := range oneOrMany(value) {
+		if literal, ok := entry.AsObject(); ok {
+			entry = literal["@value"]
+		}
+
+		if text, ok := entry.AsString(); ok && text != "" {
+			return text
+		}
+	}
+
+	return ""
+}
+
+func authorURLs(values ...*jsonvalue.Value) []string {
 	var urls []string
 
 	for _, value := range values {
-		items, ok := value.([]any)
-		if !ok {
-			items = []any{value}
-		}
+		items := oneOrMany(value)
 
 		for _, item := range items[:min(16, len(items))] {
-			if author, ok := item.(map[string]any); ok {
-				if address, ok := author["url"].(string); ok {
-					if profileKey(address) != "" {
-						urls = append(urls, address)
-					}
+			var addresses []string
+			if author, ok := item.AsObject(); ok {
+				addresses = structuredURLs(author["url"])
+				if len(addresses) == 0 {
+					addresses = structuredURLs(author["@id"])
+				}
+			} else {
+				addresses = structuredURLs(item)
+			}
+
+			for _, address := range addresses {
+				if profileKey(address) != "" {
+					urls = append(urls, address)
 				}
 			}
 		}

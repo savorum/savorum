@@ -29,9 +29,9 @@ type (
 	savedViewsOutput itemsEnvelope[library.SavedView]
 )
 
-func registerSavedViews(api huma.API, service OrganizationService, recipes RecipeService) {
+func registerSavedViews(api *retryAPI, service *library.Service) {
 	huma.Register(api, huma.Operation{OperationID: "create-saved-view", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite, viewerWrite()), Method: http.MethodPost, Path: "/api/v1/saved-views", Summary: "Create a saved view", Tags: []string{"Saved views"}, DefaultStatus: 201, Errors: []int{404, 409, 422}}, func(ctx context.Context, input *bodyEnvelope[SavedViewInput]) (*locatedOutput[library.SavedView], error) {
-		value, err := retryCreate(ctx, api, "create-saved-view", input, func(work context.Context) (library.SavedView, error) {
+		value, err := retryCreate(ctx, api, "create-saved-view", "", input, func(work context.Context) (library.SavedView, error) {
 			return service.CreateSavedView(work, toSavedView(input.Body))
 		}, service.GetSavedView)
 		if err != nil {
@@ -66,7 +66,7 @@ func registerSavedViews(api huma.API, service OrganizationService, recipes Recip
 			return nil, mapOrganizationError(err, "saved view")
 		}
 
-		return readRecipePage(ctx, recipes, groupTranslations(library.ListOptions{
+		return readRecipePage(ctx, service, groupTranslations(library.ListOptions{
 			Limit: input.Limit, Offset: input.Offset, Query: view.Query,
 			State: library.StateActive, Sort: view.Sort, Seed: input.Seed,
 		}, input.GroupTranslations, input.Languages))

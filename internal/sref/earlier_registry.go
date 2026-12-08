@@ -37,7 +37,7 @@ func earlierRegistryUnits(version string) (registryUnits, bool) {
 	return known, true
 }
 
-func upgradeDeclaredVersions(opaque map[string]any, declared envelope) map[string]any {
+func upgradeDeclaredVersions(opaque memberScopes, declared envelope) memberScopes {
 	if _, newer := compatibleVersion(declared.Version, Version); !newer {
 		declared.Version = Version
 	}
@@ -47,7 +47,7 @@ func upgradeDeclaredVersions(opaque map[string]any, declared envelope) map[strin
 	}
 
 	upgraded := maps.Clone(opaque)
-	if carried, ok := opaque["document/sref"].(map[string]any); ok {
+	if carried := opaque["document/sref"]; carried != nil {
 		upgraded["document/sref"] = maps.Clone(carried)
 	}
 

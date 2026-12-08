@@ -7,6 +7,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -18,6 +19,8 @@ import (
 	"github.com/savorum/savorum/internal/automation"
 	"github.com/savorum/savorum/internal/devtools/contracttest"
 	"github.com/savorum/savorum/internal/event"
+	"github.com/savorum/savorum/internal/library"
+	"github.com/savorum/savorum/internal/meal"
 	"github.com/savorum/savorum/internal/pantry"
 	"github.com/savorum/savorum/internal/webhook"
 
@@ -80,13 +83,13 @@ func schemaDefinition() (huma.API, error) {
 
 // schemaRoutes is schemaDefinition with the route catalog that serves it.
 func schemaRoutes() (*routecatalog.Mux, huma.API, error) {
-	routes, definition, err := api.New(schemaService{}, schemaHealth{}, schemaPrinter{}, api.Options{
+	routes, definition, err := api.New(&library.Service{}, schemaHealth{}, &schemaPrinter{}, api.Options{
 		Selection:         schemaSelections{},
 		Automation:        &automation.Service{},
 		Webhooks:          &webhook.Service{},
 		Events:            schemaEvents{},
 		Pantry:            schemaPantry{},
-		Assets:            schemaService{},
+		Assets:            schemaAssets{},
 		SourceAttachments: schemaSourceAttachments{},
 		Configuration:     schemaConfiguration{},
 		Preferences:       schemaPreferences{},
@@ -120,9 +123,37 @@ func (schemaEvents) ReadEvents(context.Context, string, int) (event.Page, error)
 	return event.Page{}, nil
 }
 
-type schemaSelections struct{ api.SelectionService }
+type schemaSelections struct{}
 
-type schemaSourceAttachments struct{ api.SourceAttachmentService }
+func (schemaSelections) SuggestRecipes(context.Context, string, int, int) ([]library.Summary, error) {
+	return nil, errors.New("schema-only service")
+}
+
+func (schemaSelections) LookupRecipes(context.Context, []string) ([]library.Summary, error) {
+	return nil, errors.New("schema-only service")
+}
+
+func (schemaSelections) SuggestBooks(context.Context, string, int, int) ([]library.BookSelectionSummary, error) {
+	return nil, errors.New("schema-only service")
+}
+
+func (schemaSelections) LookupBooks(context.Context, []string) ([]library.BookSelectionSummary, error) {
+	return nil, errors.New("schema-only service")
+}
+
+func (schemaSelections) SuggestSavedMeals(context.Context, string, int, int) ([]meal.SavedMealSummary, error) {
+	return nil, errors.New("schema-only service")
+}
+
+type schemaSourceAttachments struct{}
+
+func (schemaSourceAttachments) ListSourceAttachments(context.Context, library.EntryID, uint64) ([]library.SourceAttachment, error) {
+	return nil, errors.New("schema-only service")
+}
+
+func (schemaSourceAttachments) GetSourceAttachment(context.Context, library.EntryID, uint64, string) (library.SourceAttachment, error) {
+	return library.SourceAttachment{}, errors.New("schema-only service")
+}
 
 // reportCoverage fails when an operation in the published contract never
 // produced a validated success response in the recorded test runs.

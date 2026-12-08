@@ -193,25 +193,20 @@ func (c *capacityConnector) Connect(ctx context.Context) (driver.Conn, error) {
 		return nil, operationError("open SQLite connection", err)
 	}
 
-	queryer, ok := raw.(driver.QueryerContext)
+	conn, ok := raw.(capacityDriverConn)
 	if !ok {
 		_ = raw.Close()
-		return nil, errors.New("SQLite driver requires context queries")
+		return nil, errors.New("SQLite driver requires context queries, execution and transactions")
 	}
 
-	execer, ok := raw.(driver.ExecerContext)
-	if !ok {
-		_ = raw.Close()
-		return nil, errors.New("SQLite driver requires context execution")
-	}
+	return &capacityConn{Conn: conn, policy: c, queryer: conn, execer: conn, beginner: conn}, nil
+}
 
-	beginner, ok := raw.(driver.ConnBeginTx)
-	if !ok {
-		_ = raw.Close()
-		return nil, errors.New("SQLite driver requires context transactions")
-	}
-
-	return &capacityConn{Conn: raw, policy: c, queryer: queryer, execer: execer, beginner: beginner}, nil
+type capacityDriverConn interface {
+	driver.Conn
+	driver.QueryerContext
+	driver.ExecerContext
+	driver.ConnBeginTx
 }
 
 type capacityConn struct {
@@ -310,7 +305,7 @@ func (c *capacityConn) startFenced(ctx, held context.Context, release func()) er
 		return errors.New("invalid SQLite page size")
 	}
 
-	cleanupRequested, _ := ctx.Value(cleanupKey{}).(bool)
+	cleanupRequested := ctx.Value(cleanupKey{}) == true
 	c.cleanup = false
 
 	c.maxPages = 2147483646

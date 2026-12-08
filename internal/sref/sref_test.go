@@ -533,7 +533,7 @@ func TestCompatibleFutureMembersSurviveStorageEditingAndExport(t *testing.T) {
 
 	future := []byte(`{
 		"sref":{"version":"0.7.0","unit_registry":"0.4.0","compatibility_notes":{"introduced_by":"0.7.0"}},
-		"id":"future","title":"Future recipe","publication":{"status":"draft","sequence":184467440737095516160},
+		"id":"future","title":"Future recipe","publication":{"status":"draft","ingredients":[{"id":"herbs","x-org.example.marker":"draft herb"}],"sequence":184467440737095516160},
 		"ingredient_sections":[{"id":"main","ingredients":[
 			{"id":"salt","name":"salt"},
 			{"id":"herbs","name":"herbs","quantity":{"kind":"simple","amount":{"value":"1"},"unit":"volume.measure.future"},"preparation_style":{"kind":"roughly-chopped"},"x-org.example.marker":{"kept":true,"large":184467440737095516160}}
@@ -590,7 +590,7 @@ func TestCompatibleFutureMembersSurviveStorageEditingAndExport(t *testing.T) {
 	}
 
 	publication := mustType[map[string]any](output["publication"])
-	if publication["status"] != "draft" {
+	if publication["status"] != "draft" || !reflect.DeepEqual(publication["ingredients"], []any{map[string]any{"id": "herbs", "x-org.example.marker": "draft herb"}}) {
 		t.Fatalf("top-level future member was lost: %s", written)
 	}
 
@@ -1483,5 +1483,14 @@ func TestEarlierFormatUpgradeRetainsNewerRegistry(t *testing.T) {
 
 	if got, want := declaredVersions(t, encoded), sref.Version+"/0.3.1"; got != want {
 		t.Fatalf("declared versions = %s, want %s", got, want)
+	}
+}
+
+func TestStandardValuesCannotDisappearOnExport(t *testing.T) {
+	for _, member := range []string{`"times":null`, `"authors":null`, `"description":null`, `"times":{"total":null}`, `"categories":[]`} {
+		data := []byte(`{"sref":{"version":"0.6.0","unit_registry":"0.2.0"},"id":"bread","title":"Bread","instruction_sections":[{"id":"main","steps":[{"id":"s","text":"Bake."}]}],` + member + `}`)
+		if _, err := sref.Decode(data); !errors.Is(err, sref.ErrInvalidDocument) {
+			t.Fatalf("%s: %v", member, err)
+		}
 	}
 }

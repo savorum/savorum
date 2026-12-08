@@ -11,9 +11,9 @@ import (
 	"slices"
 	"time"
 
-	"github.com/savorum/savorum/internal/identity"
-
+	"github.com/savorum/savorum/internal/contextkey"
 	"github.com/savorum/savorum/internal/exchange"
+	"github.com/savorum/savorum/internal/identity"
 	"github.com/savorum/savorum/internal/importer"
 	"github.com/savorum/savorum/internal/library"
 )
@@ -255,8 +255,8 @@ type JobStateUpdate struct {
 	FinishedAt *time.Time
 }
 
-type workerKey struct{}
+var workerKey contextkey.Key[string]
 
 // WorkerJobID identifies the single job whose outcome the internal worker may record.
 // This capability never authorizes content mutations or unrelated jobs.
-func WorkerJobID(ctx context.Context) string { id, _ := ctx.Value(workerKey{}).(string); return id }
+func WorkerJobID(ctx context.Context) string { id, _ := workerKey.Get(ctx); return id }

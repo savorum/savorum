@@ -122,7 +122,7 @@ func automationError(err error) error {
 	}
 }
 
-func registerAutomation(api huma.API, recipes RecipeService, options Options) {
+func registerAutomation(api huma.API, recipes automation.BulkLibrary, options Options) {
 	registerBulk[BulkRecipeTargets](api, recipes, options, "read")
 	registerBulk[bulkRecipeTagsRequest](api, recipes, options, "tags")
 	registerBulk[bulkRecipeFacetsRequest](api, recipes, options, "facets")
@@ -321,12 +321,7 @@ func (r bulkRecipeBookRequest) bulkRequest() automation.BulkRequest {
 	return automation.BulkRequest{Items: r.Items, BookID: r.BookID, BookRevision: r.BookRevision, Member: r.Member}
 }
 
-func registerBulk[T bulkRecipeRequest](api huma.API, recipes RecipeService, options Options, action string) {
-	service, ok := recipes.(automation.Library)
-	if !ok {
-		return
-	}
-
+func registerBulk[T bulkRecipeRequest](api huma.API, recipes automation.BulkLibrary, options Options, action string) {
 	huma.Register(api, huma.Operation{OperationID: "apply-bulk-" + action + "-recipes", Metadata: bulkOperation(action), Method: http.MethodPost, Path: "/api/v1/bulk/recipes/" + action, Summary: "Bulk " + action + " recipes", Description: "Partial success: each item uses normal resource authorization and its own revision. Tags, facets, and book use the organization's revision; trash/restore use the recipe revision. Book membership also requires the initial book revision, advanced only by this batch's successful items. Work above the advertised synchronous limit, or with an Idempotency-Key, returns 202 with a persistent job. No arbitrary operation names are accepted.", Tags: []string{"Bulk"}, Errors: []int{403, 409, 422, 429}}, func(ctx context.Context, input *struct {
 		IdempotencyKey string `header:"Idempotency-Key" maxLength:"200"`
 		Body           T
@@ -369,7 +364,7 @@ func registerBulk[T bulkRecipeRequest](api huma.API, recipes RecipeService, opti
 		}
 
 		for _, item := range request.Items {
-			result := automation.BulkItem(ctx, service, request, item)
+			result := automation.BulkItem(ctx, recipes, request, item)
 
 			output.Body.Items = append(output.Body.Items, bulkResult(result))
 			if action == "book" && result.Status == "succeeded" {

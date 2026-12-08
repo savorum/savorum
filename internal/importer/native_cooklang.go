@@ -11,9 +11,13 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/savorum/savorum/internal/jsonvalue"
 )
 
 type cooklangAdapter struct{}
+
+func (a cooklangAdapter) AvailableFormat() (Format, bool) { return a.Format(), true }
 
 func (cooklangAdapter) Format() Format {
 	return Format{
@@ -179,14 +183,14 @@ func parseCooklangRecipe(raw, filePath string, images []EmbeddedAsset) ImportedR
 
 	attachImages(&item, images)
 
-	fields := make(map[string]any, len(metadata))
+	fields := make(jsonvalue.Object, len(metadata))
 	for key, values := range metadata {
 		texts := make([]string, len(values))
 		for i, value := range values {
 			texts[i] = value.text
 		}
 
-		fields[key] = strings.Join(texts, ", ")
+		fields[key] = jsonvalue.FromString(strings.Join(texts, ", "))
 	}
 
 	addUnknownNativeFields(&item, fields, cooklangMetadataKeys)

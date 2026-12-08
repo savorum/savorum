@@ -32,7 +32,9 @@ type Space struct {
 // Inspect resolves missing paths to their closest existing ancestor.
 func Inspect(path string) (Space, error) {
 	for {
-		info, err := os.Stat(path)
+		var stat syscall.Stat_t
+
+		err := syscall.Stat(path, &stat)
 		if errors.Is(err, os.ErrNotExist) {
 			next := filepath.Dir(path)
 			if next == path {
@@ -46,11 +48,6 @@ func Inspect(path string) (Space, error) {
 
 		if err != nil {
 			return Space{}, fmt.Errorf("inspect filesystem path: %w", err)
-		}
-
-		stat, ok := info.Sys().(*syscall.Stat_t)
-		if !ok {
-			return Space{}, errors.New("filesystem device identity is unavailable")
 		}
 
 		var fs syscall.Statfs_t
@@ -67,7 +64,7 @@ func Inspect(path string) (Space, error) {
 			return Space{}, errors.New("filesystem capacity overflows accounting")
 		}
 
-		space := Space{AvailableBytes: fs.Bavail * block, TotalBytes: fs.Blocks * block, Device: filesystemDevice(stat)}
+		space := Space{AvailableBytes: fs.Bavail * block, TotalBytes: fs.Blocks * block, Device: filesystemDevice(&stat)}
 		if countsInodes(&fs) {
 			space.AvailableInodes, space.TotalInodes = fs.Ffree, fs.Files
 		}

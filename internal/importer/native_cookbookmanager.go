@@ -6,7 +6,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"fmt"
-	"maps"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -51,13 +50,38 @@ var cookbookManagerSourceIDPattern = regexp.MustCompile(`_([0-9]+)\.(?:ya?ml)$`)
 
 // decodeCookbookManagerRecipe converts one YAML export. The filename supplies CookbookManager's
 // stable numeric identity because the YAML body does not include it.
-func decodeCookbookManagerRecipe(data []byte, filename string) (recipe.Document, error) {
+func decodeCookbookManagerRecipe(data []byte, filename string) (ImportedRecipe, error) {
 	source, err := readCookbookManagerExport(data, filename)
 	if err != nil {
-		return recipe.Document{}, err
+		return ImportedRecipe{}, err
 	}
 
-	return cookbookManagerDocument(source, filename)
+	document, err := cookbookManagerDocument(source, filename)
+	if err != nil {
+		return ImportedRecipe{}, err
+	}
+
+	favorite := strings.EqualFold(source.Favorite, "yes") || strings.EqualFold(source.OnFavorites, "yes")
+
+	item := ImportedRecipe{
+		Document: document, SourceKey: document.Source.SourceID, LibraryMetadata: LibraryMetadata{Favorite: &favorite},
+		ImporterMetadata: map[string]any{"image_url": strings.TrimSpace(source.Image), "video_url": strings.TrimSpace(source.Video), "images": source.Images},
+	}
+	if source.CookCount > 0 {
+		item.LibraryMetadata.ImportedCookCount = &ImportedCookCount{Count: uint64(source.CookCount), Source: "CookbookManager.com", SourceKey: item.SourceKey}
+	}
+
+	for _, image := range append([]string{source.Image}, source.Images...) {
+		url := strings.TrimSpace(image)
+		if strings.HasPrefix(url, "https://") || strings.HasPrefix(url, "http://") {
+			item.Assets = []RemoteAsset{{URL: url, RecipeImage: true, Role: recipe.AssetRoleImage, Alt: document.Title}}
+			break
+		}
+	}
+
+	appendUnresolvedDiagnostic(&item)
+
+	return item, nil
 }
 
 func readCookbookManagerExport(data []byte, filename string) (cookbookManagerExport, error) {
@@ -100,10 +124,6 @@ func cookbookManagerDocument(source cookbookManagerExport, filename string) (rec
 		Yields:   cookbookManagerYields(source.Servings),
 		Times:    cookbookManagerTimes(source.PrepTime, source.CookTime),
 		Keywords: cookbookManagerKeywords(source.Keywords, source.Tags),
-		Extensions: map[string]any{"x-cookbookmanager": map[string]any{
-			"image_url": strings.TrimSpace(source.Image), "video_url": strings.TrimSpace(source.Video),
-			"images": source.Images,
-		}},
 	}
 	if nutrition := strings.TrimSpace(source.Nutrition); nutrition != "" {
 		document.Notes = []string{"Nutrition (as exported):\n" + nutrition}
@@ -189,28 +209,9 @@ func cookbookManagerDocument(source cookbookManagerExport, filename string) (rec
 	return recipe.ReconcileTimings(document), nil
 }
 
-// cookbookManagerLibraryMetadata reads application-library facts from the export without
-// adding them to the portable recipe document. Import adapters own source
-// interpretation; the shared import service owns Savorum persistence.
-func cookbookManagerLibraryMetadata(data []byte, filename string) (favorite bool, cookCount int, err error) {
-	source, err := readCookbookManagerExport(data, filename)
-	if err != nil {
-		return false, 0, err
-	}
-
-	return strings.EqualFold(source.Favorite, "yes") || strings.EqualFold(source.OnFavorites, "yes"), max(source.CookCount, 0), nil
-}
-
-// cookbookManagerArchiveRecipe combines a decoded document with CookbookManager library metadata.
-type cookbookManagerArchiveRecipe struct {
-	Document  recipe.Document
-	Favorite  bool
-	CookCount int
-}
-
 // decodeCookbookManagerArchive applies one aggregate hostile-archive policy
 // and observes cancellation before opening or decoding each member.
-func decodeCookbookManagerArchive(ctx context.Context, data []byte) ([]cookbookManagerArchiveRecipe, error) {
+func decodeCookbookManagerArchive(ctx context.Context, data []byte) ([]ImportedRecipe, error) {
 	if len(data) == 0 || len(data) > cookbookManagerMaxArchiveBytes {
 		return nil, fmt.Errorf("CookbookManager ZIP is empty or too large")
 	}
@@ -226,7 +227,7 @@ func decodeCookbookManagerArchive(ctx context.Context, data []byte) ([]cookbookM
 	}
 
 	sort.Slice(entries, func(i, j int) bool { return entries[i].Name < entries[j].Name })
-	documents := make([]cookbookManagerArchiveRecipe, 0, len(entries))
+	documents := make([]ImportedRecipe, 0, len(entries))
 
 	var expanded int64
 
@@ -247,19 +248,12 @@ func decodeCookbookManagerArchive(ctx context.Context, data []byte) ([]cookbookM
 			return nil, fmt.Errorf("CookbookManager ZIP expands beyond the import policy")
 		}
 
-		source, err := readCookbookManagerExport(body, filepath.Base(name))
+		item, err := decodeCookbookManagerRecipe(body, filepath.Base(name))
 		if err != nil {
 			return nil, err
 		}
 
-		document, err := cookbookManagerDocument(source, filepath.Base(name))
-		if err != nil {
-			return nil, err
-		}
-
-		favorite := strings.EqualFold(source.Favorite, "yes") || strings.EqualFold(source.OnFavorites, "yes")
-		cookCount := max(source.CookCount, 0)
-		documents = append(documents, cookbookManagerArchiveRecipe{Document: document, Favorite: favorite, CookCount: cookCount})
+		documents = append(documents, item)
 	}
 
 	if len(documents) == 0 {
@@ -407,6 +401,8 @@ func cookbookManagerKeywords(value string, tags []string) []string {
 
 type cookbookManagerAdapter struct{}
 
+func (adapter cookbookManagerAdapter) AvailableFormat() (Format, bool) { return adapter.Format(), true }
+
 func (cookbookManagerAdapter) Format() Format {
 	return Format{InputKinds: []string{"file"}, MediaTypes: []string{"application/yaml", "application/zip"}, ID: "cookbookmanager-yaml", Name: "CookbookManager.com", Version: "1", Extensions: []string{".yml", ".yaml", ".zip"}, Capabilities: Capabilities{
 		Collection: true, Images: true, StructuredIngredients: true, StructuredInstructions: true,
@@ -447,128 +443,22 @@ func zipContainsCookbookManagerYAML(data []byte) bool {
 func (cookbookManagerAdapter) Import(ctx context.Context, input Input, _ Options) (ImportBatch, error) {
 	data, filename := input.Data, inputName(input)
 
-	var documents []recipe.Document
-
-	metadata := map[recipe.RecipeID]struct {
-		favorite  bool
-		cookCount int
-	}{}
-
 	switch strings.ToLower(filepath.Ext(filename)) {
 	case ".yml", ".yaml":
-		document, err := decodeCookbookManagerRecipe(data, filepath.Base(filename))
+		item, err := decodeCookbookManagerRecipe(data, filepath.Base(filename))
 		if err != nil {
 			return ImportBatch{}, err
 		}
 
-		documents = []recipe.Document{document}
-
-		favorite, cookCount, err := cookbookManagerLibraryMetadata(data, filepath.Base(filename))
-		if err != nil {
-			return ImportBatch{}, err
-		}
-
-		metadata[document.ID] = struct {
-			favorite  bool
-			cookCount int
-		}{favorite, cookCount}
+		return ImportBatch{Recipes: []ImportedRecipe{item}}, nil
 	case ".zip":
-		imports, err := decodeCookbookManagerArchive(ctx, data)
+		items, err := decodeCookbookManagerArchive(ctx, data)
 		if err != nil {
 			return ImportBatch{}, err
 		}
 
-		for _, imported := range imports {
-			documents = append(documents, imported.Document)
-			metadata[imported.Document.ID] = struct {
-				favorite  bool
-				cookCount int
-			}{imported.Favorite, imported.CookCount}
-		}
+		return ImportBatch{Recipes: items}, nil
 	default:
 		return ImportBatch{}, ErrUnsupportedFormat
 	}
-
-	decoded := ImportBatch{Recipes: make([]ImportedRecipe, 0, len(documents))}
-	for _, document := range documents {
-		decodedMetadata := metadata[document.ID]
-		favorite, cookCount := decodedMetadata.favorite, decodedMetadata.cookCount
-		remoteURLs := cookbookManagerImageURLs(document)
-		importerMetadata := cookbookManagerMetadata(document)
-		// CookbookManager's image addresses are useful to the import pipeline,
-		// but they are not a portable SREF extension. Keep them beside the
-		// candidate with the other importer-local facts, rather than persisting
-		// a recipe extension that no independent SREF reader can accept.
-		delete(document.Extensions, "x-cookbookmanager")
-
-		if len(document.Extensions) == 0 {
-			document.Extensions = nil
-		}
-
-		sourceKey := ""
-		if document.Source != nil {
-			sourceKey = document.Source.SourceID
-		}
-
-		item := ImportedRecipe{
-			Document: document, SourceKey: sourceKey, ImporterMetadata: importerMetadata,
-			LibraryMetadata: LibraryMetadata{Favorite: &favorite},
-		}
-		appendUnresolvedDiagnostic(&item)
-
-		if cookCount > 0 {
-			item.LibraryMetadata.ImportedCookCount = &ImportedCookCount{Count: uint64(cookCount), Source: "CookbookManager.com", SourceKey: sourceKey}
-		}
-
-		for _, remoteURL := range remoteURLs {
-			item.Assets = append(item.Assets, RemoteAsset{URL: remoteURL, RecipeImage: true, Role: recipe.AssetRoleImage, Alt: document.Title})
-			break // CookbookManager's first image is the recipe cover.
-		}
-
-		decoded.Recipes = append(decoded.Recipes, item)
-	}
-
-	return decoded, nil
-}
-
-func cookbookManagerMetadata(document recipe.Document) map[string]any {
-	extension, ok := document.Extensions["x-cookbookmanager"].(map[string]any)
-	if !ok {
-		return nil
-	}
-
-	result := make(map[string]any, len(extension))
-	maps.Copy(result, extension)
-
-	return result
-}
-
-func cookbookManagerImageURLs(document recipe.Document) []string {
-	extension, ok := document.Extensions["x-cookbookmanager"].(map[string]any)
-	if !ok {
-		return nil
-	}
-
-	seen := map[string]bool{}
-
-	var result []string
-
-	add := func(value string) {
-		value = strings.TrimSpace(value)
-		if (strings.HasPrefix(value, "https://") || strings.HasPrefix(value, "http://")) && !seen[value] {
-			seen[value] = true
-			result = append(result, value)
-		}
-	}
-	if value, ok := extension["image_url"].(string); ok {
-		add(value)
-	}
-
-	if values, ok := extension["images"].([]string); ok {
-		for _, value := range values {
-			add(value)
-		}
-	}
-
-	return result
 }

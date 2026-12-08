@@ -165,7 +165,7 @@ func (s *Service) commitPreviewWithOptions(ctx context.Context, previewID string
 		}
 	}()
 
-	if err := s.validateRetainedSources(selected, options.RetainSourceItemIDs); err != nil {
+	if err := validateRetainedSources(selected, options.RetainSourceItemIDs); err != nil {
 		return result, err
 	}
 
@@ -238,13 +238,9 @@ func (s *Service) commitPreviewWithOptions(ctx context.Context, previewID string
 	return result, nil
 }
 
-func (s *Service) validateRetainedSources(selected []*previewCandidate, requested []string) error {
+func validateRetainedSources(selected []*previewCandidate, requested []string) error {
 	if len(requested) == 0 {
 		return nil
-	}
-
-	if _, ok := s.library.(atomicSourceLibrary); !ok {
-		return fmt.Errorf("retain import source: library does not support atomic source attachments")
 	}
 
 	selectedByID := make(map[string]*previewCandidate, len(selected))

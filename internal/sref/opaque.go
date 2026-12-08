@@ -1,9 +1,12 @@
 package sref
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"maps"
+
+	"github.com/savorum/savorum/internal/jsonvalue"
 )
 
 // knownObjectMembers is the standard SREF subset this build understands. A
@@ -52,25 +55,40 @@ func set(names ...string) map[string]bool {
 	return result
 }
 
-func liftOpaqueStandardMembers(members map[string]json.RawMessage) (map[string]any, error) {
+type memberScopes map[string]map[string]any
+
+func (s memberScopes) stored() map[string]any {
+	if len(s) == 0 {
+		return nil
+	}
+
+	stored := make(map[string]any, len(s))
+	for address, scope := range s {
+		stored[address] = scope
+	}
+
+	return stored
+}
+
+func liftOpaqueStandardMembers(members map[string]json.RawMessage) (memberScopes, error) {
 	body, err := json.Marshal(members)
 	if err != nil {
 		return nil, fmt.Errorf("encode standard members for opaque-member lifting: %w", err)
 	}
 
-	var document map[string]any
-	if err := decodeWithNumbers(body, &document); err != nil {
+	root, err := jsonvalue.Decode(bytes.NewReader(body), jsonvalue.ExactNumbers)
+	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrInvalidDocument, err)
 	}
 
-	lifted := map[string]any{}
-	stripUnknown(document, "", "document", "document", lifted)
+	lifted := memberScopes{}
+	stripUnknown(root, "", "document", "document", lifted)
 
 	if len(lifted) == 0 {
 		return nil, nil
 	}
 
-	rebuilt, err := json.Marshal(document)
+	rebuilt, err := json.Marshal(root.Native())
 	if err != nil {
 		return nil, fmt.Errorf("encode document after opaque-member lifting: %w", err)
 	}
@@ -89,76 +107,72 @@ func liftOpaqueStandardMembers(members map[string]json.RawMessage) (map[string]a
 	return lifted, nil
 }
 
-func stripUnknown(value any, base, member, context string, lifted map[string]any) any {
-	switch holder := value.(type) {
-	case map[string]any:
-		return stripUnknownMap(holder, base, member, context, lifted)
-	case []any:
-		return stripUnknownSlice(holder, base, member, lifted)
-	default:
-		return value
+func stripUnknown(value *jsonvalue.Value, base, member, context string, lifted memberScopes) {
+	switch {
+	case value.IsObject():
+		holder := value.Members
+		stripUnknownMap(holder, base, member, context, lifted)
+	case value.IsArray():
+		holder := value.Elements
+		stripUnknownSlice(holder, base, member, lifted)
 	}
 }
 
-func stripUnknownMap(holder map[string]any, base, member, context string, lifted map[string]any) map[string]any {
+func stripUnknownMap(holder jsonvalue.Object, base, member, context string, lifted memberScopes) {
 	known, understood := knownObjectMembers[context]
 	if !understood {
-		return holder
+		return
 	}
 
 	address := join(base, member)
 	found := map[string]any{}
 
 	for name, child := range holder {
-		if context == "document" && (isExtensionName(name) || name == StandardExtensionsMember) {
+		if isExtensionName(name) || (context == "document" && name == StandardExtensionsMember) {
 			continue
 		}
 
 		if !known[name] {
-			found[name] = child
+			found[name] = child.Native()
 			delete(holder, name)
 
 			continue
 		}
 
-		holder[name] = stripUnknown(child, base, join(member, name), childContext(context, name), lifted)
+		stripUnknown(child, base, join(member, name), childContext(context, name), lifted)
 	}
 
 	if len(found) > 0 {
 		lifted[address] = found
 	}
-
-	return holder
 }
 
-func stripUnknownSlice(holder []any, base, member string, lifted map[string]any) []any {
+func stripUnknownSlice(holder []*jsonvalue.Value, base, member string, lifted memberScopes) {
 	collection := lastSegment(member)
 	prefix, identified := identifiedCollections[collection]
 
 	itemContext := collectionContext(collection)
 	for index := range holder {
 		if collection == "ingredient_uses" {
-			if object, ok := holder[index].(map[string]any); ok {
-				if reference, named := object["ingredient_ref"].(string); named {
-					holder[index] = stripUnknown(object, base, join(member, "ingredient:"+reference), itemContext, lifted)
+			if object, ok := holder[index].AsObject(); ok {
+				if reference, named := object["ingredient_ref"].AsString(); named {
+					stripUnknown(holder[index], base, join(member, "ingredient:"+reference), itemContext, lifted)
 					continue
 				}
 			}
 		}
 
 		if identified {
-			if object, ok := holder[index].(map[string]any); ok {
-				if id, named := object["id"].(string); named {
-					holder[index] = stripUnknown(object, prefix+":"+id, "", itemContext, lifted)
+			if object, ok := holder[index].AsObject(); ok {
+				if id, named := object["id"].AsString(); named && id != "" {
+					stripUnknown(holder[index], prefix+":"+id, "", itemContext, lifted)
 					continue
 				}
 			}
 		}
 
-		holder[index] = stripUnknown(holder[index], base, join(member, fmt.Sprint(index)), itemContext, lifted)
+		stripUnknown(holder[index], base, join(member, fmt.Sprint(index)), itemContext, lifted)
 	}
-
-	return holder
 }
 
 func childContext(parent, name string) string {

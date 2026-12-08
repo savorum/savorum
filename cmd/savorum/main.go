@@ -38,7 +38,7 @@ func main() {
 
 // run executes one command against explicit streams and returns its exit code.
 // It installs the interrupt and termination handler the whole tree runs under.
-func run(arguments []string, input io.Reader, output, diagnostics io.Writer, environ []string) int {
+func run(arguments []string, input *os.File, output, diagnostics io.Writer, environ []string) int {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 

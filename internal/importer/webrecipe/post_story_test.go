@@ -16,6 +16,7 @@ func TestPostReadsIdentifiedStoryAndAuthorComments(t *testing.T) {
 "story":{"post_id":"123456789","actors":[{"id":"42"}],"message":{"text":"Thanks for watching!\n\nGarlic soup\nIngredients:\n1 cup rice\nDirections:\nSimmer."}},
 "comments":[{"__typename":"Comment","depth":0,"body":{"text":"Printable recipe: [https://cook.example/soup](https://cook.example/soup?tracking=1)"},"author":{"id":"42"}},
 {"__typename":"Comment","depth":0,"body":{"text":"Mine is better https://other.example/soup"},"author":{"id":"7"}},
+{"__typename":"Comment","depth":"1","body":{"text":"Nested reply https://cook.example/nested"},"author":{"id":"42"}},
 {"__typename":"Comment","depth":1,"body":{"text":"Reply https://cook.example/reply"},"author":{"id":"42"}}]}`
 	page := Load([]byte(storyPage("https://social.example/cook/posts/garlic-soup/123456789/", data)), "text/html", "https://social.example/permalink.php?story_fbid=pfbid0abc&id=42")
 
@@ -112,5 +113,14 @@ func TestPostLinksDropMarkdownTargets(t *testing.T) {
 	links := postLinks("Recipe: [https://cook.example/soup/](https://cook.example/soup/?fbclid=x). Also (https://cook.example/bread).")
 	if !slices.Equal(links, []string{"https://cook.example/soup/", "https://cook.example/bread"}) {
 		t.Fatalf("links = %q", links)
+	}
+}
+
+func TestPostKeepsSingleAuthorCommentAndExcludesOtherVideos(t *testing.T) {
+	page := `<script type="application/ld+json">[{"@type":"VideoObject","url":[{"@id":"https://video.example/other"}],"name":"Other","author":"https://video.example/@cook","comment":{"text":"Other recipe","author":"https://video.example/@cook"}},{"@type":"VideoObject","name":"Soup","author":"https://video.example/@cook","comment":{"text":{"@language":"en","@value":"Add the garlic."},"author":{"@id":"https://video.example/@cook"}}}]</script>`
+
+	post, err := ExtractPostContext(t.Context(), Load([]byte(page), "text/html", "https://video.example/watch"))
+	if err != nil || post == nil || post.Title != "Soup" || !slices.Equal(post.Comments, []string{"Add the garlic."}) {
+		t.Fatalf("post = %+v, err = %v", post, err)
 	}
 }

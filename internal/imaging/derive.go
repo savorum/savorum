@@ -79,9 +79,9 @@ func DeriveImage(source []byte, preset DerivativePreset) ([]byte, error) {
 }
 
 // EncodeDerivative preserves alpha in PNG and encodes opaque images as JPEG.
-func EncodeDerivative(target image.Image, quality int, compression png.CompressionLevel) ([]byte, string, error) {
+func EncodeDerivative(target *image.NRGBA, quality int, compression png.CompressionLevel) ([]byte, string, error) {
 	var output bytes.Buffer
-	if opaque(target) {
+	if target.Opaque() {
 		if err := jpeg.Encode(&output, target, &jpeg.Options{Quality: quality}); err != nil {
 			return nil, "", fmt.Errorf("encode JPEG derivative: %w", err)
 		}

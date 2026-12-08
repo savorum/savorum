@@ -12,6 +12,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/buildinfo"
+	"github.com/savorum/savorum/internal/contextkey"
 	"github.com/savorum/savorum/internal/discovery"
 	"github.com/savorum/savorum/internal/httpsecurity"
 )
@@ -19,11 +20,11 @@ import (
 // specPlaceholder stands in for the request origin in the cached spec.
 const specPlaceholder = "https://origin.savorum.invalid"
 
-type originKey struct{}
+var originKey contextkey.Key[string]
 
 // Origin returns the public origin the discovery handler resolved for this request.
 func Origin(ctx context.Context) string {
-	origin, _ := ctx.Value(originKey{}).(string)
+	origin, _ := originKey.Get(ctx)
 	return origin
 }
 
@@ -62,7 +63,7 @@ func Handler(next http.Handler, options Options) http.Handler {
 		}
 
 		origin := httpsecurity.PublicOrigin(r, configured)
-		r = r.WithContext(context.WithValue(r.Context(), originKey{}, origin))
+		r = r.WithContext(originKey.With(r.Context(), origin))
 		w.Header().Set("Link", discovery.Links(origin))
 
 		read := r.Method == http.MethodGet || r.Method == http.MethodHead

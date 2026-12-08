@@ -53,5 +53,3 @@ func (s *LibraryStore) TranslationMembers(ctx context.Context) ([]library.Transl
 		return member, nil
 	}, scopeID(ctx), scopeID(ctx))
 }
-
-var _ library.TranslationRepository = (*LibraryStore)(nil)

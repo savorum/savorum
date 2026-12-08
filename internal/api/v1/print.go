@@ -26,6 +26,7 @@ import (
 // data and never a write: nothing it does changes a recipe, a revision, or a
 // reader's remembered preferences.
 type PrintService interface {
+	planShoppingPrinter
 	Render(ctx context.Context, request print.Request) (print.Artifact, error)
 	// HeldFor returns a document generated earlier by this user in this library, which is what
 	// lets the preview, the download, and printing share one set of bytes.
@@ -321,21 +322,16 @@ func renderNonRecipePrint(
 		return print.Artifact{}, false, nil
 	}
 
-	ext, ok := printer.(planShoppingPrinter)
-	if !ok {
-		return print.Artifact{}, false, problem(http.StatusServiceUnavailable, "print-render-failed", "This print source is unavailable")
-	}
-
 	if hasShopping {
-		return renderShoppingListPrint(ctx, ext, shoppingSvc, shoppingID, body.IncludeBought, options)
+		return renderShoppingListPrint(ctx, printer, shoppingSvc, shoppingID, body.IncludeBought, options)
 	}
 
-	return renderMealPlanPrint(ctx, ext, mealSvc, body.MealPlan, options)
+	return renderMealPlanPrint(ctx, printer, mealSvc, body.MealPlan, options)
 }
 
 func renderShoppingListPrint(
 	ctx context.Context,
-	ext planShoppingPrinter,
+	printer planShoppingPrinter,
 	shoppingSvc ShoppingService,
 	shoppingID string,
 	includeBought bool,
@@ -373,7 +369,7 @@ func renderShoppingListPrint(
 		})
 	}
 
-	artifact, err := ext.RenderShoppingList(ctx, input, options)
+	artifact, err := printer.RenderShoppingList(ctx, input, options)
 	if err != nil {
 		return print.Artifact{}, false, mapPrintError(err)
 	}
@@ -399,7 +395,7 @@ func uniqueShoppingSources(sources []shopping.ShoppingSource) []string {
 
 func renderMealPlanPrint(
 	ctx context.Context,
-	ext planShoppingPrinter,
+	printer planShoppingPrinter,
 	mealSvc MealService,
 	scope *PrintMealPlanScope,
 	options print.Options,
@@ -446,7 +442,7 @@ func renderMealPlanPrint(
 		offset += len(page)
 	}
 
-	artifact, err := ext.RenderMealPlan(ctx, buildMealPlanPrintInput(fromDate.String(), toDate.String(), meals), options)
+	artifact, err := printer.RenderMealPlan(ctx, buildMealPlanPrintInput(fromDate.String(), toDate.String(), meals), options)
 	if err != nil {
 		return print.Artifact{}, false, mapPrintError(err)
 	}

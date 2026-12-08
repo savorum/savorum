@@ -8,28 +8,17 @@ import (
 // AvailableFormats reports declarations supported by this runtime. Registered
 // adapters remain available for explicit imports and descriptive failure reports.
 func (r Registry) AvailableFormats() []Format {
-	available := []Adapter{}
+	available := []Format{}
 
 	for _, adapter := range r.adapters {
-		if runtimeAdapter, ok := adapter.(interface{ AvailableFormat() (Format, bool) }); ok {
-			format, enabled := runtimeAdapter.AvailableFormat()
-			if enabled {
-				available = append(available, availableAdapter{Adapter: adapter, format: format})
-			}
-		} else {
-			available = append(available, adapter)
+		format, enabled := adapter.AvailableFormat()
+		if enabled {
+			available = append(available, discoveryFormat(format))
 		}
 	}
 
-	return NewRegistry(available...).Formats()
+	return available
 }
-
-type availableAdapter struct {
-	Adapter
-	format Format
-}
-
-func (a availableAdapter) Format() Format { return a.format }
 
 // AvailableFormat distinguishes local native tools from supplied OCR providers.
 func (a documentAdapter) AvailableFormat() (Format, bool) {

@@ -3,7 +3,6 @@ package exchange
 import (
 	"bytes"
 	"context"
-	"errors"
 	"fmt"
 	"io"
 
@@ -26,12 +25,6 @@ func (s *Service) PreviewSourceRefreshURL(ctx context.Context, id library.EntryI
 		return library.SourceRefreshPreview{}, &webrecipe.Failure{Code: webrecipe.NoRecipeStructuredData, Message: "source refresh requires exactly one recipe on the page"}
 	}
 
-	refresh, ok := s.library.(SourceRefreshLibrary)
-	if !ok {
-		s.CancelPreview(preview.ID)
-		return library.SourceRefreshPreview{}, errors.New("source refresh is unavailable")
-	}
-
 	current, err := s.library.Get(ctx, id)
 	if err != nil {
 		s.CancelPreview(preview.ID)
@@ -49,7 +42,7 @@ func (s *Service) PreviewSourceRefreshURL(ctx context.Context, id library.EntryI
 
 	s.CancelPreview(preview.ID)
 
-	return refresh.CheckSourceUpdates(ctx, id, candidate, expectedRevision)
+	return s.library.CheckSourceUpdates(ctx, id, candidate, expectedRevision)
 }
 
 // Stored bytes are content-addressed and collectable if the caller abandons the refresh review.

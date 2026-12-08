@@ -41,12 +41,7 @@ func (s *Service) ApplyImportedLibraryMetadata(ctx context.Context, recipeID str
 			return invalidOrganization("imported cook-count baseline requires its source")
 		}
 
-		repository, ok := s.repository.(ImportMetadataRepository)
-		if !ok {
-			return fmt.Errorf("store does not support imported cook-count baselines")
-		}
-
-		if err := repository.SetImportedCookCountBaseline(ctx, strings.TrimSpace(recipeID), principalUserID(ctx), baseline); err != nil {
+		if err := s.repository.SetImportedCookCountBaseline(ctx, strings.TrimSpace(recipeID), principalUserID(ctx), baseline); err != nil {
 			return fmt.Errorf("store imported cook-count baseline: %w", err)
 		}
 	}

@@ -51,7 +51,7 @@ type replaceCookingInput struct {
 }
 
 // Cookings carry no revision ETag; entries are added, replaced, or deleted individually.
-func registerCookings(api huma.API, service OrganizationService) {
+func registerCookings(api *retryAPI, service *library.Service) {
 	huma.Register(api, huma.Operation{OperationID: "list-recipe-cookings", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead), Method: http.MethodGet, Path: "/api/v1/recipes/{id}/cookings", Summary: "List cookings", Description: "Returns the remembered cookings, most recent first, with the count and most recent date derived from them.", Tags: []string{"Cooking history"}, Errors: []int{404}}, func(ctx context.Context, input *listCookingsInput) (*bodyEnvelope[CookingHistory], error) {
 		history, err := service.ListCookings(ctx, input.ID, library.CookingListOptions{Limit: input.Limit, Offset: input.Offset})
 		if err != nil {
@@ -61,15 +61,10 @@ func registerCookings(api huma.API, service OrganizationService) {
 		return &bodyEnvelope[CookingHistory]{Body: fromCookingHistory(history)}, nil
 	})
 	huma.Register(api, huma.Operation{OperationID: "create-recipe-cooking", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite, viewerWrite()), Method: http.MethodPost, Path: "/api/v1/recipes/{id}/cookings", Summary: "Record a cooking", Tags: []string{"Cooking history"}, DefaultStatus: 201, Errors: []int{404, 409, 422}}, func(ctx context.Context, input *recordCookingInput) (*createdOutput[library.CookingRecord], error) {
-		record, err := retryCreate(ctx, api, "create-recipe-cooking", input, func(work context.Context) (library.CookingRecord, error) {
+		record, err := retryCreate(ctx, api, "create-recipe-cooking", input.ID, input, func(work context.Context) (library.CookingRecord, error) {
 			return service.RecordCooking(work, input.ID, toCooking(input.Body))
 		}, func(work context.Context, id string) (library.CookingRecord, error) {
-			configured, ok := api.(*retryAPI)
-			if !ok {
-				return library.CookingRecord{}, library.ErrNotFound
-			}
-
-			if reader := configured.cooking; reader != nil {
+			if reader := api.cooking; reader != nil {
 				return reader.GetCooking(work, input.ID, id)
 			}
 

@@ -5,6 +5,8 @@ package access
 import (
 	"context"
 	"errors"
+
+	"github.com/savorum/savorum/internal/contextkey"
 )
 
 // ErrForbidden means the principal does not have the required authority.
@@ -28,15 +30,15 @@ func (r Role) Allows(required Role) bool {
 	return rank[required] > 0 && rank[r] >= rank[required]
 }
 
-type scopeKey struct{}
+var scopeKey contextkey.Key[string]
 
 // WithLibrary binds an explicitly selected library to request or worker context.
 func WithLibrary(ctx context.Context, id string) context.Context {
-	return context.WithValue(ctx, scopeKey{}, id)
+	return scopeKey.With(ctx, id)
 }
 
 // LibraryID returns the selected library, or empty when no scope was selected.
-func LibraryID(ctx context.Context) string { id, _ := ctx.Value(scopeKey{}).(string); return id }
+func LibraryID(ctx context.Context) string { id, _ := scopeKey.Get(ctx); return id }
 
 type systemKey struct{}
 
@@ -48,7 +50,7 @@ func SystemContext(ctx context.Context) context.Context {
 }
 
 // IsSystem reports whether ctx carries the SystemContext grant.
-func IsSystem(ctx context.Context) bool { system, _ := ctx.Value(systemKey{}).(bool); return system }
+func IsSystem(ctx context.Context) bool { return ctx.Value(systemKey{}) == true }
 
 // Library is one content and authorization boundary.
 type Library struct {

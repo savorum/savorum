@@ -38,8 +38,7 @@ func provisioningRoutes() []route {
 	} {
 		routes = append(routes, route{
 			Method: entry.method, Path: entry.path, Public: entry.public,
-			serve:     entry.serve,
-			available: provisioned,
+			serve: entry.serve,
 			describe: func(document *huma.OpenAPI) *huma.Operation {
 				op := &huma.Operation{Method: entry.method, Path: entry.path, OperationID: entry.id, Tags: []string{entry.tag}, Summary: entry.summary, Description: entry.detail + " Browser session and CSRF protection are required for mutations, except invited local registration and bearer invitation previews. Invitation secrets are returned once and must never be logged."}
 				for part := range strings.SplitSeq(entry.path, "/") {

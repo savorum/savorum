@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"strings"
+
+	"github.com/savorum/savorum/internal/jsonvalue"
 )
 
 const maximumConcurrentExtractions = 2
@@ -76,7 +78,7 @@ func (d *document) extract() (*Recipe, error) {
 
 		normalized, err := d.normalize(chosen)
 		if err != nil {
-			return nil, failuref(NormalizationFailed, err, "this page's recipe could not be interpreted")
+			return nil, err
 		}
 
 		result = normalized
@@ -269,7 +271,7 @@ func (d *document) markupRecipe() ([]candidate, bool, error) {
 		}
 
 		if firstString(node["description"]) == "" && sameTitle(firstString(node["name"]), d.heading) {
-			node["description"] = d.semanticMetaValue("description", "og:description")
+			node["description"] = jsonvalue.FromString(d.semanticMetaValue("description", "og:description"))
 		}
 
 		return []candidate{{node: node}}, true, nil

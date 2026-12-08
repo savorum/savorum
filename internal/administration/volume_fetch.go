@@ -64,11 +64,16 @@ func fetchSource(raw string) (*url.URL, error) {
 	return nil, errors.New("transfer source must use HTTPS")
 }
 
-func fetchClient() *http.Client {
-	transport := http.DefaultTransport.(*http.Transport).Clone() //nolint:errcheck // The default transport is an *http.Transport.
+func fetchClient() (*http.Client, error) {
+	base, ok := http.DefaultTransport.(*http.Transport)
+	if !ok || base == nil {
+		return nil, errors.New("volume fetch requires a configurable HTTP transport")
+	}
+
+	transport := base.Clone()
 	transport.Proxy = nil
 
-	return &http.Client{Transport: transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	return &http.Client{Transport: transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, nil
 }
 
 func volumeFetch(ctx context.Context, journal string, request VolumeRequest, name, source string, result VolumeReceipt) (VolumeReceipt, error) {
@@ -151,7 +156,13 @@ func copyFetched(ctx context.Context, handle *os.File, target *url.URL, offset, 
 	req.Header.Set("Accept-Encoding", "identity")
 	req.Header.Set("Range", "bytes="+strconv.FormatInt(offset, 10)+"-")
 
-	response, err := fetchClient().Do(req)
+	client, err := fetchClient()
+	if err != nil {
+		return 0, err
+	}
+	defer client.CloseIdleConnections()
+
+	response, err := client.Do(req)
 	if err != nil {
 		return 0, errors.New("transfer source is unreachable")
 	}

@@ -69,11 +69,6 @@ func (h *Handler) passkeyConfig(ctx context.Context) (*webauthn.WebAuthn, error)
 		return nil, identity.ErrConflict
 	}
 
-	_, ok := h.store.(passkeyRepository)
-	if !ok {
-		return nil, identity.ErrConflict
-	}
-
 	wa, err := webauthn.New(&webauthn.Config{RPID: hostname, RPDisplayName: "Savorum", RPOrigins: []string{u.Scheme + "://" + u.Host}, AttestationPreference: protocol.PreferNoAttestation, AuthenticatorSelection: protocol.AuthenticatorSelection{ResidentKey: protocol.ResidentKeyRequirementRequired, UserVerification: protocol.VerificationRequired}, Timeouts: webauthn.TimeoutsConfig{Login: webauthn.TimeoutConfig{Enforce: true, Timeout: 5 * time.Minute}, Registration: webauthn.TimeoutConfig{Enforce: true, Timeout: 5 * time.Minute}}})
 	if err != nil {
 		return nil, fmt.Errorf("configure WebAuthn: %w", err)
@@ -93,7 +88,7 @@ func (h *Handler) loadPasskeyUser(ctx context.Context, id, rp string) (passkeyUs
 		return passkeyUser{}, identity.ErrCredentials
 	}
 
-	keys, err := h.passkeyStore().Passkeys(ctx, id)
+	keys, err := h.store.Passkeys(ctx, id)
 	if err != nil {
 		return passkeyUser{}, err
 	}
@@ -110,13 +105,7 @@ func (h *Handler) loadPasskeyUser(ctx context.Context, id, rp string) (passkeyUs
 }
 
 func (h *Handler) passkeys(w http.ResponseWriter, r *http.Request) {
-	store, ok := h.store.(passkeyRepository)
-	if !ok {
-		problem(w, 409, problemPasskeysUnavailable)
-		return
-	}
-
-	keys, err := store.Passkeys(r.Context(), getBrowser(r).principal.UserID)
+	keys, err := h.store.Passkeys(r.Context(), getBrowser(r).principal.UserID)
 	if err != nil {
 		operationError(w, err)
 		return
@@ -141,7 +130,7 @@ func (h *Handler) saveCeremony(w http.ResponseWriter, r *http.Request, purpose, 
 		sessionID = b.session.ID
 	}
 
-	if err := h.passkeyStore().SaveWebAuthnCeremony(r.Context(), token, userID, sessionID, purpose, rp, *data); err != nil {
+	if err := h.store.SaveWebAuthnCeremony(r.Context(), token, userID, sessionID, purpose, rp, *data); err != nil {
 		operationError(w, err)
 		return false
 	}
@@ -167,7 +156,7 @@ func (h *Handler) takeCeremony(w http.ResponseWriter, r *http.Request, purpose, 
 		sessionID = b.session.ID
 	}
 
-	return h.passkeyStore().TakeWebAuthnCeremony(r.Context(), c.Value, userID, sessionID, purpose, rp)
+	return h.store.TakeWebAuthnCeremony(r.Context(), c.Value, userID, sessionID, purpose, rp)
 }
 
 func (h *Handler) beginPasskeyRegistration(w http.ResponseWriter, r *http.Request) {
@@ -235,17 +224,11 @@ func (h *Handler) finishPasskeyRegistration(w http.ResponseWriter, r *http.Reque
 	}
 
 	name := r.URL.Query().Get("name")
-	finish(w, h.passkeyStore().StorePasskey(r.Context(), u.user.UserID, name, wa.Config.RPID, *credential))
+	finish(w, h.store.StorePasskey(r.Context(), u.user.UserID, name, wa.Config.RPID, *credential))
 }
 
 func (h *Handler) changePasskey(w http.ResponseWriter, r *http.Request) {
 	if !recentAuthentication(w, r) {
-		return
-	}
-
-	store, ok := h.store.(passkeyRepository)
-	if !ok {
-		problem(w, 409, problemPasskeysUnavailable)
 		return
 	}
 
@@ -256,7 +239,7 @@ func (h *Handler) changePasskey(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	finish(w, store.ChangePasskey(r.Context(), getBrowser(r).principal.UserID, r.PathValue("id"), in.Name, remove))
+	finish(w, h.store.ChangePasskey(r.Context(), getBrowser(r).principal.UserID, r.PathValue("id"), in.Name, remove))
 }
 
 func (h *Handler) passkeyLoginReady(w http.ResponseWriter, r *http.Request) (*webauthn.WebAuthn, bool) {
@@ -271,7 +254,7 @@ func (h *Handler) passkeyLoginReady(w http.ResponseWriter, r *http.Request) (*we
 		return nil, false
 	}
 
-	if err = h.passkeyStore().CredentialRateLimit(r.Context(), "passkey-client", httpsecurity.CredentialClientKey(r), 60); err != nil {
+	if err = h.store.CredentialRateLimit(r.Context(), "passkey-client", httpsecurity.CredentialClientKey(r), 60); err != nil {
 		problem(w, 429, problemAuthenticationRateLimited)
 		return nil, false
 	}
@@ -308,7 +291,10 @@ func (h *Handler) finishPasskeyLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var original webauthn.Credential
+	var (
+		original      webauthn.Credential
+		authenticated passkeyUser
+	)
 
 	handler := func(rawID, handle []byte) (webauthn.User, error) {
 		u, e := h.loadPasskeyUser(r.Context(), string(handle), wa.Config.RPID)
@@ -319,6 +305,8 @@ func (h *Handler) finishPasskeyLogin(w http.ResponseWriter, r *http.Request) {
 		for _, c := range u.credentials {
 			if bytes.Equal(c.ID, rawID) {
 				original = c
+				authenticated = u
+
 				return u, nil
 			}
 		}
@@ -327,9 +315,9 @@ func (h *Handler) finishPasskeyLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 64*1024)
 
-	user, credential, err := wa.FinishPasskeyLogin(handler, data, r)
+	_, credential, err := wa.FinishPasskeyLogin(handler, data, r)
 	if err != nil || credential.Authenticator.CloneWarning {
-		if auditErr := h.passkeyStore().RecordAuthenticationFailure(r.Context()); auditErr != nil {
+		if auditErr := h.store.RecordAuthenticationFailure(r.Context()); auditErr != nil {
 			problem(w, 500, problemAccountUnavailable)
 			return
 		}
@@ -339,18 +327,17 @@ func (h *Handler) finishPasskeyLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	u, ok := user.(passkeyUser)
-	if !ok {
+	if authenticated.user.UserID == "" {
 		operationError(w, errors.New("invalid passkey user"))
 		return
 	}
 
-	if err = h.passkeyStore().UpdatePasskeyCredential(r.Context(), u.user.UserID, original, *credential); err != nil {
+	if err = h.store.UpdatePasskeyCredential(r.Context(), authenticated.user.UserID, original, *credential); err != nil {
 		operationError(w, err)
 		return
 	}
 
-	h.completeCredentialLogin(w, r, u.user.Principal, "passkey")
+	h.completeCredentialLogin(w, r, authenticated.user.Principal, "passkey")
 }
 
 func (h *Handler) completeCredentialLogin(w http.ResponseWriter, r *http.Request, p identity.Principal, method string) {
@@ -371,15 +358,6 @@ func (h *Handler) completeCredentialLogin(w http.ResponseWriter, r *http.Request
 	h.cookie(w, r, sessionCookie, creds.Token, int(time.Until(creds.AbsoluteExpires).Seconds()))
 	h.cookie(w, r, libraryCookie, "", -1)
 	respond(w, credentialLoginResponse{User: p.AccountUser(), CSRFToken: creds.CSRF, RecoveryAuthenticated: method == "recovery"})
-}
-
-func (h *Handler) passkeyStore() passkeyRepository {
-	store, ok := h.store.(passkeyRepository)
-	if !ok {
-		return nil
-	}
-
-	return store
 }
 
 func (h *Handler) authenticationOrigin(ctx context.Context) (string, error) {

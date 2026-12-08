@@ -702,7 +702,7 @@ func (s *Service) markRange(job Job, remaining []exchange.PlannedImport, positio
 // that stopped is exactly the one whose rows have to be accurate, so recording
 // what happened to it cannot itself be abandoned by the shutdown.
 func (s *Service) durableContext(job Job) (context.Context, context.CancelFunc) {
-	return context.WithTimeout(context.WithValue(context.WithoutCancel(s.actorContext(job)), workerKey{}, job.ID), 15*time.Second)
+	return context.WithTimeout(workerKey.With(context.WithoutCancel(s.actorContext(job)), job.ID), 15*time.Second)
 }
 
 func (s *Service) save(job Job, items []Item) error {

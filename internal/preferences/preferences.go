@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/savorum/savorum/internal/configuration"
+	"github.com/savorum/savorum/internal/contextkey"
 	"golang.org/x/text/language"
 )
 
@@ -259,15 +260,15 @@ func LocaleStatus(tag string) string {
 	}
 }
 
-type browserLanguagesKey struct{}
+var browserLanguagesKey contextkey.Key[string]
 
 // WithBrowserLanguages supplies request-scoped hints, never stored as account overrides.
 func WithBrowserLanguages(ctx context.Context, acceptLanguage string) context.Context {
-	return context.WithValue(ctx, browserLanguagesKey{}, acceptLanguage)
+	return browserLanguagesKey.With(ctx, acceptLanguage)
 }
 
 func browserLanguages(ctx context.Context) string {
-	value, _ := ctx.Value(browserLanguagesKey{}).(string)
+	value, _ := browserLanguagesKey.Get(ctx)
 	return value
 }
 

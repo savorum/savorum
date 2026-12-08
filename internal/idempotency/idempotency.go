@@ -8,6 +8,8 @@ import (
 	"encoding/hex"
 	"errors"
 	"sync"
+
+	"github.com/savorum/savorum/internal/contextkey"
 )
 
 var (
@@ -26,14 +28,14 @@ func (*ReplayError) Error() string { return "creation already committed" }
 
 // Receipt names a request and the durable resource created by it.
 type (
-	Receipt    struct{ Operation, Key, Digest string }
-	contextKey struct{}
+	Receipt struct{ Operation, Key, Digest string }
 )
+
+var contextKey contextkey.Key[Receipt]
 
 // FromContext is consumed only inside a resource-creation transaction.
 func FromContext(ctx context.Context) (Receipt, bool) {
-	r, ok := ctx.Value(contextKey{}).(Receipt)
-	return r, ok
+	return contextKey.Get(ctx)
 }
 
 // Repository reads receipts within the current principal/library scope.
@@ -73,5 +75,5 @@ func (c *Coordinator) Begin(ctx context.Context, operation, key string, body []b
 		return ctx, "", func() {}, err
 	}
 
-	return context.WithValue(ctx, contextKey{}, r), id, lock.Unlock, nil
+	return contextKey.With(ctx, r), id, lock.Unlock, nil
 }

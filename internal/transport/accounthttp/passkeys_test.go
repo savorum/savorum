@@ -10,11 +10,6 @@ import (
 	"github.com/savorum/savorum/internal/identity"
 )
 
-type passkeyConfigStore struct {
-	unexpectedRepository
-	unexpectedPasskeyRepository
-}
-
 func TestPasskeySecureOriginAndAuthenticatorPolicy(t *testing.T) {
 	for _, tc := range []struct {
 		url     string
@@ -28,7 +23,7 @@ func TestPasskeySecureOriginAndAuthenticatorPolicy(t *testing.T) {
 		{"", false},
 	} {
 		t.Run(tc.url, func(t *testing.T) {
-			h := &Handler{store: passkeyConfigStore{}, options: Options{Enabled: true, PublicURL: func(context.Context) (string, error) { return tc.url, nil }}}
+			h := &Handler{store: unexpectedRepository{}, options: Options{Enabled: true, PublicURL: func(context.Context) (string, error) { return tc.url, nil }}}
 
 			wa, err := h.passkeyConfig(t.Context())
 			if (err == nil) != tc.allowed {
@@ -66,7 +61,7 @@ func TestRecentAuthenticationRequiresFreshBrowserSession(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			r := httptest.NewRequestWithContext(t.Context(), "POST", "https://recipes.example/api/v1/account/recovery", nil)
 
-			r = r.WithContext(context.WithValue(r.Context(), browserKey{}, browser{session: tc.session}))
+			r = r.WithContext(browserKey.With(r.Context(), browser{session: tc.session}))
 			if got := recentAuthentication(httptest.NewRecorder(), r); got != tc.allowed {
 				t.Fatalf("recent authentication=%v", got)
 			}

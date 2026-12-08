@@ -1,6 +1,10 @@
 package identity
 
-import "context"
+import (
+	"context"
+
+	"github.com/savorum/savorum/internal/contextkey"
+)
 
 // AuditEvent is deliberately limited to identifiers and operation metadata.
 // Callers cannot attach arbitrary request bodies or credential material.
@@ -28,15 +32,15 @@ type AuditFilter struct {
 	Before    int64
 }
 
-type correlationKey struct{}
+var correlationKey contextkey.Key[string]
 
 // WithCorrelation binds a server-generated request/job identifier.
 func WithCorrelation(ctx context.Context, id string) context.Context {
-	return context.WithValue(ctx, correlationKey{}, id)
+	return correlationKey.With(ctx, id)
 }
 
 // Correlation returns the trusted request/job identifier, if available.
 func Correlation(ctx context.Context) string {
-	id, _ := ctx.Value(correlationKey{}).(string)
+	id, _ := correlationKey.Get(ctx)
 	return id
 }

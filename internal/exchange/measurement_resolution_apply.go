@@ -2,6 +2,7 @@ package exchange
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"maps"
 	"slices"
@@ -106,7 +107,12 @@ func prepareResolutionApplication(session *previewSession, stored *storedResolut
 			return nil, nil, nil, nil, nil, fmt.Errorf("%w: %w", ErrResolutionPlanInvalid, err)
 		}
 
-		metadata[itemID] = appendResolutionSummary(session.candidates[itemID].importerMetadata, stored.request, plan)
+		summary, err := appendResolutionSummary(session.candidates[itemID].importerMetadata, stored.request, plan)
+		if err != nil {
+			return nil, nil, nil, nil, nil, fmt.Errorf("%w: %w", ErrResolutionPlanInvalid, err)
+		}
+
+		metadata[itemID] = summary
 	}
 
 	return snapshots, working, selected, metadata, retained, nil
@@ -131,13 +137,6 @@ func installResolutionCandidates(previewID string, session *previewSession, stor
 }
 
 func (s *Service) analyzeResolvedCandidates(ctx context.Context, session *previewSession, working map[string]recipe.Document) error {
-	analyzer, ok := s.library.(interface {
-		AnalyzeImportCandidates(context.Context, []recipe.Document) ([]library.ImportAnalysis, error)
-	})
-	if !ok {
-		return nil
-	}
-
 	ids := sortedDocumentIDs(working)
 
 	documents := make([]recipe.Document, 0, len(ids))
@@ -145,7 +144,7 @@ func (s *Service) analyzeResolvedCandidates(ctx context.Context, session *previe
 		documents = append(documents, working[id])
 	}
 
-	analyses, err := analyzer.AnalyzeImportCandidates(ctx, documents)
+	analyses, err := s.library.AnalyzeImportCandidates(ctx, documents)
 	if err != nil {
 		return err
 	}
@@ -256,7 +255,7 @@ func applyResolutionDiagnostics(previewID, itemID string, session *previewSessio
 	return result
 }
 
-func appendResolutionSummary(metadata map[string]any, request MeasurementResolutionPlanRequest, plan MeasurementResolutionPlan) map[string]any {
+func appendResolutionSummary(metadata map[string]any, request MeasurementResolutionPlanRequest, plan MeasurementResolutionPlan) (map[string]any, error) {
 	result := maps.Clone(metadata)
 
 	if result == nil {
@@ -300,10 +299,28 @@ func appendResolutionSummary(metadata map[string]any, request MeasurementResolut
 		OriginalActionableCount: plan.CurrentActionableOccurrences, ResultingActionableCount: plan.ResultingActionableOccurrences,
 		ImpactDigest: plan.ImpactDigest,
 	}
-	values, _ := result["measurement_resolution_plans"].([]any)
-	result["measurement_resolution_plans"] = append(slices.Clip(values), summary)
 
-	return result
+	var values []json.RawMessage
+
+	if previous, exists := result["measurement_resolution_plans"]; exists {
+		encoded, err := json.Marshal(previous)
+		if err != nil {
+			return nil, fmt.Errorf("encode previous resolution plans: %w", err)
+		}
+
+		if err := json.Unmarshal(encoded, &values); err != nil {
+			return nil, fmt.Errorf("read previous resolution plans: %w", err)
+		}
+	}
+
+	encoded, err := json.Marshal(summary)
+	if err != nil {
+		return nil, fmt.Errorf("encode resolution plan: %w", err)
+	}
+
+	result["measurement_resolution_plans"] = append(values, encoded)
+
+	return result, nil
 }
 
 func snapshotResolutionCandidate(candidate *previewCandidate) candidateResolutionSnapshot {

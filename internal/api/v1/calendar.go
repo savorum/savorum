@@ -40,7 +40,7 @@ type calendarFeedsOutput itemsEnvelope[calendar.CalendarFeed]
 
 type calendarSecretOutput bodyEnvelope[calendar.CalendarFeedSecret]
 
-func registerMealCalendar(api huma.API, service MealCalendarService) {
+func registerMealCalendar(api *retryAPI, service MealCalendarService) {
 	huma.Register(api, huma.Operation{
 		OperationID: "export-meal-calendar", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/meals/calendar",
 		Summary:     "Download the plan as iCalendar",
@@ -85,7 +85,7 @@ func registerMealCalendar(api huma.API, service MealCalendarService) {
 		Description: "Creates a read-only feed of the selected library's plan. The response is the only time its URL is shown: anyone holding the URL can read the plan until the feed is rotated or revoked. The feed keeps working only while its creator can read the plan.",
 		Tags:        []string{"Plan"}, DefaultStatus: http.StatusCreated, Errors: []int{http.StatusNotFound, http.StatusUnprocessableEntity},
 	}, func(ctx context.Context, input *calendarFeedInput) (*calendarSecretOutput, error) {
-		secret, err := retryCreate(ctx, api, "create-calendar-feed", input, func(work context.Context) (calendar.CalendarFeedSecret, error) {
+		secret, err := retryCreate(ctx, api, "create-calendar-feed", "", input, func(work context.Context) (calendar.CalendarFeedSecret, error) {
 			return service.Create(work, input.Body.Name)
 		}, func(work context.Context, id string) (calendar.CalendarFeedSecret, error) {
 			feeds, err := service.List(work)

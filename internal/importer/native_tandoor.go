@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/savorum/savorum/internal/jsonvalue"
+
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/sref/archivepolicy"
 )
@@ -20,6 +22,8 @@ var tandoorNativeFields = nativeFieldSet(
 )
 
 type tandoorAdapter struct{}
+
+func (a tandoorAdapter) AvailableFormat() (Format, bool) { return a.Format(), true }
 
 func (tandoorAdapter) Format() Format {
 	return Format{InputKinds: []string{"file"}, MediaTypes: []string{"application/zip"}, ID: "tandoor", Name: "Tandoor Recipes", Version: "native", Extensions: []string{".zip"}, Capabilities: Capabilities{Collection: true, Images: true, SourceIdentity: true, Organization: true}}
@@ -142,12 +146,13 @@ func nativeImage(data []byte, sequence int) EmbeddedAsset {
 }
 
 func parseTandoorRecipe(id, name string, body []byte) (ImportedRecipe, error) {
-	var fields map[string]any
+	var raw json.RawMessage
+	if err := json.NewDecoder(bytes.NewReader(body)).Decode(&raw); err != nil {
+		return ImportedRecipe{}, fmt.Errorf("decode Tandoor fields from %q: %w", name, err)
+	}
 
-	rawDecoder := json.NewDecoder(bytes.NewReader(body))
-	rawDecoder.UseNumber()
-
-	if err := rawDecoder.Decode(&fields); err != nil {
+	fields, err := decodeNativeFields(raw, jsonvalue.ExactNumbers)
+	if err != nil {
 		return ImportedRecipe{}, fmt.Errorf("decode Tandoor fields from %q: %w", name, err)
 	}
 
@@ -163,7 +168,7 @@ func parseTandoorRecipe(id, name string, body []byte) (ImportedRecipe, error) {
 	return tandoorRecipe(id, data, fields), nil
 }
 
-func tandoorRecipe(id string, data tandoorRecipeData, fields map[string]any) ImportedRecipe {
+func tandoorRecipe(id string, data tandoorRecipeData, fields jsonvalue.Object) ImportedRecipe {
 	doc := sourceDoc("Tandoor Recipes", id, data.Name)
 	doc.Description = data.Description
 	doc.Source.URL = data.SourceURL

@@ -167,8 +167,12 @@ func captionBatch(ctx context.Context, address string, post *webrecipe.Post, tex
 	batch.Source = ImportSource{Format: webRecipeAdapter{}.Format()}
 	item.Assets = webAssets(&webrecipe.Recipe{Images: post.Images}, item.Document.Title)
 
-	item.ImporterMetadata["source_text"] = text
+	item.ReviewSource = &ReviewSource{Text: text}
 	if post.LocaleEvidence != "" {
+		if item.ImporterMetadata == nil {
+			item.ImporterMetadata = make(map[string]any)
+		}
+
 		item.ImporterMetadata["source_locale_evidence"] = post.LocaleEvidence
 	}
 
@@ -387,7 +391,8 @@ func linkedRecipe(ctx context.Context, page *webrecipe.Page, post *webrecipe.Pos
 			Code: "social-linked-recipe", Class: DiagnosticInformational, Severity: SeverityInfo,
 			Message: "Imported from the recipe linked in the post.",
 		})
-		item.ImporterMetadata = map[string]any{"shared_from": page.URL, "source_text": strings.Join(post.Texts, "\n\n")}
+		item.ImporterMetadata = nil
+		item.ReviewSource = &ReviewSource{Text: strings.Join(post.Texts, "\n\n"), SharedFrom: page.URL}
 
 		return batch, true
 	}

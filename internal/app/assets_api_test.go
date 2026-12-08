@@ -55,6 +55,7 @@ func TestUploadedImagesAreServedResizedAndPreviewedForRecipesAndBooks(t *testing
 	}](t, created).ID
 	recipePath := "/api/v1/recipes/" + entry + "/assets/" + blob.ID
 
+	h.send(http.MethodHead, recipePath, nil, http.StatusOK)
 	h.send(http.MethodGet, recipePath, nil, http.StatusOK)
 	h.send(http.MethodGet, recipePath+"/derivatives/thumb", nil, http.StatusOK)
 
@@ -66,5 +67,7 @@ func TestUploadedImagesAreServedResizedAndPreviewedForRecipesAndBooks(t *testing
 		ID string `json:"id"`
 	}](t, h.send(http.MethodPost, "/api/v1/books", map[string]any{"kind": "personal", "title": "Illustrated", "sections": []any{}, "entries": []any{}, "cover_asset_id": blob.ID}, http.StatusCreated))
 
-	h.send(http.MethodGet, "/api/v1/books/"+book.ID+"/assets/"+blob.ID+"/derivatives/card", nil, http.StatusOK)
+	bookPath := "/api/v1/books/" + book.ID + "/assets/" + blob.ID
+	h.send(http.MethodHead, bookPath, nil, http.StatusOK)
+	h.send(http.MethodGet, bookPath+"/derivatives/card", nil, http.StatusOK)
 }

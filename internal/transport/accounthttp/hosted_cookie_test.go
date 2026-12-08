@@ -17,7 +17,6 @@ import (
 
 type cookieCeremonyStore struct {
 	unexpectedRepository
-	unexpectedPasskeyRepository
 	taken string
 }
 

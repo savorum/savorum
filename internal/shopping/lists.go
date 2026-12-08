@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/savorum/savorum/internal/access"
+	"github.com/savorum/savorum/internal/contextkey"
 )
 
 // ShoppingListSummary keeps list switching independent of item downloads.
@@ -106,15 +107,15 @@ func (s *Service) Activity(ctx context.Context, before int64, limit int) ([]Shop
 	return s.store.ShoppingActivity(ctx, selectedList(ctx), before, limit)
 }
 
-type listContextKey struct{}
+var listContextKey contextkey.Key[string]
 
 // WithList selects a list inside the already-authorized library scope.
 func WithList(ctx context.Context, id string) context.Context {
-	return context.WithValue(ctx, listContextKey{}, id)
+	return listContextKey.With(ctx, id)
 }
 
 func selectedList(ctx context.Context) string {
-	if id, ok := ctx.Value(listContextKey{}).(string); ok && id != "" {
+	if id, ok := listContextKey.Get(ctx); ok && id != "" {
 		return id
 	}
 

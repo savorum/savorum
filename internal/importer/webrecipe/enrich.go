@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/savorum/savorum/internal/jsonvalue"
+
 	"github.com/savorum/savorum/internal/recipetext"
 	"golang.org/x/net/html"
 )
@@ -139,11 +141,11 @@ func (c recipeCard) enrich(d *document, target *Recipe) {
 	}
 
 	if len(target.Authors) == 0 {
-		target.Authors = d.normalizeAuthors(d.text(d.firstClass(card, c.author)))
+		target.Authors = d.normalizeAuthors(jsonvalue.FromString(d.text(d.firstClass(card, c.author))))
 	}
 
 	if len(target.Yields) == 0 {
-		target.Yields = normalizeYields(d.text(d.firstClass(card, c.yield)))
+		target.Yields = normalizeYields(jsonvalue.FromString(d.text(d.firstClass(card, c.yield))))
 	}
 
 	if groups := c.ingredientGroups(d); improvesIngredients(groups, target.IngredientGroups) {

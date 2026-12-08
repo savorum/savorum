@@ -18,6 +18,8 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/savorum/savorum/internal/jsonvalue"
+
 	"github.com/savorum/savorum/internal/recipe"
 )
 
@@ -86,15 +88,13 @@ func (s *Service) CheckSourceUpdates(ctx context.Context, id EntryID, remote rec
 		baseRevision uint64
 	)
 
-	if repository, ok := s.repository.(SourceImportBaselineRepository); ok {
-		stored, baselineErr := repository.GetSourceImportBaseline(ctx, id)
-		if baselineErr == nil {
-			document := stored.Document
-			baseline = &document
-			baseRevision = stored.Revision
-		} else if !errors.Is(baselineErr, ErrNoSourceBaseline) {
-			return SourceRefreshPreview{}, baselineErr
-		}
+	stored, baselineErr := s.repository.GetSourceImportBaseline(ctx, id)
+	if baselineErr == nil {
+		document := stored.Document
+		baseline = &document
+		baseRevision = stored.Revision
+	} else if !errors.Is(baselineErr, ErrNoSourceBaseline) {
+		return SourceRefreshPreview{}, baselineErr
 	}
 
 	if baseline == nil {
@@ -193,7 +193,7 @@ func (preview *SourceRefreshPreview) resolve(choices map[string]RefreshChoice) (
 	for _, conflict := range preview.Conflicts {
 		path := conflict.Path
 
-		var source map[string]any
+		var source jsonvalue.Object
 
 		switch choices[path] {
 		case RefreshUseLocal:
@@ -234,25 +234,29 @@ func (preview *SourceRefreshPreview) resolve(choices map[string]RefreshChoice) (
 
 // resolveDocumentPath walks the merged field and the chosen field together.
 // A missing chosen leaf deletes the corresponding field or stable-ID member.
-func resolveDocumentPath(current, chosen any, path []refreshPathSegment) (any, bool) {
+func resolveDocumentPath(current, chosen *jsonvalue.Value, path []refreshPathSegment) (*jsonvalue.Value, bool) {
 	if len(path) == 0 {
 		return chosen, true
 	}
 
 	step := path[0]
 	if step.id {
-		items, ok := current.([]any)
+		items, ok := current.AsArray()
 		if !ok {
 			return nil, false
 		}
 
-		matches := func(value any) bool {
-			item, ok := value.(map[string]any)
-			return ok && fmt.Sprint(item["id"]) == step.key
+		matches := func(value *jsonvalue.Value) bool {
+			item, ok := value.AsObject()
+			return ok && item["id"].IsString(step.key)
 		}
-		source, _ := chosen.([]any)
 
-		var member any
+		source, valid := chosen.AsArray()
+		if chosen != nil && !valid {
+			return nil, false
+		}
+
+		var member *jsonvalue.Value
 		if i := slices.IndexFunc(source, matches); i >= 0 {
 			member = source[i]
 		}
@@ -262,39 +266,43 @@ func resolveDocumentPath(current, chosen any, path []refreshPathSegment) (any, b
 		i := slices.IndexFunc(items, matches)
 		if i < 0 {
 			if len(path) == 1 && member != nil {
-				return append(items, member), true
+				return jsonvalue.FromArray(append(items, member)), true
 			}
 
 			return nil, false
 		}
 
 		if len(path) == 1 && member == nil {
-			return slices.Delete(items, i, i+1), true
+			return jsonvalue.FromArray(slices.Delete(items, i, i+1)), true
 		}
 
 		items[i], ok = resolveDocumentPath(items[i], member, path[1:])
 
-		return items, ok
+		return jsonvalue.FromArray(items), ok
 	}
 
-	fields, ok := current.(map[string]any)
+	fields, ok := current.AsObject()
 	if !ok {
 		return nil, false
 	}
 
 	fields = maps.Clone(fields)
 
-	source, _ := chosen.(map[string]any)
-	if len(path) == 1 && source[step.key] == nil {
+	source, valid := chosen.AsObject()
+	if chosen != nil && !valid {
+		return nil, false
+	}
+
+	if _, present := source[step.key]; len(path) == 1 && !present {
 		_, exists := fields[step.key]
 		delete(fields, step.key)
 
-		return fields, exists
+		return jsonvalue.FromObject(fields), exists
 	}
 
 	fields[step.key], ok = resolveDocumentPath(fields[step.key], source[step.key], path[1:])
 
-	return fields, ok
+	return jsonvalue.FromObject(fields), ok
 }
 
 // refreshPathSegment is one step of a conflict path: a field name, or the
@@ -405,7 +413,7 @@ func threeWayDocument(base, local, remote recipe.Document) (recipe.Document, []R
 		case lc && !rc:
 			summary = append(summary, "kept local "+key)
 		case lc && rc && !semanticAnyEqual(l, r):
-			conflicts = append(conflicts, RefreshConflict{Path: key, Area: DocumentArea(key), Base: b, Local: l, Remote: r})
+			conflicts = append(conflicts, RefreshConflict{Path: key, Area: DocumentArea(key), Base: b.Native(), Local: l.Native(), Remote: r.Native()})
 		case lc && rc:
 			_ = setDocumentFieldValue(&merged, key, r)
 		}
@@ -414,7 +422,7 @@ func threeWayDocument(base, local, remote recipe.Document) (recipe.Document, []R
 	return merged, conflicts, summary
 }
 
-func sortedFieldNames(objects ...map[string]any) []string {
+func sortedFieldNames(objects ...jsonvalue.Object) []string {
 	keys := map[string]struct{}{}
 
 	for _, object := range objects {
@@ -426,7 +434,7 @@ func sortedFieldNames(objects ...map[string]any) []string {
 	return slices.Sorted(maps.Keys(keys))
 }
 
-func rawDocumentFields(document recipe.Document) map[string]any {
+func rawDocumentFields(document recipe.Document) jsonvalue.Object {
 	// Public merge and refresh boundaries validate that every document has a
 	// generic JSON representation before calling helpers that compare or copy
 	// these fields.
@@ -435,12 +443,12 @@ func rawDocumentFields(document recipe.Document) map[string]any {
 		return nil
 	}
 
-	result := map[string]any{}
-	if err := decodeDocumentJSON(encoded, &result); err != nil {
+	result, err := jsonvalue.Decode(bytes.NewReader(encoded), jsonvalue.ExactNumbers)
+	if err != nil {
 		return nil
 	}
 
-	return result
+	return result.Members
 }
 
 // decodeDocumentJSON reads generic recipe JSON while keeping numbers as their
@@ -461,7 +469,7 @@ func decodeDocumentJSON(data []byte, destination any) error {
 // members carry stable IDs. It keeps the chosen side's order, while matching
 // content by identity so reordering does not turn unrelated edits into a
 // conflict.
-func mergeStableJSON(base, local, remote any, path string) (any, []RefreshConflict) {
+func mergeStableJSON(base, local, remote *jsonvalue.Value, path string) (*jsonvalue.Value, []RefreshConflict) {
 	if semanticAnyEqual(local, base) {
 		return remote, nil
 	}
@@ -470,15 +478,15 @@ func mergeStableJSON(base, local, remote any, path string) (any, []RefreshConfli
 		return local, nil
 	}
 
-	if bm, ok := base.(map[string]any); ok {
-		lm, lok := local.(map[string]any)
+	if bm, ok := base.AsObject(); ok {
+		lm, lok := local.AsObject()
 
-		rm, rok := remote.(map[string]any)
+		rm, rok := remote.AsObject()
 		if !lok || !rok {
-			return local, []RefreshConflict{{Path: path, Area: DocumentArea(path), Base: base, Local: local, Remote: remote}}
+			return local, []RefreshConflict{{Path: path, Area: DocumentArea(path), Base: base.Native(), Local: local.Native(), Remote: remote.Native()}}
 		}
 
-		result := map[string]any{}
+		result := jsonvalue.Object{}
 		maps.Copy(result, lm)
 
 		var conflicts []RefreshConflict
@@ -490,57 +498,75 @@ func mergeStableJSON(base, local, remote any, path string) (any, []RefreshConfli
 			conflicts = append(conflicts, c...)
 		}
 
-		return result, conflicts
+		return jsonvalue.FromObject(result), conflicts
 	}
 
-	if ba, ok := base.([]any); ok {
-		la, lok := local.([]any)
+	if ba, ok := base.AsArray(); ok {
+		la, lok := local.AsArray()
 
-		ra, rok := remote.([]any)
+		ra, rok := remote.AsArray()
 		if !lok || !rok {
-			return local, []RefreshConflict{{Path: path, Area: DocumentArea(path), Base: base, Local: local, Remote: remote}}
+			return local, []RefreshConflict{{Path: path, Area: DocumentArea(path), Base: base.Native(), Local: local.Native(), Remote: remote.Native()}}
 		}
 
-		if stableArray(ba) && stableArray(la) && stableArray(ra) {
-			return mergeStableArray(ba, la, ra, path)
-		}
+		items, conflicts := mergeStableArray(ba, la, ra, path)
 
-		return local, []RefreshConflict{{Path: path, Area: DocumentArea(path), Base: base, Local: local, Remote: remote}}
+		return jsonvalue.FromArray(items), conflicts
 	}
 
-	return local, []RefreshConflict{{Path: path, Area: DocumentArea(path), Base: base, Local: local, Remote: remote}}
+	return local, []RefreshConflict{{Path: path, Area: DocumentArea(path), Base: base.Native(), Local: local.Native(), Remote: remote.Native()}}
 }
 
-func stableArray(values []any) bool {
+type orderedMembers struct {
+	order []string
+	byID  jsonvalue.Object
+}
+
+func indexStableArray(values []*jsonvalue.Value) (orderedMembers, bool) {
+	index := orderedMembers{order: make([]string, 0, len(values)), byID: make(jsonvalue.Object, len(values))}
 	for _, value := range values {
-		item, ok := value.(map[string]any)
-		if !ok || item["id"] == nil {
-			return false
+		member, ok := value.AsObject()
+		if !ok {
+			return orderedMembers{}, false
 		}
+
+		id, ok := member["id"].AsString()
+		if !ok || id == "" || index.byID[id] != nil {
+			return orderedMembers{}, false
+		}
+
+		index.order = append(index.order, id)
+		index.byID[id] = value
 	}
 
-	return true
+	return index, true
 }
 
-func mergeStableArray(base, local, remote []any, path string) ([]any, []RefreshConflict) {
-	bm, lm, rm := indexStableArray(base), indexStableArray(local), indexStableArray(remote)
+func mergeStableArray(base, local, remote []*jsonvalue.Value, path string) ([]*jsonvalue.Value, []RefreshConflict) {
+	bm, bok := indexStableArray(base)
+	lm, lok := indexStableArray(local)
 
-	localChanged, remoteChanged := !sharedStableOrderEqual(local, base), !sharedStableOrderEqual(remote, base)
-
-	chosenOrder, otherOrder := local, remote
-	if !localChanged && remoteChanged {
-		chosenOrder, otherOrder = remote, local
+	rm, rok := indexStableArray(remote)
+	if !bok || !lok || !rok {
+		return local, []RefreshConflict{{Path: path, Area: DocumentArea(path), Base: jsonvalue.FromArray(base).Native(), Local: jsonvalue.FromArray(local).Native(), Remote: jsonvalue.FromArray(remote).Native()}}
 	}
 
-	result := make([]any, 0, len(lm))
+	localChanged, remoteChanged := !sharedStableOrderEqual(lm, bm), !sharedStableOrderEqual(rm, bm)
+
+	chosenOrder, otherOrder := lm.order, rm.order
+	if !localChanged && remoteChanged {
+		chosenOrder, otherOrder = rm.order, lm.order
+	}
+
+	result := make([]*jsonvalue.Value, 0, len(lm.order))
 
 	var conflicts []RefreshConflict
-	if localChanged && remoteChanged && !sharedStableOrderEqual(local, remote) {
-		conflicts = append(conflicts, RefreshConflict{Path: path, Area: DocumentArea(path), Base: base, Local: local, Remote: remote})
+	if localChanged && remoteChanged && !sharedStableOrderEqual(lm, rm) {
+		conflicts = append(conflicts, RefreshConflict{Path: path, Area: DocumentArea(path), Base: jsonvalue.FromArray(base).Native(), Local: jsonvalue.FromArray(local).Native(), Remote: jsonvalue.FromArray(remote).Native()})
 	}
 
 	for _, id := range combinedStableOrder(chosenOrder, otherOrder) {
-		merged, itemConflicts := mergeStableArrayItem(id, path, bm, lm, rm)
+		merged, itemConflicts := mergeStableArrayItem(id, path, bm.byID, lm.byID, rm.byID)
 		if merged != nil {
 			result = append(result, merged)
 		}
@@ -552,19 +578,8 @@ func mergeStableArray(base, local, remote []any, path string) ([]any, []RefreshC
 }
 
 // Missing members retain their position relative to the next surviving neighbor.
-func combinedStableOrder(chosen, other []any) []string {
-	ids := func(values []any) []string {
-		result := make([]string, 0, len(values))
-		for _, value := range values {
-			if item, ok := value.(map[string]any); ok {
-				result = append(result, fmt.Sprint(item["id"]))
-			}
-		}
-
-		return result
-	}
-
-	order, additions := ids(chosen), ids(other)
+func combinedStableOrder(chosen, additions []string) []string {
+	order := slices.Clone(chosen)
 	for index, id := range additions {
 		if slices.Contains(order, id) {
 			continue
@@ -584,20 +599,7 @@ func combinedStableOrder(chosen, other []any) []string {
 	return order
 }
 
-func indexStableArray(values []any) map[string]any {
-	result := map[string]any{}
-
-	for _, value := range values {
-		item, isObject := value.(map[string]any)
-		if isObject {
-			result[fmt.Sprint(item["id"])] = item
-		}
-	}
-
-	return result
-}
-
-func mergeStableArrayItem(id, path string, base, local, remote map[string]any) (any, []RefreshConflict) {
+func mergeStableArrayItem(id, path string, base, local, remote jsonvalue.Object) (*jsonvalue.Value, []RefreshConflict) {
 	merged, conflicts := mergeStableJSON(base[id], local[id], remote[id], path+"["+id+"]")
 	// Without a conflict, nil means the member was deleted.
 	if merged != nil || len(conflicts) == 0 {
@@ -616,71 +618,44 @@ func mergeStableArrayItem(id, path string, base, local, remote map[string]any) (
 }
 
 // Membership changes do not reorder the members shared by both arrays.
-func sharedStableOrderEqual(left, right []any) bool {
-	shared := func(values []any, other map[string]any) []any {
-		result := make([]any, 0, len(values))
-		for _, value := range values {
-			item, ok := value.(map[string]any)
-			if ok && other[fmt.Sprint(item["id"])] != nil {
-				result = append(result, value)
+func sharedStableOrderEqual(left, right orderedMembers) bool {
+	shared := func(a, b orderedMembers) []string {
+		var ids []string
+
+		for _, id := range a.order {
+			if b.byID[id] != nil {
+				ids = append(ids, id)
 			}
 		}
 
-		return result
+		return ids
 	}
 
-	return stableOrderEqual(shared(left, indexStableArray(right)), shared(right, indexStableArray(left)))
+	return slices.Equal(shared(left, right), shared(right, left))
 }
 
-func stableOrderEqual(left, right []any) bool {
-	if len(left) != len(right) {
-		return false
-	}
-
-	for index := range left {
-		lm, lok := left[index].(map[string]any)
-
-		rm, rok := right[index].(map[string]any)
-		if !lok || !rok || fmt.Sprint(lm["id"]) != fmt.Sprint(rm["id"]) {
-			return false
-		}
-	}
-
-	return true
-}
-
-func semanticFields(document recipe.Document) map[string]any {
+func semanticFields(document recipe.Document) jsonvalue.Object {
 	return rawDocumentFields(canonicalDocument(document))
 }
 
 // semanticAnyEqual compares generic JSON values. Numbers are equal when they
 // denote the same value, however each side spells it.
-func semanticAnyEqual(a, b any) bool {
-	switch a := a.(type) {
-	case map[string]any:
-		b, ok := b.(map[string]any)
-		if !ok || len(a) != len(b) {
-			return false
-		}
+func semanticAnyEqual(a, b *jsonvalue.Value) bool {
+	if a.Kind() != b.Kind() {
+		return false
+	}
 
-		for key, value := range a {
-			other, present := b[key]
-			if !present || !semanticAnyEqual(value, other) {
-				return false
-			}
-		}
-
-		return true
-	case []any:
-		b, ok := b.([]any)
-
-		return ok && slices.EqualFunc(a, b, semanticAnyEqual)
-	case json.Number:
-		b, ok := b.(json.Number)
-
-		return ok && (a == b || canonicalNumber(a) == canonicalNumber(b))
+	switch {
+	case a.IsObject():
+		return maps.EqualFunc(a.Members, b.Members, semanticAnyEqual)
+	case a.IsArray():
+		return slices.EqualFunc(a.Elements, b.Elements, semanticAnyEqual)
+	case a.IsNumber():
+		return a.Text == b.Text || canonicalNumber(json.Number(a.Text)) == canonicalNumber(json.Number(b.Text))
+	case a.IsText():
+		return a.Text == b.Text
 	default:
-		return a == b
+		return true
 	}
 }
 
@@ -722,7 +697,7 @@ func semanticEqual(a, b recipe.Document) bool {
 		return false
 	}
 
-	return semanticAnyEqual(aFields, bFields)
+	return maps.EqualFunc(aFields, bFields, semanticAnyEqual)
 }
 
 func validateDocumentEncoding(documents ...recipe.Document) error {
@@ -857,8 +832,8 @@ var documentFieldIndexes = func() map[string]int {
 	return fields
 }()
 
-func setDocumentFieldValue(document *recipe.Document, path string, value any) error {
-	encoded, err := json.Marshal(value)
+func setDocumentFieldValue(document *recipe.Document, path string, value *jsonvalue.Value) error {
+	encoded, err := json.Marshal(value.Native())
 	if err != nil {
 		return fmt.Errorf("encode refreshed field %q: %w", path, err)
 	}

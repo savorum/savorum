@@ -24,7 +24,10 @@ func (scopePrintRenderer) Render(context.Context, print.PrintDocument) ([]byte, 
 
 type scopePrintSource struct{}
 
-func (scopePrintSource) Title() string { return "Private recipe" }
+func (scopePrintSource) Metadata() (print.SourceIdentity, *print.PrintBook) {
+	return print.SourceIdentity{Title: "Private recipe"}, nil
+}
+
 func (scopePrintSource) Resolve(context.Context, int) ([]print.RecipeSnapshot, error) {
 	return []print.RecipeSnapshot{{EntryID: "private", Revision: 1, Recipe: recipe.Document{Title: "Private recipe"}}}, nil
 }

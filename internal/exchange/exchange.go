@@ -26,19 +26,17 @@ import (
 
 // Library is the part of the library service exchange needs.
 type Library interface {
+	ImportRecipesWithSources(context.Context, []recipe.Document, library.DuplicatePolicy, [][]library.SourceAttachment) ([]library.ImportResult, error)
+	ReconcileImportRecipesWithSources(context.Context, []recipe.Document, []library.ImportResolution, [][]library.SourceAttachment) ([]library.ImportResult, error)
+	ApplyImportedLibraryMetadata(context.Context, string, library.ImportedLibraryMetadata) error
+	CheckSourceUpdates(context.Context, library.EntryID, recipe.Document, uint64) (library.SourceRefreshPreview, error)
+	PendingPhotographs(ctx context.Context, after library.EntryID, limit int) ([]library.PendingPhotographs, error)
+	CompletePendingPhotographs(ctx context.Context, id library.EntryID, expectedRevision uint64, document recipe.Document) (library.Entry, error)
+	AnalyzeImportCandidates(context.Context, []recipe.Document) ([]library.ImportAnalysis, error)
+	ReconcileImportRecipes(context.Context, []recipe.Document, []library.ImportResolution) ([]library.ImportResult, error)
 	Get(ctx context.Context, id library.EntryID) (library.Entry, error)
 	PreflightImportIdentities(ctx context.Context, documents []recipe.Document, policy library.DuplicatePolicy) ([]bool, error)
 	ImportRecipes(ctx context.Context, documents []recipe.Document, policy library.DuplicatePolicy) ([]library.ImportResult, error)
-}
-
-type atomicSourceLibrary interface {
-	ImportRecipesWithSources(context.Context, []recipe.Document, library.DuplicatePolicy, [][]library.SourceAttachment) ([]library.ImportResult, error)
-	ReconcileImportRecipesWithSources(context.Context, []recipe.Document, []library.ImportResolution, [][]library.SourceAttachment) ([]library.ImportResult, error)
-}
-
-// SourceRefreshLibrary is the optional user-facing reconciliation capability.
-type SourceRefreshLibrary interface {
-	CheckSourceUpdates(context.Context, library.EntryID, recipe.Document, uint64) (library.SourceRefreshPreview, error)
 }
 
 // SourceAttachments is optional application-owned persistence for original
@@ -46,11 +44,6 @@ type SourceRefreshLibrary interface {
 // content or portable exchange data.
 type SourceAttachments interface {
 	AttachSource(context.Context, library.SourceAttachment) error
-}
-
-// ImportedMetadataLibrary is an optional policy seam for persisting local metadata after recipe import.
-type ImportedMetadataLibrary interface {
-	ApplyImportedLibraryMetadata(context.Context, string, library.ImportedLibraryMetadata) error
 }
 
 // Assets is the part of the asset service exchange needs. A package carries
@@ -374,11 +367,6 @@ func (s *Service) finishExternalImport(
 		results[index].Warnings = append(results[index].Warnings, warnings[results[index].RecipeID]...)
 	}
 
-	applier, ok := s.library.(ImportedMetadataLibrary)
-	if !ok {
-		return results, nil
-	}
-
 	for index, result := range results {
 		if result.Outcome == library.ImportSkipped {
 			continue
@@ -391,7 +379,7 @@ func (s *Service) finishExternalImport(
 
 		// The recipe is already stored, so metadata this library will not hold
 		// becomes a diagnostic on that recipe rather than failing the batch.
-		if err := applier.ApplyImportedLibraryMetadata(ctx, string(result.EntryID), importedMetadata); err != nil {
+		if err := s.library.ApplyImportedLibraryMetadata(ctx, string(result.EntryID), importedMetadata); err != nil {
 			results[index].Warnings = append(results[index].Warnings,
 				"This recipe was imported, but the library details the source carried with it were not: "+err.Error()+".")
 		}

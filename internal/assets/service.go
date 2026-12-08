@@ -245,14 +245,7 @@ func (s *Service) reuseStoredAsset(ctx context.Context, blob Blob) (Blob, bool, 
 		return Blob{}, false, nil
 	}
 
-	repository, ok := s.repository.(interface {
-		ReuseStoredAsset(context.Context, ID, time.Time) (Blob, error)
-	})
-	if !ok {
-		return Blob{}, false, nil
-	}
-
-	existing, err := repository.ReuseStoredAsset(ctx, blob.ID, s.now().UTC())
+	existing, err := s.repository.ReuseStoredAsset(ctx, blob.ID, s.now().UTC())
 	if err != nil && !errors.Is(err, ErrNotFound) {
 		return Blob{}, false, err
 	}
@@ -314,19 +307,15 @@ func (s *Service) admitDurable(ctx context.Context, id ID, size int64) error {
 		return ErrCapacity
 	}
 
-	if reporter, ok := s.store.(interface {
-		AvailableBytes(context.Context) (uint64, error)
-	}); ok {
-		available, err := reporter.AvailableBytes(ctx)
-		if err != nil {
-			return fmt.Errorf("read asset filesystem capacity: %w", err)
-		}
+	available, err := s.store.AvailableBytes(ctx)
+	if err != nil {
+		return fmt.Errorf("read asset filesystem capacity: %w", err)
+	}
 
-		needed := uint64(max(size, 0)) + s.policy.MinimumFreeBytes
-		if available < needed {
-			s.rejected++
-			return ErrCapacity
-		}
+	needed := uint64(max(size, 0)) + s.policy.MinimumFreeBytes
+	if available < needed {
+		s.rejected++
+		return ErrCapacity
 	}
 
 	return nil

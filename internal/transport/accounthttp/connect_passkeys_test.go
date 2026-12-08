@@ -11,7 +11,7 @@ import (
 	"github.com/savorum/savorum/internal/identity"
 )
 
-type originPasskeyStore struct{ passkeyConfigStore }
+type originPasskeyStore struct{ unexpectedRepository }
 
 func (originPasskeyStore) User(context.Context, string) (identity.User, error) {
 	return identity.User{UserID: "chef", Status: "active"}, nil

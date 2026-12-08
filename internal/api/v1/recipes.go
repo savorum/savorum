@@ -54,7 +54,7 @@ type listRecipesOutput struct {
 	}
 }
 
-func registerRecipes(api huma.API, service RecipeService) {
+func registerRecipes(api *retryAPI, service *library.Service) {
 	huma.Register(api, huma.Operation{
 		OperationID: "create-recipe", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite),
 		Method:          http.MethodPost,
@@ -66,7 +66,7 @@ func registerRecipes(api huma.API, service RecipeService) {
 		MaxBodyBytes:    16 * 1024 * 1024,
 		BodyReadTimeout: 15 * time.Second,
 	}, func(ctx context.Context, input *bodyEnvelope[RecipeDocument]) (*locatedOutput[LibraryEntry], error) {
-		entry, err := retryCreate(ctx, api, "create-recipe", input, func(work context.Context) (library.Entry, error) { return service.Create(work, toDomain(input.Body)) }, func(work context.Context, id string) (library.Entry, error) {
+		entry, err := retryCreate(ctx, api, "create-recipe", "", input, func(work context.Context) (library.Entry, error) { return service.Create(work, toDomain(input.Body)) }, func(work context.Context, id string) (library.Entry, error) {
 			return service.Get(work, library.EntryID(id))
 		})
 		if err != nil {
@@ -155,9 +155,7 @@ func registerRecipes(api huma.API, service RecipeService) {
 
 	registerRecipeLifecycle(api, service)
 
-	if translations, ok := service.(TranslationService); ok {
-		registerTranslations(api, translations)
-	}
+	registerTranslations(api, service)
 }
 
 type listRecipeReferencesInput struct {
@@ -166,7 +164,7 @@ type listRecipeReferencesInput struct {
 
 type listRecipeReferencesOutput itemsEnvelope[library.RecipeReference]
 
-func readRecipePage(ctx context.Context, service RecipeService, options library.ListOptions) (*listRecipesOutput, error) {
+func readRecipePage(ctx context.Context, service *library.Service, options library.ListOptions) (*listRecipesOutput, error) {
 	entries, total, err := service.ListPage(ctx, options)
 	if err != nil {
 		return nil, mapError(err)
@@ -228,13 +226,13 @@ type emptyTrashInput struct {
 	}
 }
 
-func registerRecipeLifecycle(api huma.API, service RecipeService) {
+func registerRecipeLifecycle(api huma.API, service *library.Service) {
 	registerRecipeMutations(api, service)
 	registerRecipeHistory(api, service)
 	registerTrash(api, service)
 }
 
-func registerRecipeMutations(api huma.API, service RecipeService) {
+func registerRecipeMutations(api huma.API, service *library.Service) {
 	huma.Register(api, huma.Operation{
 		OperationID: "replace-recipe", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite),
 		Method:       http.MethodPut,
@@ -263,14 +261,7 @@ func registerRecipeMutations(api huma.API, service RecipeService) {
 			return nil, err
 		}
 
-		reanalysis, ok := service.(interface {
-			ReanalyzeMicrowave(context.Context, library.EntryID, uint64) (library.Entry, error)
-		})
-		if !ok {
-			return nil, huma.Error501NotImplemented("Microwave reanalysis is unavailable")
-		}
-
-		entry, err := reanalysis.ReanalyzeMicrowave(ctx, library.EntryID(input.ID), expected)
+		entry, err := service.ReanalyzeMicrowave(ctx, library.EntryID(input.ID), expected)
 		if err != nil {
 			return nil, mapError(err)
 		}
@@ -321,7 +312,7 @@ func registerRecipeMutations(api huma.API, service RecipeService) {
 	})
 }
 
-func registerRecipeHistory(api huma.API, service RecipeService) {
+func registerRecipeHistory(api huma.API, service *library.Service) {
 	huma.Register(api, huma.Operation{
 		OperationID: "list-recipe-revisions", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead),
 		Method:  http.MethodGet,
@@ -388,7 +379,7 @@ func registerRecipeHistory(api huma.API, service RecipeService) {
 	})
 }
 
-func registerTrash(api huma.API, service RecipeService) {
+func registerTrash(api huma.API, service *library.Service) {
 	huma.Register(api, huma.Operation{
 		OperationID: "delete-trashed-recipe", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite),
 		Method:        http.MethodDelete,
@@ -465,7 +456,7 @@ func mapTrashError(err error) error {
 	}
 }
 
-func linkRecipeDependencies(ctx context.Context, service RecipeService, document *RecipeDocument) error {
+func linkRecipeDependencies(ctx context.Context, service *library.Service, document *RecipeDocument) error {
 	entries := map[recipe.RecipeID]string{}
 	link := func(dependency *RecipeDependency) error {
 		if dependency == nil || dependency.RecipeID == "" {

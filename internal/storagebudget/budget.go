@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/savorum/savorum/internal/contextkey"
 	"github.com/savorum/savorum/internal/diskspace"
 )
 
@@ -53,13 +54,14 @@ type originalCount struct {
 	valid   bool
 }
 type (
-	leaseKey struct{}
-	lease    struct {
+	lease struct {
 		owner *Coordinator
 		mu    sync.Mutex
 		refs  int
 	}
 )
+
+var leaseKey contextkey.Key[*lease]
 
 // New constructs an independent instance admission coordinator.
 func New(root string, limit int64) *Coordinator {
@@ -83,7 +85,7 @@ func (c *Coordinator) Acquire(ctx context.Context) (context.Context, func(), err
 		return ctx, func() {}, nil
 	}
 
-	if held, ok := ctx.Value(leaseKey{}).(*lease); ok && held.owner == c {
+	if held, ok := leaseKey.Get(ctx); ok && held.owner == c {
 		held.mu.Lock()
 		if held.refs > 0 {
 			held.refs++
@@ -102,7 +104,7 @@ func (c *Coordinator) Acquire(ctx context.Context) (context.Context, func(), err
 
 	held := &lease{owner: c, refs: 1}
 
-	return context.WithValue(ctx, leaseKey{}, held), held.release, nil
+	return leaseKey.With(ctx, held), held.release, nil
 }
 
 func (l *lease) release() {
@@ -279,8 +281,8 @@ func (c *Coordinator) AdmitOriginal(ctx context.Context, delta int64) error {
 
 // WithLease preserves a connection's lease while respecting the operation context.
 func WithLease(ctx, held context.Context) context.Context {
-	if value := held.Value(leaseKey{}); value != nil {
-		return context.WithValue(ctx, leaseKey{}, value)
+	if value, ok := leaseKey.Get(held); ok {
+		return leaseKey.With(ctx, value)
 	}
 
 	return ctx

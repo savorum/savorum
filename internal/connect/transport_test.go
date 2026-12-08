@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -28,13 +27,10 @@ func TestStaticCertificateAgentRejectsChallengeBeforeDial(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	var (
-		live     sync.Map
-		releases atomic.Int64
-	)
+	var releases atomic.Int64
 
 	agent := Agent{Credential: "disposable"}
-	agent.attach(t.Context(), origin, server.URL+"/connect/v1/agent/instance", "run", assignment{ID: "challenge", Kind: "challenge"}, nil, newAgentListener(), nil, &live, func() { releases.Add(1) })
+	agent.attach(t.Context(), origin, server.URL+"/connect/v1/agent/instance", "run", assignment{ID: "challenge", Kind: "challenge"}, nil, newAgentListener(), nil, func() { releases.Add(1) })
 
 	if requests.Load() != 0 || releases.Load() != 1 {
 		t.Fatal("unsupported challenge attached to an unconsumed listener")
@@ -110,13 +106,10 @@ func TestMissingOrInvalidRelayIdentityIsRejectedBeforeDial(t *testing.T) {
 	origin, _ := url.Parse(server.URL)
 
 	for _, address := range []string{"", "unknown", "0.0.0.0:123", "[::]:123", "224.0.0.1:123", "[fe80::1%en0]:123"} {
-		var (
-			live     sync.Map
-			releases atomic.Int64
-		)
+		var releases atomic.Int64
 
 		agent := Agent{Credential: "disposable"}
-		agent.attach(t.Context(), origin, server.URL, "run", assignment{ID: "tls", Kind: "tls", ClientAddress: address}, nil, newAgentListener(), nil, &live, func() { releases.Add(1) })
+		agent.attach(t.Context(), origin, server.URL, "run", assignment{ID: "tls", Kind: "tls", ClientAddress: address}, nil, newAgentListener(), nil, func() { releases.Add(1) })
 
 		if releases.Load() != 1 || requests.Load() != 0 {
 			t.Fatalf("identity %q was admitted", address)

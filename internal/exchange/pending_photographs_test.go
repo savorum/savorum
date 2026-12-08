@@ -382,3 +382,31 @@ func TestLegacyDeferredPhotographsCannotRenewTheAllowance(t *testing.T) {
 		t.Fatalf("fetches=%d", fetcher.calls.Load())
 	}
 }
+
+func TestPendingPhotographsPreserveUnreadableReferences(t *testing.T) {
+	fetcher := &hangsUntilOpened{}
+	service, recipes := deferringService(t, fetcher)
+	commitWithin(t, service, imagePreview(t, service, 1), 3*time.Second)
+	waitForPhotographs(t, service)
+	valid := recipes.only(t)
+	corrupt := valid
+	corrupt.ID = "damaged"
+	corrupt.Recipe.Extensions = map[string]any{"x-org.savorum.pending-images": map[string]any{"deferred": []any{map[string]any{"url": "https://example.com/cover.jpg"}, 42}}}
+	recipes.entries[corrupt.ID] = corrupt
+
+	fetcher.opened()
+
+	if err := service.FetchPendingPhotographs(access.SystemContext(t.Context())); err != nil {
+		t.Fatal(err)
+	}
+
+	waitForPhotographs(t, service)
+
+	if got := recipes.entries[corrupt.ID]; got.Revision != corrupt.Revision {
+		t.Fatal("rewrote a partially readable photograph list")
+	}
+
+	if got := recipes.entries[valid.ID]; len(got.Recipe.Assets) != 1 {
+		t.Fatal("skipped another recipe's deferred photograph")
+	}
+}

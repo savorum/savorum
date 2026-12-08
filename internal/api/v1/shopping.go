@@ -16,6 +16,7 @@ import (
 
 // ShoppingService supplies the library's shared grocery list.
 type ShoppingService interface {
+	AddItems(context.Context, string, []shopping.Addition) (shopping.ShoppingList, error)
 	Lists(context.Context) ([]shopping.ShoppingListSummary, error)
 	CreateList(context.Context, shopping.ShoppingListInput) (shopping.ShoppingList, error)
 	Get(context.Context) (shopping.ShoppingList, error)
@@ -55,7 +56,7 @@ type shoppingActivityInput struct {
 
 type shoppingActivityOutput itemsEnvelope[shopping.ShoppingActivity]
 
-func registerShopping(api huma.API, service ShoppingService) {
+func registerShopping(api *retryAPI, service ShoppingService) {
 	huma.Register(api, huma.Operation{OperationID: "list-shopping-lists", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/shopping/lists", Summary: "List household shopping lists", Tags: []string{"Shopping"}}, func(ctx context.Context, input *ShoppingScopeHeaders) (*bodyEnvelope[[]shopping.ShoppingListSummary], error) {
 		if err := input.validate(ctx); err != nil {
 			return nil, err
@@ -73,7 +74,7 @@ func registerShopping(api huma.API, service ShoppingService) {
 			return nil, err
 		}
 
-		list, err := retryCreate(ctx, api, "create-shopping-list", input.Body, func(work context.Context) (shopping.ShoppingList, error) { return service.CreateList(work, input.Body) }, func(work context.Context, id string) (shopping.ShoppingList, error) {
+		list, err := retryCreate(ctx, api, "create-shopping-list", "", input.Body, func(work context.Context) (shopping.ShoppingList, error) { return service.CreateList(work, input.Body) }, func(work context.Context, id string) (shopping.ShoppingList, error) {
 			return service.Get(shopping.WithList(work, id))
 		})
 		if err != nil {
@@ -177,14 +178,7 @@ func registerGroceryAdditions(api huma.API, service ShoppingService, maximum int
 			return nil, problem(422, "shopping-limit", "The addition exceeds the advertised item limit")
 		}
 
-		adder, ok := service.(interface {
-			AddItems(context.Context, string, []shopping.Addition) (shopping.ShoppingList, error)
-		})
-		if !ok {
-			return nil, problem(503, "shopping-unavailable", "Atomic additions are unavailable")
-		}
-
-		list, err := adder.AddItems(shopping.WithList(ctx, input.ListID), input.IdempotencyKey, input.Body.Items)
+		list, err := service.AddItems(shopping.WithList(ctx, input.ListID), input.IdempotencyKey, input.Body.Items)
 		if err != nil {
 			return nil, mapShoppingError(err)
 		}

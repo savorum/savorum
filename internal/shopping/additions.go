@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	"github.com/savorum/savorum/internal/access"
+	"github.com/savorum/savorum/internal/contextkey"
 	"github.com/savorum/savorum/internal/idempotency"
 )
 
@@ -79,15 +80,15 @@ func RetryIdentity(body, key string) (string, error) {
 	return key, nil
 }
 
-type retryScopeKey struct{}
+var retryScopeKey contextkey.Key[string]
 
 // WithRetryScope namespaces header-backed receipts by actor and operation.
 func WithRetryScope(ctx context.Context, operation string) context.Context {
-	return context.WithValue(ctx, retryScopeKey{}, operation)
+	return retryScopeKey.With(ctx, operation)
 }
 
 // RetryScope identifies header-backed operation receipts.
 func RetryScope(ctx context.Context) string {
-	value, _ := ctx.Value(retryScopeKey{}).(string)
+	value, _ := retryScopeKey.Get(ctx)
 	return value
 }

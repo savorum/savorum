@@ -49,7 +49,7 @@ func ValidateBulk(input BulkRequest) error {
 
 // BulkItem uses the same service entry points and revision checks as single
 // resource operations. Its caller persists independent results between items.
-func BulkItem(ctx context.Context, service Library, input BulkRequest, item Target) Result {
+func BulkItem(ctx context.Context, service BulkLibrary, input BulkRequest, item Target) Result {
 	result := Result{ID: item.ID, Status: "succeeded"}
 	if item.ID == "" || len(item.ID) > 255 {
 		result.Status = "failed"
@@ -120,7 +120,7 @@ func applyBulkError(result *Result, err error) {
 	}
 }
 
-func bulkOrganization(ctx context.Context, service Library, input BulkRequest, item Target) (uint64, uint64, error) {
+func bulkOrganization(ctx context.Context, service BulkLibrary, input BulkRequest, item Target) (uint64, uint64, error) {
 	organization, err := service.GetOrganization(ctx, item.ID)
 	if err != nil {
 		return 0, 0, err

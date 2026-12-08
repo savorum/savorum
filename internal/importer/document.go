@@ -514,17 +514,6 @@ func requireDocumentTools(commands ...string) error {
 	return nil
 }
 
-// OCRProvider extracts text from a local document path.
-type OCRProvider interface {
-	Extract(context.Context, string, []byte) (string, error)
-}
-
-// LanguageOCRProvider is optionally implemented by OCR providers that accept a
-// language hint.
-type LanguageOCRProvider interface {
-	ExtractWithLanguage(context.Context, string, []byte, string) (string, error)
-}
-
 type cappedBuffer struct {
 	b   bytes.Buffer
 	max int
@@ -701,7 +690,8 @@ func prepareDocumentImageScaled(data []byte, name string, maxPixels, maxSide int
 
 	width, height := decoded.Size()
 	outWidth, outHeight := fitImageBounds(width, height, maxPixels, maxSide)
-	target := imaging.Reduce(decoded, image.Rect(0, 0, width, height), outWidth, outHeight)
+
+	var target image.Image = imaging.Reduce(decoded, image.Rect(0, 0, width, height), outWidth, outHeight)
 
 	if grayscale {
 		gray := image.NewGray(target.Bounds())
@@ -945,7 +935,7 @@ func replaceBlankPDFPages(ctx context.Context, dir, inputPath string, textPages 
 	return result, lowConfidence, nil
 }
 
-type documentAdapter struct{ OCR OCRProvider }
+type documentAdapter struct{ OCR detailedOCRProvider }
 
 func (documentAdapter) Format() Format {
 	return Format{
@@ -984,18 +974,7 @@ func (a documentAdapter) Import(ctx context.Context, in Input, options Options) 
 		p = localOCR{}
 	}
 
-	var (
-		ext ocrExtraction
-		err error
-	)
-	if dp, ok := p.(detailedOCRProvider); ok {
-		ext, err = dp.ExtractDetailed(ctx, in.Name, in.Data, options.OCRLanguage)
-	} else if lp, ok := p.(LanguageOCRProvider); ok && strings.TrimSpace(options.OCRLanguage) != "" {
-		ext.text, err = lp.ExtractWithLanguage(ctx, in.Name, in.Data, options.OCRLanguage)
-	} else {
-		ext.text, err = p.Extract(ctx, in.Name, in.Data)
-	}
-
+	ext, err := p.ExtractDetailed(ctx, in.Name, in.Data, options.OCRLanguage)
 	if err != nil {
 		return ImportBatch{}, err
 	}

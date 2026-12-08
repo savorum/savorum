@@ -19,14 +19,9 @@ func ProbeGeometry(mount string) (Geometry, error) {
 		return Geometry{}, err
 	}
 
-	dataInfo, err := os.Lstat(mount)
-	if err != nil {
+	var dataStat syscall.Stat_t
+	if err := syscall.Lstat(mount, &dataStat); err != nil {
 		return Geometry{}, fmt.Errorf("inspect selected mount: %w", err)
-	}
-
-	dataStat, ok := dataInfo.Sys().(*syscall.Stat_t)
-	if !ok {
-		return Geometry{}, errors.New("selected mount device identity unavailable")
 	}
 
 	mounts, err := os.ReadFile("/proc/self/mountinfo")
@@ -47,13 +42,12 @@ func ProbeGeometry(mount string) (Geometry, error) {
 	device := os.NewFile(uintptr(fd), "hosted-block-device")
 	defer device.Close()
 
-	info, err := device.Stat()
-	if err != nil {
+	var stat syscall.Stat_t
+	if err := syscall.Fstat(fd, &stat); err != nil {
 		return Geometry{}, fmt.Errorf("inspect selected block device: %w", err)
 	}
 
-	stat, ok := info.Sys().(*syscall.Stat_t)
-	if !ok || info.Mode()&os.ModeDevice == 0 || info.Mode()&os.ModeCharDevice != 0 || stat.Rdev != dataStat.Dev {
+	if stat.Mode&syscall.S_IFMT != syscall.S_IFBLK || stat.Rdev != dataStat.Dev {
 		return Geometry{}, errors.New("selected block device does not match mounted filesystem")
 	}
 
@@ -75,19 +69,17 @@ func ProbeGeometry(mount string) (Geometry, error) {
 		return Geometry{}, err
 	}
 
-	laterInfo, err := os.Lstat(mount)
-	if err != nil {
+	var laterStat syscall.Stat_t
+	if err := syscall.Lstat(mount, &laterStat); err != nil {
 		return Geometry{}, fmt.Errorf("recheck selected mount: %w", err)
 	}
-
-	laterStat, ok := laterInfo.Sys().(*syscall.Stat_t)
 
 	laterExtent, laterBlock, err := ext4FilesystemExtent(device)
 	if err != nil {
 		return Geometry{}, err
 	}
 
-	if !ok || laterStat.Dev != dataStat.Dev || laterTotal != total || laterExtent != extent || laterBlock != block {
+	if laterStat.Dev != dataStat.Dev || laterTotal != total || laterExtent != extent || laterBlock != block {
 		return Geometry{}, errors.New("selected filesystem changed during observation")
 	}
 

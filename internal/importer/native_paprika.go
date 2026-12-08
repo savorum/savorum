@@ -7,11 +7,12 @@ import (
 	"compress/gzip"
 	"context"
 	"encoding/base64"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"strings"
+
+	"github.com/savorum/savorum/internal/jsonvalue"
 
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/sref/archivepolicy"
@@ -25,6 +26,8 @@ var paprikaNativeFields = nativeFieldSet(
 )
 
 type paprikaAdapter struct{}
+
+func (a paprikaAdapter) AvailableFormat() (Format, bool) { return a.Format(), true }
 
 func (paprikaAdapter) Format() Format {
 	return Format{InputKinds: []string{"file"}, MediaTypes: []string{"application/gzip", "application/zip"}, ID: "paprika", Name: "Paprika", Version: "native", Extensions: []string{".paprikarecipes", ".paprikarecipe"}, Capabilities: Capabilities{Collection: true, Images: true, SourceIdentity: true, Organization: true, Refresh: true}}
@@ -192,32 +195,36 @@ func parsePaprikaMember(data []byte, budget *archivepolicy.Budget) (ImportedReci
 		return ImportedRecipe{}, fmt.Errorf("reserve expanded Paprika recipe size: %w", err)
 	}
 
-	var fields map[string]any
-	if err := json.Unmarshal(raw, &fields); err != nil {
+	fields, err := decodeNativeFields(raw, jsonvalue.Float64Numbers)
+	if err != nil {
 		return ImportedRecipe{}, fmt.Errorf("decode Paprika recipe: %w", err)
 	}
 
 	return paprikaRecipe(fields), nil
 }
 
-func paprikaRecipe(fields map[string]any) ImportedRecipe {
-	id, _ := fields["uid"].(string)
-	title, _ := fields["name"].(string)
-	doc := sourceDoc("Paprika", id, title)
-	doc.Description, _ = fields["description"].(string)
-	doc.Notes = stringSlice(fields["notes"])
-	doc.Source.URL = firstString(fields, "source_url")
-	doc.Source.Name = firstString(fields, "source")
+func paprikaRecipe(fields jsonvalue.Object) ImportedRecipe {
+	var item ImportedRecipe
 
-	if yield := firstString(fields, "servings"); yield != "" {
+	id := item.firstString(fields, "uid")
+	title := item.firstString(fields, "name")
+	doc := sourceDoc("Paprika", id, title)
+	doc.Description, _ = nativeField(&item, fields, "description", (*jsonvalue.Value).AsString)
+	doc.Notes = item.stringList("notes", fields["notes"])
+	doc.Source.URL = item.firstString(fields, "source_url")
+	doc.Source.Name = item.firstString(fields, "source")
+
+	if yield := item.firstString(fields, "servings"); yield != "" {
 		doc.Yields = []recipe.Yield{{Text: yield}}
 	}
 
-	setTimes(&doc, fields["prep_time"], fields["cook_time"], fields["total_time"])
-	addNativeLines(&doc, []nativeLineGroup{{lines: stringSlice(fields["ingredients"])}}, "")
-	addDirections(&doc, []nativeLineGroup{{lines: stringSlice(fields["directions"])}})
+	setTimes(&doc, fields["prep_time"].Native(), fields["cook_time"].Native(), fields["total_time"].Native())
+	addNativeLines(&doc, []nativeLineGroup{{lines: item.stringList("ingredients", fields["ingredients"])}}, "")
+	addDirections(&doc, []nativeLineGroup{{lines: item.stringList("directions", fields["directions"])}})
 
-	item := ImportedRecipe{Document: doc, SourceKey: id, ImporterMetadata: map[string]any{"uid": id}}
+	item.Document = doc
+	item.SourceKey = id
+	item.ImporterMetadata = map[string]any{"uid": id}
 	addExportVersionMetadata(item.ImporterMetadata, fields)
 
 	// The loss boundary runs last, and over what the mapping above did not
@@ -231,21 +238,21 @@ func paprikaRecipe(fields map[string]any) ImportedRecipe {
 // addPaprikaMetadata returns the source keys it accounted for, so the loss
 // boundary reports the fields this adapter genuinely left behind rather than
 // the ones it read under another name.
-func addPaprikaMetadata(item *ImportedRecipe, fields map[string]any) []string {
+func addPaprikaMetadata(item *ImportedRecipe, fields jsonvalue.Object) []string {
 	importedRating(item, fields, "rating")
 
-	for _, category := range stringSlice(fields["categories"]) {
+	for _, category := range item.stringList("categories", fields["categories"]) {
 		item.OrganizationMemberships = append(item.OrganizationMemberships, OrganizationMembership{Kind: "category", Name: category, SourceKey: category})
 	}
 
 	handled := paprikaImages(item, fields)
 
-	if imageURL := firstString(fields, "image_url"); imageURL != "" {
+	if imageURL := item.firstString(fields, "image_url"); imageURL != "" {
 		item.Assets = []RemoteAsset{{URL: imageURL, RecipeImage: true, Role: recipe.AssetRoleImage, Alt: item.Document.Title}}
 	}
 
 	if nutrition, ok := fields["nutritional_info"]; ok && !absentNativeField(nutrition) {
-		addUnsupported(item, "nutrition", fmt.Sprint(nutrition))
+		addUnsupported(item, "nutrition", fmt.Sprint(nutrition.Native()))
 	}
 
 	return handled
@@ -254,13 +261,13 @@ func addPaprikaMetadata(item *ImportedRecipe, fields map[string]any) []string {
 // paprikaImages reads a recipe's photograph from either shape Paprika exports:
 // version 3's `photos` array, or version 1's `photo_data` beside the `photo`
 // filename.
-func paprikaImages(item *ImportedRecipe, fields map[string]any) []string {
+func paprikaImages(item *ImportedRecipe, fields jsonvalue.Object) []string {
 	handled := []string{"hash", "photo_hash"}
 
-	embedded := paprikaPhotos(fields["photos"])
+	embedded := item.paprikaPhotos(fields["photos"])
 	if len(embedded) > 0 {
 		handled = append(handled, "photo", "photo_large", "photo_data")
-	} else if single, ok := paprikaSinglePhoto(fields); ok {
+	} else if single, ok := item.paprikaSinglePhoto(fields); ok {
 		embedded = append(embedded, single)
 		handled = append(handled, "photo", "photo_large", "photo_data")
 	}
@@ -271,8 +278,8 @@ func paprikaImages(item *ImportedRecipe, fields map[string]any) []string {
 	return handled
 }
 
-func paprikaSinglePhoto(fields map[string]any) (EmbeddedAsset, bool) {
-	raw := firstString(fields, "photo_data")
+func (item *ImportedRecipe) paprikaSinglePhoto(fields jsonvalue.Object) (EmbeddedAsset, bool) {
+	raw := item.firstString(fields, "photo_data")
 	if raw == "" {
 		return EmbeddedAsset{}, false
 	}
@@ -282,26 +289,27 @@ func paprikaSinglePhoto(fields map[string]any) (EmbeddedAsset, bool) {
 		return EmbeddedAsset{}, false
 	}
 
-	name := firstString(fields, "photo")
+	name := item.firstString(fields, "photo")
 	if name == "" {
-		name = firstString(fields, "photo_large")
+		name = item.firstString(fields, "photo_large")
 	}
 
 	return embeddedAsset(name, name, data), true
 }
 
-func paprikaPhotos(value any) []EmbeddedAsset {
+func (item *ImportedRecipe) paprikaPhotos(value *jsonvalue.Value) []EmbeddedAsset {
 	var assets []EmbeddedAsset
 
-	for _, photo := range arrayMaps(value) {
-		raw := firstString(photo, "data")
+	for _, photo := range item.objectList("photos", value, "") {
+		raw := item.firstString(photo, "data")
 
 		data, err := base64.StdEncoding.DecodeString(raw)
-		if raw == "" || err != nil {
+		if len(data) == 0 || err != nil {
+			item.unreadable("photos", "missing or invalid photo data")
 			continue
 		}
 
-		name := firstString(photo, "filename")
+		name := item.firstString(photo, "filename")
 		assets = append(assets, embeddedAsset(name, name, data))
 	}
 

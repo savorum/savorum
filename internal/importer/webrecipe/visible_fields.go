@@ -3,6 +3,8 @@ package webrecipe
 import (
 	"strings"
 
+	"github.com/savorum/savorum/internal/jsonvalue"
+
 	"github.com/savorum/savorum/internal/recipetext"
 	"golang.org/x/net/html"
 )
@@ -374,15 +376,15 @@ func confirmSectionWording(sections []InstructionSection, pageWords string) {
 
 func (d *document) supplementMetadata(r *Recipe, fields fieldRegions) {
 	if len(r.Authors) == 0 {
-		r.Authors = d.normalizeAuthors(d.text(fields["author"]))
+		r.Authors = d.normalizeAuthors(jsonvalue.FromString(d.text(fields["author"])))
 	}
 
 	if len(r.Yields) == 0 && fields["yield"] != nil {
 		text := d.text(fields["yield"])
 		if kind, value := recipetext.Fact(text); kind == recipetext.FactYield {
-			r.Yields = normalizeYields(value)
+			r.Yields = normalizeYields(jsonvalue.FromString(value))
 		} else if bareNumber.MatchString(text) || recipetext.ServingLine(text) {
-			r.Yields = normalizeYields(text)
+			r.Yields = normalizeYields(jsonvalue.FromString(text))
 		}
 	}
 

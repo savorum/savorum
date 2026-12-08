@@ -103,7 +103,7 @@ type Recipe struct {
 	Published       string
 	Modified        string
 	Yields          []Yield
-	Nutrition       *Nutrition
+	Nutrition       []Nutrition
 	Diets           []string
 	ImageProvenance map[string]ImageProvenance
 	Times           Times

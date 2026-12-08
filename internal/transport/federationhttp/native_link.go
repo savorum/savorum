@@ -117,7 +117,7 @@ func (h *Handler) issueNativeLinkCode(w http.ResponseWriter, r *http.Request, p 
 // rejectLink reports a failed confirmation without signalling that the
 // presenting session ended.
 func (h *Handler) rejectLink(w http.ResponseWriter, r *http.Request, status int, code string) {
-	if err := h.recordFailure(r); err != nil {
+	if err := h.store.RecordAuthenticationFailure(r.Context()); err != nil {
 		httpsecurity.WriteProblem(w, http.StatusInternalServerError, "authentication-unavailable", "authentication-unavailable")
 		return
 	}

@@ -271,7 +271,7 @@ func (p *parser) insertOpenElement(n *Node) {
 	p.guard.spend(1)
 
 	if len(p.oe) == 256 {
-		panic(stopped{ErrLimit})
+		p.guard.stop(ErrLimit)
 	}
 
 	p.oe = append(p.oe, n)
@@ -2592,7 +2592,7 @@ func (p *parser) parse() (err error) {
 		p.parseCurrentToken()
 
 		if len(p.oe) > 256 || len(p.afe) > 256 || len(p.templateStack) > 256 {
-			panic(stopped{ErrLimit})
+			p.guard.stop(ErrLimit)
 		}
 	}
 

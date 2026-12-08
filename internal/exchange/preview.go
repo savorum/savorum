@@ -325,7 +325,9 @@ func (s *Service) PreviewURLs(ctx context.Context, rawURLs []string) (ImportPrev
 			continue
 		}
 
-		decoded = append(decoded, candidatesFromBatch(batch, "")...)
+		items := candidatesFromBatch(batch, "")
+
+		decoded = append(decoded, items...)
 	}
 
 	if len(decoded) == 0 {
@@ -358,7 +360,9 @@ func (s *Service) PreviewURL(ctx context.Context, rawURL string) (ImportPreview,
 		return ImportPreview{}, err
 	}
 
-	preview, err := s.createPreview(ctx, candidatesFromBatch(batch, ""), reservation)
+	items := candidatesFromBatch(batch, "")
+
+	preview, err := s.createPreview(ctx, items, reservation)
 	if err != nil {
 		return ImportPreview{}, err
 	}
@@ -443,22 +447,19 @@ func (s *Service) EditPreviewText(ctx context.Context, previewID, itemID, text s
 	view.Diagnostics = append(view.Diagnostics, unwritableDiagnostics(document, item)...)
 
 	view.CanCommit = document.ID != "" && !hasError(view.Diagnostics)
-	if analyzer, ok := s.library.(interface {
-		AnalyzeImportCandidates(context.Context, []recipe.Document) ([]library.ImportAnalysis, error)
-	}); ok {
-		analyses, analyzeErr := analyzer.AnalyzeImportCandidates(ctx, []recipe.Document{document})
-		if analyzeErr != nil {
-			s.releasePreviewClaim(previewID, session)
-			return ImportPreview{}, analyzeErr
-		}
 
-		if len(analyses) == 1 {
-			view.Analysis = analyses[0]
-		}
+	analyses, analyzeErr := s.library.AnalyzeImportCandidates(ctx, []recipe.Document{document})
+	if analyzeErr != nil {
+		s.releasePreviewClaim(previewID, session)
+		return ImportPreview{}, analyzeErr
+	}
+
+	if len(analyses) == 1 {
+		view.Analysis = analyses[0]
 	}
 
 	view.Source.CanRetain = len(item.SourceBytes) > 0
-	updated := &previewCandidate{view: view, item: item, metadata: imported.LibraryMetadata, importerMetadata: imported.ImporterMetadata, diagnostics: imported.Diagnostics}
+	updated := &previewCandidate{view: view, item: item, metadata: imported.LibraryMetadata, importerMetadata: imported.RetainedMetadata(), diagnostics: imported.Diagnostics}
 	updated.retainedBytes = retainedCandidateBytes(updated)
 
 	s.previewsMu.Lock()
@@ -501,6 +502,11 @@ func retainSemanticArticleMetadata(previous previewCandidate, imported *importer
 	document.Published = previous.view.Recipe.Published
 
 	document.Modified = previous.view.Recipe.Modified
+
+	if imported.ImporterMetadata == nil {
+		imported.ImporterMetadata = make(map[string]any)
+	}
+
 	for key, value := range previous.importerMetadata {
 		if key != "source_text" {
 			imported.ImporterMetadata[key] = value

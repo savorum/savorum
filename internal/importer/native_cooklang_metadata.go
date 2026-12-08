@@ -103,8 +103,13 @@ func buildCooklangDocument(item *ImportedRecipe, metadata cooklangMetadata, file
 		doc.Yields = append(doc.Yields, recipe.Yield{Text: strings.Join(strings.Fields(strings.ReplaceAll(value, "%", " ")), " ")})
 	}
 
-	if author := metadata.first("author", "source.author"); author != "" {
-		doc.Authors = []recipe.Author{{Name: author}}
+	authors := metadata["author"]
+	if len(authors) == 0 {
+		authors = metadata["source.author"]
+	}
+
+	for _, author := range authors {
+		doc.Authors = append(doc.Authors, recipe.Author{Name: author.text})
 	}
 
 	source := metadata.first("source", "source.name")
@@ -220,8 +225,18 @@ func parseCooklangFrontMatter(lines []string, metadata cooklangMetadata) int {
 			continue
 		}
 
-		var fields map[string]any
-		if err := yaml.Unmarshal([]byte(strings.Join(lines[1:i], "\n")), &fields); err == nil {
+		var (
+			fields map[string]any
+			header yaml.Node
+		)
+
+		err := yaml.Unmarshal([]byte(strings.Join(lines[1:i], "\n")), &header)
+		if err == nil {
+			keepCooklangTimestamps(&header)
+			err = header.Decode(&fields)
+		}
+
+		if err == nil {
 			flattenCooklangMetadata("", fields, metadata, true)
 		} else {
 			for _, line := range lines[1:i] {
@@ -233,6 +248,17 @@ func parseCooklangFrontMatter(lines []string, metadata cooklangMetadata) int {
 	}
 
 	return 0
+}
+
+// Metadata timestamps retain the precision and offset written in the source.
+func keepCooklangTimestamps(node *yaml.Node) {
+	if node.Kind == yaml.ScalarNode && node.ShortTag() == "!!timestamp" {
+		node.Tag = "!!str"
+	}
+
+	for _, child := range node.Content {
+		keepCooklangTimestamps(child)
+	}
 }
 
 // flattenCooklangMetadata names nested keys with dots, as Cooklang's
@@ -252,8 +278,6 @@ func flattenCooklangMetadata(key string, value any, metadata cooklangMetadata, s
 			flattenCooklangMetadata(key, element, metadata, false)
 		}
 	case nil:
-	case time.Time:
-		metadata[key] = append(metadata[key], cooklangMetadataValue{text: typed.Format(time.DateOnly), split: split})
 	default:
 		if text := strings.TrimSpace(fmt.Sprint(typed)); text != "" && key != "" {
 			metadata[key] = append(metadata[key], cooklangMetadataValue{text: text, split: split})

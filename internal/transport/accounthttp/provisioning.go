@@ -13,6 +13,7 @@ import (
 )
 
 type provisioningRepository interface {
+	PreviewInvitation(context.Context, string) (identity.InvitationPreview, error)
 	CreateInvitation(context.Context, string, access.Role, string, int) (identity.Invitation, string, error)
 	Invitations(context.Context, string) ([]identity.Invitation, error)
 	RevokeInvitation(context.Context, string) error
@@ -26,10 +27,8 @@ type provisioningRepository interface {
 	DeleteGroupMapping(context.Context, string) error
 }
 
-func provisioned(h *Handler) bool { return h.provisioner != nil }
-
 func (h *Handler) listInvitations(w http.ResponseWriter, r *http.Request) {
-	items, err := h.provisioner.Invitations(r.Context(), r.PathValue("id"))
+	items, err := h.store.Invitations(r.Context(), r.PathValue("id"))
 	if err != nil {
 		operationError(w, err)
 		return
@@ -53,7 +52,7 @@ func (h *Handler) createInvitation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	v, token, err := h.provisioner.CreateInvitation(r.Context(), r.PathValue("id"), body.Role, body.Hint, body.Days)
+	v, token, err := h.store.CreateInvitation(r.Context(), r.PathValue("id"), body.Role, body.Hint, body.Days)
 	if err != nil {
 		operationError(w, err)
 		return
@@ -63,7 +62,7 @@ func (h *Handler) createInvitation(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) revokeInvitation(w http.ResponseWriter, r *http.Request) {
-	if err := h.provisioner.RevokeInvitation(r.Context(), r.PathValue("id")); err != nil {
+	if err := h.store.RevokeInvitation(r.Context(), r.PathValue("id")); err != nil {
 		operationError(w, err)
 		return
 	}
@@ -79,7 +78,7 @@ func (h *Handler) acceptInvitation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.provisioner.AcceptInvitation(r.Context(), body.Token); err != nil {
+	if err := h.store.AcceptInvitation(r.Context(), body.Token); err != nil {
 		invitationOperationError(w, err)
 		return
 	}
@@ -90,7 +89,7 @@ func (h *Handler) acceptInvitation(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) signInMethods(w http.ResponseWriter, r *http.Request) {
 	p, _ := identity.FromContext(r.Context())
 
-	items, err := h.provisioner.SignInMethods(r.Context(), p.UserID)
+	items, err := h.store.SignInMethods(r.Context(), p.UserID)
 	if err != nil {
 		operationError(w, err)
 		return
@@ -101,7 +100,7 @@ func (h *Handler) signInMethods(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) unlinkSignInMethod(w http.ResponseWriter, r *http.Request) {
 	p, _ := identity.FromContext(r.Context())
-	if err := h.provisioner.UnlinkIdentity(r.Context(), p.UserID, p.UserID, r.PathValue("id"), false); err != nil {
+	if err := h.store.UnlinkIdentity(r.Context(), p.UserID, p.UserID, r.PathValue("id"), false); err != nil {
 		operationError(w, err)
 		return
 	}
@@ -122,7 +121,7 @@ func (h *Handler) userSignInMethods(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	items, err := h.provisioner.SignInMethods(r.Context(), r.PathValue("id"))
+	items, err := h.store.SignInMethods(r.Context(), r.PathValue("id"))
 	if err != nil {
 		operationError(w, err)
 		return
@@ -133,7 +132,7 @@ func (h *Handler) userSignInMethods(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) forceUnlinkSignInMethod(w http.ResponseWriter, r *http.Request) {
 	p, _ := identity.FromContext(r.Context())
-	if err := h.provisioner.UnlinkIdentity(r.Context(), p.UserID, r.PathValue("id"), r.PathValue("method"), true); err != nil {
+	if err := h.store.UnlinkIdentity(r.Context(), p.UserID, r.PathValue("id"), r.PathValue("method"), true); err != nil {
 		operationError(w, err)
 		return
 	}
@@ -142,7 +141,7 @@ func (h *Handler) forceUnlinkSignInMethod(w http.ResponseWriter, r *http.Request
 }
 
 func (h *Handler) providerDependencies(w http.ResponseWriter, r *http.Request) {
-	items, err := h.provisioner.ProviderDependentUsers(r.Context(), r.PathValue("id"))
+	items, err := h.store.ProviderDependentUsers(r.Context(), r.PathValue("id"))
 	if err != nil {
 		operationError(w, err)
 		return
@@ -152,7 +151,7 @@ func (h *Handler) providerDependencies(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) groupMappings(w http.ResponseWriter, r *http.Request) {
-	items, err := h.provisioner.GroupMappings(r.Context())
+	items, err := h.store.GroupMappings(r.Context())
 	if err != nil {
 		operationError(w, err)
 		return
@@ -167,7 +166,7 @@ func (h *Handler) setGroupMapping(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	v, err := h.provisioner.SetGroupMapping(r.Context(), body)
+	v, err := h.store.SetGroupMapping(r.Context(), body)
 	if err != nil {
 		operationError(w, err)
 		return
@@ -177,7 +176,7 @@ func (h *Handler) setGroupMapping(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) removeGroupMapping(w http.ResponseWriter, r *http.Request) {
-	if err := h.provisioner.DeleteGroupMapping(r.Context(), r.PathValue("id")); err != nil {
+	if err := h.store.DeleteGroupMapping(r.Context(), r.PathValue("id")); err != nil {
 		operationError(w, err)
 		return
 	}
@@ -217,12 +216,6 @@ func (h *Handler) registerInvitedAccount(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	repo, ok := h.store.(provisioningRepository)
-	if !ok {
-		problem(w, 404, problemNotFound)
-		return
-	}
-
 	var body struct {
 		Token    string `json:"token"`
 		Login    string `json:"login"`
@@ -244,7 +237,7 @@ func (h *Handler) registerInvitedAccount(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	p, err := repo.RegisterInvitedLocalUser(r.Context(), body.Token, body.Login, body.Display, body.Password)
+	p, err := h.store.RegisterInvitedLocalUser(r.Context(), body.Token, body.Login, body.Display, body.Password)
 	if err != nil {
 		if errors.Is(err, identity.ErrConflict) {
 			problem(w, 409, problemInvitedAccountNameTaken)
@@ -266,14 +259,6 @@ func (h *Handler) registerInvitedAccount(w http.ResponseWriter, r *http.Request)
 }
 
 func (h *Handler) previewInvitation(w http.ResponseWriter, r *http.Request) {
-	repo, ok := h.store.(interface {
-		PreviewInvitation(context.Context, string) (identity.InvitationPreview, error)
-	})
-	if !ok {
-		problem(w, 404, problemNotFound)
-		return
-	}
-
 	var body invitationAcceptRequest
 	if !decode(w, r, &body) {
 		return
@@ -284,7 +269,7 @@ func (h *Handler) previewInvitation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	preview, err := repo.PreviewInvitation(r.Context(), body.Token)
+	preview, err := h.store.PreviewInvitation(r.Context(), body.Token)
 	if err != nil {
 		invitationOperationError(w, err)
 		return

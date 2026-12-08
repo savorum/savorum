@@ -19,6 +19,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/savorum/savorum/internal/jsonvalue"
+
 	"github.com/savorum/savorum/internal/imaging"
 	"github.com/savorum/savorum/internal/ingredientparser"
 	"github.com/savorum/savorum/internal/recipe"
@@ -399,25 +401,29 @@ func fieldEvidence(value string) string {
 
 // absentNativeField reports whether a decoded native field carries nothing,
 // including JSON null, which fmt would render as "<nil>".
-func absentNativeField(value any) bool {
-	switch typed := value.(type) {
-	case nil:
+func absentNativeField(v *jsonvalue.Value) bool {
+	switch {
+	case v.IsNull():
 		return true
-	case string:
-		return strings.TrimSpace(typed) == ""
-	case []any:
-		return len(typed) == 0
-	case map[string]any:
-		return len(typed) == 0
+	case v.IsText():
+		return strings.TrimSpace(v.Text) == ""
+	case v.IsArray():
+		return len(v.Elements) == 0
+	case v.IsObject():
+		return len(v.Members) == 0
 	default:
-		return strings.TrimSpace(fmt.Sprint(value)) == ""
+		return false
 	}
 }
 
 // importedRating keeps a source rating inside the one-to-five range the
 // library accepts; Paprika, Mealie and Tandoor spell "not rated" as zero.
-func importedRating(item *ImportedRecipe, fields map[string]any, field string) {
-	raw, ok := fields[field].(float64)
+func importedRating(item *ImportedRecipe, fields jsonvalue.Object, field string) {
+	raw, ok := fields[field].AsFloat64()
+	if !ok && !absentNativeField(fields[field]) {
+		addUnsupported(item, field, fmt.Sprint(fields[field].Native()))
+	}
+
 	if !ok || raw == 0 {
 		return
 	}
@@ -437,7 +443,7 @@ func importedRating(item *ImportedRecipe, fields map[string]any, field string) {
 // a newer exporter do not disappear without an import diagnostic. Empty
 // optional fields are ignored, and each adapter supplies the fields it maps or
 // intentionally handles elsewhere.
-func addUnknownNativeFields(item *ImportedRecipe, fields map[string]any, known map[string]struct{}, handled ...string) {
+func addUnknownNativeFields(item *ImportedRecipe, fields jsonvalue.Object, known map[string]struct{}, handled ...string) {
 	accounted := make(map[string]struct{}, len(handled))
 	for _, key := range handled {
 		accounted[key] = struct{}{}
@@ -460,18 +466,31 @@ func addUnknownNativeFields(item *ImportedRecipe, fields map[string]any, known m
 	sort.Strings(keys)
 
 	for _, key := range keys {
-		addUnsupported(item, "source."+key, fmt.Sprint(fields[key]))
+		addUnsupported(item, "source."+key, fmt.Sprint(fields[key].Native()))
 	}
 }
 
 // addExportVersionMetadata keeps source format/version markers available to a
 // future refresh without treating them as recipe content.
-func addExportVersionMetadata(metadata map[string]any, fields map[string]any) {
+func addExportVersionMetadata(metadata map[string]any, fields jsonvalue.Object) {
 	for _, key := range []string{"export_version", "format_version", "schema_version", "version"} {
-		if value, ok := fields[key]; ok && strings.TrimSpace(fmt.Sprint(value)) != "" {
-			metadata[key] = value
+		if value, ok := fields[key]; ok && strings.TrimSpace(fmt.Sprint(value.Native())) != "" {
+			metadata[key] = value.Native()
 		}
 	}
+}
+
+// Keep one example per field when a collection contains many unreadable entries.
+func (item *ImportedRecipe) unreadable(field, evidence string) {
+	for i := range item.Diagnostics {
+		diagnostic := &item.Diagnostics[i]
+		if diagnostic.Code == "unsupported_field" && diagnostic.Area == field {
+			diagnostic.Count = diagnostic.Occurrences() + 1
+			return
+		}
+	}
+
+	addUnsupported(item, field, evidence)
 }
 
 func nativeFieldSet(fields ...string) map[string]struct{} {
@@ -483,24 +502,26 @@ func nativeFieldSet(fields ...string) map[string]struct{} {
 	return set
 }
 
-func embeddedFromValue(v any) []EmbeddedAsset {
+func (item *ImportedRecipe) embeddedFromValue(v *jsonvalue.Value) []EmbeddedAsset {
 	var out []EmbeddedAsset
 
-	for _, m := range arrayMaps(v) {
-		raw := firstString(m, "data", "base64")
+	for _, m := range item.objectList("assets", v, "") {
+		raw := item.firstString(m, "data", "base64")
 		if raw == "" {
+			item.unreadable("assets", "missing image data")
 			continue
 		}
 
 		b, e := base64.StdEncoding.DecodeString(raw)
-		if e != nil {
+		if e != nil || len(b) == 0 {
+			item.unreadable("assets", "invalid base64 data")
 			continue
 		}
 
-		name := firstString(m, "filename", "path", "name")
+		name := item.firstString(m, "filename", "path", "name")
 
 		asset := embeddedAsset(name, name, b)
-		if media := firstString(m, "media_type", "content_type"); media != "" {
+		if media := item.firstString(m, "media_type", "content_type"); media != "" {
 			asset.MediaType = media
 		}
 
@@ -586,55 +607,95 @@ func attachEmbedded(d *recipe.Document, assets []EmbeddedAsset) {
 	}
 }
 
-func stringSlice(v any) []string {
-	var r []string
-
-	switch x := v.(type) {
-	case []any:
-		for _, a := range x {
-			if s, ok := a.(string); ok {
-				r = append(r, s)
-			} else if m, ok := a.(map[string]any); ok {
-				if s := firstString(m, "name", "text", "note", "title"); s != "" {
-					r = append(r, s)
-				}
-			}
-		}
-	case string:
-		for line := range strings.SplitSeq(strings.ReplaceAll(x, "\r\n", "\n"), "\n") {
-			if strings.TrimSpace(line) != "" {
-				r = append(r, strings.TrimSpace(line))
-			}
-		}
+func nativeField[T any](item *ImportedRecipe, fields jsonvalue.Object, key string, read func(*jsonvalue.Value) (T, bool)) (T, bool) {
+	value, ok := read(fields[key])
+	if !ok && !absentNativeField(fields[key]) {
+		item.unreadable(key, fmt.Sprintf("unexpected value of type %T", fields[key].Native()))
 	}
 
-	return r
+	return value, ok
 }
 
-func firstString(v map[string]any, ks ...string) string {
-	for _, k := range ks {
-		if s, ok := v[k].(string); ok && strings.TrimSpace(s) != "" {
-			return s
+func (item *ImportedRecipe) firstString(fields jsonvalue.Object, keys ...string) string {
+	for _, key := range keys {
+		if value, ok := nativeField(item, fields, key, (*jsonvalue.Value).AsString); ok && strings.TrimSpace(value) != "" {
+			return value
 		}
 	}
 
 	return ""
 }
 
-func arrayMaps(v any) []map[string]any {
-	var r []map[string]any
-
-	for _, x := range stringSlice(v) {
-		_ = x
+func (item *ImportedRecipe) stringList(field string, v *jsonvalue.Value) []string {
+	if v.Kind() == '{' {
+		v = jsonvalue.FromArray([]*jsonvalue.Value{v})
 	}
 
-	if a, ok := v.([]any); ok {
-		for _, x := range a {
-			if m, ok := x.(map[string]any); ok {
-				r = append(r, m)
+	var result []string
+
+	switch {
+	case v.IsText():
+		value := v.Text
+		for line := range strings.SplitSeq(strings.ReplaceAll(value, "\r\n", "\n"), "\n") {
+			if text := strings.TrimSpace(line); text != "" {
+				result = append(result, text)
 			}
+		}
+	case v.IsArray():
+		for _, entry := range v.Elements {
+			switch {
+			case entry.IsText():
+				result = append(result, entry.Text)
+			case entry.IsObject():
+				if text := item.firstString(entry.Members, "name", "text", "note", "title"); text != "" {
+					result = append(result, text)
+				} else {
+					item.unreadable(field, "entry has no readable text")
+				}
+			default:
+				item.unreadable(field, fmt.Sprintf("unexpected list entry of type %T", entry.Native()))
+			}
+		}
+	default:
+		if !absentNativeField(v) {
+			item.unreadable(field, fmt.Sprintf("unexpected list value of type %T", v.Native()))
 		}
 	}
 
-	return r
+	return result
+}
+
+func (item *ImportedRecipe) objectList(field string, v *jsonvalue.Value, textKey string) []jsonvalue.Object {
+	entries, ok := v.AsArray()
+	if !ok && !absentNativeField(v) {
+		entries = []*jsonvalue.Value{v}
+	}
+
+	var result []jsonvalue.Object
+
+	for _, entry := range entries {
+		if object, ok := entry.AsObject(); ok {
+			result = append(result, object)
+		} else if text, ok := entry.AsString(); ok && textKey != "" {
+			result = append(result, jsonvalue.Object{textKey: jsonvalue.FromString(text)})
+		} else {
+			item.unreadable(field, fmt.Sprintf("unexpected list entry of type %T", entry.Native()))
+		}
+	}
+
+	return result
+}
+
+func decodeNativeFields(data []byte, numbers jsonvalue.NumberMode) (jsonvalue.Object, error) {
+	value, err := jsonvalue.Decode(bytes.NewReader(data), numbers)
+	if err != nil || value == nil {
+		return nil, err
+	}
+
+	fields, ok := value.AsObject()
+	if !ok {
+		return nil, errors.New("recipe must be a JSON object")
+	}
+
+	return fields, nil
 }

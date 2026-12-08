@@ -174,7 +174,6 @@ func TestRedirectsPreservePOSTAndRevalidateDestinations(t *testing.T) {
 }
 
 type deliveryRepository struct {
-	Repository
 	subscription Subscription
 	attempts     []Attempt
 	state        string
@@ -191,6 +190,46 @@ func (r *deliveryRepository) FinishWebhookAttempt(_ context.Context, _ Delivery,
 	r.next = next
 
 	return nil
+}
+
+func (*deliveryRepository) WebhookSubscriptions(context.Context, string) ([]Subscription, error) {
+	panic("unexpected WebhookSubscriptions call")
+}
+
+func (*deliveryRepository) WebhookSubscription(context.Context, string, string) (Subscription, error) {
+	panic("unexpected WebhookSubscription call")
+}
+
+func (*deliveryRepository) SaveWebhook(context.Context, string, Subscription, uint64, string) (Subscription, error) {
+	panic("unexpected SaveWebhook call")
+}
+
+func (*deliveryRepository) DeleteWebhook(context.Context, string, string, uint64) error {
+	panic("unexpected DeleteWebhook call")
+}
+
+func (*deliveryRepository) WebhookDeliveries(context.Context, string, string, int, int) ([]Delivery, error) {
+	panic("unexpected WebhookDeliveries call")
+}
+
+func (*deliveryRepository) WebhookDelivery(context.Context, string, string, string) (Detail, error) {
+	panic("unexpected WebhookDelivery call")
+}
+
+func (*deliveryRepository) RetryWebhookDelivery(context.Context, string, string, string) error {
+	panic("unexpected RetryWebhookDelivery call")
+}
+
+func (*deliveryRepository) CreateWebhookTest(context.Context, string, string, event.Envelope) (Delivery, error) {
+	panic("unexpected CreateWebhookTest call")
+}
+
+func (*deliveryRepository) EnqueueWebhookEvents(context.Context) error {
+	panic("unexpected EnqueueWebhookEvents call")
+}
+
+func (*deliveryRepository) DueWebhookDeliveries(context.Context) ([]Delivery, error) {
+	panic("unexpected DueWebhookDeliveries call")
 }
 
 type responseTransport func(*http.Request) (*http.Response, error)

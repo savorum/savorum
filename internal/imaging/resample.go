@@ -13,7 +13,10 @@ import (
 // Averaging rather than sampling avoids aliasing. Integer arithmetic makes the
 // output deterministic.
 func Resample(source image.Image, width, height int) *image.NRGBA {
-	bounds := source.Bounds()
+	return resampleRegion(source, source.Bounds(), width, height)
+}
+
+func resampleRegion(source image.Image, bounds image.Rectangle, width, height int) *image.NRGBA {
 	target := image.NewNRGBA(image.Rect(0, 0, width, height))
 	read := rgbaReader(source)
 
@@ -47,28 +50,11 @@ func Resample(source image.Image, width, height int) *image.NRGBA {
 }
 
 func rgbaReader(source image.Image) func(int, int) (uint32, uint32, uint32, uint32) {
-	switch source := source.(type) {
-	case *image.YCbCr:
-		return func(x, y int) (uint32, uint32, uint32, uint32) { return source.YCbCrAt(x, y).RGBA() }
-	case *image.NRGBA:
-		return func(x, y int) (uint32, uint32, uint32, uint32) { return source.NRGBAAt(x, y).RGBA() }
-	case *image.RGBA:
-		return func(x, y int) (uint32, uint32, uint32, uint32) { return source.RGBAAt(x, y).RGBA() }
-	case *image.Gray:
-		return func(x, y int) (uint32, uint32, uint32, uint32) { return source.GrayAt(x, y).RGBA() }
-	case *image.NYCbCrA:
-		return func(x, y int) (uint32, uint32, uint32, uint32) { return source.NYCbCrAAt(x, y).RGBA() }
-	case *image.NRGBA64:
-		return func(x, y int) (uint32, uint32, uint32, uint32) { return source.NRGBA64At(x, y).RGBA() }
-	case *image.RGBA64:
-		return func(x, y int) (uint32, uint32, uint32, uint32) { return source.RGBA64At(x, y).RGBA() }
-	case *image.Gray16:
-		return func(x, y int) (uint32, uint32, uint32, uint32) { return source.Gray16At(x, y).RGBA() }
-	case *image.CMYK:
-		return func(x, y int) (uint32, uint32, uint32, uint32) { return source.CMYKAt(x, y).RGBA() }
-	default:
-		return func(x, y int) (uint32, uint32, uint32, uint32) { return source.At(x, y).RGBA() }
+	if pixels, ok := source.(image.RGBA64Image); ok {
+		return func(x, y int) (uint32, uint32, uint32, uint32) { return pixels.RGBA64At(x, y).RGBA() }
 	}
+
+	return func(x, y int) (uint32, uint32, uint32, uint32) { return source.At(x, y).RGBA() }
 }
 
 func averageArea(read func(int, int) (uint32, uint32, uint32, uint32), left, top, right, bottom int) color.NRGBA {

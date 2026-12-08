@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/savorum/savorum/internal/jsonvalue"
+
 	"github.com/savorum/savorum/internal/ingredientparser"
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
@@ -21,10 +23,33 @@ import (
 // tolerating the shapes real pages emit: a single object for an array, a
 // number for a string, a step with no text, nested sections, and references
 // standing in for nodes.
-//
-//nolint:unparam // NormalizationFailed is a published failure code; no current extractor returns it.
 func (d *document) normalize(chosen candidate) (*Recipe, error) {
 	node := chosen.node
+	result := d.recipeMetadata(node)
+
+	var err error
+
+	result.IngredientGroups, err = d.normalizeIngredients(recipeIngredients(node), result)
+	if err != nil {
+		return nil, err
+	}
+
+	var method InstructionSection
+	if err := d.readInstructions(&method, node["recipeInstructions"], result, 0); err != nil {
+		return nil, err
+	}
+
+	if len(method.Steps) > 0 {
+		result.Sections = append(result.Sections, InstructionSection{Steps: method.Steps})
+	}
+
+	result.Sections = append(result.Sections, method.Sections...)
+	result.Equipment = mergeEquipment(result.Equipment, toolsInSections(result.Sections))
+
+	return result, nil
+}
+
+func (d *document) recipeMetadata(node jsonvalue.Object) *Recipe {
 	structuredID := firstString(node["@id"])
 	result := &Recipe{
 		Name:        collapseSpace(firstString(node["name"])),
@@ -62,30 +87,27 @@ func (d *document) normalize(chosen candidate) (*Recipe, error) {
 	result.Published = firstString(node["datePublished"])
 	result.Modified = firstString(node["dateModified"])
 	result.Equipment = trimmedList(flatStrings(d.resolveAll(node["tool"])))
-	result.Yields = normalizeYields(node["recipeYield"])
-	result.Nutrition = normalizeNutrition(d.resolve(node["nutrition"]))
+	result.Yields = normalizeYields(d.resolveAll(node["recipeYield"]))
+	result.Nutrition = normalizeNutrition(d.resolveAll(node["nutrition"]))
 	result.Diets = normalizeDiets(node["suitableForDiet"])
-	result.ImageProvenance = normalizeImageProvenance(d.resolveAll(node["image"]))
+	result.ImageProvenance = d.normalizeImageProvenance(d.resolveAll(node["image"]))
 	result.Times = Times{
 		Prep:  firstString(node["prepTime"]),
 		Cook:  firstString(node["cookTime"]),
 		Total: firstString(node["totalTime"]),
 	}
-	result.Images = normalizeImages(d.resolveAll(node["image"]), d.page.URL)
-	result.IngredientGroups = d.normalizeIngredients(recipeIngredients(node), result)
-	result.Sections = d.normalizeInstructions(node["recipeInstructions"], result)
-	result.Equipment = mergeEquipment(result.Equipment, toolsInSections(result.Sections))
 
+	result.Images = normalizeImages(d.resolveAll(node["image"]), d.page.URL)
 	for _, note := range flatStrings(node["recipeNotes"]) {
 		if note = collapseSpace(note); note != "" {
 			result.Notes = append(result.Notes, note)
 		}
 	}
 
-	return result, nil
+	return result
 }
 
-func (d *document) recipeLanguage(node map[string]any) string {
+func (d *document) recipeLanguage(node jsonvalue.Object) string {
 	invalid := map[string]bool{}
 	valid := func(value string) bool {
 		if value == "" {
@@ -126,15 +148,17 @@ func (d *document) recipeLanguage(node map[string]any) string {
 	return ""
 }
 
-func languageInGraph(value any, valid func(string) bool) string {
-	switch typed := value.(type) {
-	case map[string]any:
+func languageInGraph(value *jsonvalue.Value, valid func(string) bool) string {
+	switch {
+	case value.IsObject():
+		typed := value.Members
 		if language := strings.TrimSpace(firstString(typed["inLanguage"])); valid(language) {
 			return language
 		}
 
 		return languageInGraph(typed["@graph"], valid)
-	case []any:
+	case value.IsArray():
+		typed := value.Elements
 		for _, member := range typed {
 			if language := languageInGraph(member, valid); language != "" {
 				return language
@@ -192,30 +216,35 @@ func validAuthorName(name string) bool {
 	return true
 }
 
-func (d *document) normalizeAuthors(value any) []Author {
+func (d *document) normalizeAuthors(value *jsonvalue.Value) []Author {
 	var (
 		result []Author
-		visit  func(any)
+		visit  func(*jsonvalue.Value)
 	)
 
-	visit = func(value any) {
-		switch typed := value.(type) {
-		case string:
+	visit = func(value *jsonvalue.Value) {
+		switch {
+		case value.IsText():
+			typed := value.Text
+
 			name := collapseSpace(typed)
 			if validAuthorName(name) {
 				result = append(result, Author{Name: name})
 			}
-		case []any:
+		case value.IsArray():
+			typed := value.Elements
 			for _, item := range typed {
 				visit(item)
 			}
-		case map[string]any:
-			resolved, ok := d.resolve(typed).(map[string]any)
-			if !ok {
-				return
-			}
+		case value.IsObject():
+			typed := value.Members
+			resolved := d.resolveObject(typed)
 
 			name := collapseSpace(firstString(resolved["name"]))
+			if name == "" {
+				name = collapseSpace(postText(resolved["@value"]))
+			}
+
 			if !validAuthorName(name) {
 				return
 			}
@@ -288,17 +317,20 @@ func safeProvenanceURL(value, base string) string {
 
 // resolveAll follows bare @id references inside a value so that an author or a
 // tool written once and referenced here still yields its content.
-func (d *document) resolveAll(value any) any {
-	switch typed := value.(type) {
-	case []any:
-		result := make([]any, 0, len(typed))
+func (d *document) resolveAll(value *jsonvalue.Value) *jsonvalue.Value {
+	switch {
+	case value.IsArray():
+		typed := value.Elements
+
+		result := make([]*jsonvalue.Value, 0, len(typed))
 		for _, item := range typed {
 			result = append(result, d.resolveAll(item))
 		}
 
-		return result
-	case map[string]any:
-		return d.resolve(typed)
+		return jsonvalue.FromArray(result)
+	case value.IsObject():
+		typed := value.Members
+		return jsonvalue.FromObject(d.resolveObject(typed))
 	}
 
 	return value
@@ -306,9 +338,10 @@ func (d *document) resolveAll(value any) any {
 
 // normalizeYield accepts text, QuantitativeValue, bare numbers, and arrays,
 // keeping the source wording because "makes 12 rolls" says more than 12 does.
-func normalizeYield(value any) Yield {
-	switch typed := value.(type) {
-	case map[string]any:
+func normalizeYield(value *jsonvalue.Value) Yield {
+	switch {
+	case value.IsObject():
+		typed := value.Members
 		if hasType(typed["@type"], "QuantitativeValue") || typed["unitText"] != nil || typed["value"] != nil {
 			amount := firstString(typed["value"])
 
@@ -324,11 +357,12 @@ func normalizeYield(value any) Yield {
 
 			return Yield{Text: text, Value: amount, Unit: unit}
 		}
-	case []any:
+	case value.IsArray():
+		typed := value.Elements
 		// A list of yields is usually the same yield said twice: ["12", "12
 		// rolls"]. The most descriptive member is the one worth keeping.
 		best := ""
-		for _, item := range flatStrings(typed) {
+		for _, item := range flatStrings(jsonvalue.FromArray(typed)) {
 			if len(collapseSpace(item)) > len(best) {
 				best = collapseSpace(item)
 			}
@@ -340,12 +374,12 @@ func normalizeYield(value any) Yield {
 	return Yield{Text: collapseSpace(firstString(value))}
 }
 
-func normalizeImages(value any, base string) []string {
+func normalizeImages(value *jsonvalue.Value, base string) []string {
 	var result []string
 
 	seen := map[string]bool{}
 	add := func(address string) {
-		if !looksLikeAddress(address) && !strings.HasPrefix(address, "/") {
+		if strings.TrimSpace(address) == "" {
 			return
 		}
 
@@ -356,23 +390,31 @@ func normalizeImages(value any, base string) []string {
 		}
 	}
 
-	var visit func(any)
+	var visit func(*jsonvalue.Value)
 
-	visit = func(value any) {
-		switch typed := value.(type) {
-		case string:
+	visit = func(value *jsonvalue.Value) {
+		switch {
+		case value.IsText():
+			typed := value.Text
 			add(typed)
-		case []any:
+		case value.IsArray():
+			typed := value.Elements
 			for _, item := range typed {
 				visit(item)
 			}
-		case map[string]any:
-			if url := firstString(typed["url"]); url != "" {
-				add(url)
-				return
+		case value.IsObject():
+			typed := value.Members
+			if referenceOnly(typed) {
+				for _, address := range structuredURLs(jsonvalue.FromObject(typed)) {
+					add(address)
+				}
 			}
 
-			add(firstString(typed["contentUrl"]))
+			for _, key := range []string{"url", "contentUrl"} {
+				for _, address := range structuredURLs(typed[key]) {
+					add(address)
+				}
+			}
 		}
 	}
 	visit(value)
@@ -423,26 +465,45 @@ func (d *document) appendIngredientLines(lines []Ingredient, source, locale stri
 // normalizeIngredients reads recipeIngredient as Text, PropertyValue, ItemList,
 // arrays, or single objects. A structured interpretation is recorded only when
 // the page itself supplied one.
-func (d *document) normalizeIngredients(value any, into *Recipe) []IngredientGroup {
+func (d *document) normalizeIngredients(value *jsonvalue.Value, into *Recipe) ([]IngredientGroup, error) {
 	var (
 		flat  []Ingredient
-		visit func(any)
+		visit func(*jsonvalue.Value, int) error
 	)
 
-	visit = func(value any) {
-		switch typed := value.(type) {
-		case string:
+	visit = func(value *jsonvalue.Value, depth int) error {
+		if err := d.visitRecipeMember(depth); err != nil {
+			return err
+		}
+
+		switch {
+		case value.IsText():
+			typed := value.Text
 			flat = d.appendIngredientLines(flat, typed, into.Language)
-		case float64:
+		case value.IsNumber():
+			typed := value.Float64
 			flat = append(flat, Ingredient{Text: trimNumber(typed)})
-		case []any:
+		case value.IsArray():
+			typed := value.Elements
 			for _, item := range typed {
-				visit(item)
+				if err := visit(item, depth+1); err != nil {
+					return err
+				}
 			}
-		case map[string]any:
+		case value.IsObject():
+			typed := value.Members
+
+			typed = d.resolveObject(typed)
+			if literal, ok := typed["@value"].AsString(); ok {
+				return visit(jsonvalue.FromString(literal), depth+1)
+			}
+
+			if list, ok := typed["@list"]; ok {
+				return visit(list, depth+1)
+			}
+
 			if inner := typed["itemListElement"]; inner != nil {
-				visit(sortedListElements(inner))
-				return
+				return visit(jsonvalue.FromArray(sortedListElements(inner)), depth+1)
 			}
 
 			ingredient := propertyIngredient(typed)
@@ -450,8 +511,12 @@ func (d *document) normalizeIngredients(value any, into *Recipe) []IngredientGro
 				flat = append(flat, ingredient)
 			}
 		}
+
+		return nil
 	}
-	visit(value)
+	if err := visit(value, 0); err != nil {
+		return nil, err
+	}
 
 	groups, recovered := groupIngredientLines(flat, "")
 	if recovered {
@@ -459,7 +524,7 @@ func (d *document) normalizeIngredients(value any, into *Recipe) []IngredientGro
 			"This page listed its ingredient group headings among the ingredients. Savorum read them as headings.")
 	}
 
-	return groups
+	return groups, nil
 }
 
 func groupIngredientLines(flat []Ingredient, title string) ([]IngredientGroup, bool) {
@@ -492,7 +557,7 @@ func groupIngredientLines(flat []Ingredient, title string) ([]IngredientGroup, b
 	return result, recovered
 }
 
-func propertyIngredient(value map[string]any) Ingredient {
+func propertyIngredient(value jsonvalue.Object) Ingredient {
 	ingredient := Ingredient{
 		Amount: firstString(value["value"]),
 		Name:   collapseSpace(firstString(value["name"])),
@@ -522,81 +587,99 @@ func followedByContent(list []Ingredient, index int) bool {
 	return false
 }
 
-// normalizeInstructions handles Text, HowToStep, HowToSection, arrays of any
-// of them, nested sections, and a HowToStep whose content is in
-// itemListElement. Nesting is preserved for the mapper to flatten.
-func (d *document) normalizeInstructions(value any, into *Recipe) []InstructionSection {
-	sections, loose := d.instructionMembers(value, into)
-	if len(loose) > 0 {
-		sections = append([]InstructionSection{{Steps: loose}}, sections...)
+func (d *document) visitRecipeMember(depth int) error {
+	if depth > maximumJSONNesting {
+		return controlledExtractionError(errExtractionLimited)
 	}
 
-	return sections
+	if err := d.budget.spend(128); err != nil {
+		return controlledExtractionError(err)
+	}
+
+	return nil
 }
 
-func (d *document) instructionMembers(value any, into *Recipe) ([]InstructionSection, []Step) {
-	var (
-		sections []InstructionSection
-		steps    []Step
-	)
-
-	switch typed := value.(type) {
-	case string:
-		for _, text := range splitInstructionText(d.recipeProse(typed)) {
-			steps = append(steps, Step{Text: text})
-		}
-	case []any:
-		for _, item := range sortedListElements(typed) {
-			childSections, childSteps := d.instructionMembers(item, into)
-			// A section arriving after loose steps keeps the steps before it,
-			// which is the order the page put them in.
-			if len(childSteps) > 0 {
-				steps = append(steps, childSteps...)
-			}
-
-			sections = append(sections, childSections...)
-		}
-	case map[string]any:
-		resolved, ok := d.resolve(typed).(map[string]any)
-		if !ok {
-			return nil, nil
-		}
-
-		switch {
-		case hasType(resolved["@type"], "HowToSection"):
-			var section InstructionSection
-			if names := rawStrings(resolved["name"]); len(names) > 0 {
-				section.Title = collapseSpace(d.recipeProse(names[0]))
-			}
-
-			inner := resolved["itemListElement"]
-			if inner == nil {
-				inner = resolved["steps"]
-			}
-
-			section.Sections, section.Steps = d.instructionMembers(inner, into)
-			if text := collapseSpace(firstString(resolved["text"])); text != "" && len(section.Steps) == 0 && len(section.Sections) == 0 {
-				section.Steps = append(section.Steps, Step{Text: text})
-			}
-
-			if section.Title != "" || len(section.Steps) > 0 || len(section.Sections) > 0 {
-				sections = append(sections, section)
-			}
-		case hasType(resolved["@type"], "ItemList"), hasType(resolved["@type"], "CreativeWork"):
-			sections, steps = d.instructionMembers(resolved["itemListElement"], into)
-		default:
-			if step, ok := d.normalizeStep(resolved, into); ok {
-				steps = append(steps, step)
-			}
-		}
+// Loose steps after a nested section belong to the parent and keep their position.
+func (section *InstructionSection) appendStep(step Step) {
+	if len(section.Sections) == 0 {
+		section.Steps = append(section.Steps, step)
+		return
 	}
 
-	return sections, steps
+	last := &section.Sections[len(section.Sections)-1]
+	if last.Title != "" || len(last.Sections) > 0 {
+		section.Sections = append(section.Sections, InstructionSection{Steps: []Step{step}})
+		return
+	}
+
+	last.Steps = append(last.Steps, step)
+}
+
+func (d *document) readInstructions(section *InstructionSection, value *jsonvalue.Value, into *Recipe, depth int) error {
+	if err := d.visitRecipeMember(depth); err != nil {
+		return err
+	}
+
+	switch {
+	case value.IsText():
+		typed := value.Text
+		for _, text := range splitInstructionText(d.recipeProse(typed)) {
+			section.appendStep(Step{Text: text})
+		}
+	case value.IsArray():
+		typed := value.Elements
+		for _, item := range sortedListElements(jsonvalue.FromArray(typed)) {
+			if err := d.readInstructions(section, item, into, depth+1); err != nil {
+				return err
+			}
+		}
+	case value.IsObject():
+		typed := value.Members
+		return d.readInstructionObject(section, d.resolveObject(typed), into, depth)
+	}
+
+	return nil
+}
+
+func (d *document) readInstructionObject(section *InstructionSection, node jsonvalue.Object, into *Recipe, depth int) error {
+	if literal, ok := node["@value"].AsString(); ok {
+		return d.readInstructions(section, jsonvalue.FromString(literal), into, depth+1)
+	}
+
+	if list, ok := node["@list"]; ok {
+		return d.readInstructions(section, list, into, depth+1)
+	}
+
+	inner := node["itemListElement"]
+	if hasType(node["@type"], "HowToSection") {
+		child := InstructionSection{Title: collapseSpace(d.recipeProse(firstString(node["name"])))}
+		if inner == nil {
+			inner = node["steps"]
+		}
+
+		if err := d.readInstructions(&child, inner, into, depth+1); err != nil {
+			return err
+		}
+
+		if text := collapseSpace(firstString(node["text"])); text != "" && len(child.Steps) == 0 && len(child.Sections) == 0 {
+			child.appendStep(Step{Text: text})
+		}
+
+		if child.Title != "" || len(child.Steps) > 0 || len(child.Sections) > 0 {
+			section.Sections = append(section.Sections, child)
+		}
+	} else if inner != nil && (hasType(node["@type"], "ItemList") || hasType(node["@type"], "CreativeWork")) {
+		return d.readInstructions(section, inner, into, depth+1)
+	} else if step, ok := d.normalizeStep(node, into); ok {
+		section.appendStep(step)
+	}
+
+	return nil
 }
 
 // normalizeStep reads one HowToStep, whose content may be in HowToDirection and
 // HowToTip children instead of text, or missing entirely.
-func (d *document) normalizeStep(node map[string]any, into *Recipe) (Step, bool) {
+func (d *document) normalizeStep(node jsonvalue.Object, into *Recipe) (Step, bool) {
 	step := Step{
 		Name: collapseSpace(firstString(node["name"])),
 		Text: collapseSpace(d.recipeProse(strings.Join(rawStrings(node["text"]), ", "))),
@@ -611,7 +694,7 @@ func (d *document) normalizeStep(node map[string]any, into *Recipe) (Step, bool)
 	}
 
 	for _, child := range sortedListElements(node["itemListElement"]) {
-		object, ok := child.(map[string]any)
+		object, ok := d.resolve(child).AsObject()
 		if !ok {
 			if text := collapseSpace(firstString(child)); text != "" {
 				step.Directions = append(step.Directions, text)
@@ -621,6 +704,10 @@ func (d *document) normalizeStep(node map[string]any, into *Recipe) (Step, bool)
 		}
 
 		text := collapseSpace(firstString(object["text"]))
+		if text == "" {
+			text = collapseSpace(postText(object["@value"]))
+		}
+
 		if text == "" {
 			text = collapseSpace(firstString(object["name"]))
 		}
@@ -812,24 +899,25 @@ func splitNumberedSteps(value string) []string {
 
 // sortedListElements unwraps ListItem containers and honours an explicit
 // position when every member carries one.
-func sortedListElements(value any) []any {
-	var items []any
+func sortedListElements(value *jsonvalue.Value) []*jsonvalue.Value {
+	var items []*jsonvalue.Value
 
-	switch typed := value.(type) {
-	case []any:
+	switch {
+	case value.IsArray():
+		typed := value.Elements
 		items = typed
-	case nil:
+	case value.IsNull():
 		return nil
 	default:
-		items = []any{value}
+		items = []*jsonvalue.Value{value}
 	}
 
-	unwrapped := make([]any, 0, len(items))
+	unwrapped := make([]*jsonvalue.Value, 0, len(items))
 	positions := make([]float64, 0, len(items))
 	positioned := true
 
 	for _, item := range items {
-		object, ok := item.(map[string]any)
+		object, ok := item.AsObject()
 		if !ok {
 			unwrapped = append(unwrapped, item)
 			positions = append(positions, 0)
@@ -838,11 +926,16 @@ func sortedListElements(value any) []any {
 			continue
 		}
 
-		position, hasPosition := object["position"].(float64)
+		position, hasPosition := object["position"].AsFloat64()
+		if text, ok := object["position"].AsString(); ok {
+			n, err := strconv.Atoi(strings.TrimSpace(text))
+			position, hasPosition = float64(n), err == nil
+		}
+
 		if inner, isListItem := object["item"]; isListItem && hasType(object["@type"], "ListItem") {
 			unwrapped = append(unwrapped, inner)
 		} else {
-			unwrapped = append(unwrapped, object)
+			unwrapped = append(unwrapped, jsonvalue.FromObject(object))
 		}
 
 		positions = append(positions, position)
@@ -865,7 +958,7 @@ func sortedListElements(value any) []any {
 		return positions[order[first]] < positions[order[second]]
 	})
 
-	result := make([]any, 0, len(unwrapped))
+	result := make([]*jsonvalue.Value, 0, len(unwrapped))
 	for _, index := range order {
 		result = append(result, unwrapped[index])
 	}

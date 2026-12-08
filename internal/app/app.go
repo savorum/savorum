@@ -41,7 +41,6 @@ import (
 	"github.com/savorum/savorum/internal/pantry"
 	"github.com/savorum/savorum/internal/preferences"
 	"github.com/savorum/savorum/internal/print"
-	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/render/typst"
 	"github.com/savorum/savorum/internal/shopping"
 	"github.com/savorum/savorum/internal/transport/accounthttp"
@@ -178,7 +177,7 @@ type Options struct {
 }
 
 // New constructs an application from its store, unit catalog, and options.
-func New(stores Stores, catalog recipe.UnitCatalog, options Options) (*Application, error) {
+func New(stores Stores, catalog units.Catalog, options Options) (*Application, error) {
 	if !stores.complete() {
 		return nil, errors.New("every application store is required")
 	}
@@ -197,7 +196,7 @@ func New(stores Stores, catalog recipe.UnitCatalog, options Options) (*Applicati
 		opener = options.Assets
 	}
 
-	printer, err := print.NewService(renderer, printCatalog(catalog), opener, service, service,
+	printer, err := print.NewService(renderer, catalog, opener, service, service,
 		print.WithWorkloadLimits(print.WorkloadLimitsFor(options.PrintRecipeLimit)))
 	if err != nil {
 		return nil, err
@@ -336,17 +335,6 @@ func New(stores Stores, catalog recipe.UnitCatalog, options Options) (*Applicati
 	ready = true
 
 	return &Application{workerErrors: make(chan error, 1), automation: automationService, webhooks: webhooks, Handler: handler, OpenAPI: openAPI, renderer: renderer, importJobs: jobs, exchange: exchanger, printing: printer}, nil
-}
-
-// printCatalog resolves the unit catalog printing converts through. The
-// application is composed with the same catalog the API validates against, so
-// a printed amount and a stored one can never disagree.
-func printCatalog(catalog recipe.UnitCatalog) units.Catalog {
-	if resolved, ok := catalog.(units.Catalog); ok {
-		return resolved
-	}
-
-	return units.DefaultCatalog()
 }
 
 func publicURLFor(settings api.ConfigurationService) func(context.Context) string {

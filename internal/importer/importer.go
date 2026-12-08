@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -70,12 +71,15 @@ type Input struct {
 
 // ProbeResult explains an adapter's confidence that it recognizes an input.
 type ProbeResult struct {
-	Confidence Confidence
-	Reason     string
+	// chargesInput is set when the archive reader charges the source bytes.
+	chargesInput bool
+	Confidence   Confidence
+	Reason       string
 }
 
 // Options supplies resource controls shared by import adapters.
 type Options struct {
+	pageFetcher PageFetcher
 	// WorkBudget is shared across all sources in one import operation.
 	WorkBudget *archivepolicy.Budget
 	// OCRLanguage is an optional BCP 47 tag or installed Tesseract language
@@ -95,6 +99,7 @@ func (o Options) workBudget(maximum int64) *archivepolicy.Budget {
 // no persistence capability: validation, duplicate analysis, preview, asset
 // ingestion, revision creation, and commit belong to exchange.Service.
 type Adapter interface {
+	AvailableFormat() (Format, bool)
 	Format() Format
 	Probe(context.Context, Input) ProbeResult
 	Import(context.Context, Input, Options) (ImportBatch, error)
@@ -102,7 +107,8 @@ type Adapter interface {
 
 // Registry selects among a fixed set of import adapters.
 type Registry struct {
-	adapters []Adapter
+	pageFetcher PageFetcher
+	adapters    []Adapter
 }
 
 // ImportBatch is the complete, format-neutral interpretation of one export.
@@ -122,6 +128,12 @@ type ImportSource struct {
 	InputKind string
 }
 
+// ReviewSource carries the original text and the post that supplied it.
+type ReviewSource struct {
+	Text       string
+	SharedFrom string
+}
+
 // ImportedRecipe combines a portable document with source-local import facts.
 type ImportedRecipe struct {
 	Document                recipe.Document
@@ -129,6 +141,7 @@ type ImportedRecipe struct {
 	Assets                  []RemoteAsset
 	EmbeddedAssets          []EmbeddedAsset
 	PortableAssetReferences bool
+	ReviewSource            *ReviewSource
 	// ImporterMetadata is source-local state needed for future re-import but
 	// is not portable recipe content. Exchange retains it with the candidate;
 	// import history owns its eventual storage policy.
@@ -136,6 +149,25 @@ type ImportedRecipe struct {
 	LibraryMetadata         LibraryMetadata
 	OrganizationMemberships []OrganizationMembership
 	Diagnostics             []Diagnostic
+}
+
+// RetainedMetadata combines typed review data with adapter-specific metadata for storage.
+func (item *ImportedRecipe) RetainedMetadata() map[string]any {
+	if item.ReviewSource == nil {
+		return item.ImporterMetadata
+	}
+
+	fields := maps.Clone(item.ImporterMetadata)
+	if fields == nil {
+		fields = make(map[string]any)
+	}
+
+	fields["source_text"] = item.ReviewSource.Text
+	if item.ReviewSource.SharedFrom != "" {
+		fields["shared_from"] = item.ReviewSource.SharedFrom
+	}
+
+	return fields
 }
 
 // LibraryMetadata contains facts Savorum understands, but which are not part
@@ -278,34 +310,30 @@ func defaultRegistry(sref srefAdapter) Registry {
 // WithPageFetcher returns a registry whose web page adapter retrieves pages
 // with fetch.
 func (r Registry) WithPageFetcher(fetch PageFetcher) Registry {
-	adapters := append([]Adapter(nil), r.adapters...)
-
-	for index, adapter := range adapters {
-		if _, ok := adapter.(webRecipeAdapter); ok {
-			adapters[index] = webRecipeAdapter{fetch: fetch}
-		}
-	}
-
-	return Registry{adapters: adapters}
+	r.pageFetcher = fetch
+	return r
 }
 
 // Formats returns immutable adapter declarations for API and UI discovery.
 func (r Registry) Formats() []Format {
 	formats := make([]Format, len(r.adapters))
 	for index, adapter := range r.adapters {
-		format := adapter.Format()
-		format.Extensions = append([]string(nil), format.Extensions...)
-		format.InputKinds = append([]string(nil), format.InputKinds...)
-
-		format.MediaTypes = append([]string(nil), format.MediaTypes...)
-		if len(format.InputKinds) == 0 {
-			format.InputKinds = []string{"file"}
-		}
-
-		formats[index] = format
+		formats[index] = discoveryFormat(adapter.Format())
 	}
 
 	return formats
+}
+
+func discoveryFormat(format Format) Format {
+	format.Extensions = slices.Clone(format.Extensions)
+	format.InputKinds = slices.Clone(format.InputKinds)
+
+	format.MediaTypes = slices.Clone(format.MediaTypes)
+	if len(format.InputKinds) == 0 {
+		format.InputKinds = []string{"file"}
+	}
+
+	return format
 }
 
 // Probe reports the best source match without interpreting it.
@@ -327,15 +355,20 @@ func (r Registry) Import(ctx context.Context, input Input, options Options) (Imp
 		return ImportBatch{}, unsupported(input)
 	}
 
-	if _, srefSource := candidates[0].adapter.(srefAdapter); !srefSource {
-		if err := options.WorkBudget.Spend(int64(len(input.Data))); err != nil {
-			return ImportBatch{}, err
-		}
-	}
+	options.pageFetcher = r.pageFetcher
 
 	var failures []error
 
+	charged := false
 	for _, candidate := range candidates {
+		if !candidate.probe.chargesInput && !charged {
+			if err := options.WorkBudget.Spend(int64(len(input.Data))); err != nil {
+				return ImportBatch{}, err
+			}
+
+			charged = true
+		}
+
 		decoded, err := candidate.adapter.Import(ctx, input, options)
 		if err == nil {
 			if decoded.Source.Format.ID == "" {

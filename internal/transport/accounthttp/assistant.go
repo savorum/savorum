@@ -45,8 +45,7 @@ func (h *Handler) assistantPublic(w http.ResponseWriter, r *http.Request) bool {
 
 	w.Header().Set("Cache-Control", "no-store")
 
-	store, ok := h.store.(assistantRepository)
-	if !ok || !h.options.Enabled {
+	if !h.options.Enabled {
 		oauthError(w, 404, "unavailable")
 		return true
 	}
@@ -96,7 +95,7 @@ func (h *Handler) assistantPublic(w http.ResponseWriter, r *http.Request) bool {
 		limit = 300
 	}
 
-	if err := store.CredentialRateLimit(r.Context(), "assistant:"+path, clientKey, limit); err != nil {
+	if err := h.store.CredentialRateLimit(r.Context(), "assistant:"+path, clientKey, limit); err != nil {
 		w.Header().Set("Retry-After", "60")
 		oauthError(w, 429, "slow_down")
 
@@ -105,7 +104,7 @@ func (h *Handler) assistantPublic(w http.ResponseWriter, r *http.Request) bool {
 
 	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
 	if path == "/oauth/register" {
-		registerOAuthClient(w, r, store, clientKey)
+		registerOAuthClient(w, r, h.store, clientKey)
 		return true
 	}
 
@@ -115,11 +114,11 @@ func (h *Handler) assistantPublic(w http.ResponseWriter, r *http.Request) bool {
 	}
 
 	if path == "/oauth/token" {
-		exchangeAssistant(w, r, store, origin)
+		exchangeAssistant(w, r, h.store, origin)
 		return true
 	}
 
-	beginAssistantAuthorization(w, r, store, origin)
+	beginAssistantAuthorization(w, r, h.store, origin)
 
 	return true
 }
@@ -303,13 +302,12 @@ func exchangeAssistant(w http.ResponseWriter, r *http.Request, store assistantRe
 }
 
 func (h *Handler) connectionList(w http.ResponseWriter, r *http.Request) {
-	store, ok := h.store.(assistantRepository)
-	if !ok || !h.options.Enabled {
+	if !h.options.Enabled {
 		problem(w, 409, problemTokensUnavailable)
 		return
 	}
 
-	rows, err := store.AssistantConnections(r.Context())
+	rows, err := h.store.AssistantConnections(r.Context())
 	if err != nil {
 		operationError(w, err)
 		return
@@ -324,13 +322,12 @@ func (h *Handler) connectionList(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) authorizationDetails(w http.ResponseWriter, r *http.Request) {
-	store, ok := h.store.(assistantRepository)
-	if !ok || !h.options.Enabled {
+	if !h.options.Enabled {
 		problem(w, 409, problemTokensUnavailable)
 		return
 	}
 
-	in, err := store.AssistantRequest(r.Context(), r.URL.Query().Get("code"))
+	in, err := h.store.AssistantRequest(r.Context(), r.URL.Query().Get("code"))
 	if err != nil || in.Status != "pending" {
 		problem(w, 404, problemInvalidCredentials)
 		return
@@ -347,8 +344,7 @@ func (h *Handler) authorizationDetails(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) authorizationApprove(w http.ResponseWriter, r *http.Request) {
-	store, ok := h.store.(assistantRepository)
-	if !ok || !h.options.Enabled {
+	if !h.options.Enabled {
 		problem(w, 409, problemTokensUnavailable)
 		return
 	}
@@ -367,7 +363,7 @@ func (h *Handler) authorizationApprove(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	approval, code, err := store.ApproveAssistantRequest(r.Context(), in.Code, in.LibraryID, in.Access == "write", in.Remember, in.Deny, h.options.TokenPolicy)
+	approval, code, err := h.store.ApproveAssistantRequest(r.Context(), in.Code, in.LibraryID, in.Access == "write", in.Remember, in.Deny, h.options.TokenPolicy)
 	if err != nil {
 		operationError(w, err)
 		return

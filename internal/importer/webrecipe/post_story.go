@@ -7,6 +7,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/savorum/savorum/internal/jsonvalue"
+
 	"github.com/savorum/savorum/internal/recipetext"
 )
 
@@ -91,21 +93,21 @@ func samePost(a, b string) bool {
 	return slices.ContainsFunc(numericPostIDs(a), func(id string) bool { return slices.Contains(second, id) })
 }
 
-func (r *storyReader) read(object map[string]any) {
-	if id, _ := object["post_id"].(string); slices.Contains(r.identifiers, id) {
+func (r *storyReader) read(object jsonvalue.Object) {
+	if id, _ := object["post_id"].AsString(); slices.Contains(r.identifiers, id) {
 		r.readStory(object, nil)
 		return
 	}
 
-	if id, _ := object["id"].(string); slices.Contains(r.identifiers, id) {
-		if story, ok := object["creation_story"].(map[string]any); ok {
+	if id, _ := object["id"].AsString(); slices.Contains(r.identifiers, id) {
+		if story, ok := object["creation_story"].AsObject(); ok {
 			r.readStory(story, object)
 		}
 	}
 }
 
-func (r *storyReader) readStory(story, media map[string]any) {
-	if title, ok := story["seo_title"].(string); ok && r.title == "" {
+func (r *storyReader) readStory(story, media jsonvalue.Object) {
+	if title, ok := story["seo_title"].AsString(); ok && r.title == "" {
 		r.title = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(title), ":"))
 	}
 
@@ -122,11 +124,11 @@ func (r *storyReader) readStory(story, media map[string]any) {
 	}
 }
 
-func storyAuthor(story, media map[string]any) (id, profile string) {
-	if actors, ok := story["actors"].([]any); ok && len(actors) > 0 {
-		if actor, ok := actors[0].(map[string]any); ok {
-			if id, ok := actor["id"].(string); ok {
-				profile, _ := actor["url"].(string)
+func storyAuthor(story, media jsonvalue.Object) (id, profile string) {
+	if actors, ok := story["actors"].AsArray(); ok && len(actors) > 0 {
+		if actor, ok := actors[0].AsObject(); ok {
+			if id, ok := actor["id"].AsString(); ok {
+				profile, _ := actor["url"].AsString()
 				return id, profile
 			}
 		}
@@ -141,7 +143,7 @@ func storyAuthor(story, media map[string]any) (id, profile string) {
 	return id, ""
 }
 
-func storyMessage(story map[string]any) string {
+func storyMessage(story jsonvalue.Object) string {
 	for _, path := range [][]string{
 		{"message", "text"},
 		{"comet_sections", "content", "story", "message", "text"},
@@ -155,9 +157,9 @@ func storyMessage(story map[string]any) string {
 	return ""
 }
 
-func nestedString(object map[string]any, path ...string) (string, bool) {
+func nestedString(object jsonvalue.Object, path ...string) (string, bool) {
 	for _, key := range path[:len(path)-1] {
-		next, ok := object[key].(map[string]any)
+		next, ok := object[key].AsObject()
 		if !ok {
 			return "", false
 		}
@@ -165,19 +167,19 @@ func nestedString(object map[string]any, path ...string) (string, bool) {
 		object = next
 	}
 
-	value, ok := object[path[len(path)-1]].(string)
+	value, ok := object[path[len(path)-1]].AsString()
 
 	return value, ok
 }
 
-func (r *storyReader) readComment(object map[string]any) {
-	if kind, _ := object["__typename"].(string); kind != storyCommentType {
+func (r *storyReader) readComment(object jsonvalue.Object) {
+	if kind, _ := object["__typename"].AsString(); kind != storyCommentType {
 		return
 	}
 
 	r.commented = true
 
-	if depth, ok := object["depth"].(float64); ok && depth != 0 {
+	if depth, present := object["depth"]; present && (depth.Kind() != '0' || depth.Float64 != 0) {
 		return
 	}
 
@@ -185,7 +187,7 @@ func (r *storyReader) readComment(object map[string]any) {
 	author, _ := nestedString(object, "author", "id")
 
 	text = strings.TrimSpace(text)
-	if text == "" || author != r.author || len(text) > 256<<10 || len(r.comments) >= 8 {
+	if text == "" || author == "" || author != r.author || len(text) > 256<<10 || len(r.comments) >= 8 {
 		return
 	}
 

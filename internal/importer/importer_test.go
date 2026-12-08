@@ -11,6 +11,7 @@ import (
 	"github.com/savorum/savorum/internal/importer"
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/sref"
+	"github.com/savorum/savorum/internal/sref/archivepolicy"
 )
 
 type fakeAdapter struct {
@@ -18,6 +19,8 @@ type fakeAdapter struct {
 	probe  importer.ProbeResult
 	title  string
 }
+
+func (adapter fakeAdapter) AvailableFormat() (importer.Format, bool) { return adapter.Format(), true }
 
 func (adapter fakeAdapter) Format() importer.Format {
 	return adapter.format
@@ -174,5 +177,24 @@ func TestSREFPackageExtensionRetainsUnsafePackageClassification(t *testing.T) {
 	}, importer.Options{})
 	if !errors.Is(err, sref.ErrUnsafePackage) {
 		t.Fatalf("error = %v", err)
+	}
+}
+
+func TestSREFDocumentUsesSharedImportBudget(t *testing.T) {
+	data, err := sref.Encode(testfixture.Document())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	registry := importer.DefaultRegistry()
+	input := importer.Input{Name: "recipe.json", Data: data}
+
+	options := importer.Options{WorkBudget: archivepolicy.NewBudget(int64(len(data)))}
+	if _, err := registry.Import(t.Context(), input, options); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := registry.Import(t.Context(), input, options); !errors.Is(err, archivepolicy.ErrLimit) {
+		t.Fatalf("second import error = %v", err)
 	}
 }

@@ -169,7 +169,7 @@ func TestOIDCCodePKCEAndTokenValidation(t *testing.T) {
 }
 
 func TestOIDCGroupClaimPaths(t *testing.T) {
-	claims := map[string]any{"organization": map[string]any{"groups": []any{"cooks", "readers"}}, "groups": []any{"unconfigured-admin"}, "malformed": []any{123}}
+	claims := json.RawMessage(`{"organization":{"groups":["cooks","readers"]},"groups":["unconfigured-admin"],"malformed":[123]}`)
 
 	groups, err := claimGroups(claims, "organization.groups")
 	if err != nil || len(groups) != 2 || groups[0] != "cooks" {

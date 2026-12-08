@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/savorum/savorum/internal/contextkey"
 	"github.com/savorum/savorum/internal/recipe"
 )
 
@@ -52,30 +53,29 @@ type ImportEvent struct {
 	SourceSnapshot   *recipe.Document `json:"source_snapshot,omitempty"`
 }
 
-type (
-	importContextKey struct{}
-	importJobKey     struct{}
-)
+var importContextKey contextkey.Key[[]ImportContext]
+
+var importJobKey contextkey.Key[string]
 
 // WithImportContexts attaches per-recipe provenance to a batch operation's context.
 func WithImportContexts(ctx context.Context, inputs []ImportContext) context.Context {
-	return context.WithValue(ctx, importContextKey{}, inputs)
+	return importContextKey.With(ctx, inputs)
 }
 
 // WithImportJob attaches the originating background-job identity to import history.
 func WithImportJob(ctx context.Context, id string) context.Context {
-	return context.WithValue(ctx, importJobKey{}, id)
+	return importJobKey.With(ctx, id)
 }
 
 func importContextAt(ctx context.Context, index int) ImportContext {
-	inputs, _ := ctx.Value(importContextKey{}).([]ImportContext)
+	inputs, _ := importContextKey.Get(ctx)
 
 	var input ImportContext
 	if index < len(inputs) {
 		input = inputs[index]
 	}
 
-	if id, ok := ctx.Value(importJobKey{}).(string); ok {
+	if id, ok := importJobKey.Get(ctx); ok {
 		input.JobID = id
 	}
 
@@ -171,22 +171,11 @@ func SanitizeImportContext(input ImportContext) ImportContext {
 	return input
 }
 
-// ImportHistoryRepository reads the paged provenance log for a library entry.
-type ImportHistoryRepository interface {
-	ListImportEvents(context.Context, EntryID, RevisionListOptions) ([]ImportEvent, error)
-}
-
 // SourceImportBaseline holds the last imported document for comparison with upstream changes.
 type SourceImportBaseline struct {
 	EntryID  EntryID
 	Revision uint64
 	Document recipe.Document
-}
-
-// SourceImportBaselineRepository reads the latest source snapshot independently
-// of history pagination, so refresh does not depend on an arbitrary log limit.
-type SourceImportBaselineRepository interface {
-	GetSourceImportBaseline(context.Context, EntryID) (SourceImportBaseline, error)
 }
 
 // ListImportEvents returns a bounded provenance log for an active or trashed entry.
@@ -209,10 +198,5 @@ func (s *Service) ListImportEvents(ctx context.Context, id EntryID, options Revi
 		options.Offset = 0
 	}
 
-	repository, ok := s.repository.(ImportHistoryRepository)
-	if !ok {
-		return nil, fmt.Errorf("store does not support import history")
-	}
-
-	return repository.ListImportEvents(ctx, id, options)
+	return s.repository.ListImportEvents(ctx, id, options)
 }

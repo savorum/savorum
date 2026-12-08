@@ -4,10 +4,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
-	"encoding/json"
 	"fmt"
 	"path/filepath"
 	"strings"
+
+	"github.com/savorum/savorum/internal/jsonvalue"
 
 	"github.com/savorum/savorum/internal/recipe"
 )
@@ -19,6 +20,8 @@ var melaNativeFields = nativeFieldSet(
 )
 
 type melaAdapter struct{}
+
+func (a melaAdapter) AvailableFormat() (Format, bool) { return a.Format(), true }
 
 func (melaAdapter) Format() Format {
 	return Format{
@@ -62,14 +65,14 @@ func isMelaJSON(data []byte) bool {
 		return false
 	}
 
-	var obj map[string]any
-	if err := json.Unmarshal(data, &obj); err != nil {
+	obj, err := decodeNativeFields(data, jsonvalue.Float64Numbers)
+	if err != nil {
 		return false
 	}
 
-	_, hasTitle := obj["title"].(string)
-	_, hasIngredients := obj["ingredients"].(string)
-	_, hasInstructions := obj["instructions"].(string)
+	hasTitle := obj["title"].Kind() == '"'
+	hasIngredients := obj["ingredients"].Kind() == '"'
+	hasInstructions := obj["instructions"].Kind() == '"'
 
 	_, hasMelaKey := obj["prepTime"]
 	if !hasMelaKey {
@@ -92,29 +95,31 @@ func (melaAdapter) Import(ctx context.Context, in Input, options Options) (Impor
 }
 
 func parseMelaRecipe(data []byte, fallbackName string) (ImportedRecipe, error) {
-	var raw map[string]any
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := decodeNativeFields(data, jsonvalue.Float64Numbers)
+	if err != nil {
 		return ImportedRecipe{}, fmt.Errorf("decode Mela recipe: %w", err)
 	}
 
-	title := strings.TrimSpace(firstString(raw, "title"))
+	var item ImportedRecipe
+
+	title := strings.TrimSpace(item.firstString(raw, "title"))
 	if title == "" {
 		title = strings.TrimSuffix(filepath.Base(fallbackName), filepath.Ext(fallbackName))
 	}
 
-	sourceID := strings.TrimSpace(firstString(raw, "id"))
+	sourceID := strings.TrimSpace(item.firstString(raw, "id"))
 	if sourceID == "" {
 		sourceID = title
 	}
 
 	doc := sourceDoc("Mela", sourceID, title)
-	doc.Description = strings.TrimSpace(firstString(raw, "text"))
+	doc.Description = strings.TrimSpace(item.firstString(raw, "text"))
 
-	if yieldText := strings.TrimSpace(firstString(raw, "yield")); yieldText != "" {
+	if yieldText := strings.TrimSpace(item.firstString(raw, "yield")); yieldText != "" {
 		doc.Yields = []recipe.Yield{{Text: yieldText}}
 	}
 
-	if link := strings.TrimSpace(firstString(raw, "link")); link != "" {
+	if link := strings.TrimSpace(item.firstString(raw, "link")); link != "" {
 		if strings.HasPrefix(link, "http://") || strings.HasPrefix(link, "https://") {
 			doc.Source.URL = link
 		} else {
@@ -122,45 +127,43 @@ func parseMelaRecipe(data []byte, fallbackName string) (ImportedRecipe, error) {
 		}
 	}
 
-	setTimes(&doc, raw["prepTime"], raw["cookTime"], raw["totalTime"])
+	setTimes(&doc, raw["prepTime"].Native(), raw["cookTime"].Native(), raw["totalTime"].Native())
 
-	if ingText := firstString(raw, "ingredients"); ingText != "" {
+	if ingText := item.firstString(raw, "ingredients"); ingText != "" {
 		addNativeLines(&doc, splitHashGroups(ingText), ReadingLocale(doc))
 	}
 
-	if instText := firstString(raw, "instructions"); instText != "" {
+	if instText := item.firstString(raw, "instructions"); instText != "" {
 		addDirections(&doc, splitHashGroups(instText))
 	}
 
-	if notes := strings.TrimSpace(firstString(raw, "notes")); notes != "" {
+	if notes := strings.TrimSpace(item.firstString(raw, "notes")); notes != "" {
 		doc.Notes = append(doc.Notes, notes)
 	}
 
-	item := ImportedRecipe{
-		Document:  doc,
-		SourceKey: sourceID,
-	}
+	item.Document = doc
+	item.SourceKey = sourceID
 
-	if fav, ok := raw["favorite"].(bool); ok && fav {
+	if fav, ok := nativeField(&item, raw, "favorite", (*jsonvalue.Value).AsBool); ok {
 		item.LibraryMetadata.Favorite = &fav
 	}
 
-	for _, category := range stringSlice(raw["categories"]) {
+	for _, category := range item.stringList("categories", raw["categories"]) {
 		name := strings.TrimSpace(category)
 		if name != "" {
 			item.OrganizationMemberships = append(item.OrganizationMemberships, OrganizationMembership{Kind: "tag", SourceKey: strings.ToLower(name), Name: name})
 		}
 	}
 
-	if want, ok := raw["wantToCook"].(bool); ok && want {
+	if want, ok := nativeField(&item, raw, "wantToCook", (*jsonvalue.Value).AsBool); ok && want {
 		item.OrganizationMemberships = append(item.OrganizationMemberships, OrganizationMembership{Kind: "tag", SourceKey: "want-to-cook", Name: "Want to Cook"})
 	}
 
-	if nutrition := strings.TrimSpace(firstString(raw, "nutrition")); nutrition != "" {
+	if nutrition := strings.TrimSpace(item.firstString(raw, "nutrition")); nutrition != "" {
 		addUnsupported(&item, "nutrition", nutrition)
 	}
 
-	attachImages(&item, melaBase64Images(raw["images"]))
+	attachBase64Images(&item, raw["images"])
 
 	appendUnresolvedDiagnostic(&item)
 
@@ -191,17 +194,30 @@ func splitHashGroups(text string) []nativeLineGroup {
 	return groups.done()
 }
 
-func melaBase64Images(v any) []EmbeddedAsset {
-	rawList, ok := v.([]any)
+func attachBase64Images(item *ImportedRecipe, v *jsonvalue.Value) {
+	if v.Kind() == '"' {
+		v = jsonvalue.FromArray([]*jsonvalue.Value{v})
+	}
+
+	rawList, ok := v.AsArray()
 	if !ok {
-		return nil
+		if !absentNativeField(v) {
+			item.unreadable("images", "expected a list of images")
+		}
+
+		return
 	}
 
 	var assets []EmbeddedAsset
 
 	for i, entry := range rawList {
-		encoded, ok := entry.(string)
-		if !ok || strings.TrimSpace(encoded) == "" {
+		encoded, ok := entry.AsString()
+		if !ok {
+			item.unreadable("images", fmt.Sprintf("image %d is not encoded text", i+1))
+			continue
+		}
+
+		if strings.TrimSpace(encoded) == "" {
 			continue
 		}
 
@@ -211,6 +227,7 @@ func melaBase64Images(v any) []EmbeddedAsset {
 
 		decoded, err := base64.StdEncoding.DecodeString(strings.TrimSpace(encoded))
 		if err != nil || len(decoded) == 0 {
+			item.unreadable("images", fmt.Sprintf("image %d has invalid base64 data", i+1))
 			continue
 		}
 
@@ -218,5 +235,5 @@ func melaBase64Images(v any) []EmbeddedAsset {
 		assets = append(assets, embeddedAsset(id, "assets/"+id, decoded))
 	}
 
-	return assets
+	attachImages(item, assets)
 }

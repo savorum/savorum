@@ -660,7 +660,7 @@ func (p Projection) opaqueTree(path string, tree map[string]any) {
 	}
 
 	for name, value := range tree {
-		p.opaqueValue(fmt.Sprintf("%s[%s]", path, name), value)
+		p.opaqueValue(path+"["+strconv.Quote(name)+"]", value)
 	}
 }
 
@@ -673,7 +673,7 @@ func (p Projection) opaqueValue(path string, value any) {
 		}
 
 		for name, member := range typed {
-			p.opaqueValue(path+"."+name, member)
+			p.opaqueValue(path+"["+strconv.Quote(name)+"]", member)
 		}
 	case []any:
 		if len(typed) == 0 {

@@ -264,7 +264,7 @@ func TestCooklangArchiveFoldersAndPhotos(t *testing.T) {
 func TestCooklangPreservesReferenceNotesYAMLSequencesAndIndentedDashes(t *testing.T) {
 	t.Parallel()
 
-	raw := []byte("---\ntitle: Spiced Salt\ndescription: |\n  First line\n  ---\n  Second line\ncuisine:\n  - \"Indian, Kerala\"\n---\nSeason with @salt{1%tsp}(coarse).\n\nFinish with @&salt{}(finely ground).\n")
+	raw := []byte("---\ntitle: Spiced Salt\nauthor: [Ann, Jo]\nyield: 2026-12-08T10:15:30-07:00\ndescription: |\n  First line\n  ---\n  Second line\ncuisine:\n  - \"Indian, Kerala\"\n---\nSeason with @salt{1%tsp}(coarse).\n\nFinish with @&salt{}(finely ground).\n")
 
 	batch, err := importer.DefaultRegistry().Decode(raw, "spiced-salt.cook")
 	if err != nil {
@@ -272,6 +272,10 @@ func TestCooklangPreservesReferenceNotesYAMLSequencesAndIndentedDashes(t *testin
 	}
 
 	rec := batch.Recipes[0]
+	if len(rec.Document.Authors) != 2 || rec.Document.Authors[1].Name != "Jo" || len(rec.Document.Yields) != 1 || rec.Document.Yields[0].Text != "2026-12-08T10:15:30-07:00" {
+		t.Fatalf("authors=%+v yields=%+v", rec.Document.Authors, rec.Document.Yields)
+	}
+
 	if !strings.Contains(rec.Document.Description, "---") || !strings.Contains(rec.Document.Description, "Second line") {
 		t.Fatalf("description = %q", rec.Document.Description)
 	}
@@ -418,4 +422,39 @@ func TestRecipeKeeperImportRejectsHTMLBeyondTheNestingLimit(t *testing.T) {
 	if !errors.Is(err, boundedhtml.ErrLimit) {
 		t.Fatalf("RecipeKeeper import error = %v, want HTML resource limit", err)
 	}
+}
+
+func TestCroutonPartialOrderKeepsSourceOrder(t *testing.T) {
+	raw := []byte(`{"uuid":"test","name":"Soup","ingredients":[{"ingredient":"flour","quantity":{"amount":"1/2","quantityType":"CUP"}}],"steps":[{"order":2,"step":"First"},"Second",{"order":"unknown","step":"Third"}]}`)
+
+	batch, err := importer.DefaultRegistry().Decode(raw, "soup.crumb")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rec := batch.Recipes[0]
+
+	var steps []string
+
+	for _, section := range rec.Document.InstructionSections {
+		for _, step := range section.Steps {
+			steps = append(steps, step.Text)
+		}
+	}
+
+	if !slices.Equal(steps, []string{"First", "Second", "Third"}) {
+		t.Fatalf("steps = %q", steps)
+	}
+
+	if line := rec.Document.IngredientSections[0].Ingredients[0].SourceText; line != "1/2 cup flour" {
+		t.Fatalf("ingredient = %q", line)
+	}
+
+	for _, d := range rec.Diagnostics {
+		if d.Area == "order" && d.Code == "unsupported_field" {
+			return
+		}
+	}
+
+	t.Fatalf("missing order diagnostic in %+v", rec.Diagnostics)
 }

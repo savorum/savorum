@@ -127,7 +127,7 @@ func VerifyManagedGrant(raw string, p Provider, keys map[string]ed25519.PublicKe
 	}
 
 	header := token.Headers[0]
-	if kind, _ := header.ExtraHeaders[jose.HeaderType].(string); kind != ManagedGrantType {
+	if header.ExtraHeaders[jose.HeaderType] != ManagedGrantType {
 		return grant, identity.ErrCredentials
 	}
 

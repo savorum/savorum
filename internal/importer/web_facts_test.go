@@ -10,13 +10,13 @@ import (
 func TestSchemaOrgNutritionKeepsItsBasisAndWording(t *testing.T) {
 	t.Parallel()
 
-	unspecified := webNutrition(&webrecipe.Nutrition{Values: []webrecipe.NutrientValue{
+	unspecified := webNutrition([]webrecipe.Nutrition{{Values: []webrecipe.NutrientValue{
 		{Property: "calories", Text: "420 calories"},
 		{Property: "fatContent", Text: "about 12 g"},
 		{Property: "sugarContent", Text: "<1 g"},
 		{Property: "proteinContent", Text: "8-10g"},
 		{Property: "sodiumContent", Text: "300 kcal"},
-	}})
+	}}})
 	if len(unspecified) != 1 || unspecified[0].Basis.Kind != recipe.NutritionBasisUnspecified {
 		t.Fatalf("statement = %#v", unspecified)
 	}
@@ -42,7 +42,7 @@ func TestSchemaOrgNutritionKeepsItsBasisAndWording(t *testing.T) {
 		t.Fatalf("an energy unit on sodium was not kept as wording: %#v", nutrients[4])
 	}
 
-	serving := webNutrition(&webrecipe.Nutrition{ServingSize: "1 slice", Values: []webrecipe.NutrientValue{{Property: "calories", Text: "210"}}})
+	serving := webNutrition([]webrecipe.Nutrition{{ServingSize: "1 slice", Values: []webrecipe.NutrientValue{{Property: "calories", Text: "210"}}}})
 	if serving[0].Basis.Kind != recipe.NutritionBasisServing || serving[0].Basis.Text != "1 slice" || serving[0].Nutrients[0].Unit != "" {
 		t.Fatalf("serving statement = %#v", serving[0])
 	}
@@ -58,5 +58,19 @@ func TestSuitableForDietBecomesAuthoredClaims(t *testing.T) {
 
 	if claims[1].Diet != "" || claims[1].Text != "PaleoDiet" {
 		t.Fatalf("an unknown diet gained a subject: %#v", claims[1])
+	}
+}
+
+func TestWebRecipeRetainsReferencedNutritionStatements(t *testing.T) {
+	body := `{"@context":"https://schema.org","@graph":[{"@type":"Recipe","name":"Soup","recipeIngredient":["salt"],"recipeInstructions":"Cook.","nutrition":[null,{"@id":"#cup"},{"@id":"#bowl"}]},{"@id":"#cup","@type":"NutritionInformation","servingSize":"1 cup","calories":"100 kcal"},{"@id":"#bowl","@type":"NutritionInformation","servingSize":"1 bowl","calories":"200 kcal"}]}`
+
+	batch, err := DecodeWebRecipe([]byte(body), "application/ld+json", "https://example.test/soup")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	facts := batch.Recipes[0].Document.Nutrition
+	if len(facts) != 2 || facts[0].Basis.Text != "1 cup" || facts[1].Basis.Text != "1 bowl" {
+		t.Fatalf("nutrition = %+v", facts)
 	}
 }

@@ -64,6 +64,8 @@ var packages = map[string]layer{
 	"bookcodec/v1":                   model,
 	"buildinfo":                      model,
 	"contextio":                      model,
+	"jsonvalue":                      model,
+	"contextkey":                     model,
 	"configuration":                  model,
 	"devtools/codegen":               model,
 	"devtools/corpuscheck":           model,

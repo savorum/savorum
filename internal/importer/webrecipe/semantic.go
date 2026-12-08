@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/savorum/savorum/internal/jsonvalue"
+
 	"github.com/savorum/savorum/internal/recipetext"
 	"golang.org/x/net/html"
 )
@@ -108,7 +110,7 @@ func (d *document) semanticRecipe(recipeName string) (*Recipe, error) {
 	} else {
 		result = d.semanticMetadata(candidates[0].title)
 		if len(candidates) == 1 {
-			result.Yields = normalizeYields(candidates[0].yield)
+			result.Yields = normalizeYields(jsonvalue.FromString(candidates[0].yield))
 		}
 	}
 
@@ -146,7 +148,7 @@ func (d *document) articleFields(c *semanticCandidate, name string) *Recipe {
 
 	result.scopedFields = true
 	if len(result.Yields) == 0 {
-		result.Yields = normalizeYields(c.yield)
+		result.Yields = normalizeYields(jsonvalue.FromString(c.yield))
 	}
 
 	return result
@@ -255,7 +257,7 @@ func (d *document) semanticReading(chosen *semanticCandidate) *Recipe {
 
 	result.ExtractionMethod = "semantic-html"
 	if len(result.Yields) == 0 {
-		result.Yields = normalizeYields(chosen.yield)
+		result.Yields = normalizeYields(jsonvalue.FromString(chosen.yield))
 	}
 
 	result.IngredientGroups = chosen.groups

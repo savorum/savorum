@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"os"
 	"path/filepath"
 	"syscall"
 
@@ -54,12 +53,12 @@ func ReadDiskCapacity(ctx context.Context, databasePath, mount string, probe fun
 
 // ProbeFilesystem rejects links and optionally requires a filesystem separate from root.
 func ProbeFilesystem(dataDirectory string, distinct bool) (uint64, error) {
-	info, err := os.Lstat(dataDirectory)
-	if err != nil {
+	var dataStat syscall.Stat_t
+	if err := syscall.Lstat(dataDirectory, &dataStat); err != nil {
 		return 0, fmt.Errorf("inspect selected data directory: %w", err)
 	}
 
-	if !info.IsDir() {
+	if dataStat.Mode&syscall.S_IFMT != syscall.S_IFDIR {
 		return 0, errors.New("selected data path must be a directory")
 	}
 
@@ -73,15 +72,12 @@ func ProbeFilesystem(dataDirectory string, distinct bool) (uint64, error) {
 		return 0, errors.New("filesystem directory cannot traverse symlinks")
 	}
 
-	rootInfo, err := os.Lstat("/")
-	if err != nil {
+	var rootStat syscall.Stat_t
+	if err := syscall.Lstat("/", &rootStat); err != nil {
 		return 0, fmt.Errorf("inspect root filesystem: %w", err)
 	}
 
-	dataStat, dataOK := info.Sys().(*syscall.Stat_t)
-
-	rootStat, rootOK := rootInfo.Sys().(*syscall.Stat_t)
-	if !dataOK || !rootOK || distinct && dataStat.Dev == rootStat.Dev {
+	if distinct && dataStat.Dev == rootStat.Dev {
 		return 0, errors.New("selected data directory is not a distinct mounted filesystem")
 	}
 

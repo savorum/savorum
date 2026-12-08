@@ -54,7 +54,7 @@ type createTranslationInput struct {
 	Body RecipeDocument
 }
 
-func registerTranslations(api huma.API, service TranslationService) {
+func registerTranslations(api *retryAPI, service TranslationService) {
 	huma.Register(api, huma.Operation{
 		OperationID: "list-recipe-translations", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead),
 		Method:      http.MethodGet,
@@ -140,15 +140,10 @@ func registerTranslations(api huma.API, service TranslationService) {
 		MaxBodyBytes:    16 * 1024 * 1024,
 		BodyReadTimeout: 15 * time.Second,
 	}, func(ctx context.Context, input *createTranslationInput) (*locatedOutput[LibraryEntry], error) {
-		entry, err := retryCreate(ctx, api, "create-recipe-translation", input, func(work context.Context) (library.Entry, error) {
+		entry, err := retryCreate(ctx, api, "create-recipe-translation", input.ID, input, func(work context.Context) (library.Entry, error) {
 			return service.CreateTranslation(work, library.EntryID(input.ID), toDomain(input.Body))
 		}, func(work context.Context, id string) (library.Entry, error) {
-			configured, ok := api.(*retryAPI)
-			if !ok {
-				return library.Entry{}, library.ErrNotFound
-			}
-
-			return configured.recipes.Get(work, library.EntryID(id))
+			return api.recipes.Get(work, library.EntryID(id))
 		})
 		if err != nil {
 			return nil, mapError(err)

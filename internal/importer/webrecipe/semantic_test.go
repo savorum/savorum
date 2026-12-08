@@ -1,6 +1,7 @@
 package webrecipe
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -9,7 +10,7 @@ import (
 const semanticFixture = `<html lang="en"><head><link rel="canonical" href="https://example.test/broth">
 <script type="application/ld+json">{"@type":"Article","headline":"Pantry broth",
 "url":"https://example.test/broth","description":"An invented broth.","author":"Avery Cook",
-"datePublished":"2025-02-03","image":{"@type":"ImageObject","url":"/broth.jpg","creditText":"Avery Cook"},
+"datePublished":"2025-02-03","image":{"@type":"ImageObject","url":[{"@id":"broth.jpg"},"second.jpg"],"creditText":"Avery Cook"},
 "recipeYield":"99 portions","totalTime":"PT99H","nutrition":{"calories":"999"}}</script></head>
 <body><nav><p>Ingredients</p><ul><li>20 unrelated links</li></ul></nav><main><article>
 <header><h1>Pantry broth</h1></header><p>A story mentions four hours and ten servings.</p>
@@ -42,11 +43,11 @@ func TestSemanticArticleKeepsDOMGroupsAndStepOwnership(t *testing.T) {
 		t.Fatalf("step link = %q", steps[1].Text)
 	}
 
-	if result.Authors[0].Name != "Avery Cook" || result.Published != "2025-02-03" || result.Description != "An invented broth." || result.Images[0] != "https://example.test/broth.jpg" {
+	if result.Authors[0].Name != "Avery Cook" || result.Published != "2025-02-03" || result.Description != "An invented broth." || !slices.Equal(result.Images, []string{"https://example.test/broth.jpg", "https://example.test/second.jpg"}) {
 		t.Fatalf("metadata = %+v", result)
 	}
 
-	if len(result.Yields) != 0 || result.Nutrition != nil || result.Times.Total != "" || result.ImageProvenance[result.Images[0]].Credit != "Avery Cook" {
+	if len(result.Yields) != 0 || result.Nutrition != nil || result.Times.Total != "" || result.ImageProvenance[result.Images[1]].Credit != "Avery Cook" {
 		t.Fatalf("unsupported metadata or missing image provenance = %+v", result)
 	}
 }

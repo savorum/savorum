@@ -154,7 +154,7 @@ func TestFeedSkipsItsOwnPermalinkAndFollowsRecipe(t *testing.T) {
 
 		return webrecipe.Load([]byte(`{"@type":"Recipe","name":"Soup","recipeIngredient":["water"],"recipeInstructions":["Boil."]}`), "application/ld+json", target), nil
 	})
-	if err != nil || !captionComplete(batch) || calls != 1 || batch.Recipes[0].ImporterMetadata["shared_from"] != address {
+	if err != nil || !captionComplete(batch) || calls != 1 || batch.Recipes[0].ReviewSource.SharedFrom != address {
 		t.Fatalf("linked feed: %+v %v", batch, err)
 	}
 }
@@ -184,8 +184,7 @@ func TestPublicSocialCaptionImport(t *testing.T) {
 				t.Fatalf("recipe contents = %#v", item.Document)
 			}
 
-			sourceText, ok := item.ImporterMetadata["source_text"].(string)
-			if !ok || !strings.Contains(sourceText, caption) {
+			if item.ReviewSource == nil || !strings.Contains(item.ReviewSource.Text, caption) {
 				t.Fatal("caption lost")
 			}
 
@@ -298,7 +297,7 @@ func TestSocialDraftKeepsAuthoredTextWithoutGuessingStructure(t *testing.T) {
 		}
 
 		item := batch.Recipes[0]
-		if len(item.Document.IngredientSections) != 0 || len(item.Document.InstructionSections) != 0 || item.Document.Notes[0] != caption || item.ImporterMetadata["source_text"] != caption {
+		if len(item.Document.IngredientSections) != 0 || len(item.Document.InstructionSections) != 0 || item.Document.Notes[0] != caption || item.ReviewSource.Text != caption {
 			t.Fatalf("caption structure guessed or lost: %#v", item)
 		}
 
@@ -410,7 +409,7 @@ func TestSocialDraftRecognizesExplicitLocalizedHeadings(t *testing.T) {
 		}
 
 		item := batch.Recipes[0]
-		if len(item.Document.IngredientSections) != 1 || len(item.Document.IngredientSections[0].Ingredients) != 1 || len(item.Document.InstructionSections) != 1 || len(item.Document.InstructionSections[0].Steps) != 1 || item.ImporterMetadata["source_text"] != caption {
+		if len(item.Document.IngredientSections) != 1 || len(item.Document.IngredientSections[0].Ingredients) != 1 || len(item.Document.InstructionSections) != 1 || len(item.Document.InstructionSections[0].Steps) != 1 || item.ReviewSource.Text != caption {
 			t.Fatalf("localized caption changed: %+v", item)
 		}
 	}

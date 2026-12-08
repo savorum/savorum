@@ -19,6 +19,8 @@ import (
 
 type recipeKeeperAdapter struct{}
 
+func (a recipeKeeperAdapter) AvailableFormat() (Format, bool) { return a.Format(), true }
+
 func (recipeKeeperAdapter) Format() Format {
 	return Format{
 		InputKinds: []string{"file"},

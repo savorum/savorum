@@ -33,7 +33,6 @@ const (
 	problemPasskeysUnavailable                  problemKind = "passkeys-unavailable"
 	problemPublicURLUnavailable                 problemKind = "public-url-unavailable"
 	problemRecentAuthenticationRequired         problemKind = "recent-authentication-required"
-	problemRecoveryUnavailable                  problemKind = "recovery-unavailable"
 	problemSessionUnavailable                   problemKind = "session-unavailable"
 	problemTokenScopeRequired                   problemKind = "token-scope-required"
 	problemTokensUnavailable                    problemKind = "tokens-unavailable"

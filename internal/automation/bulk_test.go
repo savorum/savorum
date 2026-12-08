@@ -12,7 +12,6 @@ import (
 )
 
 type bulkLibrary struct {
-	automation.Library
 	err          error
 	calls        int
 	organization library.Organization
@@ -35,6 +34,18 @@ func (f *bulkLibrary) ReplaceOrganization(_ context.Context, _ string, revision 
 	value.Revision = revision + 1
 
 	return value, f.err
+}
+
+func (*bulkLibrary) Trash(context.Context, library.EntryID, uint64) (library.Entry, error) {
+	panic("unexpected Trash call")
+}
+
+func (*bulkLibrary) Restore(context.Context, library.EntryID, uint64) (library.Entry, error) {
+	panic("unexpected Restore call")
+}
+
+func (*bulkLibrary) GetBook(context.Context, string) (library.Book, error) {
+	panic("unexpected GetBook call")
 }
 
 func TestBulkValidationRejectsAmbiguousRequests(t *testing.T) {

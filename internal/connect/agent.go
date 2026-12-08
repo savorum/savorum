@@ -126,8 +126,6 @@ func (a Agent) Run(ctx context.Context) error {
 
 	var challengeListener *agentListener
 
-	var live sync.Map
-
 	proxy := httputil.ReverseProxy{Rewrite: func(pr *httputil.ProxyRequest) {
 		pr.Out.URL.Scheme = "http"
 		pr.Out.URL.Host = local.Host
@@ -190,7 +188,7 @@ func (a Agent) Run(ctx context.Context) error {
 
 	for range 4 {
 		workers.Go(func() {
-			results <- a.poll(ctx, client, relay, base, runID, config, listener, challengeListener, &live, attachments)
+			results <- a.poll(ctx, client, relay, base, runID, config, listener, challengeListener, attachments)
 		})
 	}
 
@@ -207,13 +205,6 @@ func (a Agent) Run(ctx context.Context) error {
 		_ = challengeListener.Close()
 	}
 
-	live.Range(func(key, _ any) bool {
-		if conn, ok := key.(net.Conn); ok {
-			_ = conn.Close()
-		}
-
-		return true
-	})
 	workers.Wait()
 
 	_ = server.Close()
@@ -384,7 +375,7 @@ func (a Agent) certificateConfig(host string) (*tls.Config, http.Handler, error)
 	return &tls.Config{GetCertificate: manager.GetCertificate}, manager.HTTPHandler(http.NotFoundHandler()), nil
 }
 
-func (a Agent) poll(ctx context.Context, client *http.Client, relay *url.URL, base, runID string, config *tls.Config, listener, challengeListener *agentListener, live *sync.Map, attachments chan struct{}) error {
+func (a Agent) poll(ctx context.Context, client *http.Client, relay *url.URL, base, runID string, config *tls.Config, listener, challengeListener *agentListener, attachments chan struct{}) error {
 	var tunnels sync.WaitGroup
 	defer tunnels.Wait()
 
@@ -456,14 +447,14 @@ func (a Agent) poll(ctx context.Context, client *http.Client, relay *url.URL, ba
 
 		tunnels.Go(func() {
 			release := sync.OnceFunc(func() { <-attachments })
-			a.attach(ctx, relay, base, runID, work, config, listener, challengeListener, live, release)
+			a.attach(ctx, relay, base, runID, work, config, listener, challengeListener, release)
 		})
 	}
 
 	return nil
 }
 
-func (a Agent) attach(ctx context.Context, relay *url.URL, base, runID string, work assignment, config *tls.Config, listener, challengeListener *agentListener, live *sync.Map, release func()) {
+func (a Agent) attach(ctx context.Context, relay *url.URL, base, runID string, work assignment, config *tls.Config, listener, challengeListener *agentListener, release func()) {
 	submitted := false
 	defer func() {
 		if !submitted {
@@ -517,8 +508,7 @@ func (a Agent) attach(ctx context.Context, relay *url.URL, base, runID string, w
 
 	_ = conn.SetDeadline(time.Time{})
 
-	tracked := &trackedConn{Conn: conn, onClose: func() { live.Delete(conn); release() }}
-	live.Store(conn, struct{}{})
+	tracked := &trackedConn{Conn: conn, onClose: release}
 	tracked.bindContext(ctx)
 
 	upstream := net.Conn(&clientAddressConn{Conn: &bufferedConn{Conn: tracked, reader: reader}, address: net.TCPAddrFromAddrPort(clientAddress)})

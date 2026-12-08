@@ -4,13 +4,15 @@ import (
 	"net/url"
 	"sort"
 	"strings"
+
+	"github.com/savorum/savorum/internal/jsonvalue"
 )
 
 // candidate is one Recipe object found on a page, together with what is known
 // about where it sat. Position is kept so that ties break deterministically in
 // document order rather than by map iteration.
 type candidate struct {
-	node       map[string]any
+	node       jsonvalue.Object
 	position   int
 	mainEntity bool
 	score      int
@@ -29,7 +31,7 @@ func (d *document) candidates() []candidate {
 			continue
 		}
 
-		walkObjects(item.value, func(object map[string]any, parentKey string, parentTypes []string) {
+		walkObjects(item.value, func(object jsonvalue.Object, parentKey string, parentTypes []string) {
 			if !hasType(object["@type"], "Recipe") {
 				return
 			}
@@ -83,7 +85,7 @@ func isMainEntity(parentKey string, parentTypes []string) bool {
 	return false
 }
 
-func identityKey(object map[string]any) string {
+func identityKey(object jsonvalue.Object) string {
 	if id := firstString(object["@id"]); id != "" {
 		return "id:" + id
 	}
@@ -172,13 +174,13 @@ func scoreCandidate(item *candidate, pageURL, canonical, heading string) {
 	item.reason = strings.Join(reasons, ", ")
 }
 
-func candidateURLMatches(value any, pageURL, canonical string) bool {
+func candidateURLMatches(value *jsonvalue.Value, pageURL, canonical string) bool {
 	address := normalizeURL(firstString(value))
 
 	return address != "" && (address == pageURL || canonical != "" && address == canonical)
 }
 
-func candidateTitleMatches(value any, heading string) bool {
+func candidateTitleMatches(value *jsonvalue.Value, heading string) bool {
 	name := normalizeTitle(firstString(value))
 
 	return heading != "" && name != "" && (name == heading || strings.Contains(heading, name))
@@ -200,7 +202,7 @@ func (d *document) warnAboutRunnerUp(winner, runnerUp candidate) {
 	d.warn("multiple-recipes", "This page carries more than one recipe. Savorum imported “"+name+"” because "+winner.reason+".")
 }
 
-func recipeIngredients(node map[string]any) any {
+func recipeIngredients(node jsonvalue.Object) *jsonvalue.Value {
 	if value := node["recipeIngredient"]; countMembers(value) > 0 {
 		return value
 	}
@@ -208,33 +210,36 @@ func recipeIngredients(node map[string]any) any {
 	return node["ingredients"]
 }
 
-func recipeContent(node map[string]any) int {
+func recipeContent(node jsonvalue.Object) int {
 	return countMembers(recipeIngredients(node)) + countMembers(node["recipeInstructions"])
 }
 
-func usableNode(node map[string]any) bool {
+func usableNode(node jsonvalue.Object) bool {
 	return firstString(node["name"]) != "" &&
 		(countMembers(recipeIngredients(node)) > 0 || countMembers(node["recipeInstructions"]) > 0)
 }
 
-func countMembers(value any) int {
-	switch typed := value.(type) {
-	case nil:
+func countMembers(value *jsonvalue.Value) int {
+	switch {
+	case value.IsNull():
 		return 0
-	case string:
+	case value.IsText():
+		typed := value.Text
 		if strings.TrimSpace(typed) == "" {
 			return 0
 		}
 
 		return 1
-	case []any:
+	case value.IsArray():
+		typed := value.Elements
+
 		total := 0
 		for _, item := range typed {
 			total += countMembers(item)
 		}
 
 		return total
-	case map[string]any:
+	case value.IsNumber() || value.IsObject():
 		return 1
 	}
 

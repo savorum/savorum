@@ -196,15 +196,13 @@ func suggestSpecMatches(keys map[string]json.RawMessage, wanted string) []string
 }
 
 func (h *Handler) serveMCP(w http.ResponseWriter, r *http.Request, origin string) {
-	store, ok := h.store.(tokenRepository)
-
 	auth := r.Header.Get("Authorization")
-	if !ok || !strings.HasPrefix(auth, "Bearer ") {
+	if !strings.HasPrefix(auth, "Bearer ") {
 		mcpChallenge(w, origin)
 		return
 	}
 
-	if _, token, err := store.ResolvePersonalToken(r.Context(), strings.TrimPrefix(auth, "Bearer ")); err != nil || token.Audience != "" && token.Audience != origin+"/mcp" {
+	if _, token, err := h.store.ResolvePersonalToken(r.Context(), strings.TrimPrefix(auth, "Bearer ")); err != nil || token.Audience != "" && token.Audience != origin+"/mcp" {
 		mcpChallenge(w, origin)
 		return
 	}

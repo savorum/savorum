@@ -257,10 +257,6 @@ func registerAssets(api huma.API, references AssetReferenceService, service Asse
 
 		return &headers, nil
 	})
-
-	if books, ok := references.(OrganizationService); ok {
-		registerBookAssets(api, books, service)
-	}
 }
 
 func registerRecipeSources(api huma.API, sources SourceAttachmentService, service AssetService) {
@@ -378,7 +374,7 @@ func authorizeRecipeAsset(ctx context.Context, service AssetReferenceService, re
 	return problem(http.StatusNotFound, "asset-not-found", "The requested asset is not referenced by an accessible recipe")
 }
 
-func registerBookAssets(api huma.API, books OrganizationService, service AssetService) {
+func registerBookAssets(api huma.API, books *library.Service, service AssetService) {
 	huma.Register(api, huma.Operation{
 		OperationID: "get-book-asset", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/books/{book_id}/assets/{id}",
 		Summary: "Get a book asset", Tags: []string{"Assets"},
@@ -504,7 +500,7 @@ func derivativeResponse(value []byte, etag string) *huma.StreamResponse {
 	}}
 }
 
-func authorizeBookAsset(ctx context.Context, service OrganizationService, bookID, assetID string) error {
+func authorizeBookAsset(ctx context.Context, service *library.Service, bookID, assetID string) error {
 	book, err := service.GetBook(ctx, bookID)
 	if err != nil && !errors.Is(err, library.ErrNotFound) {
 		return mapError(err)

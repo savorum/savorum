@@ -95,7 +95,7 @@ func (h *Handler) failAfter(w http.ResponseWriter, r *http.Request, t transactio
 		return
 	}
 
-	if err := h.recordFailure(r); err != nil {
+	if err := h.store.RecordAuthenticationFailure(r.Context()); err != nil {
 		httpsecurity.WriteProblem(w, http.StatusInternalServerError, "authentication-unavailable", "authentication-unavailable")
 		return
 	}

@@ -10,9 +10,8 @@ import (
 
 type route struct {
 	routecatalog.Route
-	serve     func(*Handler, http.ResponseWriter, *http.Request)
-	available func(*Handler) bool
-	describe  func(*huma.OpenAPI) *huma.Operation
+	serve    func(*Handler, http.ResponseWriter, *http.Request)
+	describe func(*huma.OpenAPI) *huma.Operation
 }
 
 func routes() []route {
@@ -21,10 +20,6 @@ func routes() []route {
 
 func (h *Handler) registerRoutes() {
 	for _, route := range routes() {
-		if route.available != nil && !route.available(h) {
-			continue
-		}
-
 		h.routes.Register(route.Route, func(w http.ResponseWriter, r *http.Request) { route.serve(h, w, r) })
 	}
 }

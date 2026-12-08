@@ -13,7 +13,9 @@ import (
 
 type availableOCR struct{}
 
-func (availableOCR) Extract(context.Context, string, []byte) (string, error) { return "", nil }
+func (availableOCR) ExtractDetailed(context.Context, string, []byte, string) (ocrExtraction, error) {
+	return ocrExtraction{}, nil
+}
 
 func TestDocumentRuntimeAvailability(t *testing.T) {
 	allImageExts := append([]string(nil), documentImageExtensions...)

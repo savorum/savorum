@@ -262,3 +262,27 @@ func TestRecognizeImageRetriesWhenUprightProducesNoText(t *testing.T) {
 		t.Fatalf("rotated boxes = %+v, want ABCDEFGH", boxes)
 	}
 }
+
+func TestLoadImageKeepsStraightColorAcrossPNGBitDepths(t *testing.T) {
+	narrow := image.NewNRGBA(image.Rect(0, 0, 1, 1))
+	wide := image.NewNRGBA64(narrow.Bounds())
+	narrow.SetNRGBA(0, 0, color.NRGBA{R: 255, A: 128})
+	wide.SetNRGBA64(0, 0, color.NRGBA64{R: 65535, A: 0x8080})
+
+	for _, src := range []image.Image{narrow, wide} {
+		var data bytes.Buffer
+		if err := png.Encode(&data, src); err != nil {
+			t.Fatal(err)
+		}
+
+		path := filepath.Join(t.TempDir(), "scan.png")
+		if err := os.WriteFile(path, data.Bytes(), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		got, err := LoadImage(path, 10)
+		if err != nil || !slices.Equal(got.Pix, []byte{0, 0, 255}) {
+			t.Fatalf("BGR=%v err=%v", got, err)
+		}
+	}
+}

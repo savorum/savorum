@@ -2,21 +2,18 @@ package webrecipe
 
 import (
 	"cmp"
-	"maps"
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/savorum/savorum/internal/jsonvalue"
 )
 
 func (d *document) semanticMetadata(title string) *Recipe {
 	metadata := d.semanticArticle(title)
-	metadata["name"] = title
+	metadata["name"] = jsonvalue.FromString(title)
 
-	if image, found := metadata["image"]; found {
-		metadata["image"] = d.resolveImageAddresses(image)
-	}
-
-	result, _ := d.normalize(candidate{node: metadata})
+	result := d.recipeMetadata(metadata)
 
 	result.MetadataSource = "page"
 	if len(metadata) > 1 {
@@ -31,52 +28,10 @@ func (d *document) semanticMetadata(title string) *Recipe {
 		result.Description = d.semanticMetaValue("description", "og:description")
 	}
 
-	for index, address := range result.Images {
-		resolved := pageImageURL(address, d.page.URL)
-		if provenance, exists := result.ImageProvenance[address]; exists && resolved != address {
-			result.ImageProvenance[resolved] = provenance
-			delete(result.ImageProvenance, address)
-		}
-
-		result.Images[index] = resolved
-	}
-
-	result.Images = trimmedList(result.Images)
 	result.Published = semanticArticleDate(result.Published)
 	result.Modified = semanticArticleDate(result.Modified)
 
 	return result
-}
-
-// resolveImageAddresses makes the addresses in an image property absolute
-// against the page, because normalization keeps only addresses that already
-// are.
-func (d *document) resolveImageAddresses(value any) any {
-	switch typed := value.(type) {
-	case string:
-		if resolved := pageImageURL(typed, d.page.URL); resolved != "" {
-			return resolved
-		}
-	case []any:
-		resolved := make([]any, len(typed))
-		for index, item := range typed {
-			resolved[index] = d.resolveImageAddresses(item)
-		}
-
-		return resolved
-	case map[string]any:
-		resolved := maps.Clone(typed)
-
-		for _, key := range []string{"url", "contentUrl"} {
-			if address, ok := resolved[key].(string); ok {
-				resolved[key] = d.resolveImageAddresses(address)
-			}
-		}
-
-		return resolved
-	}
-
-	return value
 }
 
 func semanticArticleDate(stated string) string {
@@ -87,11 +42,11 @@ func semanticArticleDate(stated string) string {
 	return stated
 }
 
-func (d *document) semanticArticle(title string) map[string]any {
-	var found []map[string]any
+func (d *document) semanticArticle(title string) jsonvalue.Object {
+	var found []jsonvalue.Object
 
 	for _, block := range d.blocks {
-		walkObjects(block.value, func(object map[string]any, _ string, _ []string) {
+		walkObjects(block.value, func(object jsonvalue.Object, _ string, _ []string) {
 			if !hasType(object["@type"], "Article") && !hasType(object["@type"], "BlogPosting") && !hasType(object["@type"], "NewsArticle") {
 				return
 			}
@@ -118,7 +73,7 @@ func (d *document) semanticArticle(title string) map[string]any {
 		})
 	}
 
-	metadata := map[string]any{}
+	metadata := jsonvalue.Object{}
 	if len(found) != 1 {
 		return metadata
 	}
@@ -152,7 +107,7 @@ func (d *document) pageAuthors(title string) []Author {
 		return authors
 	}
 
-	if authors := d.normalizeAuthors(d.semanticMetaValue("author")); len(authors) > 0 {
+	if authors := d.normalizeAuthors(jsonvalue.FromString(d.semanticMetaValue("author"))); len(authors) > 0 {
 		return authors
 	}
 
@@ -167,7 +122,7 @@ func (d *document) pageAuthors(title string) []Author {
 	}
 
 	if len(names) == 1 {
-		return d.normalizeAuthors(names[0])
+		return d.normalizeAuthors(jsonvalue.FromString(names[0]))
 	}
 
 	return nil

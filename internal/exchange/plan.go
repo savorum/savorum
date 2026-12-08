@@ -116,13 +116,6 @@ func (s *Service) PlanPreviewImportWithOptions(ctx context.Context, previewID st
 		return ImportPlan{}, err
 	}
 
-	if len(options.RetainSourceItemIDs) > 0 {
-		if _, ok := s.library.(atomicSourceLibrary); !ok {
-			s.releasePreviewClaim(previewID, claim.session)
-			return ImportPlan{}, fmt.Errorf("retain import source: library does not support atomic source attachments")
-		}
-	}
-
 	plan, formats, filenames, staged, err := buildImportPlan(claim, options, resolved)
 	if err != nil {
 		s.releasePreviewClaim(previewID, claim.session)

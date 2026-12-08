@@ -27,8 +27,8 @@ type RecipeSnapshot struct {
 // the moment revisions are frozen, and the order it returns is the order the
 // document is composed in.
 type PrintSource interface {
-	// Title names the artifact the source produces.
-	Title() string
+	// Metadata describes the resolved source and any book sections.
+	Metadata() (SourceIdentity, *PrintBook)
 	// Resolve fails without reading recipes when the source holds more than
 	// maximum.
 	Resolve(ctx context.Context, maximum int) ([]RecipeSnapshot, error)
@@ -41,10 +41,6 @@ type SourceIdentity struct {
 	ID       string `json:"id,omitempty"`
 	Revision uint64 `json:"revision,omitempty"`
 	Title    string `json:"title"`
-}
-
-type identifiedPrintSource interface {
-	Identity() SourceIdentity
 }
 
 // RecipeLibrary is the reading half of the library the print service needs.
@@ -75,9 +71,8 @@ func NewSelectionSource(reader RecipeLibrary, ids []library.EntryID) PrintSource
 	return &recipeSelectionSource{library: reader, entryIDs: ids, title: "Recipes"}
 }
 
-func (s *recipeSelectionSource) Title() string { return s.title }
-func (s *recipeSelectionSource) Identity() SourceIdentity {
-	return SourceIdentity{Kind: "selection", Title: s.title}
+func (s *recipeSelectionSource) Metadata() (SourceIdentity, *PrintBook) {
+	return SourceIdentity{Kind: "selection", Title: s.title}, nil
 }
 
 func (s *recipeSelectionSource) Resolve(ctx context.Context, maximum int) ([]RecipeSnapshot, error) {
@@ -101,10 +96,6 @@ func (s *recipeSelectionSource) Resolve(ctx context.Context, maximum int) ([]Rec
 	return snapshots, nil
 }
 
-type bookPrintSource interface {
-	BookMeta() *PrintBook
-}
-
 type bookSource struct {
 	library     RecipeLibrary
 	books       BookLibrary
@@ -122,13 +113,8 @@ func NewBookSource(reader RecipeLibrary, books BookLibrary, bookID string) Print
 	return &bookSource{library: reader, books: books, bookID: bookID}
 }
 
-func (s *bookSource) Title() string { return s.title }
-func (s *bookSource) Identity() SourceIdentity {
-	return SourceIdentity{Kind: "book", ID: s.bookID, Revision: s.revision, Title: s.title}
-}
-
-func (s *bookSource) BookMeta() *PrintBook {
-	return &PrintBook{
+func (s *bookSource) Metadata() (SourceIdentity, *PrintBook) {
+	return SourceIdentity{Kind: "book", ID: s.bookID, Revision: s.revision, Title: s.title}, &PrintBook{
 		Title:        s.title,
 		Description:  s.description,
 		CoverAssetID: s.cover,

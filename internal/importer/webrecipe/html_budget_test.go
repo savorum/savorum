@@ -89,7 +89,7 @@ func TestHTMLBuilderNavigationPreservesRecipe(t *testing.T) {
 			t.Fatalf("recipe missing: %+v", doc.blocks)
 		}
 
-		recipe, ok := doc.blocks[0].value.(map[string]any)
+		recipe, ok := doc.blocks[0].value.AsObject()
 		if !ok || firstString(recipe["name"]) != "Soup" {
 			t.Fatalf("recipe missing: %+v", doc.blocks)
 		}
