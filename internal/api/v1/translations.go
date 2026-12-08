@@ -37,10 +37,6 @@ type TranslationRendition struct {
 	Linked   bool   `json:"linked" doc:"One of the two recipes names the other, so the relationship can be removed from either"`
 }
 
-type translationsOutput struct {
-	Body RecipeTranslations
-}
-
 type linkTranslationInput struct {
 	ID   string `path:"id" doc:"Library entry identifier"`
 	Body struct {
@@ -69,10 +65,6 @@ type draftTranslationInput struct {
 	}
 }
 
-type draftTranslationOutput struct {
-	Body RecipeDocument
-}
-
 type createTranslationInput struct {
 	ID   string `path:"id" doc:"Library entry identifier of the recipe being translated"`
 	Body RecipeDocument
@@ -87,13 +79,13 @@ func registerTranslations(api huma.API, service TranslationService) {
 		Description: "Renditions are separate recipes, each with its own address. Opening one never redirects to another.",
 		Tags:        []string{"Recipes"},
 		Errors:      []int{http.StatusNotFound},
-	}, func(ctx context.Context, input *getRecipeInput) (*translationsOutput, error) {
+	}, func(ctx context.Context, input *getRecipeInput) (*bodyEnvelope[RecipeTranslations], error) {
 		set, err := service.Translations(ctx, library.EntryID(input.ID))
 		if err != nil {
 			return nil, mapError(err)
 		}
 
-		output := &translationsOutput{}
+		output := &bodyEnvelope[RecipeTranslations]{}
 		output.Body.Original = string(set.Original)
 		output.Body.Renditions = make([]TranslationRendition, len(set.Renditions))
 
@@ -154,7 +146,7 @@ func registerTranslations(api huma.API, service TranslationService) {
 		Description: "Returns an unsaved document for a new rendition. Nothing is stored. The title is the source recipe's when the request gives none. Copied content is ordinary text with no binding to this recipe.",
 		Tags:        []string{"Recipes"},
 		Errors:      []int{http.StatusNotFound, http.StatusUnprocessableEntity},
-	}, func(ctx context.Context, input *draftTranslationInput) (*draftTranslationOutput, error) {
+	}, func(ctx context.Context, input *draftTranslationInput) (*bodyEnvelope[RecipeDocument], error) {
 		document, err := service.DraftTranslation(ctx, library.EntryID(input.ID), library.TranslationDraft{
 			Language: input.Body.Language, Title: input.Body.Title, CopyContent: input.Body.CopyContent,
 		})
@@ -162,7 +154,7 @@ func registerTranslations(api huma.API, service TranslationService) {
 			return nil, mapError(err)
 		}
 
-		return &draftTranslationOutput{Body: fromDomain(document)}, nil
+		return &bodyEnvelope[RecipeDocument]{Body: fromDomain(document)}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -202,10 +194,7 @@ func registerTranslations(api huma.API, service TranslationService) {
 func changedEntries(entries []library.Entry) *changedEntriesOutput {
 	output := &changedEntriesOutput{}
 
-	output.Body.Items = make([]LibraryEntry, len(entries))
-	for index, entry := range entries {
-		output.Body.Items[index] = fromLibrary(entry)
-	}
+	output.Body.Items = mapItems(entries, fromLibrary)
 
 	return output
 }

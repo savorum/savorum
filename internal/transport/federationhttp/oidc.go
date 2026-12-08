@@ -52,7 +52,7 @@ func (h *Handler) oidcBegin(w http.ResponseWriter, r *http.Request, p federation
 		return
 	}
 
-	writeJSON(w, map[string]string{"authorization_url": location})
+	writeJSON(w, authorizationResponse{AuthorizationURL: location})
 }
 
 func (h *Handler) oidcAuthorization(w http.ResponseWriter, r *http.Request, p federation.Provider, t transaction) (string, error) {

@@ -62,38 +62,19 @@ type AssetLicense struct {
 }
 
 func toDomainYields(values []Yield) []recipe.Yield {
-	if values == nil {
-		return nil
-	}
-
-	result := make([]recipe.Yield, len(values))
-	for index, value := range values {
-		result[index] = recipe.Yield{Text: value.Text, Quantity: toDomainQuantity(value.Quantity), Label: value.Label}
-	}
-
-	return result
+	return mapSlice(values, func(value Yield) recipe.Yield {
+		return recipe.Yield{Text: value.Text, Quantity: toDomainQuantity(value.Quantity), Label: value.Label}
+	})
 }
 
 func fromDomainYields(values []recipe.Yield) []Yield {
-	if values == nil {
-		return nil
-	}
-
-	result := make([]Yield, len(values))
-	for index, value := range values {
-		result[index] = Yield{Text: value.Text, Quantity: fromDomainQuantity(value.Quantity), Label: value.Label}
-	}
-
-	return result
+	return mapSlice(values, func(value recipe.Yield) Yield {
+		return Yield{Text: value.Text, Quantity: fromDomainQuantity(value.Quantity), Label: value.Label}
+	})
 }
 
 func toDomainNutrition(values []NutritionStatement) []recipe.NutritionStatement {
-	if values == nil {
-		return nil
-	}
-
-	result := make([]recipe.NutritionStatement, len(values))
-	for index, value := range values {
+	return mapSlice(values, func(value NutritionStatement) recipe.NutritionStatement {
 		nutrients := make([]recipe.Nutrient, len(value.Nutrients))
 		for nutrientIndex, nutrient := range value.Nutrients {
 			nutrients[nutrientIndex] = recipe.Nutrient{
@@ -102,24 +83,17 @@ func toDomainNutrition(values []NutritionStatement) []recipe.NutritionStatement 
 			}
 		}
 
-		result[index] = recipe.NutritionStatement{
+		return recipe.NutritionStatement{
 			Basis: recipe.NutritionBasis{
 				Kind: recipe.NutritionBasisKind(value.Basis.Kind), Text: value.Basis.Text, Quantity: toDomainQuantity(value.Basis.Quantity),
 			},
 			Nutrients: nutrients, Note: value.Note,
 		}
-	}
-
-	return result
+	})
 }
 
 func fromDomainNutrition(values []recipe.NutritionStatement) []NutritionStatement {
-	if values == nil {
-		return nil
-	}
-
-	result := make([]NutritionStatement, len(values))
-	for index, value := range values {
+	return mapSlice(values, func(value recipe.NutritionStatement) NutritionStatement {
 		nutrients := make([]Nutrient, len(value.Nutrients))
 		for nutrientIndex, nutrient := range value.Nutrients {
 			nutrients[nutrientIndex] = Nutrient{
@@ -128,109 +102,69 @@ func fromDomainNutrition(values []recipe.NutritionStatement) []NutritionStatemen
 			}
 		}
 
-		result[index] = NutritionStatement{
+		return NutritionStatement{
 			Basis: NutritionBasis{
 				Kind: string(value.Basis.Kind), Text: value.Basis.Text, Quantity: fromDomainQuantity(value.Basis.Quantity),
 			},
 			Nutrients: nutrients, Note: value.Note,
 		}
-	}
-
-	return result
+	})
 }
 
 func toDomainDietaryClaims(values []DietaryClaim) []recipe.DietaryClaim {
-	if values == nil {
-		return nil
-	}
-
-	result := make([]recipe.DietaryClaim, len(values))
-	for index, value := range values {
-		result[index] = recipe.DietaryClaim{
+	return mapSlice(values, func(value DietaryClaim) recipe.DietaryClaim {
+		return recipe.DietaryClaim{
 			Text: value.Text, Suitability: recipe.Suitability(value.Suitability), Diet: recipe.Diet(value.Diet),
 			Condition: value.Condition, VariantRef: value.VariantRef,
 		}
-	}
-
-	return result
+	})
 }
 
 func fromDomainDietaryClaims(values []recipe.DietaryClaim) []DietaryClaim {
-	if values == nil {
-		return nil
-	}
-
-	result := make([]DietaryClaim, len(values))
-	for index, value := range values {
-		result[index] = DietaryClaim{
+	return mapSlice(values, func(value recipe.DietaryClaim) DietaryClaim {
+		return DietaryClaim{
 			Text: value.Text, Suitability: string(value.Suitability), Diet: string(value.Diet),
 			Condition: value.Condition, VariantRef: value.VariantRef,
 		}
-	}
-
-	return result
+	})
 }
 
 func toDomainAllergenDeclarations(values []AllergenDeclaration) []recipe.AllergenDeclaration {
-	if values == nil {
-		return nil
-	}
-
-	result := make([]recipe.AllergenDeclaration, len(values))
-	for index, value := range values {
-		result[index] = recipe.AllergenDeclaration{
+	return mapSlice(values, func(value AllergenDeclaration) recipe.AllergenDeclaration {
+		return recipe.AllergenDeclaration{
 			Text: value.Text, Substance: value.Substance, Presence: recipe.AllergenPresence(value.Presence),
 			Condition: value.Condition, VariantRef: value.VariantRef,
 		}
-	}
-
-	return result
+	})
 }
 
 func fromDomainAllergenDeclarations(values []recipe.AllergenDeclaration) []AllergenDeclaration {
-	if values == nil {
-		return nil
-	}
-
-	result := make([]AllergenDeclaration, len(values))
-	for index, value := range values {
-		result[index] = AllergenDeclaration{
+	return mapSlice(values, func(value recipe.AllergenDeclaration) AllergenDeclaration {
+		return AllergenDeclaration{
 			Text: value.Text, Substance: value.Substance, Presence: string(value.Presence),
 			Condition: value.Condition, VariantRef: value.VariantRef,
 		}
-	}
-
-	return result
+	})
 }
 
 func toDomainRecipeReference(value *RecipeDependency) *recipe.RecipeReference {
-	if value == nil {
-		return nil
-	}
-
-	return &recipe.RecipeReference{Title: value.Title, RecipeID: recipe.RecipeID(value.RecipeID), URL: value.URL}
+	return mapPtr(value, func(value RecipeDependency) recipe.RecipeReference {
+		return recipe.RecipeReference{Title: value.Title, RecipeID: recipe.RecipeID(value.RecipeID), URL: value.URL}
+	})
 }
 
 func fromDomainRecipeReference(value *recipe.RecipeReference) *RecipeDependency {
-	if value == nil {
-		return nil
-	}
-
-	return &RecipeDependency{Title: value.Title, RecipeID: string(value.RecipeID), URL: value.URL}
+	return mapPtr(value, func(value recipe.RecipeReference) RecipeDependency {
+		return RecipeDependency{Title: value.Title, RecipeID: string(value.RecipeID), URL: value.URL}
+	})
 }
 
 func toDomainAssetLicense(value *AssetLicense) *recipe.AssetLicense {
-	if value == nil {
-		return nil
-	}
-
-	return &recipe.AssetLicense{Name: value.Name, URL: value.URL}
+	return mapPtr(value, func(value AssetLicense) recipe.AssetLicense {
+		return recipe.AssetLicense{Name: value.Name, URL: value.URL}
+	})
 }
 
 func fromDomainAssetLicense(value *recipe.AssetLicense) *AssetLicense {
-	if value == nil {
-		return nil
-	}
-
-	return &AssetLicense{Name: value.Name, URL: value.URL}
+	return mapPtr(value, func(value recipe.AssetLicense) AssetLicense { return AssetLicense{Name: value.Name, URL: value.URL} })
 }

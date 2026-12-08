@@ -5,7 +5,6 @@ package backupstream
 import (
 	"context"
 	"crypto/ed25519"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -14,6 +13,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/savorum/savorum/internal/httpsecurity"
 
 	jose "github.com/go-jose/go-jose/v4"
 	"github.com/go-jose/go-jose/v4/jwt"
@@ -239,11 +240,6 @@ func (h *Handler) discard() {
 }
 
 func writeJSON(w http.ResponseWriter, status int, value map[string]string) {
-	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(status)
-	// The status is already written; a failed write means the caller went away.
-	if err := json.NewEncoder(w).Encode(value); err != nil {
-		return
-	}
+	_ = httpsecurity.WriteJSON(w, status, value)
 }

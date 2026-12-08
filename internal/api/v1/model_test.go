@@ -31,7 +31,7 @@ func TestCompoundAlternativeMapsThroughAPIModel(t *testing.T) {
 
 func TestTemperaturePurposeMapsThroughAPIModel(t *testing.T) {
 	value := "165"
-	wire := &Temperature{
+	wire := Temperature{
 		Amount:  TemperatureAmount{Value: &value},
 		Unit:    "temperature.fahrenheit",
 		Purpose: &TemperaturePurpose{Kind: "internal", Label: "chicken breast"},
@@ -49,7 +49,7 @@ func TestTemperaturePurposeMapsThroughAPIModel(t *testing.T) {
 }
 
 func TestOpaqueTemperatureMapsThroughAPIModel(t *testing.T) {
-	wire := &Temperature{Text: "very slow oven", Purpose: &TemperaturePurpose{Kind: "oven"}}
+	wire := Temperature{Text: "very slow oven", Purpose: &TemperaturePurpose{Kind: "oven"}}
 
 	domain := toDomainTemperature(wire)
 	if domain.Text != wire.Text || domain.Unit != "" || domain.Amount.Value != nil {
@@ -85,7 +85,7 @@ func TestIngredientChoiceMapsAllBranchesThroughAPI(t *testing.T) {
 }
 
 func TestOpaqueTemperatureAPIJSONOmitsEmptyNumericAmount(t *testing.T) {
-	encoded, err := json.Marshal(fromDomainTemperature(&recipe.Temperature{Text: "moderate oven"}))
+	encoded, err := json.Marshal(fromDomainTemperature(recipe.Temperature{Text: "moderate oven"}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +94,7 @@ func TestOpaqueTemperatureAPIJSONOmitsEmptyNumericAmount(t *testing.T) {
 		t.Fatalf("opaque API JSON = %s", encoded)
 	}
 
-	numeric, err := json.Marshal(fromDomainTemperature(&recipe.Temperature{Amount: recipe.Amount{Value: toDomainRational(new("0"))}, Unit: "temperature.celsius"}))
+	numeric, err := json.Marshal(fromDomainTemperature(recipe.Temperature{Amount: recipe.Amount{Value: toDomainRational(new("0"))}, Unit: "temperature.celsius"}))
 	if err != nil {
 		t.Fatal(err)
 	}

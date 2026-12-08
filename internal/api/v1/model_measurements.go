@@ -67,19 +67,11 @@ func toDomainQuantity(value *Quantity) *recipe.Quantity {
 	result := &recipe.Quantity{Kind: recipe.QuantityKind(value.Kind), Amount: toDomainAmount(value.Amount), Unit: value.Unit, Text: value.Text}
 
 	if len(value.Terms) > 0 {
-		result.Terms = make([]recipe.SimpleQuantity, len(value.Terms))
-	}
-
-	for index := range value.Terms {
-		result.Terms[index] = *toDomainSimpleQuantity(&value.Terms[index])
+		result.Terms = mapItems(value.Terms, toDomainSimpleQuantity)
 	}
 
 	if len(value.Options) > 0 {
-		result.Options = make([]recipe.AlternativeOption, len(value.Options))
-	}
-
-	for index := range value.Options {
-		result.Options[index] = *toDomainAlternativeOption(&value.Options[index])
+		result.Options = mapItems(value.Options, toDomainAlternativeOption)
 	}
 
 	return result
@@ -90,84 +82,44 @@ func fromDomainQuantity(value *recipe.Quantity) *Quantity {
 		return nil
 	}
 
-	result := &Quantity{Kind: string(value.Kind), Amount: fromDomainAmount(value.Amount), Unit: value.Unit, Text: value.Text}
-
-	result.Terms = make([]SimpleQuantity, len(value.Terms))
-	for index := range value.Terms {
-		result.Terms[index] = *fromDomainSimpleQuantity(&value.Terms[index])
+	return &Quantity{
+		Kind: string(value.Kind), Amount: fromDomainAmount(value.Amount), Unit: value.Unit, Text: value.Text,
+		Terms: mapItems(value.Terms, fromDomainSimpleQuantity), Options: mapItems(value.Options, fromDomainAlternativeOption),
 	}
-
-	result.Options = make([]AlternativeOption, len(value.Options))
-	for index := range value.Options {
-		result.Options[index] = *fromDomainAlternativeOption(&value.Options[index])
-	}
-
-	return result
 }
 
-func toDomainAlternativeOption(value *AlternativeOption) *recipe.AlternativeOption {
-	if value == nil {
-		return nil
-	}
-
-	result := &recipe.AlternativeOption{Kind: recipe.QuantityKind(value.Kind), Amount: toDomainAmount(value.Amount), Unit: value.Unit}
+func toDomainAlternativeOption(value AlternativeOption) recipe.AlternativeOption {
+	result := recipe.AlternativeOption{Kind: recipe.QuantityKind(value.Kind), Amount: toDomainAmount(value.Amount), Unit: value.Unit}
 
 	if len(value.Terms) > 0 {
-		result.Terms = make([]recipe.SimpleQuantity, len(value.Terms))
-	}
-
-	for index := range value.Terms {
-		result.Terms[index] = *toDomainSimpleQuantity(&value.Terms[index])
+		result.Terms = mapItems(value.Terms, toDomainSimpleQuantity)
 	}
 
 	return result
 }
 
-func fromDomainAlternativeOption(value *recipe.AlternativeOption) *AlternativeOption {
-	if value == nil {
-		return nil
-	}
-
-	result := &AlternativeOption{Kind: string(value.Kind), Amount: fromDomainAmount(value.Amount), Unit: value.Unit}
-
-	result.Terms = make([]SimpleQuantity, len(value.Terms))
-	for index := range value.Terms {
-		result.Terms[index] = *fromDomainSimpleQuantity(&value.Terms[index])
-	}
-
-	return result
+func fromDomainAlternativeOption(value recipe.AlternativeOption) AlternativeOption {
+	return AlternativeOption{Kind: string(value.Kind), Amount: fromDomainAmount(value.Amount), Unit: value.Unit, Terms: mapItems(value.Terms, fromDomainSimpleQuantity)}
 }
 
-func toDomainSimpleQuantity(value *SimpleQuantity) *recipe.SimpleQuantity {
-	if value == nil {
-		return nil
-	}
-
-	return &recipe.SimpleQuantity{Kind: recipe.QuantityKind(value.Kind), Amount: *toDomainAmount(&value.Amount), Unit: value.Unit}
+func toDomainSimpleQuantity(value SimpleQuantity) recipe.SimpleQuantity {
+	return recipe.SimpleQuantity{Kind: recipe.QuantityKind(value.Kind), Amount: *toDomainAmount(&value.Amount), Unit: value.Unit}
 }
 
-func fromDomainSimpleQuantity(value *recipe.SimpleQuantity) *SimpleQuantity {
-	if value == nil {
-		return nil
-	}
-
-	return &SimpleQuantity{Kind: string(value.Kind), Amount: *fromDomainAmount(&value.Amount), Unit: value.Unit}
+func fromDomainSimpleQuantity(value recipe.SimpleQuantity) SimpleQuantity {
+	return SimpleQuantity{Kind: string(value.Kind), Amount: *fromDomainAmount(&value.Amount), Unit: value.Unit}
 }
 
 func toDomainAmount(value *Amount) *recipe.Amount {
-	if value == nil {
-		return nil
-	}
-
-	return &recipe.Amount{Value: toDomainRational(value.Value), Min: toDomainRational(value.Min), Max: toDomainRational(value.Max), Approximate: value.Approximate}
+	return mapPtr(value, func(value Amount) recipe.Amount {
+		return recipe.Amount{Value: toDomainRational(value.Value), Min: toDomainRational(value.Min), Max: toDomainRational(value.Max), Approximate: value.Approximate}
+	})
 }
 
 func fromDomainAmount(value *recipe.Amount) *Amount {
-	if value == nil {
-		return nil
-	}
-
-	return &Amount{Value: fromDomainRational(value.Value), Min: fromDomainRational(value.Min), Max: fromDomainRational(value.Max), Approximate: value.Approximate}
+	return mapPtr(value, func(value recipe.Amount) Amount {
+		return Amount{Value: fromDomainRational(value.Value), Min: fromDomainRational(value.Min), Max: fromDomainRational(value.Max), Approximate: value.Approximate}
+	})
 }
 
 func toDomainRational(value *string) *recipe.Rational {
@@ -190,30 +142,22 @@ func fromDomainRational(value *recipe.Rational) *string {
 	return &converted
 }
 
-func toDomainTemperature(value *Temperature) *recipe.Temperature {
-	if value == nil {
-		return nil
-	}
-
+func toDomainTemperature(value Temperature) recipe.Temperature {
 	var purpose *recipe.TemperaturePurpose
 	if value.Purpose != nil {
 		purpose = &recipe.TemperaturePurpose{Kind: recipe.TemperaturePurposeKind(value.Purpose.Kind), Label: value.Purpose.Label}
 	}
 
-	return &recipe.Temperature{Amount: toDomainTemperatureAmount(value.Amount), Unit: value.Unit, Text: value.Text, Purpose: purpose, Note: value.Note, SourceText: value.SourceText}
+	return recipe.Temperature{Amount: toDomainTemperatureAmount(value.Amount), Unit: value.Unit, Text: value.Text, Purpose: purpose, Note: value.Note, SourceText: value.SourceText}
 }
 
-func fromDomainTemperature(value *recipe.Temperature) *Temperature {
-	if value == nil {
-		return nil
-	}
-
+func fromDomainTemperature(value recipe.Temperature) Temperature {
 	var purpose *TemperaturePurpose
 	if value.Purpose != nil {
 		purpose = &TemperaturePurpose{Kind: string(value.Purpose.Kind), Label: value.Purpose.Label}
 	}
 
-	return &Temperature{Amount: fromDomainTemperatureAmount(value.Amount), Unit: value.Unit, Text: value.Text, Purpose: purpose, Note: value.Note, SourceText: value.SourceText}
+	return Temperature{Amount: fromDomainTemperatureAmount(value.Amount), Unit: value.Unit, Text: value.Text, Purpose: purpose, Note: value.Note, SourceText: value.SourceText}
 }
 
 func toDomainTemperatureAmount(value TemperatureAmount) recipe.Amount {
@@ -225,19 +169,9 @@ func fromDomainTemperatureAmount(value recipe.Amount) TemperatureAmount {
 }
 
 func toDomainTemperatures(values []Temperature) []recipe.Temperature {
-	result := make([]recipe.Temperature, len(values))
-	for index := range values {
-		result[index] = *toDomainTemperature(&values[index])
-	}
-
-	return result
+	return mapItems(values, toDomainTemperature)
 }
 
 func fromDomainTemperatures(values []recipe.Temperature) []Temperature {
-	result := make([]Temperature, len(values))
-	for index := range values {
-		result[index] = *fromDomainTemperature(&values[index])
-	}
-
-	return result
+	return mapItems(values, fromDomainTemperature)
 }

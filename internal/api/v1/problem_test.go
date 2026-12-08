@@ -89,7 +89,7 @@ func TestHostedBudgetFailureUsesControlledProblem(t *testing.T) {
 
 func TestStorageProblemsAreUniformAcrossMutations(t *testing.T) {
 	maps := []func(error) error{
-		mapError, mapExportError, mapImportError, mapShoppingError, mapImportJobError, mapCalendarError, mapTrashError, webhookProblem, mapPrintError,
+		mapError, mapExportError, func(err error) error { return mapImportError(err) }, mapShoppingError, mapImportJobError, mapCalendarError, mapTrashError, webhookProblem, mapPrintError,
 		func(err error) error { return mapOrganizationError(err, "book") },
 		func(err error) error { return mapCookingError(err, "cooking") },
 		func(err error) error { return mapMealError(err, "meal") },
@@ -100,11 +100,6 @@ func TestStorageProblemsAreUniformAcrossMutations(t *testing.T) {
 			if !errors.As(mapper(fmt.Errorf("write denied: %w", sentinel)), &got) || got.Status != 507 || got.Code != "storage-capacity-exhausted" {
 				t.Fatalf("mapper %d: %+v", i, got)
 			}
-		}
-
-		status, code, _ := importHTTPError(fmt.Errorf("import denied: %w", sentinel))
-		if status != 507 || code != "storage-capacity-exhausted" {
-			t.Fatalf("import = %d %s", status, code)
 		}
 	}
 }

@@ -112,6 +112,20 @@ func (m *Mux) Register(route Route, handler http.HandlerFunc) {
 	m.serve(pattern, handler)
 }
 
+// RegisterOperation serves a typed operation with its declared access requirements.
+func (m *Mux) RegisterOperation(op *huma.Operation, handler http.HandlerFunc) {
+	m.Register(operationRoute(op), handler)
+}
+
+func operationRoute(operation *huma.Operation) Route {
+	route := Route{Method: operation.Method, Path: operation.Path}
+	route.Public, _ = operation.Metadata[publicKey].(bool)
+	route.Role, _ = operation.Metadata[roleKey].(access.Role)
+	route.Scope, _ = operation.Metadata[scopeKey].(TokenScope)
+
+	return route
+}
+
 func (m *Mux) serve(pattern string, handler http.HandlerFunc) {
 	if m.wrap != nil {
 		m.Handle(pattern, m.wrap(handler))
@@ -141,11 +155,7 @@ func (m *Mux) Describe(operations *http.ServeMux, document *huma.OpenAPI) {
 				continue
 			}
 
-			route := Route{Method: operation.Method, Path: operation.Path}
-			route.Public, _ = operation.Metadata[publicKey].(bool)
-			route.Role, _ = operation.Metadata[roleKey].(access.Role)
-			route.Scope, _ = operation.Metadata[scopeKey].(TokenScope)
-			m.patterns[pattern] = route
+			m.patterns[pattern] = operationRoute(operation)
 		}
 	}
 }

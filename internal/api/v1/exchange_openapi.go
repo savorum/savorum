@@ -9,12 +9,7 @@ import (
 	"github.com/savorum/savorum/internal/library"
 )
 
-// The import routes are registered directly on the mux, because huma's typed
-// request model cannot describe multipart uploads and raw archives. They are
-// added to the OpenAPI document here without being registered twice. Anything
-// added to the mux directly belongs here too;
-// TestEveryDirectlyRegisteredRouteIsDescribed fails until its path and method
-// are. Nothing checks the responses described here against the handler.
+// documentDirectImports describes multipart uploads and binary transfers.
 func documentDirectImports(api huma.API) {
 	document := api.OpenAPI()
 	registry := document.Components.Schemas
@@ -27,13 +22,6 @@ func documentDirectImports(api huma.API) {
 		Required: []string{"items"},
 	}
 	previewSchema := registry.Schema(reflect.TypeFor[ImportPreviewResponse](), true, "ImportPreviewResponse")
-	commitRequest := registry.Schema(reflect.TypeFor[ImportPreviewCommitInput](), true, "ImportPreviewCommitInput")
-	commitResponse := registry.Schema(reflect.TypeFor[ImportPreviewCommitResponse](), true, "ImportPreviewCommitResponse")
-	resolutionDetail := registry.Schema(reflect.TypeFor[MeasurementResolutionGroupDetail](), true, "MeasurementResolutionGroupDetail")
-	resolutionPlanRequest := registry.Schema(reflect.TypeFor[MeasurementResolutionPlanInput](), true, "MeasurementResolutionPlanInput")
-	resolutionApplyRequest := registry.Schema(reflect.TypeFor[MeasurementResolutionPlanApplyInput](), true, "MeasurementResolutionPlanApplyInput")
-	resolutionPlanResponse := registry.Schema(reflect.TypeFor[MeasurementResolutionPlanResponse](), true, "MeasurementResolutionPlanResponse")
-	previewTextRequest := registry.Schema(reflect.TypeFor[importPreviewTextInput](), true, "ImportPreviewTextInput")
 	problems := problemResponses(registry.Schema(reflect.TypeFor[huma.ErrorModel](), true, ""))
 
 	document.AddOperation(&huma.Operation{
@@ -52,51 +40,6 @@ func documentDirectImports(api huma.API) {
 			},
 		},
 		Responses: problems(jsonResponse(importedRecipes, "The recipes the package carried, and what became of each."), withImportFailures(415)...),
-	})
-
-	document.AddOperation(&huma.Operation{
-		OperationID: "get-import-preview", Method: http.MethodGet,
-		Path:    "/api/v1/recipes/import-previews/{preview_id}",
-		Summary: "Get an import preview", Tags: []string{"Import"},
-		Description: "A review can be finished in passes. This returns the preview as it stands, " +
-			"so what was left after an earlier selection was imported can be taken up again.",
-		Parameters: []*huma.Param{previewID()},
-		Responses:  problems(jsonResponse(previewSchema, "The staged preview, with the candidates already imported taken out."), withImportFailures()...),
-	})
-
-	document.AddOperation(&huma.Operation{
-		OperationID: "get-measurement-resolution-group", Method: http.MethodGet,
-		Path:    "/api/v1/recipes/import-previews/{preview_id}/measurement-resolution-groups/{group_id}",
-		Summary: "Get a measurement group", Tags: []string{"Import"},
-		Parameters: []*huma.Param{previewID(), pathID("group_id")},
-		Responses:  problems(jsonResponse(resolutionDetail, "The group and every affected recipe ingredient."), withImportFailures()...),
-	})
-
-	document.AddOperation(&huma.Operation{
-		OperationID: "create-measurement-resolution-plan", Method: http.MethodPost,
-		Path:    "/api/v1/recipes/import-previews/{preview_id}/measurement-resolution-plans",
-		Summary: "Create a measurement plan", Tags: []string{"Import"},
-		Parameters:  []*huma.Param{previewID()},
-		RequestBody: &huma.RequestBody{Required: true, Content: map[string]*huma.MediaType{"application/json": {Schema: resolutionPlanRequest}}},
-		Responses:   problems(jsonResponse(resolutionPlanResponse, "The validated effects without changing the staged recipes."), withImportFailures(400)...),
-	})
-
-	document.AddOperation(&huma.Operation{
-		OperationID: "apply-measurement-resolution-plan", Method: http.MethodPost,
-		Path:    "/api/v1/recipes/import-previews/{preview_id}/measurement-resolution-plans/{plan_id}/apply",
-		Summary: "Apply a measurement plan", Tags: []string{"Import"},
-		Parameters:  []*huma.Param{previewID(), pathID("plan_id")},
-		RequestBody: &huma.RequestBody{Required: true, Content: map[string]*huma.MediaType{"application/json": {Schema: resolutionApplyRequest}}},
-		Responses:   problems(jsonResponse(resolutionPlanResponse, "The applied plan and revised import preview."), withImportFailures(400)...),
-	})
-
-	document.AddOperation(&huma.Operation{
-		OperationID: "delete-measurement-resolution-plan", Method: http.MethodDelete,
-		Path:    "/api/v1/recipes/import-previews/{preview_id}/measurement-resolution-plans/{plan_id}",
-		Summary: "Delete a measurement plan", Tags: []string{"Import"},
-		Parameters:  []*huma.Param{previewID(), pathID("plan_id")},
-		RequestBody: &huma.RequestBody{Required: true, Content: map[string]*huma.MediaType{"application/json": {Schema: resolutionApplyRequest}}},
-		Responses:   problems(jsonResponse(previewSchema, "The preview with the plan removed."), withImportFailures(400)...),
 	})
 
 	document.AddOperation(&huma.Operation{
@@ -130,22 +73,6 @@ func documentDirectImports(api huma.API) {
 	})
 
 	document.AddOperation(&huma.Operation{
-		OperationID: "commit-import-preview",
-		Method:      http.MethodPost,
-		Path:        "/api/v1/recipes/import-previews/{preview_id}/commit",
-		Summary:     "Commit an import preview",
-		Description: "Either `item_ids` with an `on_duplicate` policy, or `resolutions` naming what to do with each item individually. A preview with items left over comes back as `remaining`. " +
-			"For large previews or ones with photographs on the web, use `start-import-job`: this request waits for every recipe and can outlast a proxy's timeout.",
-		Tags:       []string{"Import"},
-		Parameters: []*huma.Param{previewID()},
-		RequestBody: &huma.RequestBody{
-			Required: true,
-			Content:  map[string]*huma.MediaType{"application/json": {Schema: commitRequest}},
-		},
-		Responses: problems(jsonResponse(commitResponse, "What was imported, and whatever the preview still holds."), withImportFailures(400)...),
-	})
-
-	document.AddOperation(&huma.Operation{
 		OperationID: "get-import-preview-image",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/recipes/import-previews/{preview_id}/items/{item_id}/image",
@@ -164,31 +91,9 @@ func documentDirectImports(api huma.API) {
 			},
 		}, withImportFailures()...),
 	})
-
-	document.AddOperation(&huma.Operation{
-		OperationID: "update-import-preview-text",
-		Method:      http.MethodPost,
-		Path:        "/api/v1/recipes/import-previews/{preview_id}/items/{item_id}/text",
-		Summary:     "Update preview item text",
-		Description: "Reparses corrected text through the common recipe importer while keeping the uploaded original available for the explicit retention choice.",
-		Tags:        []string{"Import"}, Parameters: []*huma.Param{previewID(), itemID()},
-		RequestBody: &huma.RequestBody{Required: true, Content: map[string]*huma.MediaType{"application/json": {Schema: previewTextRequest}}},
-		Responses:   problems(jsonResponse(previewSchema, "The revised preview."), withImportFailures(400, 501)...),
-	})
-
-	document.AddOperation(&huma.Operation{
-		OperationID: "cancel-import-preview",
-		Method:      http.MethodDelete,
-		Path:        "/api/v1/recipes/import-previews/{preview_id}",
-		Summary:     "Cancel an import preview",
-		Description: "A preview that has expired, has been committed, or was started by another caller returns 404. A client that only wants the preview gone can treat 404 as success.",
-		Tags:        []string{"Import"},
-		Parameters:  []*huma.Param{previewID()},
-		Responses:   problems(map[string]*huma.Response{"204": {Description: "The preview is gone."}}, 404),
-	})
 }
 
-// importFailures are the statuses importHTTPError produces for a preview or
+// importFailures are the statuses mapImportError produces for a preview or
 // import failure.
 var importFailures = []int{
 	http.StatusForbidden, http.StatusNotFound, http.StatusConflict, http.StatusRequestEntityTooLarge,
@@ -268,8 +173,4 @@ func previewID() *huma.Param {
 
 func itemID() *huma.Param {
 	return &huma.Param{Name: "item_id", In: "path", Required: true, Schema: &huma.Schema{Type: huma.TypeString}}
-}
-
-func pathID(name string) *huma.Param {
-	return &huma.Param{Name: name, In: "path", Required: true, Schema: &huma.Schema{Type: huma.TypeString}}
 }

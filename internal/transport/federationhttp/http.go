@@ -20,6 +20,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/danielgtaylor/huma/v2"
+
 	"github.com/crewjam/saml"
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/federation"
@@ -93,10 +95,10 @@ type (
 		NativeChallenge        string `json:"nativechallenge,omitempty"`
 	}
 	loginInput struct {
-		Login           string `json:"login"`
-		Password        string `json:"password"`
-		InvitationToken string `json:"invitation_token"`
-		Link            bool   `json:"link"`
+		Login           string `json:"login,omitempty"`
+		Password        string `json:"password,omitempty" writeOnly:"true"`
+		InvitationToken string `json:"invitation_token,omitempty" writeOnly:"true"`
+		Link            bool   `json:"link,omitempty" doc:"Requires a browser session authenticated within the last five minutes and CSRF proof. The callback rechecks session validity and freshness."`
 	}
 )
 
@@ -144,7 +146,7 @@ func New(store Repository, c federation.Config, o Options, next http.Handler) (*
 		}
 	}
 
-	for _, route := range routes() {
+	for _, route := range routes(huma.NewMapRegistry("#/components/schemas/", huma.DefaultSchemaNamer)) {
 		h.routes.HandleFunc(route.operation.Method+" "+route.operation.Path, func(w http.ResponseWriter, r *http.Request) { route.serve(h, w, r) })
 	}
 
@@ -191,22 +193,14 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
-	type summary struct {
-		ID            string `json:"id"`
-		Kind          string `json:"kind"`
-		DisplayName   string `json:"display_name"`
-		AccountOrigin string `json:"account_origin,omitempty"`
-		TenantID      string `json:"tenant_id,omitempty"`
-	}
-
-	out := []summary{}
+	out := []providerSummary{}
 
 	for _, p := range h.providers {
 		if !federation.SecureURL(h.authenticationOrigin(r.Context())) {
 			continue
 		}
 
-		item := summary{ID: p.ID, Kind: p.Kind, DisplayName: p.DisplayName}
+		item := providerSummary{ID: p.ID, Kind: p.Kind, DisplayName: p.DisplayName}
 		if p.Kind == "managed" && p.Managed != nil {
 			if issuer, err := url.Parse(p.Managed.Issuer); err == nil {
 				item.AccountOrigin = issuer.Scheme + "://" + issuer.Host
@@ -219,13 +213,11 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	}
 
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
-	writeJSON(w, map[string]any{"providers": out})
+	writeJSON(w, providersResponse{Providers: out})
 }
 
 func writeJSON(w http.ResponseWriter, v any) {
-	w.Header().Set("Content-Type", "application/json")
-
-	if err := json.NewEncoder(w).Encode(v); err != nil {
+	if err := httpsecurity.WriteJSON(w, http.StatusOK, v); err != nil {
 		httpsecurity.WriteProblem(w, http.StatusInternalServerError, "response_unavailable", "response_unavailable")
 	}
 }
@@ -275,7 +267,7 @@ func (h *Handler) begin(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var in loginInput
-	if !decodeStrict(w, r, 16384, &in) {
+	if !httpsecurity.DecodeJSON(w, r, 16384, &in) {
 		httpsecurity.WriteProblem(w, http.StatusBadRequest, "invalid_request", "invalid_request")
 		return
 	}
@@ -473,11 +465,7 @@ func (h *Handler) startSession(w http.ResponseWriter, r *http.Request, provider 
 		return
 	}
 
-	writeJSON(w, map[string]any{
-		"user":                map[string]any{"id": user.UserID, "display_name": user.DisplayName, "instance_admin": user.InstanceAdmin},
-		"csrf_token":          creds.CSRF,
-		"invitation_accepted": invitationAccepted,
-	})
+	writeJSON(w, providerSession{User: user.AccountUser(), CSRFToken: creds.CSRF, InvitationAccepted: invitationAccepted})
 }
 
 func trusted(r *http.Request, c *federation.ProxyConfig) bool {

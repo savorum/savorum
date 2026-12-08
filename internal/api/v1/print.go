@@ -672,15 +672,14 @@ func documentFilename(artifact print.Artifact) string {
 }
 
 func mapPrintError(err error) error {
-	if mapped := commonProblem(err); mapped != nil {
+	if mapped := commonProblem(err,
+		problemRule{library.ErrNotFound, http.StatusNotFound, "recipe-not-found", "The recipe does not exist"},
+		problemRule{print.ErrNoRecipes, http.StatusBadRequest, "print-source-empty", "The print names no recipes"},
+	); mapped != nil {
 		return mapped
 	}
 
 	switch {
-	case errors.Is(err, library.ErrNotFound):
-		return problem(http.StatusNotFound, "recipe-not-found", "The recipe does not exist")
-	case errors.Is(err, print.ErrNoRecipes):
-		return problem(http.StatusBadRequest, "print-source-empty", "The print names no recipes")
 	case errors.Is(err, print.ErrEmptyShoppingList):
 		result := problem(http.StatusBadRequest, "print-source-empty", "The shopping list has no items to print")
 		result.Params = map[string]any{"source": "shopping_list"}
@@ -695,14 +694,18 @@ func mapPrintError(err error) error {
 		return problem(http.StatusUnprocessableEntity, "print-options-invalid", err.Error())
 	case errors.Is(err, print.ErrTooLarge):
 		return problem(http.StatusRequestEntityTooLarge, "print-too-large", err.Error())
-	case errors.Is(err, print.ErrBusy):
-		return problem(http.StatusServiceUnavailable, "print-busy", "The print renderer is busy. Try again shortly.")
-	case errors.Is(err, print.ErrRequestTimeout):
-		return problem(http.StatusServiceUnavailable, "print-request-timeout", "The print request exceeded its deadline")
-	case errors.Is(err, print.ErrRenderTimeout):
-		return problem(http.StatusServiceUnavailable, "print-timeout", "The document exceeded the print rendering deadline")
-	case errors.Is(err, print.ErrArtifactInvariant):
-		return problem(http.StatusInternalServerError, "print-artifact-invariant", "The document Savorum generated did not match itself when checked, so it was not returned")
+	}
+
+	if mapped := matchProblem(err,
+		problemRule{print.ErrBusy, http.StatusServiceUnavailable, "print-busy", "The print renderer is busy. Try again shortly."},
+		problemRule{print.ErrRequestTimeout, http.StatusServiceUnavailable, "print-request-timeout", "The print request exceeded its deadline"},
+		problemRule{print.ErrRenderTimeout, http.StatusServiceUnavailable, "print-timeout", "The document exceeded the print rendering deadline"},
+		problemRule{print.ErrArtifactInvariant, http.StatusInternalServerError, "print-artifact-invariant", "The document Savorum generated did not match itself when checked, so it was not returned"},
+	); mapped != nil {
+		return mapped
+	}
+
+	switch {
 	case errors.Is(err, print.ErrUnsupportedCharacters):
 		return problem(http.StatusUnprocessableEntity, "print-unsupported-characters",
 			"This recipe contains characters the print fonts cannot draw: "+

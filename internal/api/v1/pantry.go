@@ -23,10 +23,7 @@ type PantryEntryInput struct {
 	BestBefore string `json:"best_before,omitempty" format:"date"`
 }
 
-type pantryOutput struct {
-	ETag string `header:"ETag"`
-	Body pantry.Entry
-}
+type pantryOutput etagOutput[pantry.Entry]
 
 func registerPantry(api huma.API, repository pantry.Repository) {
 	huma.Register(api, huma.Operation{OperationID: "list-pantry", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/pantry", Summary: "Read pantry presence", Description: "Library-shared hints only. Presence and approximate amounts never imply sufficient stock, change shopping selections, or travel in SREF.", Tags: []string{"Pantry"}}, func(ctx context.Context, _ *struct{}) (*struct{ Body []pantry.Entry }, error) {
@@ -92,10 +89,7 @@ func registerPantry(api huma.API, repository pantry.Repository) {
 
 func pantryError(err error) error {
 	if conflict, ok := errors.AsType[*library.PreconditionError](err); ok {
-		value := problem(412, "pantry-revision-conflict", "This pantry entry changed. Reload it before saving your changes")
-		value.Params = map[string]any{"expected_revision": conflict.Expected, "current_revision": conflict.Current}
-
-		return value
+		return revisionProblem("pantry-revision-conflict", "This pantry entry changed. Reload it before saving your changes", conflict.Expected, conflict.Current)
 	}
 
 	if errors.Is(err, library.ErrNotFound) {

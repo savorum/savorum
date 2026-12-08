@@ -205,57 +205,33 @@ func fromDomain(document recipe.Document) RecipeDocument {
 }
 
 func toDomainAuthors(authors []Author) []recipe.Author {
-	if authors == nil {
-		return nil
-	}
-
-	result := make([]recipe.Author, len(authors))
-	for index, author := range authors {
-		result[index] = recipe.Author{Name: author.Name, Kind: recipe.AuthorKind(author.Kind), KindLabel: author.KindLabel, URL: author.URL}
-	}
-
-	return result
+	return mapSlice(authors, func(author Author) recipe.Author {
+		return recipe.Author{Name: author.Name, Kind: recipe.AuthorKind(author.Kind), KindLabel: author.KindLabel, URL: author.URL}
+	})
 }
 
 func fromDomainAuthors(authors []recipe.Author) []Author {
-	if authors == nil {
-		return nil
-	}
-
-	result := make([]Author, len(authors))
-	for index, author := range authors {
-		result[index] = Author{Name: author.Name, Kind: string(author.Kind), KindLabel: author.KindLabel, URL: author.URL}
-	}
-
-	return result
+	return mapSlice(authors, func(author recipe.Author) Author {
+		return Author{Name: author.Name, Kind: string(author.Kind), KindLabel: author.KindLabel, URL: author.URL}
+	})
 }
 
 func toDomainSource(source *Source) *recipe.Source {
-	if source == nil {
-		return nil
-	}
-
-	return &recipe.Source{Name: source.Name, URL: source.URL, Application: source.Application, SourceID: source.SourceID, RetrievedAt: source.RetrievedAt, Attribution: source.Attribution}
+	return mapPtr(source, func(source Source) recipe.Source {
+		return recipe.Source{Name: source.Name, URL: source.URL, Application: source.Application, SourceID: source.SourceID, RetrievedAt: source.RetrievedAt, Attribution: source.Attribution}
+	})
 }
 
 func fromDomainSource(source *recipe.Source) *Source {
-	if source == nil {
-		return nil
-	}
-
-	return &Source{Name: source.Name, URL: source.URL, Application: source.Application, SourceID: source.SourceID, RetrievedAt: source.RetrievedAt, Attribution: source.Attribution}
+	return mapPtr(source, func(source recipe.Source) Source {
+		return Source{Name: source.Name, URL: source.URL, Application: source.Application, SourceID: source.SourceID, RetrievedAt: source.RetrievedAt, Attribution: source.Attribution}
+	})
 }
 
 func toDomainIngredientSections(sections []IngredientSection) []recipe.IngredientSection {
-	result := make([]recipe.IngredientSection, len(sections))
-	for index, section := range sections {
-		result[index] = recipe.IngredientSection{ID: section.ID, Title: section.Title, Ingredients: make([]recipe.Ingredient, len(section.Ingredients))}
-		for ingredientIndex, ingredient := range section.Ingredients {
-			result[index].Ingredients[ingredientIndex] = toDomainIngredient(ingredient)
-		}
-	}
-
-	return result
+	return mapItems(sections, func(section IngredientSection) recipe.IngredientSection {
+		return recipe.IngredientSection{ID: section.ID, Title: section.Title, Ingredients: mapItems(section.Ingredients, toDomainIngredient)}
+	})
 }
 
 func toDomainIngredient(ingredient Ingredient) recipe.Ingredient {
@@ -263,118 +239,61 @@ func toDomainIngredient(ingredient Ingredient) recipe.Ingredient {
 		Alternatives: toDomainIngredients(ingredient.Alternatives), Relation: ingredient.Relation, ID: ingredient.ID, Name: ingredient.Name, Quantity: toDomainQuantity(ingredient.Quantity),
 		Optional: ingredient.Optional,
 		Note:     ingredient.Note, SourceText: ingredient.SourceText, Normalization: toDomainNormalization(ingredient.Normalization),
-		PackageSize: toDomainSimpleQuantity(ingredient.PackageSize), Temperature: toDomainTemperature(ingredient.Temperature),
+		PackageSize: mapPtr(ingredient.PackageSize, toDomainSimpleQuantity), Temperature: mapPtr(ingredient.Temperature, toDomainTemperature),
 		Recipe: toDomainRecipeReference(ingredient.Recipe),
 	}
 }
 
 func toDomainIngredients(values []Ingredient) []recipe.Ingredient {
-	if values == nil {
-		return nil
-	}
-
-	result := make([]recipe.Ingredient, len(values))
-	for index, value := range values {
-		result[index] = toDomainIngredient(value)
-	}
-
-	return result
+	return mapSlice(values, toDomainIngredient)
 }
 
 func toDomainVariants(values []Variant) []recipe.Variant {
-	if values == nil {
-		return nil
-	}
-
-	result := make([]recipe.Variant, len(values))
-	for index, value := range values {
-		result[index] = recipe.Variant{ID: value.ID, Title: value.Title, Text: value.Text}
-	}
-
-	return result
+	return mapSlice(values, func(value Variant) recipe.Variant {
+		return recipe.Variant{ID: value.ID, Title: value.Title, Text: value.Text}
+	})
 }
 
 func fromDomainVariants(values []recipe.Variant) []Variant {
-	if values == nil {
-		return nil
-	}
-
-	result := make([]Variant, len(values))
-	for index, value := range values {
-		result[index] = Variant{ID: value.ID, Title: value.Title, Text: value.Text}
-	}
-
-	return result
+	return mapSlice(values, func(value recipe.Variant) Variant {
+		return Variant{ID: value.ID, Title: value.Title, Text: value.Text}
+	})
 }
 
 func toDomainTranslations(values []Translation) []recipe.Translation {
-	if values == nil {
-		return nil
-	}
-
-	result := make([]recipe.Translation, len(values))
-	for index, value := range values {
-		result[index] = recipe.Translation{
+	return mapSlice(values, func(value Translation) recipe.Translation {
+		return recipe.Translation{
 			Relation: recipe.TranslationRelation(value.Relation), Language: value.Language,
 			Title: value.Title, RecipeID: recipe.RecipeID(value.RecipeID), URL: value.URL,
 		}
-	}
-
-	return result
+	})
 }
 
 func fromDomainTranslations(values []recipe.Translation) []Translation {
-	if values == nil {
-		return nil
-	}
-
-	result := make([]Translation, len(values))
-	for index, value := range values {
-		result[index] = Translation{
+	return mapSlice(values, func(value recipe.Translation) Translation {
+		return Translation{
 			Relation: string(value.Relation), Language: value.Language,
 			Title: value.Title, RecipeID: string(value.RecipeID), URL: value.URL,
 		}
-	}
-
-	return result
+	})
 }
 
 func toDomainEquipment(values []Equipment) []recipe.Equipment {
-	if values == nil {
-		return nil
-	}
-
-	result := make([]recipe.Equipment, len(values))
-	for index, value := range values {
-		result[index] = recipe.Equipment{Name: value.Name, Quantity: toDomainQuantity(value.Quantity), Note: value.Note}
-	}
-
-	return result
+	return mapSlice(values, func(value Equipment) recipe.Equipment {
+		return recipe.Equipment{Name: value.Name, Quantity: toDomainQuantity(value.Quantity), Note: value.Note}
+	})
 }
 
 func fromDomainEquipment(values []recipe.Equipment) []Equipment {
-	if values == nil {
-		return nil
-	}
-
-	result := make([]Equipment, len(values))
-	for index, value := range values {
-		result[index] = Equipment{Name: value.Name, Quantity: fromDomainQuantity(value.Quantity), Note: value.Note}
-	}
-
-	return result
+	return mapSlice(values, func(value recipe.Equipment) Equipment {
+		return Equipment{Name: value.Name, Quantity: fromDomainQuantity(value.Quantity), Note: value.Note}
+	})
 }
 
 func fromDomainIngredientSections(sections []recipe.IngredientSection) []IngredientSection {
-	result := make([]IngredientSection, len(sections))
-	for index, section := range sections {
-		result[index] = IngredientSection{ID: section.ID, Title: section.Title, Ingredients: make([]Ingredient, len(section.Ingredients))}
-		for ingredientIndex, ingredient := range section.Ingredients {
-			result[index].Ingredients[ingredientIndex] = fromDomainIngredient(ingredient)
-		}
-	}
-
-	return result
+	return mapItems(sections, func(section recipe.IngredientSection) IngredientSection {
+		return IngredientSection{ID: section.ID, Title: section.Title, Ingredients: mapItems(section.Ingredients, fromDomainIngredient)}
+	})
 }
 
 func fromDomainIngredient(ingredient recipe.Ingredient) Ingredient {
@@ -382,110 +301,73 @@ func fromDomainIngredient(ingredient recipe.Ingredient) Ingredient {
 		Alternatives: fromDomainIngredients(ingredient.Alternatives), Relation: ingredient.Relation, ID: ingredient.ID, Name: ingredient.Name, Quantity: fromDomainQuantity(ingredient.Quantity),
 		Optional: ingredient.Optional,
 		Note:     ingredient.Note, SourceText: ingredient.SourceText, Normalization: fromDomainNormalization(ingredient.Normalization),
-		PackageSize: fromDomainSimpleQuantity(ingredient.PackageSize), Temperature: fromDomainTemperature(ingredient.Temperature),
+		PackageSize: mapPtr(ingredient.PackageSize, fromDomainSimpleQuantity), Temperature: mapPtr(ingredient.Temperature, fromDomainTemperature),
 		Recipe: fromDomainRecipeReference(ingredient.Recipe),
 	}
 }
 
 func fromDomainIngredients(values []recipe.Ingredient) []Ingredient {
-	if values == nil {
-		return nil
-	}
-
-	result := make([]Ingredient, len(values))
-	for index, value := range values {
-		result[index] = fromDomainIngredient(value)
-	}
-
-	return result
+	return mapSlice(values, fromDomainIngredient)
 }
 
 func toDomainInstructionSections(sections []InstructionSection) []recipe.InstructionSection {
-	result := make([]recipe.InstructionSection, len(sections))
-	for index, section := range sections {
-		result[index] = recipe.InstructionSection{ID: section.ID, Title: section.Title, Steps: make([]recipe.Step, len(section.Steps))}
-		for stepIndex, step := range section.Steps {
-			result[index].Steps[stepIndex] = recipe.Step{ID: step.ID, Title: step.Title, Text: step.Text, IngredientUses: toDomainIngredientUses(step.IngredientUses), ImageRefs: append([]string(nil), step.ImageRefs...), TimingRefs: append([]string(nil), step.TimingRefs...), Temperatures: toDomainTemperatures(step.Temperatures)}
-		}
-	}
+	return mapItems(sections, func(section InstructionSection) recipe.InstructionSection {
+		return recipe.InstructionSection{ID: section.ID, Title: section.Title, Steps: mapItems(section.Steps, toDomainStep)}
+	})
+}
 
-	return result
+func toDomainStep(step Step) recipe.Step {
+	return recipe.Step{ID: step.ID, Title: step.Title, Text: step.Text, IngredientUses: toDomainIngredientUses(step.IngredientUses), ImageRefs: append([]string(nil), step.ImageRefs...), TimingRefs: append([]string(nil), step.TimingRefs...), Temperatures: toDomainTemperatures(step.Temperatures)}
 }
 
 func fromDomainInstructionSections(sections []recipe.InstructionSection) []InstructionSection {
-	result := make([]InstructionSection, len(sections))
-	for index, section := range sections {
-		result[index] = InstructionSection{ID: section.ID, Title: section.Title, Steps: make([]Step, len(section.Steps))}
-		for stepIndex, step := range section.Steps {
-			result[index].Steps[stepIndex] = Step{ID: step.ID, Title: step.Title, Text: step.Text, IngredientUses: fromDomainIngredientUses(step.IngredientUses), ImageRefs: append([]string(nil), step.ImageRefs...), TimingRefs: append([]string(nil), step.TimingRefs...), Temperatures: fromDomainTemperatures(step.Temperatures)}
-		}
-	}
+	return mapItems(sections, func(section recipe.InstructionSection) InstructionSection {
+		return InstructionSection{ID: section.ID, Title: section.Title, Steps: mapItems(section.Steps, fromDomainStep)}
+	})
+}
 
-	return result
+func fromDomainStep(step recipe.Step) Step {
+	return Step{ID: step.ID, Title: step.Title, Text: step.Text, IngredientUses: fromDomainIngredientUses(step.IngredientUses), ImageRefs: append([]string(nil), step.ImageRefs...), TimingRefs: append([]string(nil), step.TimingRefs...), Temperatures: fromDomainTemperatures(step.Temperatures)}
 }
 
 func toDomainIngredientUses(values []IngredientUse) []recipe.IngredientUse {
-	if values == nil {
-		return nil
-	}
-
-	result := make([]recipe.IngredientUse, len(values))
-	for index, value := range values {
-		result[index] = recipe.IngredientUse{IngredientRef: value.IngredientRef, Quantity: toDomainQuantity(value.Quantity)}
-	}
-
-	return result
+	return mapSlice(values, func(value IngredientUse) recipe.IngredientUse {
+		return recipe.IngredientUse{IngredientRef: value.IngredientRef, Quantity: toDomainQuantity(value.Quantity)}
+	})
 }
 
 func fromDomainIngredientUses(values []recipe.IngredientUse) []IngredientUse {
-	if values == nil {
-		return nil
-	}
-
-	result := make([]IngredientUse, len(values))
-	for index, value := range values {
-		result[index] = IngredientUse{IngredientRef: value.IngredientRef, Quantity: fromDomainQuantity(value.Quantity)}
-	}
-
-	return result
+	return mapSlice(values, func(value recipe.IngredientUse) IngredientUse {
+		return IngredientUse{IngredientRef: value.IngredientRef, Quantity: fromDomainQuantity(value.Quantity)}
+	})
 }
 
 func toDomainNormalization(value *Normalization) *recipe.Normalization {
-	if value == nil {
-		return nil
-	}
-
-	return &recipe.Normalization{Method: recipe.NormalizationMethod(value.Method), Review: recipe.ReviewState(value.Review), Warnings: append([]string(nil), value.Warnings...)}
+	return mapPtr(value, func(value Normalization) recipe.Normalization {
+		return recipe.Normalization{Method: recipe.NormalizationMethod(value.Method), Review: recipe.ReviewState(value.Review), Warnings: append([]string(nil), value.Warnings...)}
+	})
 }
 
 func fromDomainNormalization(value *recipe.Normalization) *Normalization {
-	if value == nil {
-		return nil
-	}
-
-	return &Normalization{Method: string(value.Method), Review: string(value.Review), Warnings: append([]string(nil), value.Warnings...)}
+	return mapPtr(value, func(value recipe.Normalization) Normalization {
+		return Normalization{Method: string(value.Method), Review: string(value.Review), Warnings: append([]string(nil), value.Warnings...)}
+	})
 }
 
 func toDomainAssets(assets []Asset) []recipe.Asset {
-	result := make([]recipe.Asset, len(assets))
-	for index, asset := range assets {
-		result[index] = recipe.Asset{
+	return mapItems(assets, func(asset Asset) recipe.Asset {
+		return recipe.Asset{
 			ID: asset.ID, Path: asset.Path, MediaType: asset.MediaType, SHA256: asset.SHA256, Size: asset.Size, Role: recipe.AssetRole(asset.Role), Alt: asset.Alt, Caption: asset.Caption,
 			Creator: asset.Creator, Credit: asset.Credit, Rights: asset.Rights, License: toDomainAssetLicense(asset.License), SourceURL: asset.SourceURL,
 		}
-	}
-
-	return result
+	})
 }
 
 func fromDomainAssets(assets []recipe.Asset) []Asset {
-	result := make([]Asset, len(assets))
-	for index, asset := range assets {
-		result[index] = Asset{
+	return mapItems(assets, func(asset recipe.Asset) Asset {
+		return Asset{
 			ID: asset.ID, Path: asset.Path, MediaType: asset.MediaType, SHA256: asset.SHA256, Size: asset.Size, Role: string(asset.Role), Alt: asset.Alt, Caption: asset.Caption,
 			Creator: asset.Creator, Credit: asset.Credit, Rights: asset.Rights, License: fromDomainAssetLicense(asset.License), SourceURL: asset.SourceURL,
 		}
-	}
-
-	return result
+	})
 }

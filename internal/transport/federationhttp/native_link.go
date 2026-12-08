@@ -1,9 +1,7 @@
 package federationhttp
 
 import (
-	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
 	"net/url"
 	"time"
@@ -41,15 +39,6 @@ func (h *Handler) allowClientRequest(w http.ResponseWriter, r *http.Request, buc
 	return true
 }
 
-func decodeStrict(w http.ResponseWriter, r *http.Request, limit int64, v any) bool {
-	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
-	d.DisallowUnknownFields()
-
-	var extra any
-
-	return d.Decode(v) == nil && d.Decode(&extra) == io.EOF
-}
-
 // nativeLinkTicket starts a native link for the requesting session. The ticket
 // is bound to the app's PKCE challenge and consumed by the native entry.
 func (h *Handler) nativeLinkTicket(w http.ResponseWriter, r *http.Request) {
@@ -63,11 +52,8 @@ func (h *Handler) nativeLinkTicket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var in struct {
-		CodeChallenge       string `json:"code_challenge"`
-		CodeChallengeMethod string `json:"code_challenge_method"`
-	}
-	if !decodeStrict(w, r, 4096, &in) || !federation.NativeChallenge.MatchString(in.CodeChallenge) || in.CodeChallengeMethod != "S256" {
+	var in linkTicketRequest
+	if !httpsecurity.DecodeJSON(w, r, 4096, &in) || !federation.NativeChallenge.MatchString(in.CodeChallenge) || in.CodeChallengeMethod != "S256" {
 		httpsecurity.WriteProblem(w, http.StatusBadRequest, "invalid_request", "invalid_request")
 		return
 	}
@@ -92,7 +78,7 @@ func (h *Handler) nativeLinkTicket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, map[string]any{"link_ticket": ticket})
+	writeJSON(w, linkTicketResponse{LinkTicket: ticket})
 }
 
 // linkTransaction binds a native entry to the session named by its ticket.
@@ -146,12 +132,8 @@ func (h *Handler) nativeLinkFinish(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var in struct {
-		Code         string `json:"code"`
-		CodeVerifier string `json:"code_verifier"`
-		RedirectURI  string `json:"redirect_uri"`
-	}
-	if !decodeStrict(w, r, 4096, &in) || in.Code == "" {
+	var in nativeCodeRequest
+	if !httpsecurity.DecodeJSON(w, r, 4096, &in) || in.Code == "" {
 		httpsecurity.WriteProblem(w, http.StatusBadRequest, "invalid_request", "invalid_request")
 		return
 	}

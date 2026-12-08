@@ -85,7 +85,30 @@ func storageProblem(err error) *Problem {
 	return nil
 }
 
-func commonProblem(err error) error {
+type problemRule struct {
+	cause        error
+	status       int
+	code, detail string
+}
+
+func matchProblem(err error, rules ...problemRule) *Problem {
+	for _, rule := range rules {
+		if errors.Is(err, rule.cause) {
+			return problem(rule.status, rule.code, rule.detail)
+		}
+	}
+
+	return nil
+}
+
+func revisionProblem(code, detail string, expected, current uint64) *Problem {
+	p := problem(http.StatusPreconditionFailed, code, detail)
+	p.Params = map[string]any{"expected_revision": expected, "current_revision": current}
+
+	return p
+}
+
+func commonProblem(err error, rules ...problemRule) error {
 	if _, ok := errors.AsType[huma.StatusError](err); ok {
 		return err
 	}
@@ -96,6 +119,10 @@ func commonProblem(err error) error {
 
 	if denied := accessProblem(err); denied != nil {
 		return denied
+	}
+
+	if matched := matchProblem(err, rules...); matched != nil {
+		return matched
 	}
 
 	return nil
@@ -110,8 +137,7 @@ func mapError(err error) error {
 		validation        *recipe.ValidationError
 		unsupportedSchema *recipecodec.UnsupportedSchemaVersionError
 	)
-	switch {
-	case errors.As(err, &validation):
+	if errors.As(err, &validation) {
 		details := make([]error, 0, len(validation.Violations))
 		for _, violation := range validation.Violations {
 			details = append(details, &huma.ErrorDetail{
@@ -126,19 +152,20 @@ func mapError(err error) error {
 		}
 
 		return result
-	case errors.Is(err, library.ErrNotFound):
-		return problem(http.StatusNotFound, "recipe-not-found", "The requested library recipe does not exist")
-	case errors.Is(err, library.ErrDocumentIdentityChange):
-		return problem(http.StatusConflict, "recipe-document-identity-change", "A recipe document ID cannot change within a library entry")
-	case errors.Is(err, library.ErrNoSourceBaseline):
-		return problem(http.StatusConflict, "recipe-source-baseline-missing", "This recipe has no retained source snapshot to compare")
-	case errors.Is(err, library.ErrImportTargetChanged):
-		return problem(http.StatusPreconditionFailed, "recipe-refresh-stale", "The recipe changed since the source refresh preview was created")
-	case errors.Is(err, library.ErrConflict):
-		return problem(http.StatusConflict, "recipe-conflict", "That recipe is already in your library")
-	case errors.Is(err, library.ErrInvalidState):
-		return problem(http.StatusConflict, "recipe-state-conflict", "The recipe is not in the state required for this operation")
-	case errors.Is(err, library.ErrPreconditionFailed):
+	}
+
+	if mapped := matchProblem(err,
+		problemRule{library.ErrNotFound, http.StatusNotFound, "recipe-not-found", "The requested library recipe does not exist"},
+		problemRule{library.ErrDocumentIdentityChange, http.StatusConflict, "recipe-document-identity-change", "A recipe document ID cannot change within a library entry"},
+		problemRule{library.ErrNoSourceBaseline, http.StatusConflict, "recipe-source-baseline-missing", "This recipe has no retained source snapshot to compare"},
+		problemRule{library.ErrImportTargetChanged, http.StatusPreconditionFailed, "recipe-refresh-stale", "The recipe changed since the source refresh preview was created"},
+		problemRule{library.ErrConflict, http.StatusConflict, "recipe-conflict", "That recipe is already in your library"},
+		problemRule{library.ErrInvalidState, http.StatusConflict, "recipe-state-conflict", "The recipe is not in the state required for this operation"},
+	); mapped != nil {
+		return mapped
+	}
+
+	if errors.Is(err, library.ErrPreconditionFailed) {
 		if precondition, ok := errors.AsType[*library.PreconditionError](err); ok {
 			prefix := "This recipe"
 			if precondition.EntryID != "" {
@@ -156,18 +183,20 @@ func mapError(err error) error {
 		}
 
 		return problem(http.StatusPreconditionFailed, "recipe-revision-conflict", "This recipe changed since it was loaded")
-	case errors.Is(err, library.ErrTranslationLanguageRequired):
-		return problem(http.StatusUnprocessableEntity, "translation-language-required", "Both recipes need a language before they can be related as translations")
-	case errors.Is(err, library.ErrTranslationSelf):
-		return problem(http.StatusUnprocessableEntity, "translation-self", "A recipe cannot be its own translation")
-	case errors.Is(err, library.ErrTranslationNotLinked):
-		return problem(http.StatusConflict, "translation-not-linked", "These recipes do not name each other as translations")
-	case errors.Is(err, library.ErrTranslationUnsupported):
-		return problem(http.StatusNotImplemented, "translation-unsupported", "This library cannot relate translations")
-	case errors.Is(err, library.ErrInvalidSearch):
-		return problem(http.StatusUnprocessableEntity, "search-invalid", "The library search query is invalid")
-	case errors.Is(err, library.ErrInvalidOrganization):
-		return problem(http.StatusUnprocessableEntity, "recipe-request-invalid", "The request could not be applied as given")
+	}
+
+	if mapped := matchProblem(err,
+		problemRule{library.ErrTranslationLanguageRequired, http.StatusUnprocessableEntity, "translation-language-required", "Both recipes need a language before they can be related as translations"},
+		problemRule{library.ErrTranslationSelf, http.StatusUnprocessableEntity, "translation-self", "A recipe cannot be its own translation"},
+		problemRule{library.ErrTranslationNotLinked, http.StatusConflict, "translation-not-linked", "These recipes do not name each other as translations"},
+		problemRule{library.ErrTranslationUnsupported, http.StatusNotImplemented, "translation-unsupported", "This library cannot relate translations"},
+		problemRule{library.ErrInvalidSearch, http.StatusUnprocessableEntity, "search-invalid", "The library search query is invalid"},
+		problemRule{library.ErrInvalidOrganization, http.StatusUnprocessableEntity, "recipe-request-invalid", "The request could not be applied as given"},
+	); mapped != nil {
+		return mapped
+	}
+
+	switch {
 	case errors.As(err, &unsupportedSchema):
 		return problem(http.StatusInternalServerError, "unsupported-recipe-schema", unsupportedSchema.Error())
 	default:

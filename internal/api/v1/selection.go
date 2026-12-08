@@ -129,10 +129,7 @@ func registerSelections(api huma.API, service SelectionService, options Options)
 }
 
 func selectionRecipes(values []library.Summary) []RecipeSummary {
-	out := make([]RecipeSummary, len(values))
-	for i, v := range values {
-		out[i] = fromSummary(v)
-	}
+	out := mapItems(values, fromSummary)
 
 	return out
 }

@@ -59,13 +59,6 @@ type sourceRefreshPreviewWire struct {
 	Conflicts        []sourceRefreshConflictWire `json:"conflicts"`
 	Summary          []string                    `json:"summary"`
 }
-type (
-	sourceRefreshPreviewOutput struct{ Body sourceRefreshPreviewWire }
-	sourceRefreshCommitOutput  struct {
-		ETag string `header:"ETag"`
-		Body LibraryEntry
-	}
-)
 
 type sourceRefreshURLInput struct {
 	ID   string `path:"id"`
@@ -76,15 +69,15 @@ type sourceRefreshURLInput struct {
 }
 
 func registerSourceRefresh(api huma.API, service SourceRefreshService) {
-	huma.Register(api, huma.Operation{OperationID: "preview-source-refresh", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), Method: http.MethodPost, Path: "/api/v1/recipes/{id}/source-refresh/preview", Summary: "Check a recipe source", Tags: []string{"Recipes"}, Errors: []int{404, 409, 412, 422}}, func(ctx context.Context, input *sourceRefreshPreviewInput) (*sourceRefreshPreviewOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "preview-source-refresh", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), Method: http.MethodPost, Path: "/api/v1/recipes/{id}/source-refresh/preview", Summary: "Check a recipe source", Tags: []string{"Recipes"}, Errors: []int{404, 409, 412, 422}}, func(ctx context.Context, input *sourceRefreshPreviewInput) (*bodyEnvelope[sourceRefreshPreviewWire], error) {
 		preview, err := service.CheckSourceUpdates(ctx, library.EntryID(input.ID), toDomain(input.Body.Remote), input.Body.ExpectedRevision)
 		if err != nil {
 			return nil, mapError(err)
 		}
 
-		return &sourceRefreshPreviewOutput{Body: sourceRefreshWire(preview)}, nil
+		return &bodyEnvelope[sourceRefreshPreviewWire]{Body: sourceRefreshWire(preview)}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "commit-source-refresh", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), Method: http.MethodPost, Path: "/api/v1/recipes/{id}/source-refresh", Summary: "Apply reviewed source updates", Tags: []string{"Recipes"}, Errors: []int{404, 409, 412, 422}}, func(ctx context.Context, input *sourceRefreshCommitInput) (*sourceRefreshCommitOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "commit-source-refresh", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), Method: http.MethodPost, Path: "/api/v1/recipes/{id}/source-refresh", Summary: "Apply reviewed source updates", Tags: []string{"Recipes"}, Errors: []int{404, 409, 412, 422}}, func(ctx context.Context, input *sourceRefreshCommitInput) (*etagOutput[LibraryEntry], error) {
 		preview, err := service.CheckSourceUpdates(ctx, library.EntryID(input.ID), toDomain(input.Body.Remote), input.Body.ExpectedRevision)
 		if err != nil {
 			return nil, mapError(err)
@@ -95,12 +88,12 @@ func registerSourceRefresh(api huma.API, service SourceRefreshService) {
 			return nil, mapError(err)
 		}
 
-		return &sourceRefreshCommitOutput{ETag: revisionETag(entry.Revision), Body: fromLibrary(entry)}, nil
+		return &etagOutput[LibraryEntry]{ETag: revisionETag(entry.Revision), Body: fromLibrary(entry)}, nil
 	})
 }
 
 func registerSourceRefreshURL(api huma.API, service SourceRefreshURLService) {
-	huma.Register(api, huma.Operation{OperationID: "preview-recipe-source-refresh", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), Method: http.MethodPost, Path: "/api/v1/recipes/{id}/source-refresh/preview-url", Summary: "Check a source URL", Tags: []string{"Recipes"}, Errors: []int{404, 409, 422, 502, 504}}, func(ctx context.Context, input *sourceRefreshURLInput) (*sourceRefreshPreviewOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "preview-recipe-source-refresh", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), Method: http.MethodPost, Path: "/api/v1/recipes/{id}/source-refresh/preview-url", Summary: "Check a source URL", Tags: []string{"Recipes"}, Errors: []int{404, 409, 422, 502, 504}}, func(ctx context.Context, input *sourceRefreshURLInput) (*bodyEnvelope[sourceRefreshPreviewWire], error) {
 		preview, err := service.PreviewSourceRefreshURL(ctx, library.EntryID(input.ID), input.Body.URL, input.Body.ExpectedRevision)
 		if err != nil {
 			if _, fetch := errors.AsType[*webrecipe.Failure](err); fetch {
@@ -110,7 +103,7 @@ func registerSourceRefreshURL(api huma.API, service SourceRefreshURLService) {
 			return nil, mapError(err)
 		}
 
-		return &sourceRefreshPreviewOutput{Body: sourceRefreshWire(preview)}, nil
+		return &bodyEnvelope[sourceRefreshPreviewWire]{Body: sourceRefreshWire(preview)}, nil
 	})
 }
 

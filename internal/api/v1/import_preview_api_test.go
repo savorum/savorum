@@ -91,6 +91,25 @@ func TestImportPreviewStagesReviewAndCommitsOnlySelectedRecipes(t *testing.T) {
 		t.Fatalf("preview changed the library: %#v", listed)
 	}
 
+	for _, invalid := range []struct {
+		path string
+		body any
+	}{
+		{"/commit", ImportPreviewCommitInput{OnDuplicate: "unknown"}},
+		{"/commit", ImportPreviewCommitInput{RetainSourceItemIDs: make([]string, 501)}},
+		{"/measurement-resolution-plans/unknown/apply", MeasurementResolutionPlanApplyInput{ExpectedPreviewRevision: 0}},
+	} {
+		data, err := json.Marshal(invalid.body)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		response := request(t, handler, http.MethodPost, "/api/v1/recipes/import-previews/"+preview.ID+invalid.path, data)
+		if response.Code != http.StatusUnprocessableEntity {
+			t.Fatalf("invalid %s status=%d body=%s", invalid.path, response.Code, response.Body.String())
+		}
+	}
+
 	commitBody, err := json.Marshal(ImportPreviewCommitInput{
 		ItemIDs: []string{preview.Items[0].ID}, OnDuplicate: "skip",
 	})

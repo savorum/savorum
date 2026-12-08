@@ -49,7 +49,7 @@ type createShoppingListInput struct {
 	Body           shopping.ShoppingListInput
 }
 
-type shoppingOutput struct{ Body shopping.ShoppingList }
+type shoppingOutput bodyEnvelope[shopping.ShoppingList]
 
 type createdShoppingListOutput struct {
 	Location string `header:"Location"`
@@ -62,11 +62,7 @@ type shoppingActivityInput struct {
 	Limit  int   `query:"limit" default:"50" minimum:"1" maximum:"100"`
 }
 
-type shoppingActivityOutput struct {
-	Body struct {
-		Items []shopping.ShoppingActivity `json:"items"`
-	}
-}
+type shoppingActivityOutput itemsEnvelope[shopping.ShoppingActivity]
 
 func registerShopping(api huma.API, service ShoppingService) {
 	huma.Register(api, huma.Operation{OperationID: "list-shopping-lists", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/shopping/lists", Summary: "List household shopping lists", Tags: []string{"Shopping"}}, func(ctx context.Context, input *ShoppingScopeHeaders) (*shoppingListsOutput, error) {
@@ -287,25 +283,25 @@ func mapShoppingError(err error) error {
 		return mapped
 	}
 
-	switch {
-	case errors.Is(err, shopping.ErrUnknownRecipe):
+	if errors.Is(err, shopping.ErrUnknownRecipe) {
 		result := problem(404, "recipe-not-found", "A recipe or recipe version in this review is not in the library.")
 		if unknown, ok := errors.AsType[*shopping.UnknownRecipeError](err); ok {
 			result.Params = map[string]any{"source": unknown.SourceID}
 		}
 
 		return result
-	case errors.Is(err, shopping.ErrNotFound):
-		return problem(404, "shopping-list-not-found", "This shopping list could not be found.")
-	case errors.Is(err, shopping.ErrConflict):
-		return problem(409, "shopping-conflict", "Someone changed this item. Review their change before replacing it.")
-	case errors.Is(err, shopping.ErrDeleted):
-		return problem(409, "shopping-removed", "This item was removed. You can add it as a new item.")
-	case errors.Is(err, shopping.ErrInvalid):
-		return problem(422, "shopping-invalid", "Check the item name and quantities.")
-	default:
-		return problem(500, "internal-error", "The grocery list could not be updated.")
 	}
+
+	if mapped := matchProblem(err,
+		problemRule{shopping.ErrNotFound, 404, "shopping-list-not-found", "This shopping list could not be found."},
+		problemRule{shopping.ErrConflict, 409, "shopping-conflict", "Someone changed this item. Review their change before replacing it."},
+		problemRule{shopping.ErrDeleted, 409, "shopping-removed", "This item was removed. You can add it as a new item."},
+		problemRule{shopping.ErrInvalid, 422, "shopping-invalid", "Check the item name and quantities."},
+	); mapped != nil {
+		return mapped
+	}
+
+	return problem(500, "internal-error", "The grocery list could not be updated.")
 }
 
 func shoppingRetryContext(ctx context.Context, body, key, operation string) (context.Context, string, error) {

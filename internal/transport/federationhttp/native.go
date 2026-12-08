@@ -136,12 +136,8 @@ func (h *Handler) nativeRedeem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var in struct {
-		Code         string `json:"code"`
-		CodeVerifier string `json:"code_verifier"`
-		RedirectURI  string `json:"redirect_uri"`
-	}
-	if !decodeStrict(w, r, 4096, &in) || in.Code == "" {
+	var in nativeCodeRequest
+	if !httpsecurity.DecodeJSON(w, r, 4096, &in) || in.Code == "" {
 		httpsecurity.WriteProblem(w, http.StatusBadRequest, "invalid_request", "invalid_request")
 		return
 	}

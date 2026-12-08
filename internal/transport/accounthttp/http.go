@@ -7,9 +7,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
-	"io"
 	"net"
 	"net/http"
 	"slices"
@@ -252,20 +250,17 @@ func withBrowser(ctx context.Context, b browser) context.Context {
 
 func getBrowser(r *http.Request) browser { b, _ := r.Context().Value(browserKey{}).(browser); return b }
 
-func userJSON(p identity.Principal) map[string]any {
-	return map[string]any{"id": p.UserID, "display_name": p.DisplayName, "instance_admin": p.InstanceAdmin}
-}
-
 func (h *Handler) current(w http.ResponseWriter, r *http.Request) {
 	b := getBrowser(r)
 
-	var user any
+	var user *identity.AccountUser
 
 	libs := []access.Library{}
 	csrf := ""
 
 	if b.principal.UserID != "" {
-		user = userJSON(b.principal)
+		current := b.principal.AccountUser()
+		user = &current
 
 		var err error
 
@@ -280,7 +275,7 @@ func (h *Handler) current(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	respond(w, map[string]any{"recovery_authenticated": b.session.Provider == "recovery", "passkeys_available": h.passkeyAvailable(r.Context()), "auth_enabled": h.options.Enabled, "user": user, "csrf_token": csrf, "libraries": libs, "active_library_id": h.selectedLibrary(r, libs)})
+	respond(w, accountState{RecoveryAuthenticated: b.session.Provider == "recovery", PasskeysAvailable: h.passkeyAvailable(r.Context()), AuthEnabled: h.options.Enabled, User: user, CSRFToken: csrf, Libraries: libs, ActiveLibraryID: h.selectedLibrary(r, libs)})
 }
 
 func (h *Handler) cookie(w http.ResponseWriter, r *http.Request, name, value string, maxAge int) {
@@ -310,10 +305,7 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var in struct {
-		Login    string `json:"login"`
-		Password string `json:"password"`
-	}
+	var in loginRequest
 	if !decode(w, r, &in) {
 		return
 	}
@@ -348,7 +340,7 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 
 	h.cookie(w, r, sessionCookie, creds.Token, int(time.Until(creds.AbsoluteExpires).Seconds()))
 	h.cookie(w, r, libraryCookie, "", -1)
-	respond(w, map[string]any{"user": userJSON(p), "csrf_token": creds.CSRF})
+	respond(w, loginResponse{User: p.AccountUser(), CSRFToken: creds.CSRF})
 }
 
 func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
@@ -362,13 +354,11 @@ func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
 
 	h.cookie(w, r, sessionCookie, "", -1)
 	h.cookie(w, r, libraryCookie, "", -1)
-	respond(w, map[string]any{})
+	respond(w, struct{}{})
 }
 
 func (h *Handler) selectLibrary(w http.ResponseWriter, r *http.Request) {
-	var in struct {
-		LibraryID string `json:"library_id"`
-	}
+	var in selectLibraryRequest
 	if !decode(w, r, &in) {
 		return
 	}
@@ -379,46 +369,35 @@ func (h *Handler) selectLibrary(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.cookie(w, r, libraryCookie, in.LibraryID, 180*24*3600)
-	respond(w, map[string]any{})
+	respond(w, struct{}{})
 }
 
 func (h *Handler) password(w http.ResponseWriter, r *http.Request) {
-	var in struct {
-		Current string `json:"current_password"`
-		New     string `json:"new_password"`
-	}
+	var in passwordRequest
 	if !decode(w, r, &in) {
 		return
 	}
 
 	b := getBrowser(r)
-	if err := h.store.ChangePassword(r.Context(), b.principal.UserID, in.Current, in.New); err != nil {
+	if err := h.store.ChangePassword(r.Context(), b.principal.UserID, in.CurrentPassword, in.NewPassword); err != nil {
 		operationError(w, err)
 		return
 	}
 
 	h.cookie(w, r, sessionCookie, "", -1)
-	respond(w, map[string]any{})
+	respond(w, struct{}{})
 }
 
 func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
-	var in struct {
-		DisplayName json.RawMessage `json:"display_name"`
-	}
+	var in updateAccountRequest
 	if !decode(w, r, &in) {
 		return
 	}
 
 	b := getBrowser(r)
 
-	if len(in.DisplayName) > 0 {
-		var name string
-		if err := json.Unmarshal(in.DisplayName, &name); err != nil {
-			problem(w, 400, problemInvalidRequest)
-			return
-		}
-
-		name, err := identity.NormalizeDisplayName(name)
+	if in.DisplayName.value != nil {
+		name, err := identity.NormalizeDisplayName(*in.DisplayName.value)
 		if err != nil {
 			problem(w, 400, problemInvalidRequest)
 			return
@@ -432,14 +411,11 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 		b.principal.DisplayName = name
 	}
 
-	respond(w, userJSON(b.principal))
+	respond(w, b.principal.AccountUser())
 }
 
 func (h *Handler) deleteAccount(w http.ResponseWriter, r *http.Request) {
-	var in struct {
-		Password     string `json:"password"`
-		Confirmation string `json:"confirmation"`
-	}
+	var in deleteAccountRequest
 	if !decode(w, r, &in) {
 		return
 	}
@@ -466,7 +442,7 @@ func (h *Handler) deleteAccount(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.cookie(w, r, sessionCookie, "", -1)
-	respond(w, map[string]any{})
+	respond(w, struct{}{})
 }
 
 func (h *Handler) sessions(w http.ResponseWriter, r *http.Request) {
@@ -478,12 +454,12 @@ func (h *Handler) sessions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	out := []map[string]any{}
+	out := make([]accountSession, 0, len(ss))
 	for _, s := range ss {
-		out = append(out, map[string]any{"id": s.ID, "created_at": s.CreatedAt, "last_seen_at": s.LastSeen, "auth_method": s.Provider, "browser_handoff": s.BrowserHandoff, "current": s.ID == b.session.ID})
+		out = append(out, accountSession{ID: s.ID, CreatedAt: s.CreatedAt, LastSeenAt: s.LastSeen, AuthMethod: s.Provider, BrowserHandoff: s.BrowserHandoff, Current: s.ID == b.session.ID})
 	}
 
-	respond(w, map[string]any{"sessions": out})
+	respond(w, sessionsResponse{Sessions: out})
 }
 
 func (h *Handler) revokeOthers(w http.ResponseWriter, r *http.Request) {
@@ -532,13 +508,7 @@ func (h *Handler) createUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var in struct {
-		Login       string      `json:"login"`
-		DisplayName string      `json:"display_name"`
-		Password    string      `json:"password"`
-		LibraryID   string      `json:"library_id"`
-		Role        access.Role `json:"role"`
-	}
+	var in createUserRequest
 	if !decode(w, r, &in) {
 		return
 	}
@@ -568,7 +538,7 @@ func (h *Handler) createUser(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	respond(w, userJSON(p))
+	respond(w, p.AccountUser())
 }
 
 func (h *Handler) updateUser(w http.ResponseWriter, r *http.Request) {
@@ -576,10 +546,7 @@ func (h *Handler) updateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var in struct {
-		Disabled *bool  `json:"disabled"`
-		Password string `json:"password"`
-	}
+	var in updateUserRequest
 	if !decode(w, r, &in) {
 		return
 	}
@@ -601,7 +568,7 @@ func (h *Handler) updateUser(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	respond(w, map[string]any{})
+	respond(w, struct{}{})
 }
 
 func (h *Handler) libraries(w http.ResponseWriter, r *http.Request) {
@@ -615,13 +582,11 @@ func (h *Handler) libraries(w http.ResponseWriter, r *http.Request) {
 		libs = slices.DeleteFunc(libs, func(l access.Library) bool { return !slices.Contains(token.Libraries, l.ID) })
 	}
 
-	respond(w, map[string]any{"libraries": libs})
+	respond(w, librariesResponse{Libraries: libs})
 }
 
 func (h *Handler) createLibrary(w http.ResponseWriter, r *http.Request) {
-	var in struct {
-		Name string `json:"name"`
-	}
+	var in createLibraryRequest
 	if !decode(w, r, &in) {
 		return
 	}
@@ -636,9 +601,7 @@ func (h *Handler) createLibrary(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) deleteLibrary(w http.ResponseWriter, r *http.Request) {
-	var in struct {
-		Confirmation string `json:"confirmation"`
-	}
+	var in deleteLibraryRequest
 	if !decode(w, r, &in) {
 		return
 	}
@@ -653,13 +616,11 @@ func (h *Handler) members(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	respond(w, map[string]any{"members": m})
+	respond(w, membersResponse{Members: m})
 }
 
 func (h *Handler) setMember(w http.ResponseWriter, r *http.Request) {
-	var in struct {
-		Role access.Role `json:"role"`
-	}
+	var in setMemberRequest
 	if !decode(w, r, &in) {
 		return
 	}
@@ -672,9 +633,7 @@ func (h *Handler) removeMember(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) recoverLibrary(w http.ResponseWriter, r *http.Request) {
-	var in struct {
-		UserID string `json:"user_id"`
-	}
+	var in recoverLibraryRequest
 	if !decode(w, r, &in) {
 		return
 	}
@@ -688,15 +647,7 @@ func decode(w http.ResponseWriter, r *http.Request, out any) bool {
 		return false
 	}
 
-	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64*1024))
-	d.DisallowUnknownFields()
-
-	if err := d.Decode(out); err != nil {
-		problem(w, 400, problemInvalidRequest)
-		return false
-	}
-
-	if err := d.Decode(new(any)); err != io.EOF {
+	if !httpsecurity.DecodeJSON(w, r, 64*1024, out) {
 		problem(w, 400, problemInvalidRequest)
 		return false
 	}
@@ -705,11 +656,7 @@ func decode(w http.ResponseWriter, r *http.Request, out any) bool {
 }
 
 func respond(w http.ResponseWriter, v any) {
-	w.Header().Set("Content-Type", "application/json")
-
-	if err := json.NewEncoder(w).Encode(v); err != nil {
-		return
-	}
+	_ = httpsecurity.WriteJSON(w, http.StatusOK, v)
 }
 
 func problem(w http.ResponseWriter, status int, kind problemKind) {
@@ -743,7 +690,7 @@ func finish(w http.ResponseWriter, err error) {
 		return
 	}
 
-	respond(w, map[string]any{})
+	respond(w, struct{}{})
 }
 
 func (h *Handler) libraryRole(r *http.Request) access.Role {

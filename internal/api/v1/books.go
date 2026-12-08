@@ -128,25 +128,12 @@ type BookInput struct {
 }
 
 type (
-	createBookInput struct{ Body BookInput }
-	bookPathInput   struct {
-		ID string `path:"id"`
+	bookRevisionPathInput struct {
+		ID       string `path:"id"`
+		Revision uint64 `path:"revision" minimum:"1"`
 	}
 )
 
-type replaceBookInput struct {
-	ID      string `path:"id"`
-	IfMatch string `header:"If-Match"`
-	Body    BookInput
-}
-type preconditionedBookInput struct {
-	ID      string `path:"id"`
-	IfMatch string `header:"If-Match"`
-}
-type bookRevisionPathInput struct {
-	ID       string `path:"id"`
-	Revision uint64 `path:"revision" minimum:"1"`
-}
 type restoreBookRevisionInput struct {
 	ID       string `path:"id"`
 	Revision uint64 `path:"revision" minimum:"1"`
@@ -157,18 +144,8 @@ type listBookRevisionsInput struct {
 	Limit  int    `query:"limit" default:"50" minimum:"1" maximum:"200"`
 	Offset int    `query:"offset" default:"0" minimum:"0"`
 }
-type bookOutput struct {
-	Location string `header:"Location"`
-	ETag     string `header:"ETag"`
-	Body     Book
-}
 type (
-	bookRevisionOutput  struct{ Body BookRevision }
-	bookRevisionsOutput struct {
-		Body struct {
-			Items []BookRevisionSummary `json:"items"`
-		}
-	}
+	bookRevisionsOutput itemsEnvelope[BookRevisionSummary]
 )
 
 type booksOutput struct {
@@ -185,11 +162,7 @@ type listBooksInput struct {
 	EntryID string `query:"entry_id" doc:"Report whether each book contains this library recipe entry"`
 	State   string `query:"state" default:"active" enum:"active,trash" doc:"Book lifecycle state to list"`
 }
-type bookSourceRecipesOutput struct {
-	Body struct {
-		Items []BookSourceRecipe `json:"items"`
-	}
-}
+type bookSourceRecipesOutput itemsEnvelope[BookSourceRecipe]
 
 func registerBooks(api huma.API, service OrganizationService) {
 	registerBookCollection(api, service)
@@ -198,13 +171,13 @@ func registerBooks(api huma.API, service OrganizationService) {
 }
 
 func registerBookCollection(api huma.API, service OrganizationService) {
-	huma.Register(api, huma.Operation{OperationID: "create-book", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPost, Path: "/api/v1/books", Summary: "Create a book", Tags: []string{"Books"}, DefaultStatus: 201, Errors: []int{404, 409, 422}}, func(ctx context.Context, input *createBookInput) (*bookOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "create-book", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPost, Path: "/api/v1/books", Summary: "Create a book", Tags: []string{"Books"}, DefaultStatus: 201, Errors: []int{404, 409, 422}}, func(ctx context.Context, input *bodyEnvelope[BookInput]) (*locatedOutput[Book], error) {
 		value, err := retryCreate(ctx, api, "create-book", input, func(work context.Context) (library.Book, error) { return service.CreateBook(work, toBook(input.Body)) }, service.GetBook)
 		if err != nil {
 			return nil, mapOrganizationError(err, "book")
 		}
 
-		return &bookOutput{Location: "/api/v1/books/" + value.ID, ETag: revisionETag(value.Revision), Body: fromBook(value)}, nil
+		return &locatedOutput[Book]{Location: "/api/v1/books/" + value.ID, ETag: revisionETag(value.Revision), Body: fromBook(value)}, nil
 	})
 	huma.Register(api, huma.Operation{OperationID: "list-books", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/books", Summary: "List books", Tags: []string{"Books"}}, func(ctx context.Context, input *listBooksInput) (*booksOutput, error) {
 		values, total, err := service.ListBooks(ctx, library.BookListOptions{Limit: input.Limit, Offset: input.Offset, EntryID: library.EntryID(input.EntryID), State: library.State(input.State)})
@@ -231,23 +204,23 @@ func registerBookCollection(api huma.API, service OrganizationService) {
 }
 
 func registerBookLifecycle(api huma.API, service OrganizationService) {
-	huma.Register(api, huma.Operation{OperationID: "get-book", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/books/{id}", Summary: "Get a book", Tags: []string{"Books"}, Errors: []int{404}}, func(ctx context.Context, input *bookPathInput) (*bookOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "get-book", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/books/{id}", Summary: "Get a book", Tags: []string{"Books"}, Errors: []int{404}}, func(ctx context.Context, input *idInput) (*locatedOutput[Book], error) {
 		value, err := service.GetBook(ctx, input.ID)
 		if err != nil {
 			return nil, mapOrganizationError(err, "book")
 		}
 
-		return &bookOutput{ETag: revisionETag(value.Revision), Body: fromBook(value)}, nil
+		return &locatedOutput[Book]{ETag: revisionETag(value.Revision), Body: fromBook(value)}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "get-trashed-book", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/trash/books/{id}", Summary: "Get a trashed book", Tags: []string{"Books"}, Errors: []int{404}}, func(ctx context.Context, input *bookPathInput) (*bookOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "get-trashed-book", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/trash/books/{id}", Summary: "Get a trashed book", Tags: []string{"Books"}, Errors: []int{404}}, func(ctx context.Context, input *idInput) (*locatedOutput[Book], error) {
 		value, err := service.GetTrashedBook(ctx, input.ID)
 		if err != nil {
 			return nil, mapOrganizationError(err, "book")
 		}
 
-		return &bookOutput{ETag: revisionETag(value.Revision), Body: fromBook(value)}, nil
+		return &locatedOutput[Book]{ETag: revisionETag(value.Revision), Body: fromBook(value)}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "list-book-sourced-recipes", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead), Method: http.MethodGet, Path: "/api/v1/books/{id}/sourced-recipes", Summary: "List sourced recipes", Tags: []string{"Books"}, Errors: []int{404}}, func(ctx context.Context, input *bookPathInput) (*bookSourceRecipesOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "list-book-sourced-recipes", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead), Method: http.MethodGet, Path: "/api/v1/books/{id}/sourced-recipes", Summary: "List sourced recipes", Tags: []string{"Books"}, Errors: []int{404}}, func(ctx context.Context, input *idInput) (*bookSourceRecipesOutput, error) {
 		values, err := service.ListBookSourceRecipes(ctx, input.ID)
 		if err != nil {
 			return nil, mapOrganizationError(err, "book")
@@ -255,14 +228,11 @@ func registerBookLifecycle(api huma.API, service OrganizationService) {
 
 		output := &bookSourceRecipesOutput{}
 
-		output.Body.Items = make([]BookSourceRecipe, len(values))
-		for index, value := range values {
-			output.Body.Items[index] = fromBookSourceRecipe(value)
-		}
+		output.Body.Items = mapItems(values, fromBookSourceRecipe)
 
 		return output, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "replace-book", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPut, Path: "/api/v1/books/{id}", Summary: "Replace a book", Tags: []string{"Books"}, Errors: []int{400, 404, 409, 412, 422, 428}}, func(ctx context.Context, input *replaceBookInput) (*bookOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "replace-book", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPut, Path: "/api/v1/books/{id}", Summary: "Replace a book", Tags: []string{"Books"}, Errors: []int{400, 404, 409, 412, 422, 428}}, func(ctx context.Context, input *replaceInput[BookInput]) (*locatedOutput[Book], error) {
 		expected, err := parseRevisionPrecondition(input.IfMatch, "book")
 		if err != nil {
 			return nil, err
@@ -273,9 +243,9 @@ func registerBookLifecycle(api huma.API, service OrganizationService) {
 			return nil, mapOrganizationError(err, "book")
 		}
 
-		return &bookOutput{ETag: revisionETag(value.Revision), Body: fromBook(value)}, nil
+		return &locatedOutput[Book]{ETag: revisionETag(value.Revision), Body: fromBook(value)}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "trash-book", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodDelete, Path: "/api/v1/books/{id}", Summary: "Move a book to trash", Tags: []string{"Books"}, DefaultStatus: 204, Errors: []int{400, 404, 409, 412, 428}}, func(ctx context.Context, input *preconditionedBookInput) (*noContentOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "trash-book", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodDelete, Path: "/api/v1/books/{id}", Summary: "Move a book to trash", Tags: []string{"Books"}, DefaultStatus: 204, Errors: []int{400, 404, 409, 412, 428}}, func(ctx context.Context, input *revisionInputByID) (*noContentOutput, error) {
 		expected, err := parseRevisionPrecondition(input.IfMatch, "book")
 		if err != nil {
 			return nil, err
@@ -287,7 +257,7 @@ func registerBookLifecycle(api huma.API, service OrganizationService) {
 
 		return &noContentOutput{}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "restore-book", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPost, Path: "/api/v1/books/{id}/restore", Summary: "Restore a book from trash", Tags: []string{"Books"}, Errors: []int{400, 404, 409, 412, 422, 428}}, func(ctx context.Context, input *preconditionedBookInput) (*bookOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "restore-book", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPost, Path: "/api/v1/books/{id}/restore", Summary: "Restore a book from trash", Tags: []string{"Books"}, Errors: []int{400, 404, 409, 412, 422, 428}}, func(ctx context.Context, input *revisionInputByID) (*locatedOutput[Book], error) {
 		expected, err := parseRevisionPrecondition(input.IfMatch, "book")
 		if err != nil {
 			return nil, err
@@ -298,9 +268,9 @@ func registerBookLifecycle(api huma.API, service OrganizationService) {
 			return nil, mapOrganizationError(err, "book")
 		}
 
-		return &bookOutput{ETag: revisionETag(value.Revision), Body: fromBook(value)}, nil
+		return &locatedOutput[Book]{ETag: revisionETag(value.Revision), Body: fromBook(value)}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "delete-trashed-book", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodDelete, Path: "/api/v1/trash/books/{id}", Summary: "Delete a trashed book", Description: "Permanently deletes the book and its retained revisions. Cover assets remain until reference-aware garbage collection proves that no retained object uses them.", Tags: []string{"Books"}, DefaultStatus: 204, Errors: []int{400, 404, 409, 412, 428}}, func(ctx context.Context, input *preconditionedBookInput) (*noContentOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "delete-trashed-book", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodDelete, Path: "/api/v1/trash/books/{id}", Summary: "Delete a trashed book", Description: "Permanently deletes the book and its retained revisions. Cover assets remain until reference-aware garbage collection proves that no retained object uses them.", Tags: []string{"Books"}, DefaultStatus: 204, Errors: []int{400, 404, 409, 412, 428}}, func(ctx context.Context, input *revisionInputByID) (*noContentOutput, error) {
 		expected, err := parseRevisionPrecondition(input.IfMatch, "book")
 		if err != nil {
 			return nil, err
@@ -323,22 +293,19 @@ func registerBookHistory(api huma.API, service OrganizationService) {
 
 		output := &bookRevisionsOutput{}
 
-		output.Body.Items = make([]BookRevisionSummary, len(values))
-		for index, value := range values {
-			output.Body.Items[index] = fromBookRevisionSummary(value)
-		}
+		output.Body.Items = mapItems(values, fromBookRevisionSummary)
 
 		return output, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "get-book-revision", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/books/{id}/revisions/{revision}", Summary: "Get a book revision", Tags: []string{"Books"}, Errors: []int{404}}, func(ctx context.Context, input *bookRevisionPathInput) (*bookRevisionOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "get-book-revision", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/books/{id}/revisions/{revision}", Summary: "Get a book revision", Tags: []string{"Books"}, Errors: []int{404}}, func(ctx context.Context, input *bookRevisionPathInput) (*bodyEnvelope[BookRevision], error) {
 		value, err := service.GetBookRevision(ctx, input.ID, input.Revision)
 		if err != nil {
 			return nil, mapOrganizationError(err, "book")
 		}
 
-		return &bookRevisionOutput{Body: fromBookRevision(value)}, nil
+		return &bodyEnvelope[BookRevision]{Body: fromBookRevision(value)}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "restore-book-revision", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPost, Path: "/api/v1/books/{id}/revisions/{revision}/restore", Summary: "Restore a book revision", Tags: []string{"Books"}, Errors: []int{400, 404, 409, 412, 422, 428}}, func(ctx context.Context, input *restoreBookRevisionInput) (*bookOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "restore-book-revision", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPost, Path: "/api/v1/books/{id}/revisions/{revision}/restore", Summary: "Restore a book revision", Tags: []string{"Books"}, Errors: []int{400, 404, 409, 412, 422, 428}}, func(ctx context.Context, input *restoreBookRevisionInput) (*locatedOutput[Book], error) {
 		expected, err := parseRevisionPrecondition(input.IfMatch, "book")
 		if err != nil {
 			return nil, err
@@ -349,7 +316,7 @@ func registerBookHistory(api huma.API, service OrganizationService) {
 			return nil, mapOrganizationError(err, "book")
 		}
 
-		return &bookOutput{ETag: revisionETag(value.Revision), Body: fromBook(value)}, nil
+		return &locatedOutput[Book]{ETag: revisionETag(value.Revision), Body: fromBook(value)}, nil
 	})
 }
 

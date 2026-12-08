@@ -20,6 +20,7 @@ Notable changes to Savorum Core. Each release publishes
 
 ### Fixed
 
+- Validate import preview commit and measurement-plan requests against their documented schemas.
 - Recover recipe-card notes, ingredient groups, graph-referenced authors, and missing fields from structured and labelled recipe pages.
 - Import exact worded durations, duration ranges, and hyphenated mixed quantities such as `1-1/2 cups`, keeping unclear package sizes for review.
 - Require the library read scope to create and retrieve book PDFs with a personal token.
