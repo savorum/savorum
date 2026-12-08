@@ -20,6 +20,7 @@ import (
 type parser struct {
 	input         []byte
 	inputOffset   int
+	maxTagBytes   int
 	rawTextTag    string
 	rawText       func(*Node, []byte)
 	guard         *guard
@@ -2563,9 +2564,22 @@ func (p *parser) parse() (err error) {
 		// CDATA sections are allowed only in foreign content.
 		n := p.oe.top()
 		p.tokenizer.AllowCDATA(n != nil && n.Namespace != "")
-		// Read and parse the next token.
+
+		if p.maxTagBytes > p.guard.limits.TokenBytes {
+			limit := p.guard.limits.TokenBytes
+			if beginsStartTag(p.input[p.inputOffset:]) {
+				limit = p.maxTagBytes
+			}
+
+			p.tokenizer.SetMaxBuf(limit)
+		}
+
 		p.tokenizerType = p.tokenizer.Next()
+
 		p.inputOffset += len(p.tokenizer.Raw())
+		if len(p.tokenizer.Raw()) > p.guard.limits.TokenBytes && p.tokenizerType != StartTagToken && p.tokenizerType != SelfClosingTagToken {
+			return ErrLimit
+		}
 
 		p.tok = p.readToken()
 		if p.tok.Type == ErrorToken {
@@ -2590,4 +2604,8 @@ func (p *parser) parse() (err error) {
 	p.textNodes = nil
 
 	return nil
+}
+
+func beginsStartTag(input []byte) bool {
+	return len(input) >= 2 && input[0] == '<' && (input[1] >= 'a' && input[1] <= 'z' || input[1] >= 'A' && input[1] <= 'Z')
 }
