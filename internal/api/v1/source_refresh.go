@@ -32,12 +32,19 @@ type sourceRefreshPreviewInput struct {
 		Remote           RecipeDocument `json:"remote"`
 	}
 }
+
+// RefreshResolution selects a value for one conflicting source path.
+type RefreshResolution struct {
+	Path   string                `json:"path"`
+	Choice library.RefreshChoice `json:"choice" enum:"local,remote"`
+}
+
 type sourceRefreshCommitInput struct {
 	ID   string `path:"id"`
 	Body struct {
-		ExpectedRevision uint64                      `json:"expected_revision" minimum:"1"`
-		Remote           RecipeDocument              `json:"remote"`
-		Resolutions      []library.RefreshResolution `json:"resolutions,omitempty"`
+		ExpectedRevision uint64              `json:"expected_revision" minimum:"1"`
+		Remote           RecipeDocument      `json:"remote"`
+		Resolutions      []RefreshResolution `json:"resolutions,omitempty"`
 	}
 }
 type sourceRefreshConflictWire struct {
@@ -83,7 +90,12 @@ func registerSourceRefresh(api huma.API, service SourceRefreshService) {
 			return nil, mapError(err)
 		}
 
-		entry, err := service.ApplySourceRefresh(ctx, preview, input.Body.Resolutions)
+		resolutions := make([]library.RefreshResolution, len(input.Body.Resolutions))
+		for i, resolution := range input.Body.Resolutions {
+			resolutions[i] = library.RefreshResolution(resolution)
+		}
+
+		entry, err := service.ApplySourceRefresh(ctx, preview, resolutions)
 		if err != nil {
 			return nil, mapError(err)
 		}

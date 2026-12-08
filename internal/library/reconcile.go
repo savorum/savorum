@@ -61,7 +61,7 @@ const (
 // RefreshResolution selects the local or upstream value at one conflicting path.
 type RefreshResolution struct {
 	Path   string        `json:"path"`
-	Choice RefreshChoice `json:"choice" enum:"local,remote"`
+	Choice RefreshChoice `json:"choice"`
 }
 
 // CheckSourceUpdates previews upstream changes against the expected local revision.

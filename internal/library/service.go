@@ -186,7 +186,7 @@ func (s *Service) ListReferences(ctx context.Context, state State) ([]RecipeRefe
 	}
 
 	if state != StateActive && state != StateTrash {
-		return nil, errors.New("library state must be active or trash")
+		return nil, fmt.Errorf("library state must be active or trash: %w", ErrInvalidSearch)
 	}
 
 	references, err := s.repository.ListReferences(ctx, state)
@@ -203,11 +203,11 @@ func normalizeListOptions(options ListOptions) (ListOptions, error) {
 	}
 
 	if options.Limit < 1 || options.Limit > MaximumListLimit {
-		return options, fmt.Errorf("limit must be between 1 and %d", MaximumListLimit)
+		return options, fmt.Errorf("limit must be between 1 and %d: %w", MaximumListLimit, ErrInvalidSearch)
 	}
 
 	if options.Offset < 0 {
-		return options, errors.New("offset cannot be negative")
+		return options, fmt.Errorf("offset cannot be negative: %w", ErrInvalidSearch)
 	}
 
 	if options.Seed < 0 || options.Seed > 2147483647 {
@@ -219,7 +219,7 @@ func normalizeListOptions(options ListOptions) (ListOptions, error) {
 	}
 
 	if options.State != StateActive && options.State != StateTrash {
-		return options, errors.New("library state must be active or trash")
+		return options, fmt.Errorf("library state must be active or trash: %w", ErrInvalidSearch)
 	}
 
 	var err error
@@ -276,7 +276,7 @@ func (s *Service) Count(ctx context.Context, options ListOptions) (int, error) {
 	}
 
 	if options.State != StateActive && options.State != StateTrash {
-		return 0, errors.New("library state must be active or trash")
+		return 0, fmt.Errorf("library state must be active or trash: %w", ErrInvalidSearch)
 	}
 
 	total, err := s.repository.Count(ctx, options)
@@ -294,7 +294,7 @@ func (s *Service) Update(ctx context.Context, id EntryID, expectedRevision uint6
 	}
 
 	if expectedRevision == 0 {
-		return Entry{}, errors.New("expected revision is required")
+		return Entry{}, invalidOrganization("expected revision is required")
 	}
 
 	entry, err := s.repository.Get(ctx, EntryID(strings.TrimSpace(string(id))), StateActive)
@@ -520,11 +520,11 @@ func (s *Service) ListRevisions(ctx context.Context, id EntryID, options Revisio
 	}
 
 	if options.Limit < 1 || options.Limit > MaximumHistoryLimit {
-		return nil, fmt.Errorf("history limit must be between 1 and %d", MaximumHistoryLimit)
+		return nil, fmt.Errorf("history limit must be between 1 and %d: %w", MaximumHistoryLimit, ErrInvalidSearch)
 	}
 
 	if options.Offset < 0 {
-		return nil, errors.New("history offset cannot be negative")
+		return nil, fmt.Errorf("history offset cannot be negative: %w", ErrInvalidSearch)
 	}
 
 	// One read returns the page and the revision before its oldest member, so
@@ -544,7 +544,7 @@ func (s *Service) Purge(ctx context.Context, id EntryID, expectedRevision uint64
 	}
 
 	if expectedRevision == 0 {
-		return errors.New("expected recipe revision is required")
+		return invalidOrganization("expected recipe revision is required")
 	}
 
 	if err := s.repository.Purge(ctx, id, expectedRevision, s.now().UTC()); err != nil {
@@ -609,7 +609,7 @@ func (s *Service) revise(ctx context.Context, command RevisionCommand) (Entry, e
 	}
 
 	if command.ExpectedRevision == 0 {
-		return Entry{}, errors.New("expected revision is required")
+		return Entry{}, invalidOrganization("expected revision is required")
 	}
 
 	command.Timestamp = s.now().UTC()
@@ -625,7 +625,7 @@ func (s *Service) revise(ctx context.Context, command RevisionCommand) (Entry, e
 func normalizeSearchQuery(query string) (string, error) {
 	query = strings.TrimSpace(query)
 	if len([]rune(query)) > MaximumSearchLength {
-		return "", fmt.Errorf("search query cannot exceed %d characters", MaximumSearchLength)
+		return "", fmt.Errorf("search query cannot exceed %d characters: %w", MaximumSearchLength, ErrInvalidSearch)
 	}
 
 	return query, nil

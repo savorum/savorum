@@ -25,6 +25,7 @@ Notable changes to Savorum Core. Each release publishes
 
 ### Fixed
 
+- Return HTTP 422 instead of 500 for invalid library, organization, and taxonomy requests.
 - Report the actual current revision on book update conflicts, and resolve Norwegian OCR language codes deterministically.
 - Preserve source order and author/timestamp metadata in Crouton and Cooklang imports, and report unreadable native fields.
 - Preserve web recipe step order, serving-sized nutrition statements, referenced ingredients and yields, author comments, and photograph credits.

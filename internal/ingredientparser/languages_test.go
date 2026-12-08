@@ -634,6 +634,11 @@ func TestAStatedEnglishIsCheckedAgainstTheIngredients(t *testing.T) {
 		t.Errorf("Turkish lines stated as English read as %q", got)
 	}
 
+	italian := []string{"1 spicchio d'aglio", "2 spicchi d'aglio", "1 scatola di pomodori pelati"}
+	if got := ingredientparser.ReadingLanguage(italian, ""); got != "it" {
+		t.Errorf("Italian contextual measures read as %q", got)
+	}
+
 	english := []string{"2 cups flour", "1 tablespoon sugar", "200 g butter", "3 eggs"}
 	if got := ingredientparser.ReadingLanguage(english, "en-US"); got != "en-US" {
 		t.Errorf("English lines read as %q", got)

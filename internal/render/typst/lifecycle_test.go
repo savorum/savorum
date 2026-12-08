@@ -159,6 +159,41 @@ func TestAnUncachedCompilerIsKeptWhenIdle(t *testing.T) {
 
 // Closing unmaps guest memory, so it must never happen under a running
 // compilation. Close cancels active renders and waits for them to end.
+func TestCloseCancelsColdCompilerStartup(t *testing.T) {
+	renderer := New()
+	entered := make(chan struct{})
+	renderer.start = func(ctx context.Context, _ compiler.Config) (documentCompiler, error) {
+		close(entered)
+		<-ctx.Done()
+
+		return nil, ctx.Err()
+	}
+
+	// Bound the startup even if Close fails to cancel it.
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+
+	warmed := make(chan error, 1)
+	go func() { warmed <- renderer.Warm(ctx) }()
+
+	<-entered
+
+	waitCtx, cancelWait := context.WithCancel(t.Context())
+	cancelWait()
+
+	if err := renderer.Warm(waitCtx); !errors.Is(err, context.Canceled) {
+		t.Errorf("cancelled warm returned %v", err)
+	}
+
+	if err := renderer.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := <-warmed; !errors.Is(err, context.Canceled) {
+		t.Errorf("interrupted startup returned %v", err)
+	}
+}
+
 func TestClosingARendererWaitsForItsActiveRenders(t *testing.T) {
 	compilers := &fakeCompilers{}
 	renderer := fakeRenderer(t, compilers)

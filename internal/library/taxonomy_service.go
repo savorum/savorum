@@ -2,7 +2,6 @@ package library
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -45,7 +44,7 @@ func (s *Service) ListTags(ctx context.Context) ([]Tag, error) {
 // ReplaceTag validates changes to a label against its expected revision.
 func (s *Service) ReplaceTag(ctx context.Context, id string, expectedRevision uint64, tag Tag) (Tag, error) {
 	if expectedRevision == 0 {
-		return Tag{}, errors.New("expected tag revision is required")
+		return Tag{}, invalidOrganization("expected tag revision is required")
 	}
 
 	tag.ID, tag.UpdatedAt = strings.TrimSpace(id), s.now().UTC()
@@ -61,7 +60,7 @@ func (s *Service) ReplaceTag(ctx context.Context, id string, expectedRevision ui
 // DeleteTag removes a label and its assignments after checking its expected revision.
 func (s *Service) DeleteTag(ctx context.Context, id string, expectedRevision uint64) error {
 	if expectedRevision == 0 {
-		return errors.New("expected tag revision is required")
+		return invalidOrganization("expected tag revision is required")
 	}
 
 	if err := s.repository.DeleteTag(ctx, strings.TrimSpace(id), expectedRevision, s.now().UTC()); err != nil {
@@ -118,7 +117,7 @@ func (s *Service) ListFacets(ctx context.Context, kind FacetKind) ([]Facet, erro
 // ReplaceFacet validates changes to a classification value against its expected revision.
 func (s *Service) ReplaceFacet(ctx context.Context, id string, expectedRevision uint64, facet Facet) (Facet, error) {
 	if expectedRevision == 0 {
-		return Facet{}, errors.New("expected facet revision is required")
+		return Facet{}, invalidOrganization("expected facet revision is required")
 	}
 
 	facet.ID, facet.UpdatedAt = strings.TrimSpace(id), s.now().UTC()
@@ -134,7 +133,7 @@ func (s *Service) ReplaceFacet(ctx context.Context, id string, expectedRevision 
 // DeleteFacet removes a classification value and its assignments at the expected revision.
 func (s *Service) DeleteFacet(ctx context.Context, id string, expectedRevision uint64) error {
 	if expectedRevision == 0 {
-		return errors.New("expected facet revision is required")
+		return invalidOrganization("expected facet revision is required")
 	}
 
 	if err := s.repository.DeleteFacet(ctx, strings.TrimSpace(id), expectedRevision, s.now().UTC()); err != nil {
@@ -181,7 +180,7 @@ func validFacetKind(kind FacetKind) bool {
 
 func (s *Service) mergeClassification(ctx context.Context, noun, id string, revision uint64, targetID string, merge func(context.Context, string, uint64, string, time.Time) error) error {
 	if revision == 0 {
-		return fmt.Errorf("expected %s revision is required", noun)
+		return invalidOrganization("expected " + noun + " revision is required")
 	}
 
 	id, targetID = strings.TrimSpace(id), strings.TrimSpace(targetID)

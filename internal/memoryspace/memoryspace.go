@@ -33,13 +33,13 @@ var Shared = NewManager()
 
 // Reserve holds bytes plus a safety floor until its idempotent release.
 func (m *Manager) Reserve(bytes, floor uint64) (func(), error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
 	s, err := m.inspect()
 	if err != nil {
 		return nil, fmt.Errorf("%w: memory capacity unavailable: %w", ErrResourceMemory, err)
 	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
 
 	if s.TotalBytes == 0 || s.AvailableBytes > s.TotalBytes || bytes > ^uint64(0)-floor || m.reserved > ^uint64(0)-bytes-floor || bytes+floor > s.TotalBytes || m.reserved+bytes+floor > s.AvailableBytes {
 		return nil, fmt.Errorf("%w: need %d bytes plus %d safety bytes; available %d of %d physical bytes (%d reserved)", ErrResourceMemory, bytes, floor, s.AvailableBytes, s.TotalBytes, m.reserved)

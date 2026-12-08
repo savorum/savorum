@@ -2,7 +2,6 @@ package library
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/url"
 	"strings"
@@ -33,7 +32,7 @@ func (s *Service) GetOrganization(ctx context.Context, recipeID string) (Organiz
 // them does, so a partly saved curation cannot be observed.
 func (s *Service) ReplaceOrganization(ctx context.Context, recipeID string, expectedRevision uint64, replacement Organization, membership []BookMembershipChange) (Organization, error) {
 	if expectedRevision == 0 {
-		return Organization{}, errors.New("expected organization revision is required")
+		return Organization{}, invalidOrganization("expected organization revision is required")
 	}
 
 	replacement.EntryID = EntryID(strings.TrimSpace(recipeID))
@@ -169,7 +168,7 @@ func (s *Service) ReplaceBook(ctx context.Context, id string, expectedRevision u
 	book.ID = strings.TrimSpace(id)
 
 	if expectedRevision == 0 {
-		return Book{}, errors.New("expected book revision is required")
+		return Book{}, invalidOrganization("expected book revision is required")
 	}
 
 	if err := validateBook(&book, s.newTypedID); err != nil {
@@ -186,7 +185,7 @@ func (s *Service) ReplaceBook(ctx context.Context, id string, expectedRevision u
 // DeleteBook moves an active book to recoverable trash at its expected revision.
 func (s *Service) DeleteBook(ctx context.Context, id string, expectedRevision uint64) error {
 	if expectedRevision == 0 {
-		return errors.New("expected book revision is required")
+		return invalidOrganization("expected book revision is required")
 	}
 
 	if _, err := s.repository.ReviseBookState(ctx, strings.TrimSpace(id), expectedRevision, StateActive, StateTrash, RevisionMetadata{Cause: RevisionCauseTrash}, s.now().UTC()); err != nil {
@@ -199,7 +198,7 @@ func (s *Service) DeleteBook(ctx context.Context, id string, expectedRevision ui
 // RestoreBook returns a trashed book to the active library at its expected revision.
 func (s *Service) RestoreBook(ctx context.Context, id string, expectedRevision uint64) (Book, error) {
 	if expectedRevision == 0 {
-		return Book{}, errors.New("expected book revision is required")
+		return Book{}, invalidOrganization("expected book revision is required")
 	}
 
 	return s.repository.ReviseBookState(ctx, strings.TrimSpace(id), expectedRevision, StateTrash, StateActive, RevisionMetadata{Cause: RevisionCauseRestore, SourceRevision: new(expectedRevision)}, s.now().UTC())
@@ -228,7 +227,7 @@ func (s *Service) ListBookRevisions(ctx context.Context, id string, options Revi
 // RestoreBookRevision restores a historical snapshot as a new book revision.
 func (s *Service) RestoreBookRevision(ctx context.Context, id string, sourceRevision, expectedRevision uint64) (Book, error) {
 	if sourceRevision == 0 || expectedRevision == 0 {
-		return Book{}, errors.New("source and expected book revisions are required")
+		return Book{}, invalidOrganization("source and expected book revisions are required")
 	}
 
 	revision, err := s.repository.GetBookRevision(ctx, strings.TrimSpace(id), sourceRevision)
@@ -247,7 +246,7 @@ func (s *Service) RestoreBookRevision(ctx context.Context, id string, sourceRevi
 // PurgeBook permanently removes a book after checking its expected revision.
 func (s *Service) PurgeBook(ctx context.Context, id string, expectedRevision uint64) error {
 	if expectedRevision == 0 {
-		return errors.New("expected book revision is required")
+		return invalidOrganization("expected book revision is required")
 	}
 
 	if err := s.repository.PurgeBook(ctx, strings.TrimSpace(id), expectedRevision, s.now().UTC()); err != nil {
@@ -299,7 +298,7 @@ func (s *Service) ReplaceSavedView(ctx context.Context, id string, expectedRevis
 	view.ID = strings.TrimSpace(id)
 
 	if expectedRevision == 0 {
-		return SavedView{}, errors.New("expected saved view revision is required")
+		return SavedView{}, invalidOrganization("expected saved view revision is required")
 	}
 
 	if err := validateSavedView(view); err != nil {
@@ -317,7 +316,7 @@ func (s *Service) ReplaceSavedView(ctx context.Context, id string, expectedRevis
 // DeleteSavedView removes a stored search after checking its expected revision.
 func (s *Service) DeleteSavedView(ctx context.Context, id string, expectedRevision uint64) error {
 	if expectedRevision == 0 {
-		return errors.New("expected saved view revision is required")
+		return invalidOrganization("expected saved view revision is required")
 	}
 
 	if err := s.repository.DeleteSavedView(ctx, strings.TrimSpace(id), expectedRevision); err != nil {
