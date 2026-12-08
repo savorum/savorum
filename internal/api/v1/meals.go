@@ -109,14 +109,7 @@ type mealOutput struct {
 	Body     Meal
 }
 
-type mealsOutput struct {
-	Body struct {
-		Items  []Meal `json:"items"`
-		Total  int    `json:"total"`
-		Limit  int    `json:"limit"`
-		Offset int    `json:"offset"`
-	}
-}
+type mealsOutput pageEnvelope[Meal]
 
 type savedMealOutput struct {
 	Location string `header:"Location"`
@@ -124,19 +117,9 @@ type savedMealOutput struct {
 	Body     SavedMeal
 }
 
-type savedMealsOutput struct {
-	Body struct {
-		Items  []SavedMeal `json:"items"`
-		Total  int         `json:"total"`
-		Limit  int         `json:"limit"`
-		Offset int         `json:"offset"`
-	}
-}
+type savedMealsOutput pageEnvelope[SavedMeal]
 
 type (
-	mealPathInput struct {
-		ID string `path:"id"`
-	}
 	mealWriteInput struct {
 		ID      string `path:"id"`
 		IfMatch string `header:"If-Match" doc:"The current response body revision in double quotes, such as \"4\". Do not use the GET response ETag or put revision in the body."`
@@ -215,7 +198,7 @@ func registerMeals(api huma.API, service MealService) {
 
 		return output, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "get-meal", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/meals/{id}", Summary: "Get a meal", Tags: []string{"Plan"}, Errors: []int{404}}, func(ctx context.Context, input *mealPathInput) (*mealOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "get-meal", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/meals/{id}", Summary: "Get a meal", Tags: []string{"Plan"}, Errors: []int{404}}, func(ctx context.Context, input *idInput) (*mealOutput, error) {
 		value, err := service.GetMeal(ctx, input.ID)
 		return mealResponse(value, "", err)
 	})
@@ -287,7 +270,7 @@ func registerSavedMeals(api huma.API, service MealService) {
 
 		return output, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "get-saved-meal", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/saved-meals/{id}", Summary: "Get a reusable meal", Tags: []string{"Plan"}, Errors: []int{404}}, func(ctx context.Context, input *mealPathInput) (*savedMealOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "get-saved-meal", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/saved-meals/{id}", Summary: "Get a reusable meal", Tags: []string{"Plan"}, Errors: []int{404}}, func(ctx context.Context, input *idInput) (*savedMealOutput, error) {
 		value, err := service.GetSavedMeal(ctx, input.ID)
 		return savedMealResponse(value, "", err)
 	})
@@ -454,7 +437,7 @@ func savedMealToAPI(value meal.SavedMeal) SavedMeal {
 func dishesFromAPI(values []MealDish) []meal.Dish {
 	result := make([]meal.Dish, len(values))
 	for index, value := range values {
-		result[index] = meal.Dish{ID: value.ID, RecipeRevision: value.RecipeRevision, LeftoverOf: value.LeftoverOf, DisplayName: value.DisplayName, Scale: toRational(value.Scale), Notes: value.Notes}
+		result[index] = meal.Dish{ID: value.ID, RecipeRevision: value.RecipeRevision, LeftoverOf: value.LeftoverOf, DisplayName: value.DisplayName, Scale: toDomainRational(value.Scale), Notes: value.Notes}
 		if value.EntryID != nil {
 			entryID := library.EntryID(*value.EntryID)
 			result[index].EntryID = &entryID
@@ -469,16 +452,13 @@ func dishesFromAPI(values []MealDish) []meal.Dish {
 }
 
 func dishesToAPI(values []meal.Dish) []MealDish {
-	result := make([]MealDish, len(values))
-	for index, value := range values {
-		result[index] = dishToAPI(value)
-	}
+	result := mapItems(values, dishToAPI)
 
 	return result
 }
 
 func dishToAPI(value meal.Dish) MealDish {
-	result := MealDish{ID: value.ID, RecipeRevision: value.RecipeRevision, ShoppingChoices: value.ShoppingChoices, LeftoverOf: value.LeftoverOf, DisplayName: value.DisplayName, Scale: fromRational(value.Scale), Notes: value.Notes, RecipeStatus: string(value.RecipeStatus)}
+	result := MealDish{ID: value.ID, RecipeRevision: value.RecipeRevision, ShoppingChoices: value.ShoppingChoices, LeftoverOf: value.LeftoverOf, DisplayName: value.DisplayName, Scale: fromDomainRational(value.Scale), Notes: value.Notes, RecipeStatus: string(value.RecipeStatus)}
 	if value.EntryID != nil {
 		entryID := string(*value.EntryID)
 		result.EntryID = &entryID

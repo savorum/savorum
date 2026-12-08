@@ -57,8 +57,7 @@ func interfaceLocales() []InterfaceLocale {
 }
 
 type (
-	preferencesOutput struct{ Body UserPreferences }
-	preferencesInput  struct {
+	preferencesInput struct {
 		AcceptLanguage string `header:"Accept-Language"`
 		Body           struct {
 			Revision  uint64           `json:"revision"`
@@ -71,7 +70,7 @@ func registerPreferences(api huma.API, service PreferencesService) {
 	huma.Register(api, huma.Operation{OperationID: "get-current-user-preferences", Method: "GET", Path: "/api/v1/me/preferences", Summary: "Get preferences", Tags: []string{"Account"}}, func(ctx context.Context, input *struct {
 		AcceptLanguage string `header:"Accept-Language"`
 	},
-	) (*preferencesOutput, error) {
+	) (*bodyEnvelope[UserPreferences], error) {
 		principal, ok := identity.PrincipalFromContext(ctx)
 		if !ok {
 			return nil, huma.Error401Unauthorized("Authentication required")
@@ -81,7 +80,7 @@ func registerPreferences(api huma.API, service PreferencesService) {
 
 		return preferenceResponse(record, err)
 	})
-	huma.Register(api, huma.Operation{OperationID: "replace-current-user-preferences", Method: "PUT", Path: "/api/v1/me/preferences", Summary: "Replace preferences", Tags: []string{"Account"}}, func(ctx context.Context, input *preferencesInput) (*preferencesOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "replace-current-user-preferences", Method: "PUT", Path: "/api/v1/me/preferences", Summary: "Replace preferences", Tags: []string{"Account"}}, func(ctx context.Context, input *preferencesInput) (*bodyEnvelope[UserPreferences], error) {
 		principal, ok := identity.PrincipalFromContext(ctx)
 		if !ok {
 			return nil, huma.Error401Unauthorized("Authentication required")
@@ -107,7 +106,7 @@ func registerPreferences(api huma.API, service PreferencesService) {
 	})
 }
 
-func preferenceResponse(record preferences.Record, err error) (*preferencesOutput, error) {
+func preferenceResponse(record preferences.Record, err error) (*bodyEnvelope[UserPreferences], error) {
 	if errors.Is(err, preferences.ErrConflict) {
 		return nil, huma.Error409Conflict("preferences_revision_conflict")
 	}
@@ -120,7 +119,7 @@ func preferenceResponse(record preferences.Record, err error) (*preferencesOutpu
 		return nil, huma.Error500InternalServerError("Could not read or save preferences", err)
 	}
 
-	return &preferencesOutput{Body: UserPreferences{
+	return &bodyEnvelope[UserPreferences]{Body: UserPreferences{
 		Version: record.Version, Revision: record.Revision,
 		Overrides: preferenceValuesFromDomain(record.Overrides), Effective: preferenceValuesFromDomain(record.Effective),
 		InterfaceLocales: interfaceLocales(),

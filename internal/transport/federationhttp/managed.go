@@ -75,7 +75,7 @@ func (h *Handler) managedBegin(w http.ResponseWriter, r *http.Request, p federat
 		return
 	}
 
-	writeJSON(w, map[string]string{"authorization_url": location})
+	writeJSON(w, authorizationResponse{AuthorizationURL: location})
 }
 
 // managedStart is the address a hosting service's management page opens. A

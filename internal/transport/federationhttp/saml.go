@@ -162,7 +162,7 @@ func (h *Handler) samlBegin(w http.ResponseWriter, r *http.Request, p federation
 		return
 	}
 
-	writeJSON(w, map[string]string{"authorization_url": location})
+	writeJSON(w, authorizationResponse{AuthorizationURL: location})
 }
 
 func (h *Handler) samlAuthorization(w http.ResponseWriter, r *http.Request, p federation.Provider, t transaction) (string, error) {

@@ -64,17 +64,16 @@ type cookingOutput struct {
 	Location string `header:"Location"`
 	Body     CookingRecord
 }
-type cookingHistoryOutput struct{ Body CookingHistory }
 
 // Cookings carry no revision ETag; entries are added, replaced, or deleted individually.
 func registerCookings(api huma.API, service OrganizationService) {
-	huma.Register(api, huma.Operation{OperationID: "list-recipe-cookings", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead), Method: http.MethodGet, Path: "/api/v1/recipes/{id}/cookings", Summary: "List cookings", Description: "Returns the remembered cookings, most recent first, with the count and most recent date derived from them.", Tags: []string{"Cooking history"}, Errors: []int{404}}, func(ctx context.Context, input *listCookingsInput) (*cookingHistoryOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "list-recipe-cookings", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead), Method: http.MethodGet, Path: "/api/v1/recipes/{id}/cookings", Summary: "List cookings", Description: "Returns the remembered cookings, most recent first, with the count and most recent date derived from them.", Tags: []string{"Cooking history"}, Errors: []int{404}}, func(ctx context.Context, input *listCookingsInput) (*bodyEnvelope[CookingHistory], error) {
 		history, err := service.ListCookings(ctx, input.ID, library.CookingListOptions{Limit: input.Limit, Offset: input.Offset})
 		if err != nil {
 			return nil, mapOrganizationError(err, "recipe")
 		}
 
-		return &cookingHistoryOutput{Body: fromCookingHistory(history)}, nil
+		return &bodyEnvelope[CookingHistory]{Body: fromCookingHistory(history)}, nil
 	})
 	huma.Register(api, huma.Operation{OperationID: "create-recipe-cooking", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite, viewerWrite()), Method: http.MethodPost, Path: "/api/v1/recipes/{id}/cookings", Summary: "Record a cooking", Tags: []string{"Cooking history"}, DefaultStatus: 201, Errors: []int{404, 409, 422}}, func(ctx context.Context, input *recordCookingInput) (*cookingOutput, error) {
 		record, err := retryCreate(ctx, api, "create-recipe-cooking", input, func(work context.Context) (library.CookingRecord, error) {
@@ -127,11 +126,11 @@ func mapCookingError(err error, entity string) error {
 }
 
 func toCooking(v CookingInput) library.CookingRecord {
-	return library.CookingRecord{CookedOn: library.Date(v.CookedOn), CookedTime: v.CookedTime, Note: v.Note, Scale: toRational(v.Scale), SessionID: v.SessionID}
+	return library.CookingRecord{CookedOn: library.Date(v.CookedOn), CookedTime: v.CookedTime, Note: v.Note, Scale: toDomainRational(v.Scale), SessionID: v.SessionID}
 }
 
 func fromCooking(v library.CookingRecord) CookingRecord {
-	return CookingRecord{ID: v.ID, SessionID: v.SessionID, CookedOn: v.CookedOn.String(), CookedTime: v.CookedTime, Note: v.Note, Scale: fromRational(v.Scale), CreatedAt: v.CreatedAt}
+	return CookingRecord{ID: v.ID, SessionID: v.SessionID, CookedOn: v.CookedOn.String(), CookedTime: v.CookedTime, Note: v.Note, Scale: fromDomainRational(v.Scale), CreatedAt: v.CreatedAt}
 }
 
 func fromCookingHistory(v library.CookingHistory) CookingHistory {

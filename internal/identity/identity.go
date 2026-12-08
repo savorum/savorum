@@ -40,6 +40,18 @@ type Principal struct {
 	InstanceAdmin bool   `json:"instance_admin"`
 }
 
+// AccountUser identifies the signed-in user in an account response.
+type AccountUser struct {
+	ID            string `json:"id"`
+	DisplayName   string `json:"display_name"`
+	InstanceAdmin bool   `json:"instance_admin"`
+}
+
+// AccountUser returns the public account identity.
+func (p Principal) AccountUser() AccountUser {
+	return AccountUser{ID: p.UserID, DisplayName: p.DisplayName, InstanceAdmin: p.InstanceAdmin}
+}
+
 // User includes lifecycle information for administrator views.
 type User struct {
 	Principal

@@ -29,10 +29,6 @@ type InstanceConfiguration struct {
 	} `json:"capabilities"`
 }
 
-type configurationOutput struct {
-	Body InstanceConfiguration
-}
-
 func registerConfiguration(api huma.API, service ConfigurationService, authEnabled bool) {
 	huma.Register(api, huma.Operation{
 		OperationID: "get-instance-configuration",
@@ -40,7 +36,7 @@ func registerConfiguration(api huma.API, service ConfigurationService, authEnabl
 		Path:        "/api/v1/configuration",
 		Summary:     "Get instance configuration",
 		Tags:        []string{"Instance"},
-	}, func(ctx context.Context, _ *struct{}) (*configurationOutput, error) {
+	}, func(ctx context.Context, _ *struct{}) (*bodyEnvelope[InstanceConfiguration], error) {
 		settings, err := service.Current(ctx)
 		if err != nil {
 			return nil, huma.Error500InternalServerError("Could not resolve instance configuration", err)
@@ -49,7 +45,7 @@ func registerConfiguration(api huma.API, service ConfigurationService, authEnabl
 		body := fromConfiguration(settings)
 		body.Capabilities.Authentication = authEnabled
 
-		return &configurationOutput{Body: body}, nil
+		return &bodyEnvelope[InstanceConfiguration]{Body: body}, nil
 	})
 }
 

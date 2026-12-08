@@ -1,87 +1,94 @@
 package v1
 
 import (
+	"context"
 	"net/http"
 
+	"github.com/danielgtaylor/huma/v2"
+
 	"github.com/savorum/savorum/internal/exchange"
+	"github.com/savorum/savorum/internal/routecatalog"
 )
 
-func streamMeasurementResolutionGroup(service ExchangeService) http.HandlerFunc {
-	return func(response http.ResponseWriter, request *http.Request) {
-		detail, err := service.MeasurementResolutionGroup(request.Context(), request.PathValue("preview_id"), request.PathValue("group_id"))
+type measurementPlanRequest struct {
+	PreviewID string `path:"preview_id"`
+	PlanID    string `path:"plan_id"`
+	Body      MeasurementResolutionPlanApplyInput
+}
+
+func registerResolution(api huma.API, service ExchangeService) {
+	huma.Register(api, huma.Operation{
+		Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), OperationID: "get-measurement-resolution-group", Method: http.MethodGet,
+		Path:    "/api/v1/recipes/import-previews/{preview_id}/measurement-resolution-groups/{group_id}",
+		Summary: "Get a measurement group", Tags: []string{"Import"},
+		Responses: map[string]*huma.Response{"200": {Description: "The group and every affected recipe ingredient."}},
+		Errors:    withImportFailures(),
+	}, func(ctx context.Context, input *struct {
+		PreviewID string `path:"preview_id"`
+		GroupID   string `path:"group_id"`
+	},
+	) (*bodyEnvelope[MeasurementResolutionGroupDetail], error) {
+		detail, err := service.MeasurementResolutionGroup(ctx, input.PreviewID, input.GroupID)
 		if err != nil {
-			writeImportError(response, err)
-			return
+			return nil, mapImportError(err)
 		}
 
 		result := MeasurementResolutionGroupDetail{
 			Group:       measurementResolutionGroup(detail.Group),
-			Occurrences: make([]MeasurementResolutionOccurrence, 0, len(detail.Occurrences)),
-		}
-		for _, occurrence := range detail.Occurrences {
-			result.Occurrences = append(result.Occurrences, measurementResolutionOccurrence(occurrence))
+			Occurrences: mapItems(detail.Occurrences, measurementResolutionOccurrence),
 		}
 
-		writeImportJSON(response, result)
-	}
-}
-
-func streamMeasurementResolutionPlan(service ExchangeService) http.HandlerFunc {
-	return func(response http.ResponseWriter, request *http.Request) {
-		var input MeasurementResolutionPlanInput
-		if !decodeImportJSON(response, request, 1<<20, &input, "measurement-resolution-invalid", "Choose a valid measurement interpretation.") {
-			return
-		}
-
-		plan, err := service.CreateMeasurementResolutionPlan(request.Context(), request.PathValue("preview_id"), exchange.MeasurementResolutionPlanRequest{
-			GroupIDs: input.ResolutionGroupIDs,
+		return &bodyEnvelope[MeasurementResolutionGroupDetail]{Body: result}, nil
+	})
+	huma.Register(api, huma.Operation{
+		Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), OperationID: "create-measurement-resolution-plan", Method: http.MethodPost,
+		Path:    "/api/v1/recipes/import-previews/{preview_id}/measurement-resolution-plans",
+		Summary: "Create a measurement plan", Tags: []string{"Import"},
+		Responses: map[string]*huma.Response{"200": {Description: "The validated effects without changing the staged recipes."}},
+		Errors:    withImportFailures(400), MaxBodyBytes: 1 << 20,
+	}, func(ctx context.Context, input *previewRequest[MeasurementResolutionPlanInput]) (*bodyEnvelope[MeasurementResolutionPlanResponse], error) {
+		plan, err := service.CreateMeasurementResolutionPlan(ctx, input.PreviewID, exchange.MeasurementResolutionPlanRequest{
+			GroupIDs: input.Body.ResolutionGroupIDs,
 			Interpretation: exchange.MeasurementResolutionInterpretation{
-				Kind: input.Interpretation.Kind, UnitID: input.Interpretation.UnitID, Convention: input.Interpretation.Convention,
+				Kind: input.Body.Interpretation.Kind, UnitID: input.Body.Interpretation.UnitID, Convention: input.Body.Interpretation.Convention,
 			},
-			ExcludedOccurrenceIDs: input.ExcludedOccurrenceIDs, ExcludedItemIDs: input.ExcludedItemIDs,
-			ExpectedRevision: input.ExpectedPreviewRevision,
+			ExcludedOccurrenceIDs: input.Body.ExcludedOccurrenceIDs, ExcludedItemIDs: input.Body.ExcludedItemIDs,
+			ExpectedRevision: input.Body.ExpectedPreviewRevision,
 		})
 		if err != nil {
-			writeImportError(response, err)
-			return
+			return nil, mapImportError(err)
 		}
 
-		writeImportJSON(response, measurementResolutionPlanResponse(plan))
-	}
-}
-
-func streamMeasurementResolutionPlanApply(service ExchangeService) http.HandlerFunc {
-	return func(response http.ResponseWriter, request *http.Request) {
-		var input MeasurementResolutionPlanApplyInput
-		if !decodeImportJSON(response, request, 1<<20, &input, "measurement-resolution-invalid", "The preview revision is required.") {
-			return
-		}
-
-		plan, err := service.ApplyMeasurementResolutionPlan(request.Context(), request.PathValue("preview_id"), request.PathValue("plan_id"), input.ExpectedPreviewRevision)
+		return &bodyEnvelope[MeasurementResolutionPlanResponse]{Body: measurementResolutionPlanResponse(plan)}, nil
+	})
+	huma.Register(api, huma.Operation{
+		Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), OperationID: "apply-measurement-resolution-plan", Method: http.MethodPost,
+		Path:    "/api/v1/recipes/import-previews/{preview_id}/measurement-resolution-plans/{plan_id}/apply",
+		Summary: "Apply a measurement plan", Tags: []string{"Import"},
+		Responses: map[string]*huma.Response{"200": {Description: "The applied plan and revised import preview."}},
+		Errors:    withImportFailures(400), MaxBodyBytes: 1 << 20,
+	}, func(ctx context.Context, input *measurementPlanRequest) (*bodyEnvelope[MeasurementResolutionPlanResponse], error) {
+		plan, err := service.ApplyMeasurementResolutionPlan(ctx, input.PreviewID, input.PlanID, input.Body.ExpectedPreviewRevision)
 		if err != nil {
-			writeImportError(response, err)
-			return
+			return nil, mapImportError(err)
 		}
 
-		writeImportJSON(response, measurementResolutionPlanResponse(plan))
-	}
-}
-
-func streamMeasurementResolutionPlanRevert(service ExchangeService) http.HandlerFunc {
-	return func(response http.ResponseWriter, request *http.Request) {
-		var input MeasurementResolutionPlanApplyInput
-		if !decodeImportJSON(response, request, 1<<20, &input, "measurement-resolution-invalid", "The preview revision is required.") {
-			return
-		}
-
-		preview, err := service.RevertMeasurementResolutionPlan(request.Context(), request.PathValue("preview_id"), request.PathValue("plan_id"), input.ExpectedPreviewRevision)
+		return &bodyEnvelope[MeasurementResolutionPlanResponse]{Body: measurementResolutionPlanResponse(plan)}, nil
+	})
+	huma.Register(api, huma.Operation{
+		Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), OperationID: "delete-measurement-resolution-plan", Method: http.MethodDelete,
+		Path:    "/api/v1/recipes/import-previews/{preview_id}/measurement-resolution-plans/{plan_id}",
+		Summary: "Delete a measurement plan", Tags: []string{"Import"},
+		Responses: map[string]*huma.Response{"200": {Description: "The preview with the plan removed."}},
+		Errors:    withImportFailures(400), MaxBodyBytes: 1 << 20,
+	}, func(ctx context.Context, input *measurementPlanRequest) (*bodyEnvelope[ImportPreviewResponse], error) {
+		preview, err := service.RevertMeasurementResolutionPlan(ctx, input.PreviewID, input.PlanID, input.Body.ExpectedPreviewRevision)
 		if err != nil {
-			writeImportError(response, err)
-			return
+			return nil, mapImportError(err)
 		}
 
-		writeImportJSON(response, importPreviewResponse(preview))
-	}
+		return &bodyEnvelope[ImportPreviewResponse]{Body: importPreviewResponse(preview)}, nil
+	})
 }
 
 // AssumedMeasurementConvention records a convention inferred from the source domain.
@@ -235,20 +242,13 @@ func measurementResolutionGroup(group exchange.MeasurementResolutionGroup) Measu
 		ID: group.ID, Kind: group.Kind, AuthoredForm: group.AuthoredForm, Occurrences: group.Occurrences,
 		Ingredients: group.Ingredients, Recipes: group.Recipes, SourceLabel: group.SourceLabel,
 		CandidateUnitIDs: append(make([]string, 0, len(group.CandidateUnitIDs)), group.CandidateUnitIDs...),
-		Choices:          make([]MeasurementResolutionChoice, 0, len(group.Choices)),
+		Choices:          mapItems(group.Choices, measurementResolutionChoice),
 		Subgroups:        make([]MeasurementResolutionSubgroup, 0, len(group.Subgroups)),
-		Examples:         make([]MeasurementResolutionExample, 0, len(group.Examples)),
-	}
-	for _, choice := range group.Choices {
-		result.Choices = append(result.Choices, measurementResolutionChoice(choice))
+		Examples:         mapItems(group.Examples, measurementResolutionExample),
 	}
 
 	for _, subgroup := range group.Subgroups {
 		result.Subgroups = append(result.Subgroups, MeasurementResolutionSubgroup{SourceText: subgroup.SourceText, Occurrences: subgroup.Occurrences, Recipes: subgroup.Recipes})
-	}
-
-	for _, example := range group.Examples {
-		result.Examples = append(result.Examples, measurementResolutionExample(example))
 	}
 
 	return result
@@ -262,7 +262,7 @@ func measurementResolutionChoice(choice exchange.MeasurementResolutionChoice) Me
 }
 
 func measurementResolutionDecision(decision exchange.MeasurementResolutionDecision) MeasurementResolutionDecision {
-	result := MeasurementResolutionDecision{
+	return MeasurementResolutionDecision{
 		ID: decision.ID, SourceLabel: decision.SourceLabel, MeasureLabel: decision.MeasureLabel,
 		AuthoredForms:    append(make([]string, 0, len(decision.AuthoredForms)), decision.AuthoredForms...),
 		GroupIDs:         append(make([]string, 0, len(decision.GroupIDs)), decision.GroupIDs...),
@@ -270,18 +270,9 @@ func measurementResolutionDecision(decision exchange.MeasurementResolutionDecisi
 		Ingredients:      decision.Ingredients,
 		Recipes:          decision.Recipes,
 		CandidateUnitIDs: append(make([]string, 0, len(decision.CandidateUnitIDs)), decision.CandidateUnitIDs...),
-		Choices:          make([]MeasurementResolutionChoice, 0, len(decision.Choices)),
-		Examples:         make([]MeasurementResolutionExample, 0, len(decision.Examples)),
+		Choices:          mapItems(decision.Choices, measurementResolutionChoice),
+		Examples:         mapItems(decision.Examples, measurementResolutionExample),
 	}
-	for _, choice := range decision.Choices {
-		result.Choices = append(result.Choices, measurementResolutionChoice(choice))
-	}
-
-	for _, example := range decision.Examples {
-		result.Examples = append(result.Examples, measurementResolutionExample(example))
-	}
-
-	return result
 }
 
 func measurementResolutionExample(example exchange.MeasurementResolutionExample) MeasurementResolutionExample {
@@ -306,25 +297,10 @@ func measurementResolutionPlanResponse(plan exchange.MeasurementResolutionPlan) 
 		RemainingActionableOccurrences: plan.RemainingActionableOccurrences, UnchangedOccurrences: plan.UnchangedOccurrences,
 		CurrentActionableOccurrences: plan.CurrentActionableOccurrences, ResultingActionableOccurrences: plan.ResultingActionableOccurrences,
 		ValidationFailures:      append(make([]string, 0, len(plan.ValidationFailures)), plan.ValidationFailures...),
-		Examples:                make([]MeasurementResolutionExample, 0, len(plan.Examples)),
-		Occurrences:             make([]MeasurementResolutionOccurrence, 0, len(plan.Occurrences)),
-		UnresolvableOccurrences: make([]MeasurementResolutionOccurrence, 0, len(plan.UnresolvableOccurrences)),
-		PendingOccurrences:      make([]MeasurementResolutionOccurrence, 0, len(plan.PendingOccurrences)),
-	}
-	for _, example := range plan.Examples {
-		result.Examples = append(result.Examples, measurementResolutionExample(example))
-	}
-
-	for _, occurrence := range plan.Occurrences {
-		result.Occurrences = append(result.Occurrences, measurementResolutionOccurrence(occurrence))
-	}
-
-	for _, occurrence := range plan.UnresolvableOccurrences {
-		result.UnresolvableOccurrences = append(result.UnresolvableOccurrences, measurementResolutionOccurrence(occurrence))
-	}
-
-	for _, occurrence := range plan.PendingOccurrences {
-		result.PendingOccurrences = append(result.PendingOccurrences, measurementResolutionOccurrence(occurrence))
+		Examples:                mapItems(plan.Examples, measurementResolutionExample),
+		Occurrences:             mapItems(plan.Occurrences, measurementResolutionOccurrence),
+		UnresolvableOccurrences: mapItems(plan.UnresolvableOccurrences, measurementResolutionOccurrence),
+		PendingOccurrences:      mapItems(plan.PendingOccurrences, measurementResolutionOccurrence),
 	}
 
 	if plan.Preview != nil {

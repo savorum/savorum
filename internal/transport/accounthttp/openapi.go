@@ -5,145 +5,12 @@ import (
 	"net/http"
 	"reflect"
 	"strings"
-	"time"
 
 	"github.com/savorum/savorum/internal/routecatalog"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/identity"
-)
-
-type tokenListResponse struct {
-	Tokens []PersonalToken      `json:"tokens" nullable:"false"`
-	Policy identity.TokenPolicy `json:"policy"`
-}
-
-type (
-	assistantConnectionsResponse struct {
-		Connections []connection `json:"connections" nullable:"false"`
-	}
-	assistantApprovalRequest struct {
-		Code      string `json:"code"`
-		LibraryID string `json:"library_id"`
-		Access    string `json:"access" enum:"read,write"`
-		Remember  bool   `json:"remember"`
-		Deny      bool   `json:"deny"`
-	}
-)
-
-type assistantApprovalDetails struct {
-	ReauthRequired       bool   `json:"reauth_required"`
-	ClientOrigin         string `json:"client_origin"`
-	ClientName           string `json:"client_name"`
-	Scope                string `json:"scope"`
-	UserCode             string `json:"user_code"`
-	RememberDays         int    `json:"remember_days"`
-	VerificationRequired bool   `json:"verification_required"`
-}
-type assistantApprovalResponse struct {
-	RedirectURI string `json:"redirect_uri"`
-}
-
-type auditResponse struct {
-	Events []auditEvent `json:"events" nullable:"false"`
-}
-
-type accountUser struct {
-	ID            string `json:"id"`
-	DisplayName   string `json:"display_name"`
-	InstanceAdmin bool   `json:"instance_admin"`
-}
-type accountState struct {
-	PasskeysAvailable     bool             `json:"passkeys_available"`
-	RecoveryAuthenticated bool             `json:"recovery_authenticated"`
-	AuthEnabled           bool             `json:"auth_enabled"`
-	User                  *accountUser     `json:"user"`
-	CSRFToken             string           `json:"csrf_token"`
-	Libraries             []access.Library `json:"libraries" nullable:"false"`
-	ActiveLibraryID       string           `json:"active_library_id"`
-}
-type loginRequest struct {
-	Login    string `json:"login"`
-	Password string `json:"password" writeOnly:"true"`
-}
-type loginResponse struct {
-	User      accountUser `json:"user"`
-	CSRFToken string      `json:"csrf_token"`
-}
-type (
-	selectLibraryRequest struct {
-		LibraryID string `json:"library_id"`
-	}
-	updateAccountRequest struct {
-		DisplayName *string `json:"display_name,omitempty"`
-	}
-	passwordRequest struct {
-		CurrentPassword string `json:"current_password" writeOnly:"true"`
-		NewPassword     string `json:"new_password" writeOnly:"true"`
-	}
-)
-
-type deleteAccountRequest struct {
-	Password     string `json:"password,omitempty" writeOnly:"true"`
-	Confirmation string `json:"confirmation" enum:"DELETE"`
-}
-type accountSession struct {
-	BrowserHandoff bool      `json:"browser_handoff" doc:"True when a native app created the session by exchanging a browser sign-in."`
-	ID             string    `json:"id"`
-	CreatedAt      time.Time `json:"created_at"`
-	LastSeenAt     time.Time `json:"last_seen_at"`
-	AuthMethod     string    `json:"auth_method"`
-	Current        bool      `json:"current"`
-}
-type (
-	sessionsResponse struct {
-		Sessions []accountSession `json:"sessions" nullable:"false"`
-	}
-	managedUser struct {
-		ID            string `json:"id"`
-		DisplayName   string `json:"display_name"`
-		InstanceAdmin bool   `json:"instance_admin"`
-		Disabled      bool   `json:"disabled"`
-	}
-)
-
-type (
-	usersResponse struct {
-		Users []managedUser `json:"users" nullable:"false"`
-	}
-	createUserRequest struct {
-		Login       string      `json:"login"`
-		DisplayName string      `json:"display_name"`
-		Password    string      `json:"password" writeOnly:"true"`
-		LibraryID   string      `json:"library_id,omitempty"`
-		Role        access.Role `json:"role,omitempty"`
-	}
-)
-
-type updateUserRequest struct {
-	Disabled *bool  `json:"disabled,omitempty"`
-	Password string `json:"password,omitempty" writeOnly:"true"`
-}
-type (
-	librariesResponse struct {
-		Libraries []access.Library `json:"libraries" nullable:"false"`
-	}
-	createLibraryRequest struct {
-		Name string `json:"name"`
-	}
-	deleteLibraryRequest struct {
-		Confirmation string `json:"confirmation"`
-	}
-	membersResponse struct {
-		Members []access.Member `json:"members" nullable:"false"`
-	}
-	setMemberRequest struct {
-		Role access.Role `json:"role"`
-	}
-	recoverLibraryRequest struct {
-		UserID string `json:"user_id"`
-	}
 )
 
 // accountAuthorityNote is appended to every cookie/session route rather than
@@ -175,13 +42,13 @@ func accountRoutes() []route {
 		{http.MethodPost, "/api/v1/account/logout", "logout-account", "Sessions", "Sign out", "Revokes the current browser session.", nil, nil, (*Handler).logout, false, ""},
 		{http.MethodPost, "/api/v1/account/library", "select-current-library", "Account", "Select a library", "Chooses which accessible library this browser acts in.", reflect.TypeFor[selectLibraryRequest](), nil, (*Handler).selectLibrary, false, ""},
 		{http.MethodPut, "/api/v1/account/password", "change-account-password", "Account", "Change the password", "Requires the current password. Revokes every session of the account, including the one that made the request, so the client signs in again.", reflect.TypeFor[passwordRequest](), nil, (*Handler).password, false, ""},
-		{http.MethodPatch, "/api/v1/account", "update-current-account", "Account", "Update the current account", fmt.Sprintf("Changes only the fields sent. display_name is trimmed to 1 to %d Unicode characters.", identity.MaxDisplayNameLength), reflect.TypeFor[updateAccountRequest](), reflect.TypeFor[accountUser](), (*Handler).update, false, ""},
+		{http.MethodPatch, "/api/v1/account", "update-current-account", "Account", "Update the current account", fmt.Sprintf("Changes only the fields sent. display_name is trimmed to 1 to %d Unicode characters.", identity.MaxDisplayNameLength), reflect.TypeFor[updateAccountRequest](), reflect.TypeFor[identity.AccountUser](), (*Handler).update, false, ""},
 		{http.MethodDelete, "/api/v1/account", "delete-current-account", "Account", "Delete the current account", "Requires explicit confirmation. Shared libraries survive.", reflect.TypeFor[deleteAccountRequest](), nil, (*Handler).deleteAccount, false, ""},
 		{http.MethodGet, "/api/v1/account/sessions", "list-account-sessions", "Sessions", "List sessions", "Active browser sessions owned by this account.", nil, reflect.TypeFor[sessionsResponse](), (*Handler).sessions, false, ""},
 		{http.MethodDelete, "/api/v1/account/sessions", "revoke-other-account-sessions", "Sessions", "Revoke other sessions", "Keeps the session making the request.", nil, nil, (*Handler).revokeOthers, false, ""},
 		{http.MethodDelete, "/api/v1/account/sessions/{id}", "revoke-account-session", "Sessions", "Revoke a session", "The session must belong to the current account.", nil, nil, (*Handler).revokeSession, false, ""},
 		{http.MethodGet, "/api/v1/users", "list-users", "Users", "List users", "Instance administration.", nil, reflect.TypeFor[usersResponse](), (*Handler).users, false, ""},
-		{http.MethodPost, "/api/v1/users", "create-user", "Users", "Create a user", "Creates an ordinary local account. Instance administration.", reflect.TypeFor[createUserRequest](), reflect.TypeFor[accountUser](), (*Handler).createUser, false, ""},
+		{http.MethodPost, "/api/v1/users", "create-user", "Users", "Create a user", "Creates an ordinary local account. Instance administration.", reflect.TypeFor[createUserRequest](), reflect.TypeFor[identity.AccountUser](), (*Handler).createUser, false, ""},
 		{http.MethodPut, "/api/v1/users/{id}", "update-user", "Users", "Update a user", "Disables an account or resets its password. Instance administration.", reflect.TypeFor[updateUserRequest](), nil, (*Handler).updateUser, false, ""},
 		{http.MethodGet, "/api/v1/libraries", "list-libraries", "Libraries", "List libraries", "Libraries reachable through membership.", nil, reflect.TypeFor[librariesResponse](), (*Handler).libraries, false, routecatalog.ScopeLibraryRead},
 		{http.MethodPost, "/api/v1/libraries", "create-library", "Libraries", "Create a library", "The current account becomes its owner.", reflect.TypeFor[createLibraryRequest](), reflect.TypeFor[access.Library](), (*Handler).createLibrary, false, ""},

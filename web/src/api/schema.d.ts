@@ -159,6 +159,11 @@ export interface components {
       name: string
       url?: string
     }
+    AuthorizationResponse: {
+      /** Where to send the browser to continue with an OIDC, SAML or managed provider. */
+      authorization_url: string
+      [key: string]: unknown
+    }
     Book: {
       author?: string
       cover_asset_id?: string
@@ -300,6 +305,13 @@ export interface components {
       limit: number
       offset: number
       total: number
+      [key: string]: unknown
+    }
+    BrowserFinishRequest: {
+      state: string
+    }
+    BrowserReturn: {
+      redirect_uri: string
       [key: string]: unknown
     }
     BulkItemResult: {
@@ -1154,6 +1166,15 @@ export interface components {
       updated_at: string
       [key: string]: unknown
     }
+    LinkTicketRequest: {
+      /** Base64url SHA-256 of the app’s code verifier, without padding. */
+      code_challenge: string
+      code_challenge_method: "S256"
+    }
+    LinkTicketResponse: {
+      link_ticket: string
+      [key: string]: unknown
+    }
     LinkTranslationInputBody: {
       /** Library entry of the other rendition */
       counterpart: string
@@ -1199,6 +1220,13 @@ export interface components {
       offset: number
       [key: string]: unknown
     }
+    LoginInput: {
+      invitation_token?: string
+      /** Requires a browser session authenticated within the last five minutes and CSRF proof. The callback rechecks session validity and freshness. */
+      link?: boolean
+      login?: string
+      password?: string
+    }
     LoginRequest: {
       login: string
       password: string
@@ -1220,6 +1248,10 @@ export interface components {
       items: components["schemas"]["RecipeSummary"][] | null
       unresolved_ids: string[] | null
       [key: string]: unknown
+    }
+    ManagedSessionRequest: {
+      code_verifier: string
+      grant: string
     }
     ManagedUser: {
       disabled: boolean
@@ -1453,6 +1485,13 @@ export interface components {
       text?: string
       watts?: number
     }
+    NativeCodeRequest: {
+      code: string
+      /** The PKCE verifier: 43 to 128 unreserved characters. */
+      code_verifier: string
+      /** The return target used to begin the transaction. */
+      redirect_uri: string
+    }
     Normalization: {
       method: "authored" | "extracted" | "inferred" | "unresolved"
       review?: "confirmed" | "corrected"
@@ -1682,6 +1721,25 @@ export interface components {
       users: components["schemas"]["User"][]
       [key: string]: unknown
     }
+    ProviderSession: {
+      csrf_token: string
+      invitation_accepted: boolean
+      user: components["schemas"]["AccountUser"]
+      [key: string]: unknown
+    }
+    ProviderSummary: {
+      /** Managed provider account origin from trusted deployment configuration. */
+      account_origin?: string
+      display_name: string
+      id: string
+      kind: "oidc" | "saml" | "ldap" | "proxy" | "managed"
+      tenant_id?: string
+      [key: string]: unknown
+    }
+    ProvidersResponse: {
+      providers: components["schemas"]["ProviderSummary"][]
+      [key: string]: unknown
+    }
     Quantity: {
       amount?: components["schemas"]["Amount"]
       kind: "simple" | "sum" | "alternatives" | "opaque"
@@ -1868,6 +1926,10 @@ export interface components {
       codes: string[]
       [key: string]: unknown
     }
+    RecoveryLoginRequest: {
+      code: string
+      login: string
+    }
     RecoveryStatusResponse: {
       /** Whether provider policy allows recovery codes for this account */
       allowed: boolean
@@ -1895,6 +1957,9 @@ export interface components {
     RemovedResponse: {
       removed: boolean
       [key: string]: unknown
+    }
+    RenamePasskeyRequest: {
+      name: string
     }
     RevokedResponse: {
       revoked: boolean
@@ -2780,9 +2845,7 @@ export interface paths {
           "X-CSRF-Token": string
         }
       }
-      body: {
-        name: string
-      }
+      body: components["schemas"]["RenamePasskeyRequest"]
       data: Record<string, never>
       error: components["schemas"]["ErrorModel"]
     }
@@ -2851,10 +2914,7 @@ export interface paths {
           Origin: string
         }
       }
-      body: {
-        code: string
-        login: string
-      }
+      body: components["schemas"]["RecoveryLoginRequest"]
       data: components["schemas"]["CredentialLoginResponse"]
       error: components["schemas"]["ErrorModel"]
     }
@@ -2973,12 +3033,8 @@ export interface paths {
           "X-CSRF-Token": string
         }
       }
-      body: {
-        state: string
-      }
-      data: {
-        redirect_uri: string
-      }
+      body: components["schemas"]["BrowserFinishRequest"]
+      data: components["schemas"]["BrowserReturn"]
       error: components["schemas"]["ErrorModel"]
     }
   }
@@ -2991,19 +3047,8 @@ export interface paths {
           "X-CSRF-Token": string
         }
       }
-      body: {
-        /** The one-time link code from the return target. It expires after one minute and is consumed by the first attempt with a valid session. */
-        code: string
-        /** The PKCE verifier: 43 to 128 unreserved characters. */
-        code_verifier: string
-        /** The return target used to begin the link. */
-        redirect_uri: string
-      }
-      data: {
-        csrf_token: string
-        invitation_accepted: boolean
-        user: components["schemas"]["AccountUser"]
-      }
+      body: components["schemas"]["NativeCodeRequest"]
+      data: components["schemas"]["ProviderSession"]
       error: components["schemas"]["ErrorModel"]
     }
   }
@@ -3015,35 +3060,15 @@ export interface paths {
           Origin: string
         }
       }
-      body: {
-        /** The one-time code from the return target. It expires after one minute and is consumed by the first attempt. */
-        code: string
-        /** The PKCE verifier: 43 to 128 unreserved characters. */
-        code_verifier: string
-        /** The return target used to begin the sign-in. */
-        redirect_uri: string
-      }
-      data: {
-        csrf_token: string
-        invitation_accepted: boolean
-        user: components["schemas"]["AccountUser"]
-      }
+      body: components["schemas"]["NativeCodeRequest"]
+      data: components["schemas"]["ProviderSession"]
       error: components["schemas"]["ErrorModel"]
     }
   }
   "/api/v1/auth/providers": {
     /** List sign-in providers */
     get: {
-      data: {
-        providers: {
-          /** Managed provider account origin from trusted deployment configuration. */
-          account_origin?: string
-          display_name: string
-          id: string
-          kind: "oidc" | "saml" | "ldap" | "proxy" | "managed"
-          tenant_id?: string
-        }[]
-      }
+      data: components["schemas"]["ProvidersResponse"]
       error: components["schemas"]["ErrorModel"]
     }
   }
@@ -3089,21 +3114,8 @@ export interface paths {
           "X-CSRF-Token"?: string
         }
       }
-      body: {
-        invitation_token?: string
-        /** Requires a browser session authenticated within the last five minutes and CSRF proof; callback rechecks session validity and freshness. */
-        link?: boolean
-        login?: string
-        password?: string
-      }
-      data: {
-        /** Where to send the browser to continue with an OIDC, SAML or managed provider. */
-        authorization_url: string
-      } | {
-        csrf_token: string
-        invitation_accepted: boolean
-        user: components["schemas"]["AccountUser"]
-      }
+      body: components["schemas"]["LoginInput"]
+      data: components["schemas"]["AuthorizationResponse"] | components["schemas"]["ProviderSession"]
       error: components["schemas"]["ErrorModel"]
     }
   }
@@ -3115,15 +3127,8 @@ export interface paths {
           provider: string
         }
       }
-      body: {
-        code_verifier: string
-        grant: string
-      }
-      data: {
-        csrf_token: string
-        invitation_accepted: boolean
-        user: components["schemas"]["AccountUser"]
-      }
+      body: components["schemas"]["ManagedSessionRequest"]
+      data: components["schemas"]["ProviderSession"]
       error: components["schemas"]["ErrorModel"]
     }
   }
@@ -3174,14 +3179,8 @@ export interface paths {
           "X-CSRF-Token": string
         }
       }
-      body: {
-        /** Base64url SHA-256 of the app's code verifier, without padding. The native entry must present the same challenge. */
-        code_challenge: string
-        code_challenge_method: "S256"
-      }
-      data: {
-        link_ticket: string
-      }
+      body: components["schemas"]["LinkTicketRequest"]
+      data: components["schemas"]["LinkTicketResponse"]
       error: components["schemas"]["ErrorModel"]
     }
   }

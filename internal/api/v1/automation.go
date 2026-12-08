@@ -54,16 +54,7 @@ type bulkOutput struct {
 	}
 }
 
-type jobOutput struct {
-	Location string `header:"Location"`
-	ETag     string `header:"ETag"`
-	Body     JobResource
-}
-
 type (
-	jobPath struct {
-		ID string `path:"id"`
-	}
 	jobItemsInput struct {
 		ID     string `path:"id"`
 		Offset int    `query:"offset" default:"0" minimum:"0"`
@@ -92,10 +83,7 @@ func bulkResult(result automation.Result) BulkItemResult {
 
 func automationError(err error) error {
 	if conflict, ok := errors.AsType[*automation.RevisionConflict](err); ok {
-		value := problem(412, "job-revision-conflict", "Reload this job before resuming it")
-		value.Params = map[string]any{"expected_revision": conflict.Expected, "current_revision": conflict.Current}
-
-		return value
+		return revisionProblem("job-revision-conflict", "Reload this job before resuming it", conflict.Expected, conflict.Current)
 	}
 
 	if mapped := commonProblem(err); mapped != nil {
@@ -107,10 +95,16 @@ func automationError(err error) error {
 		return problem(409, "idempotency-conflict", "Use the same key only for the same request")
 	case errors.Is(err, idempotency.ErrInvalid), errors.Is(err, automation.ErrInvalid):
 		return problem(422, "automation-invalid", "Check the input type, policy, IDs, and resource revisions")
-	case errors.Is(err, automation.ErrNotFound):
-		return problem(404, "job-not-found", "This job is unavailable or its 24-hour retention period ended")
-	case errors.Is(err, automation.ErrState):
-		return problem(409, "job-state-conflict", "Reload this job before changing it")
+	}
+
+	if mapped := matchProblem(err,
+		problemRule{automation.ErrNotFound, 404, "job-not-found", "This job is unavailable or its 24-hour retention period ended"},
+		problemRule{automation.ErrState, 409, "job-state-conflict", "Reload this job before changing it"},
+	); mapped != nil {
+		return mapped
+	}
+
+	switch {
 	case errors.Is(err, idempotency.ErrCapacity), errors.Is(err, automation.ErrCapacity):
 		return problem(429, "automation-capacity", "The retained job or request limit was reached; retry after older work expires")
 	default:
@@ -139,7 +133,7 @@ func registerAutomation(api huma.API, recipes RecipeService, options Options) {
 func registerGetJob(api huma.API, options Options) {
 	jobs := options.Automation
 
-	huma.Register(api, huma.Operation{OperationID: "get-job", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeAny), Method: http.MethodGet, Path: "/api/v1/jobs/{id}", Summary: "Read a bulk or transfer job", Description: "Creator-scoped and authorized at every read. Transfer jobs and temporary artifacts expire after 24 hours. Existing import job IDs use the same lifecycle projection here, for reads, cancel, and resume; /import-jobs keeps its detailed compatible representation. An import job has no revision: its revision is 0 and the response carries no ETag.", Tags: []string{"Jobs"}, Errors: []int{403, 404}}, func(ctx context.Context, input *jobPath) (*jobOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "get-job", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeAny), Method: http.MethodGet, Path: "/api/v1/jobs/{id}", Summary: "Read a bulk or transfer job", Description: "Creator-scoped and authorized at every read. Transfer jobs and temporary artifacts expire after 24 hours. Existing import job IDs use the same lifecycle projection here, for reads, cancel, and resume; /import-jobs keeps its detailed compatible representation. An import job has no revision: its revision is 0 and the response carries no ETag.", Tags: []string{"Jobs"}, Errors: []int{403, 404}}, func(ctx context.Context, input *idInput) (*locatedOutput[JobResource], error) {
 		record, err := jobs.Get(ctx, input.ID)
 		if errors.Is(err, automation.ErrNotFound) && options.ImportJobs != nil {
 			job, importErr := options.ImportJobs.Get(ctx, input.ID)
@@ -147,14 +141,14 @@ func registerGetJob(api huma.API, options Options) {
 				return nil, mapImportJobError(importErr)
 			}
 
-			return &jobOutput{Body: importJobProjection(job)}, nil
+			return &locatedOutput[JobResource]{Body: importJobProjection(job)}, nil
 		}
 
 		if err != nil {
 			return nil, automationError(err)
 		}
 
-		return &jobOutput{ETag: revisionETag(record.Job.Revision), Body: jobResource(record.Job)}, nil
+		return &locatedOutput[JobResource]{ETag: revisionETag(record.Job.Revision), Body: jobResource(record.Job)}, nil
 	})
 }
 
@@ -243,7 +237,7 @@ func registerResumeJob(api huma.API, options Options) {
 		ID      string `path:"id"`
 		IfMatch string `header:"If-Match"`
 	},
-	) (*jobOutput, error) {
+	) (*locatedOutput[JobResource], error) {
 		_, err := jobs.Get(ctx, input.ID)
 		if errors.Is(err, automation.ErrNotFound) && options.ImportJobs != nil {
 			job, err := options.ImportJobs.Resume(ctx, input.ID)
@@ -251,7 +245,7 @@ func registerResumeJob(api huma.API, options Options) {
 				return nil, mapImportJobError(err)
 			}
 
-			return &jobOutput{Body: importJobProjection(job)}, nil
+			return &locatedOutput[JobResource]{Body: importJobProjection(job)}, nil
 		}
 
 		if err != nil {
@@ -268,14 +262,14 @@ func registerResumeJob(api huma.API, options Options) {
 			return nil, automationError(err)
 		}
 
-		return &jobOutput{ETag: revisionETag(record.Job.Revision), Body: jobResource(record.Job)}, nil
+		return &locatedOutput[JobResource]{ETag: revisionETag(record.Job.Revision), Body: jobResource(record.Job)}, nil
 	})
 }
 
 func registerGetJobImportPreview(api huma.API, options Options) {
 	jobs := options.Automation
 
-	huma.Register(api, huma.Operation{OperationID: "get-job-import-preview", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeAny), Method: http.MethodGet, Path: "/api/v1/jobs/{id}/preview", Summary: "Read a frozen import preview", Tags: []string{"Jobs"}, Errors: []int{403, 404, 409}}, func(ctx context.Context, input *jobPath) (*struct{ Body ImportPreviewResponse }, error) {
+	huma.Register(api, huma.Operation{OperationID: "get-job-import-preview", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeAny), Method: http.MethodGet, Path: "/api/v1/jobs/{id}/preview", Summary: "Read a frozen import preview", Tags: []string{"Jobs"}, Errors: []int{403, 404, 409}}, func(ctx context.Context, input *idInput) (*struct{ Body ImportPreviewResponse }, error) {
 		record, err := jobs.Get(ctx, input.ID)
 		if err != nil {
 			return nil, automationError(err)
@@ -298,20 +292,20 @@ func registerCommitAutomationImport(api huma.API, options Options) {
 			Policy string `json:"policy" enum:"require-no-warnings,allow-warnings"`
 		}
 	},
-	) (*jobOutput, error) {
+	) (*locatedOutput[JobResource], error) {
 		record, err := jobs.Commit(ctx, input.ID, input.Body.Policy)
 		if err != nil {
 			return nil, automationError(err)
 		}
 
-		return &jobOutput{Body: jobResource(record.Job)}, nil
+		return &locatedOutput[JobResource]{Body: jobResource(record.Job)}, nil
 	})
 }
 
 func registerCancelJob(api huma.API, options Options) {
 	jobs := options.Automation
 
-	huma.Register(api, huma.Operation{OperationID: "cancel-job", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeAny, viewerWrite()), Method: http.MethodPost, Path: "/api/v1/jobs/{id}/cancel", Summary: "Cancel unfinished work", Description: "Already committed item results remain. A mutation in progress may finish before cancellation is observed.", Tags: []string{"Jobs"}, Errors: []int{403, 404, 409}}, func(ctx context.Context, input *jobPath) (*jobOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "cancel-job", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeAny, viewerWrite()), Method: http.MethodPost, Path: "/api/v1/jobs/{id}/cancel", Summary: "Cancel unfinished work", Description: "Already committed item results remain. A mutation in progress may finish before cancellation is observed.", Tags: []string{"Jobs"}, Errors: []int{403, 404, 409}}, func(ctx context.Context, input *idInput) (*locatedOutput[JobResource], error) {
 		record, err := jobs.Cancel(ctx, input.ID)
 		if errors.Is(err, automation.ErrNotFound) && options.ImportJobs != nil {
 			job, importErr := options.ImportJobs.Cancel(ctx, input.ID)
@@ -319,14 +313,14 @@ func registerCancelJob(api huma.API, options Options) {
 				return nil, mapImportJobError(importErr)
 			}
 
-			return &jobOutput{Body: importJobProjection(job)}, nil
+			return &locatedOutput[JobResource]{Body: importJobProjection(job)}, nil
 		}
 
 		if err != nil {
 			return nil, automationError(err)
 		}
 
-		return &jobOutput{Body: jobResource(record.Job)}, nil
+		return &locatedOutput[JobResource]{Body: jobResource(record.Job)}, nil
 	})
 }
 
@@ -470,7 +464,7 @@ func registerTransferCreation(api huma.API, options Options) {
 		IdempotencyKey string `header:"Idempotency-Key" maxLength:"200"`
 		Body           automation.ExportInput
 	},
-	) (*jobOutput, error) {
+	) (*locatedOutput[JobResource], error) {
 		work, id, release, err := beginAutomationReceipt(ctx, options.Idempotency, "export-job", input.IdempotencyKey, input.Body)
 		if err != nil {
 			return nil, err
@@ -488,7 +482,7 @@ func registerTransferCreation(api huma.API, options Options) {
 			return nil, automationError(err)
 		}
 
-		return &jobOutput{Location: "/api/v1/jobs/" + record.Job.ID, Body: jobResource(record.Job)}, nil
+		return &locatedOutput[JobResource]{Location: "/api/v1/jobs/" + record.Job.ID, Body: jobResource(record.Job)}, nil
 	})
 	huma.Register(api, huma.Operation{OperationID: "create-import-job", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), Method: http.MethodPost, Path: "/api/v1/import-jobs", Summary: "Queue an import preview", DefaultStatus: 202, Description: "kind=url and kind=urls use the same SSRF-protected URL importer as the UI. kind=file accepts base64 file_content and optional ocr_language; kind=text accepts text. filename is a display basename, never a local path. Default policy is preview-only; automatic commit requires require-no-warnings or allow-warnings. Read /jobs/{id}/preview for structured fidelity diagnostics and /jobs/{id} for state. Idempotency-Key is retained atomically for 24 hours.", Tags: []string{"Jobs"}, MaxBodyBytes: 90 << 20, Errors: []int{403, 409, 413, 422, 429}}, func(ctx context.Context, input *struct {
 		IdempotencyKey string `header:"Idempotency-Key" maxLength:"200"`
@@ -504,7 +498,7 @@ func registerTransferCreation(api huma.API, options Options) {
 			OnDuplicate string   `json:"on_duplicate,omitempty" default:"reject" enum:"reject,skip"`
 		}
 	},
-	) (*jobOutput, error) {
+	) (*locatedOutput[JobResource], error) {
 		body := input.Body
 
 		content := body.FileContent
@@ -540,7 +534,7 @@ func registerTransferCreation(api huma.API, options Options) {
 			return nil, automationError(err)
 		}
 
-		return &jobOutput{Location: "/api/v1/jobs/" + record.Job.ID, Body: jobResource(record.Job)}, nil
+		return &locatedOutput[JobResource]{Location: "/api/v1/jobs/" + record.Job.ID, Body: jobResource(record.Job)}, nil
 	})
 }
 

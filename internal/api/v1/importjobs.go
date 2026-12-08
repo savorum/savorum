@@ -146,8 +146,6 @@ type startImportJobOutput struct {
 	Body     ImportJobStartResponse
 }
 
-type importJobOutput struct{ Body ImportJobResource }
-
 type listImportJobsInput struct {
 	Limit  int    `query:"limit" default:"25" minimum:"1" maximum:"100"`
 	Offset int    `query:"offset" default:"0" minimum:"0"`
@@ -237,13 +235,13 @@ func registerImportJobs(api huma.API, exchanger ExchangeService, jobs ImportJobS
 	huma.Register(api, huma.Operation{
 		OperationID: "get-import-job", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), Method: http.MethodGet, Path: "/api/v1/import-jobs/{job_id}",
 		Summary: "Get an import job", Tags: []string{"Import jobs"}, Errors: []int{404},
-	}, func(ctx context.Context, input *importJobIDInput) (*importJobOutput, error) {
+	}, func(ctx context.Context, input *importJobIDInput) (*bodyEnvelope[ImportJobResource], error) {
 		job, err := jobs.Get(ctx, input.JobID)
 		if err != nil {
 			return nil, mapImportJobError(err)
 		}
 
-		return &importJobOutput{Body: importJobResource(job)}, nil
+		return &bodyEnvelope[ImportJobResource]{Body: importJobResource(job)}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -280,13 +278,13 @@ func registerImportJobs(api huma.API, exchanger ExchangeService, jobs ImportJobS
 		Description: "Cancellation is cooperative and is not a rollback. Nothing further is scheduled, the batch " +
 			"already being written finishes safely, and every recipe already committed stays in the library.",
 		Tags: []string{"Import jobs"}, Errors: []int{404, 409},
-	}, func(ctx context.Context, input *importJobIDInput) (*importJobOutput, error) {
+	}, func(ctx context.Context, input *importJobIDInput) (*bodyEnvelope[ImportJobResource], error) {
 		job, err := jobs.Cancel(ctx, input.JobID)
 		if err != nil {
 			return nil, mapImportJobError(err)
 		}
 
-		return &importJobOutput{Body: importJobResource(job)}, nil
+		return &bodyEnvelope[ImportJobResource]{Body: importJobResource(job)}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -297,13 +295,13 @@ func registerImportJobs(api huma.API, exchanger ExchangeService, jobs ImportJobS
 			"was written down for each of them. A recipe whose bytes only ever existed inside the uploaded file is " +
 			"reported as needing that file again rather than retried against nothing.",
 		Tags: []string{"Import jobs"}, Errors: []int{404, 409, 422},
-	}, func(ctx context.Context, input *importJobIDInput) (*importJobOutput, error) {
+	}, func(ctx context.Context, input *importJobIDInput) (*bodyEnvelope[ImportJobResource], error) {
 		job, err := jobs.Resume(ctx, input.JobID)
 		if err != nil {
 			return nil, mapImportJobError(err)
 		}
 
-		return &importJobOutput{Body: importJobResource(job)}, nil
+		return &bodyEnvelope[ImportJobResource]{Body: importJobResource(job)}, nil
 	})
 }
 
@@ -446,20 +444,16 @@ func optionalInstant(value *time.Time) string {
 }
 
 func mapImportJobError(err error) error {
-	if mapped := commonProblem(err); mapped != nil {
+	if mapped := commonProblem(err,
+		problemRule{importjob.ErrTooLarge, http.StatusRequestEntityTooLarge, "import-too-large", "Choose fewer recipes for this import; the selection exceeds the available memory allowance."},
+		problemRule{importjob.ErrCapacity, http.StatusServiceUnavailable, "import-busy", "Other imports are using the available capacity. Try again shortly."},
+		problemRule{importjob.ErrNotFound, http.StatusNotFound, "import-job-not-found", "That import does not exist."},
+		problemRule{importjob.ErrNotResumable, http.StatusUnprocessableEntity, "import-job-not-resumable", "Savorum did not keep a copy of the recipes this import did not finish. Each unfinished recipe now says what it needs to be imported again."},
+	); mapped != nil {
 		return mapped
 	}
 
 	switch {
-	case errors.Is(err, importjob.ErrTooLarge):
-		return problem(http.StatusRequestEntityTooLarge, "import-too-large", "Choose fewer recipes for this import; the selection exceeds the available memory allowance.")
-	case errors.Is(err, importjob.ErrCapacity):
-		return problem(http.StatusServiceUnavailable, "import-busy", "Other imports are using the available capacity. Try again shortly.")
-	case errors.Is(err, importjob.ErrNotFound):
-		return problem(http.StatusNotFound, "import-job-not-found", "That import does not exist.")
-	case errors.Is(err, importjob.ErrNotResumable):
-		return problem(http.StatusUnprocessableEntity, "import-job-not-resumable",
-			"Savorum did not keep a copy of the recipes this import did not finish. Each unfinished recipe now says what it needs to be imported again.")
 	case errors.Is(err, importjob.ErrJobState):
 		return problem(http.StatusConflict, "import-job-state", recipetext.Capitalize(unwrapJobState(err)))
 	default:

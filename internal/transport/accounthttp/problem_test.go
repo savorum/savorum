@@ -10,51 +10,6 @@ import (
 	"github.com/savorum/savorum/internal/identity"
 )
 
-func TestProblemKindsUseCanonicalKebabCase(t *testing.T) {
-	if got := problemUnknown.String(); got != "internal-error" {
-		t.Fatalf("unknown kind: got %q", got)
-	}
-
-	cases := []struct {
-		kind problemKind
-		want string
-	}{
-		{problemAccountUnavailable, "account-unavailable"},
-		{problemAccessDenied, "access-denied"},
-		{problemAccountConflict, "account-conflict"},
-		{problemAdministratorRequired, "administrator-required"},
-		{problemAuthenticationRateLimited, "authentication-rate-limited"},
-		{problemAuthenticationRequired, "authentication-required"},
-		{problemCSRFRequired, "csrf-required"},
-		{problemDeletionConfirmationRequired, "deletion-confirmation-required"},
-		{problemInvalidAuditFilter, "invalid-audit-filter"},
-		{problemInvalidCredentials, "invalid-credentials"},
-		{problemInvalidOrigin, "invalid-origin"},
-		{problemInvalidPasskeyResponse, "invalid-passkey-response"},
-		{problemInvalidRequest, "invalid-request"},
-		{problemInvalidRole, "invalid-role"},
-		{problemJSONRequired, "json-required"},
-		{problemLibrariesUnavailable, "libraries-unavailable"},
-		{problemLibraryMembershipRequired, "library-membership-required"},
-		{problemLocalModeEnabled, "local-mode-enabled"},
-		{problemNotFound, "not-found"},
-		{problemPasskeysRequireStableSecurePublicURL, "passkeys-require-stable-secure-public-url"},
-		{problemPasskeysUnavailable, "passkeys-unavailable"},
-		{problemPublicURLUnavailable, "public-url-unavailable"},
-		{problemRecentAuthenticationRequired, "recent-authentication-required"},
-		{problemRecoveryUnavailable, "recovery-unavailable"},
-		{problemSessionUnavailable, "session-unavailable"},
-		{problemTokenScopeRequired, "token-scope-required"},
-		{problemTokensUnavailable, "tokens-unavailable"},
-	}
-
-	for _, c := range cases {
-		if got := c.kind.String(); got != c.want {
-			t.Errorf("kind %d: got %q, want %q", c.kind, got, c.want)
-		}
-	}
-}
-
 func TestProblemWritesCanonicalKind(t *testing.T) {
 	response := httptest.NewRecorder()
 
@@ -75,6 +30,17 @@ func TestProblemWritesCanonicalKind(t *testing.T) {
 
 	if body.Detail != "csrf-required" {
 		t.Fatalf("detail: %q", body.Detail)
+	}
+}
+
+func TestUnspecifiedProblemUsesInternalError(t *testing.T) {
+	response := httptest.NewRecorder()
+
+	var kind problemKind
+	problem(response, 500, kind)
+
+	if got := problemType(t, response); got != "internal-error" {
+		t.Fatalf("problem type = %q", got)
 	}
 }
 

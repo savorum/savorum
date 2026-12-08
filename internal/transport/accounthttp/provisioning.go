@@ -68,7 +68,7 @@ func (h *Handler) revokeInvitation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	respond(w, map[string]any{"revoked": true})
+	respond(w, revokedResponse{Revoked: true})
 }
 
 func (h *Handler) acceptInvitation(w http.ResponseWriter, r *http.Request) {
@@ -84,7 +84,7 @@ func (h *Handler) acceptInvitation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	respond(w, map[string]any{"accepted": true})
+	respond(w, acceptedResponse{Accepted: true})
 }
 
 func (h *Handler) signInMethods(w http.ResponseWriter, r *http.Request) {
@@ -96,7 +96,7 @@ func (h *Handler) signInMethods(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	respond(w, map[string]any{"methods": items})
+	respond(w, signInMethodsResponse{Methods: items})
 }
 
 func (h *Handler) unlinkSignInMethod(w http.ResponseWriter, r *http.Request) {
@@ -106,7 +106,7 @@ func (h *Handler) unlinkSignInMethod(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	respond(w, map[string]any{"removed": true})
+	respond(w, removedResponse{Removed: true})
 }
 
 func (h *Handler) userSignInMethods(w http.ResponseWriter, r *http.Request) {
@@ -128,7 +128,7 @@ func (h *Handler) userSignInMethods(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	respond(w, map[string]any{"methods": items})
+	respond(w, signInMethodsResponse{Methods: items})
 }
 
 func (h *Handler) forceUnlinkSignInMethod(w http.ResponseWriter, r *http.Request) {
@@ -138,7 +138,7 @@ func (h *Handler) forceUnlinkSignInMethod(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	respond(w, map[string]any{"removed": true})
+	respond(w, removedResponse{Removed: true})
 }
 
 func (h *Handler) providerDependencies(w http.ResponseWriter, r *http.Request) {
@@ -148,7 +148,7 @@ func (h *Handler) providerDependencies(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	respond(w, map[string]any{"users": items})
+	respond(w, providerDependenciesResponse{Users: items})
 }
 
 func (h *Handler) groupMappings(w http.ResponseWriter, r *http.Request) {
@@ -158,7 +158,7 @@ func (h *Handler) groupMappings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	respond(w, map[string]any{"mappings": items})
+	respond(w, groupMappingsResponse{Mappings: items})
 }
 
 func (h *Handler) setGroupMapping(w http.ResponseWriter, r *http.Request) {
@@ -182,7 +182,7 @@ func (h *Handler) removeGroupMapping(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	respond(w, map[string]any{"removed": true})
+	respond(w, removedResponse{Removed: true})
 }
 
 func (h *Handler) registerInvitedAccount(w http.ResponseWriter, r *http.Request) {
@@ -262,7 +262,7 @@ func (h *Handler) registerInvitedAccount(w http.ResponseWriter, r *http.Request)
 	}
 
 	h.cookie(w, r, sessionCookie, creds.Token, int(time.Until(creds.AbsoluteExpires).Seconds()))
-	respond(w, map[string]any{"user": userJSON(p), "csrf_token": creds.CSRF})
+	respond(w, loginResponse{User: p.AccountUser(), CSRFToken: creds.CSRF})
 }
 
 func (h *Handler) previewInvitation(w http.ResponseWriter, r *http.Request) {

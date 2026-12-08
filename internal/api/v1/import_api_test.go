@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"strings"
 	"testing"
@@ -188,10 +189,19 @@ func TestImportErrorsUseOneMapping(t *testing.T) {
 				t.Fatalf("structured import error %v params = %#v", testCase.err, structured.Params)
 			}
 
-			status, kind, detail := importHTTPError(testCase.err)
-			if status != structured.Status || kind != structured.Code || detail != structured.Detail {
-				t.Fatalf("raw import error %v = (%d, %q, %q), structured = (%d, %q, %q)",
-					testCase.err, status, kind, detail, structured.Status, structured.Code, structured.Detail)
+			raw := httptest.NewRecorder()
+			writeImportError(raw, testCase.err)
+
+			var body struct {
+				Code   string `json:"code"`
+				Detail string `json:"detail"`
+			}
+			if err := json.Unmarshal(raw.Body.Bytes(), &body); err != nil {
+				t.Fatal(err)
+			}
+
+			if raw.Code != testCase.status || body.Code != testCase.kind || body.Detail != testCase.detail {
+				t.Fatalf("raw import error: %d %s", raw.Code, raw.Body.String())
 			}
 		})
 	}

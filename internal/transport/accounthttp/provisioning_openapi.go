@@ -6,50 +6,8 @@ import (
 	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/identity"
 )
-
-type invitationCreateRequest struct {
-	Role access.Role `json:"role" enum:"viewer,editor"`
-	Hint string      `json:"hint,omitempty"`
-	Days int         `json:"days,omitempty" minimum:"1" maximum:"30"`
-}
-type invitationCreateResponse struct {
-	Invitation invitation `json:"invitation"`
-	Token      string     `json:"token"`
-	URL        string     `json:"url,omitempty" doc:"Link to share, built from the configured public URL. Absent when none is configured."`
-}
-type invitationAcceptRequest struct {
-	Token string `json:"token" writeOnly:"true"`
-}
-type invitationRegisterRequest struct {
-	Token       string `json:"token" writeOnly:"true"`
-	Login       string `json:"login"`
-	DisplayName string `json:"display_name"`
-	Password    string `json:"password" writeOnly:"true"`
-}
-type invitationListResponse struct {
-	Invitations []invitation `json:"invitations" nullable:"false"`
-}
-type signInMethodsResponse struct {
-	Methods []identity.SignInMethod `json:"methods" nullable:"false"`
-}
-type groupMappingsResponse struct {
-	Mappings []identity.GroupMapping `json:"mappings" nullable:"false"`
-}
-type providerDependenciesResponse struct {
-	Users []identity.User `json:"users" nullable:"false"`
-}
-type revokedResponse struct {
-	Revoked bool `json:"revoked"`
-}
-type acceptedResponse struct {
-	Accepted bool `json:"accepted"`
-}
-type removedResponse struct {
-	Removed bool `json:"removed"`
-}
 
 // provisioningRoutes are the invitation, sign-in method and group mapping
 // routes. They exist only when the store supports provisioning.

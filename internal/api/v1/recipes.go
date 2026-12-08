@@ -16,10 +16,6 @@ import (
 	"github.com/savorum/savorum/internal/recipe"
 )
 
-type createRecipeInput struct {
-	Body RecipeDocument
-}
-
 type createRecipeOutput struct {
 	Location string       `header:"Location"`
 	ETag     string       `header:"ETag"`
@@ -28,11 +24,6 @@ type createRecipeOutput struct {
 
 type getRecipeInput struct {
 	ID string `path:"id" doc:"Library entry identifier"`
-}
-
-type getRecipeOutput struct {
-	ETag string `header:"ETag"`
-	Body LibraryEntry
 }
 
 type listRecipesInput struct {
@@ -80,7 +71,7 @@ func registerRecipes(api huma.API, service RecipeService) {
 		DefaultStatus:   http.StatusCreated,
 		MaxBodyBytes:    16 * 1024 * 1024,
 		BodyReadTimeout: 15 * time.Second,
-	}, func(ctx context.Context, input *createRecipeInput) (*createRecipeOutput, error) {
+	}, func(ctx context.Context, input *bodyEnvelope[RecipeDocument]) (*createRecipeOutput, error) {
 		entry, err := retryCreate(ctx, api, "create-recipe", input, func(work context.Context) (library.Entry, error) { return service.Create(work, toDomain(input.Body)) }, func(work context.Context, id string) (library.Entry, error) {
 			return service.Get(work, library.EntryID(id))
 		})
@@ -102,7 +93,7 @@ func registerRecipes(api huma.API, service RecipeService) {
 		Summary: "Get a recipe",
 		Tags:    []string{"Recipes"},
 		Errors:  []int{http.StatusNotFound},
-	}, func(ctx context.Context, input *getRecipeInput) (*getRecipeOutput, error) {
+	}, func(ctx context.Context, input *getRecipeInput) (*etagOutput[LibraryEntry], error) {
 		entry, err := service.Get(ctx, library.EntryID(input.ID))
 		if err != nil {
 			return nil, mapError(err)
@@ -113,7 +104,7 @@ func registerRecipes(api huma.API, service RecipeService) {
 			return nil, mapError(err)
 		}
 
-		return &getRecipeOutput{ETag: revisionETag(entry.Revision), Body: body}, nil
+		return &etagOutput[LibraryEntry]{ETag: revisionETag(entry.Revision), Body: body}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -123,13 +114,13 @@ func registerRecipes(api huma.API, service RecipeService) {
 		Summary: "Get a trashed recipe",
 		Tags:    []string{"Recipes"},
 		Errors:  []int{http.StatusNotFound},
-	}, func(ctx context.Context, input *getRecipeInput) (*getRecipeOutput, error) {
+	}, func(ctx context.Context, input *getRecipeInput) (*etagOutput[LibraryEntry], error) {
 		entry, err := service.GetTrashed(ctx, library.EntryID(input.ID))
 		if err != nil {
 			return nil, mapError(err)
 		}
 
-		return &getRecipeOutput{ETag: revisionETag(entry.Revision), Body: fromLibrary(entry)}, nil
+		return &etagOutput[LibraryEntry]{ETag: revisionETag(entry.Revision), Body: fromLibrary(entry)}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -186,11 +177,7 @@ type listRecipeReferencesInput struct {
 	State string `query:"state" default:"active" enum:"active,trash" doc:"Library state to list"`
 }
 
-type listRecipeReferencesOutput struct {
-	Body struct {
-		Items []RecipeReference `json:"items"`
-	}
-}
+type listRecipeReferencesOutput itemsEnvelope[RecipeReference]
 
 func readRecipePage(ctx context.Context, service RecipeService, options library.ListOptions) (*listRecipesOutput, error) {
 	entries, total, err := service.ListPage(ctx, options)
@@ -200,10 +187,7 @@ func readRecipePage(ctx context.Context, service RecipeService, options library.
 
 	output := &listRecipesOutput{}
 
-	output.Body.Items = make([]RecipeSummary, len(entries))
-	for index, entry := range entries {
-		output.Body.Items[index] = fromSummary(entry)
-	}
+	output.Body.Items = mapItems(entries, fromSummary)
 
 	output.Body.Total = total
 	output.Body.Limit = options.Limit
@@ -238,10 +222,6 @@ type listRevisionsInput struct {
 	ID     string `path:"id" doc:"Library entry identifier"`
 	Limit  int    `query:"limit" default:"50" minimum:"1" maximum:"200"`
 	Offset int    `query:"offset" default:"0" minimum:"0"`
-}
-
-type revisionOutput struct {
-	Body RecipeRevision
 }
 
 type listRevisionsOutput struct {
@@ -281,7 +261,7 @@ func registerRecipeMutations(api huma.API, service RecipeService) {
 		Tags:         []string{"Recipes"},
 		Errors:       []int{http.StatusBadRequest, http.StatusNotFound, http.StatusConflict, http.StatusPreconditionFailed, http.StatusUnprocessableEntity, http.StatusPreconditionRequired},
 		MaxBodyBytes: 16 * 1024 * 1024,
-	}, func(ctx context.Context, input *reviseRecipeInput) (*getRecipeOutput, error) {
+	}, func(ctx context.Context, input *reviseRecipeInput) (*etagOutput[LibraryEntry], error) {
 		expected, err := parseIfMatch(input.IfMatch)
 		if err != nil {
 			return nil, err
@@ -292,10 +272,10 @@ func registerRecipeMutations(api huma.API, service RecipeService) {
 			return nil, mapError(err)
 		}
 
-		return &getRecipeOutput{ETag: revisionETag(entry.Revision), Body: fromLibrary(entry)}, nil
+		return &etagOutput[LibraryEntry]{ETag: revisionETag(entry.Revision), Body: fromLibrary(entry)}, nil
 	})
 
-	huma.Register(api, huma.Operation{OperationID: "update-recipe-microwave-analysis", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite), Method: http.MethodPost, Path: "/api/v1/recipes/{id}/reanalyze/microwave", Summary: "Reanalyze microwave timings", Tags: []string{"Recipes"}, Errors: []int{http.StatusNotFound, http.StatusPreconditionFailed, http.StatusPreconditionRequired}}, func(ctx context.Context, input *preconditionedRecipeInput) (*getRecipeOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "update-recipe-microwave-analysis", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite), Method: http.MethodPost, Path: "/api/v1/recipes/{id}/reanalyze/microwave", Summary: "Reanalyze microwave timings", Tags: []string{"Recipes"}, Errors: []int{http.StatusNotFound, http.StatusPreconditionFailed, http.StatusPreconditionRequired}}, func(ctx context.Context, input *preconditionedRecipeInput) (*etagOutput[LibraryEntry], error) {
 		expected, err := parseIfMatch(input.IfMatch)
 		if err != nil {
 			return nil, err
@@ -313,7 +293,7 @@ func registerRecipeMutations(api huma.API, service RecipeService) {
 			return nil, mapError(err)
 		}
 
-		return &getRecipeOutput{ETag: revisionETag(entry.Revision), Body: fromLibrary(entry)}, nil
+		return &etagOutput[LibraryEntry]{ETag: revisionETag(entry.Revision), Body: fromLibrary(entry)}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -323,7 +303,7 @@ func registerRecipeMutations(api huma.API, service RecipeService) {
 		Summary: "Move a recipe to trash",
 		Tags:    []string{"Recipes"},
 		Errors:  []int{http.StatusBadRequest, http.StatusNotFound, http.StatusConflict, http.StatusPreconditionFailed, http.StatusPreconditionRequired},
-	}, func(ctx context.Context, input *preconditionedRecipeInput) (*getRecipeOutput, error) {
+	}, func(ctx context.Context, input *preconditionedRecipeInput) (*etagOutput[LibraryEntry], error) {
 		expected, err := parseIfMatch(input.IfMatch)
 		if err != nil {
 			return nil, err
@@ -334,7 +314,7 @@ func registerRecipeMutations(api huma.API, service RecipeService) {
 			return nil, mapError(err)
 		}
 
-		return &getRecipeOutput{ETag: revisionETag(entry.Revision), Body: fromLibrary(entry)}, nil
+		return &etagOutput[LibraryEntry]{ETag: revisionETag(entry.Revision), Body: fromLibrary(entry)}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -344,7 +324,7 @@ func registerRecipeMutations(api huma.API, service RecipeService) {
 		Summary: "Restore a recipe from trash",
 		Tags:    []string{"Recipes"},
 		Errors:  []int{http.StatusBadRequest, http.StatusNotFound, http.StatusConflict, http.StatusPreconditionFailed, http.StatusPreconditionRequired},
-	}, func(ctx context.Context, input *preconditionedRecipeInput) (*getRecipeOutput, error) {
+	}, func(ctx context.Context, input *preconditionedRecipeInput) (*etagOutput[LibraryEntry], error) {
 		expected, err := parseIfMatch(input.IfMatch)
 		if err != nil {
 			return nil, err
@@ -355,7 +335,7 @@ func registerRecipeMutations(api huma.API, service RecipeService) {
 			return nil, mapError(err)
 		}
 
-		return &getRecipeOutput{ETag: revisionETag(entry.Revision), Body: fromLibrary(entry)}, nil
+		return &etagOutput[LibraryEntry]{ETag: revisionETag(entry.Revision), Body: fromLibrary(entry)}, nil
 	})
 }
 
@@ -375,10 +355,7 @@ func registerRecipeHistory(api huma.API, service RecipeService) {
 
 		output := &listRevisionsOutput{}
 
-		output.Body.Items = make([]RecipeRevisionSummary, len(revisions))
-		for index, revision := range revisions {
-			output.Body.Items[index] = fromRevisionSummary(revision)
-		}
+		output.Body.Items = mapItems(revisions, fromRevisionSummary)
 
 		output.Body.Limit = input.Limit
 		output.Body.Offset = input.Offset
@@ -393,7 +370,7 @@ func registerRecipeHistory(api huma.API, service RecipeService) {
 		Summary: "Get a recipe revision",
 		Tags:    []string{"Recipes"},
 		Errors:  []int{http.StatusNotFound, http.StatusUnprocessableEntity},
-	}, func(ctx context.Context, input *revisionInput) (*revisionOutput, error) {
+	}, func(ctx context.Context, input *revisionInput) (*bodyEnvelope[RecipeRevision], error) {
 		revision, err := service.GetRevision(ctx, library.EntryID(input.ID), input.Revision)
 		if err != nil {
 			return nil, mapError(err)
@@ -404,7 +381,7 @@ func registerRecipeHistory(api huma.API, service RecipeService) {
 			return nil, mapError(err)
 		}
 
-		return &revisionOutput{Body: body}, nil
+		return &bodyEnvelope[RecipeRevision]{Body: body}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -414,7 +391,7 @@ func registerRecipeHistory(api huma.API, service RecipeService) {
 		Summary: "Restore a recipe revision",
 		Tags:    []string{"Recipes"},
 		Errors:  []int{http.StatusBadRequest, http.StatusNotFound, http.StatusConflict, http.StatusPreconditionFailed, http.StatusPreconditionRequired},
-	}, func(ctx context.Context, input *restoreRevisionInput) (*getRecipeOutput, error) {
+	}, func(ctx context.Context, input *restoreRevisionInput) (*etagOutput[LibraryEntry], error) {
 		expected, err := parseIfMatch(input.IfMatch)
 		if err != nil {
 			return nil, err
@@ -425,7 +402,7 @@ func registerRecipeHistory(api huma.API, service RecipeService) {
 			return nil, mapError(err)
 		}
 
-		return &getRecipeOutput{ETag: revisionETag(entry.Revision), Body: fromLibrary(entry)}, nil
+		return &etagOutput[LibraryEntry]{ETag: revisionETag(entry.Revision), Body: fromLibrary(entry)}, nil
 	})
 }
 
@@ -480,23 +457,7 @@ func registerTrash(api huma.API, service RecipeService) {
 	})
 }
 
-func parseIfMatch(value string) (uint64, error) {
-	value = strings.TrimSpace(value)
-	if value == "" {
-		return 0, problem(http.StatusPreconditionRequired, "precondition-required", "If-Match is required for changes to an existing recipe")
-	}
-
-	if strings.HasPrefix(value, "W/") || len(value) < 3 || value[0] != '"' || value[len(value)-1] != '"' {
-		return 0, problem(http.StatusBadRequest, "invalid-if-match", "If-Match must contain one strong recipe revision ETag")
-	}
-
-	revision, err := strconv.ParseUint(value[1:len(value)-1], 10, 64)
-	if err != nil || revision == 0 {
-		return 0, problem(http.StatusBadRequest, "invalid-if-match", "If-Match must contain one strong recipe revision ETag")
-	}
-
-	return revision, nil
-}
+func parseIfMatch(value string) (uint64, error) { return parseRevisionPrecondition(value, "recipe") }
 
 func revisionETag(revision uint64) string {
 	return `"` + strconv.FormatUint(revision, 10) + `"`

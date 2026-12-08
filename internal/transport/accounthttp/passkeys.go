@@ -122,7 +122,7 @@ func (h *Handler) passkeys(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	respond(w, map[string]any{"passkeys": keys, "available": h.passkeyAvailable(r.Context())})
+	respond(w, passkeyListResponse{Passkeys: keys, Available: h.passkeyAvailable(r.Context())})
 }
 
 func (h *Handler) saveCeremony(w http.ResponseWriter, r *http.Request, purpose, rp string, data *webauthn.SessionData) bool {
@@ -249,9 +249,7 @@ func (h *Handler) changePasskey(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var in struct {
-		Name string `json:"name"`
-	}
+	var in renamePasskeyRequest
 
 	remove := r.Method == http.MethodDelete
 	if !remove && !decode(w, r, &in) {
@@ -372,7 +370,7 @@ func (h *Handler) completeCredentialLogin(w http.ResponseWriter, r *http.Request
 
 	h.cookie(w, r, sessionCookie, creds.Token, int(time.Until(creds.AbsoluteExpires).Seconds()))
 	h.cookie(w, r, libraryCookie, "", -1)
-	respond(w, map[string]any{"user": userJSON(p), "csrf_token": creds.CSRF, "recovery_authenticated": method == "recovery"})
+	respond(w, credentialLoginResponse{User: p.AccountUser(), CSRFToken: creds.CSRF, RecoveryAuthenticated: method == "recovery"})
 }
 
 func (h *Handler) passkeyStore() passkeyRepository {

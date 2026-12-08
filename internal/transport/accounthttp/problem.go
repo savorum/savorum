@@ -1,106 +1,48 @@
 package accounthttp
 
-type problemKind uint8
+type problemKind string
 
+// These constants identify public HTTP problems.
+//
+//nolint:gosec // G101 mistakes credential-related problem codes for secrets.
 const (
-	problemUnknown problemKind = iota
-	problemAccountUnavailable
-	problemAccessDenied
-	problemAccountConflict
-	problemAdministratorRequired
-	problemAuthenticationRateLimited
-	problemAuthenticationRequired
-	problemCSRFRequired
-	problemDeletionConfirmationRequired
-	problemInvitationUnavailable
-	problemInvitedAccountInvalid
-	problemInvitedAccountNameTaken
-	problemInvalidAuditFilter
-	problemInvalidCredentials
-	problemInvalidOrigin
-	problemInvalidPasskeyResponse
-	problemInvalidRequest
-	problemInvalidRole
-	problemJSONRequired
-	problemLibrariesUnavailable
-	problemLibraryMembershipRequired
-	problemLocalModeEnabled
-	problemNotFound
-	problemPasskeysRequireStableSecurePublicURL
-	problemPasskeysUnavailable
-	problemPublicURLUnavailable
-	problemRecentAuthenticationRequired
-	problemRecoveryUnavailable
-	problemSessionUnavailable
-	problemTokenScopeRequired
-	problemTokensUnavailable
+	problemUnknown                              problemKind = "internal-error"
+	problemAccountUnavailable                   problemKind = "account-unavailable"
+	problemAccessDenied                         problemKind = "access-denied"
+	problemAccountConflict                      problemKind = "account-conflict"
+	problemAdministratorRequired                problemKind = "administrator-required"
+	problemAuthenticationRateLimited            problemKind = "authentication-rate-limited"
+	problemAuthenticationRequired               problemKind = "authentication-required"
+	problemCSRFRequired                         problemKind = "csrf-required"
+	problemDeletionConfirmationRequired         problemKind = "deletion-confirmation-required"
+	problemInvitationUnavailable                problemKind = "invitation-unavailable"
+	problemInvitedAccountInvalid                problemKind = "invited-account-invalid"
+	problemInvitedAccountNameTaken              problemKind = "invited-account-name-taken"
+	problemInvalidAuditFilter                   problemKind = "invalid-audit-filter"
+	problemInvalidCredentials                   problemKind = "invalid-credentials"
+	problemInvalidOrigin                        problemKind = "invalid-origin"
+	problemInvalidPasskeyResponse               problemKind = "invalid-passkey-response"
+	problemInvalidRequest                       problemKind = "invalid-request"
+	problemInvalidRole                          problemKind = "invalid-role"
+	problemJSONRequired                         problemKind = "json-required"
+	problemLibrariesUnavailable                 problemKind = "libraries-unavailable"
+	problemLibraryMembershipRequired            problemKind = "library-membership-required"
+	problemLocalModeEnabled                     problemKind = "local-mode-enabled"
+	problemNotFound                             problemKind = "not-found"
+	problemPasskeysRequireStableSecurePublicURL problemKind = "passkeys-require-stable-secure-public-url"
+	problemPasskeysUnavailable                  problemKind = "passkeys-unavailable"
+	problemPublicURLUnavailable                 problemKind = "public-url-unavailable"
+	problemRecentAuthenticationRequired         problemKind = "recent-authentication-required"
+	problemRecoveryUnavailable                  problemKind = "recovery-unavailable"
+	problemSessionUnavailable                   problemKind = "session-unavailable"
+	problemTokenScopeRequired                   problemKind = "token-scope-required"
+	problemTokensUnavailable                    problemKind = "tokens-unavailable"
 )
 
 func (kind problemKind) String() string {
-	switch kind {
-	case problemUnknown:
-		return "internal-error"
-	case problemAccountUnavailable:
-		return "account-unavailable"
-	case problemAccessDenied:
-		return "access-denied"
-	case problemAccountConflict:
-		return "account-conflict"
-	case problemAdministratorRequired:
-		return "administrator-required"
-	case problemAuthenticationRateLimited:
-		return "authentication-rate-limited"
-	case problemAuthenticationRequired:
-		return "authentication-required"
-	case problemCSRFRequired:
-		return "csrf-required"
-	case problemDeletionConfirmationRequired:
-		return "deletion-confirmation-required"
-	case problemInvitationUnavailable:
-		return "invitation-unavailable"
-	case problemInvitedAccountInvalid:
-		return "invited-account-invalid"
-	case problemInvitedAccountNameTaken:
-		return "invited-account-name-taken"
-	case problemInvalidAuditFilter:
-		return "invalid-audit-filter"
-	case problemInvalidCredentials:
-		return "invalid-credentials"
-	case problemInvalidOrigin:
-		return "invalid-origin"
-	case problemInvalidPasskeyResponse:
-		return "invalid-passkey-response"
-	case problemInvalidRequest:
-		return "invalid-request"
-	case problemInvalidRole:
-		return "invalid-role"
-	case problemJSONRequired:
-		return "json-required"
-	case problemLibrariesUnavailable:
-		return "libraries-unavailable"
-	case problemLibraryMembershipRequired:
-		return "library-membership-required"
-	case problemLocalModeEnabled:
-		return "local-mode-enabled"
-	case problemNotFound:
-		return "not-found"
-	case problemPasskeysRequireStableSecurePublicURL:
-		return "passkeys-require-stable-secure-public-url"
-	case problemPasskeysUnavailable:
-		return "passkeys-unavailable"
-	case problemPublicURLUnavailable:
-		return "public-url-unavailable"
-	case problemRecentAuthenticationRequired:
-		return "recent-authentication-required"
-	case problemRecoveryUnavailable:
-		return "recovery-unavailable"
-	case problemSessionUnavailable:
-		return "session-unavailable"
-	case problemTokenScopeRequired:
-		return "token-scope-required"
-	case problemTokensUnavailable:
-		return "tokens-unavailable"
+	if kind == "" {
+		return string(problemUnknown)
 	}
 
-	return "internal-error"
+	return string(kind)
 }

@@ -28,7 +28,7 @@ func (h *Handler) recoveryStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	respond(w, map[string]any{"remaining": n, "allowed": allowed})
+	respond(w, recoveryStatusResponse{Remaining: n, Allowed: allowed})
 }
 
 func (h *Handler) generateRecovery(w http.ResponseWriter, r *http.Request) {
@@ -48,7 +48,7 @@ func (h *Handler) generateRecovery(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	respond(w, map[string]any{"codes": codes})
+	respond(w, recoveryCodesResponse{Codes: codes})
 }
 
 func (h *Handler) recoveryLogin(w http.ResponseWriter, r *http.Request) {
@@ -85,10 +85,7 @@ func (h *Handler) recoveryLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var in struct {
-		Login string `json:"login"`
-		Code  string `json:"code"`
-	}
+	var in recoveryLoginRequest
 	if !decode(w, r, &in) {
 		return
 	}

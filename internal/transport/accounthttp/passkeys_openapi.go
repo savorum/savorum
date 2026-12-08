@@ -6,25 +6,7 @@ import (
 	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/savorum/savorum/internal/identity"
 )
-
-type passkeyListResponse struct {
-	Passkeys  []identity.Passkey `json:"passkeys" nullable:"false"`
-	Available bool               `json:"available" doc:"Whether the current origin can register or use a passkey"`
-}
-type credentialLoginResponse struct {
-	User                  accountUser `json:"user"`
-	CSRFToken             string      `json:"csrf_token"`
-	RecoveryAuthenticated bool        `json:"recovery_authenticated"`
-}
-type recoveryStatusResponse struct {
-	Remaining int  `json:"remaining" minimum:"0"`
-	Allowed   bool `json:"allowed" doc:"Whether provider policy allows recovery codes for this account"`
-}
-type recoveryCodesResponse struct {
-	Codes []string `json:"codes" nullable:"false" doc:"Shown once; only their hashes are stored"`
-}
 
 // passkeyRoutes are the browser WebAuthn and recovery code routes.
 func passkeyRoutes() []route {
@@ -69,11 +51,11 @@ func passkeyRoutes() []route {
 				if strings.HasPrefix(entry.id, "finish-passkey") || entry.id == "rename-passkey" || entry.id == "login-recovery-code" {
 					schema := object
 					if entry.id == "rename-passkey" {
-						schema = &huma.Schema{Type: huma.TypeObject, Required: []string{"name"}, Properties: map[string]*huma.Schema{"name": {Type: huma.TypeString}}, AdditionalProperties: false}
+						schema = document.Components.Schemas.Schema(reflect.TypeFor[renamePasskeyRequest](), true, "")
 					}
 
 					if entry.id == "login-recovery-code" {
-						schema = &huma.Schema{Type: huma.TypeObject, Required: []string{"login", "code"}, Properties: map[string]*huma.Schema{"login": {Type: huma.TypeString}, "code": {Type: huma.TypeString, WriteOnly: true}}, AdditionalProperties: false}
+						schema = document.Components.Schemas.Schema(reflect.TypeFor[recoveryLoginRequest](), true, "")
 					}
 
 					op.RequestBody = &huma.RequestBody{Required: true, Content: map[string]*huma.MediaType{"application/json": {Schema: schema}}}

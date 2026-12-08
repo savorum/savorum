@@ -13,7 +13,6 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/library"
-	"github.com/savorum/savorum/internal/recipe"
 )
 
 // OrganizationService provides organization operations to API handlers.
@@ -111,19 +110,6 @@ type OrganizationInput struct {
 	BookMembership []BookMembershipInput `json:"book_membership,omitempty" maxItems:"100" doc:"Book membership changes applied in the same transaction"`
 }
 
-type organizationPathInput struct {
-	ID string `path:"id"`
-}
-type replaceOrganizationInput struct {
-	ID      string `path:"id"`
-	IfMatch string `header:"If-Match"`
-	Body    OrganizationInput
-}
-type organizationOutput struct {
-	ETag string `header:"ETag"`
-	Body RecipeOrganization
-}
-
 type noContentOutput struct{}
 
 func registerOrganization(api huma.API, service OrganizationService, recipes RecipeService) {
@@ -135,15 +121,15 @@ func registerOrganization(api huma.API, service OrganizationService, recipes Rec
 }
 
 func registerRecipeOrganization(api huma.API, service OrganizationService) {
-	huma.Register(api, huma.Operation{OperationID: "get-recipe-organization", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/recipes/{id}/organization", Summary: "Get recipe organization", Tags: []string{"Organization"}, Errors: []int{404, 409}}, func(ctx context.Context, input *organizationPathInput) (*organizationOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "get-recipe-organization", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/recipes/{id}/organization", Summary: "Get recipe organization", Tags: []string{"Organization"}, Errors: []int{404, 409}}, func(ctx context.Context, input *idInput) (*etagOutput[RecipeOrganization], error) {
 		value, err := service.GetOrganization(ctx, input.ID)
 		if err != nil {
 			return nil, mapOrganizationError(err, "organization")
 		}
 
-		return &organizationOutput{ETag: revisionETag(value.Revision), Body: fromOrganization(value)}, nil
+		return &etagOutput[RecipeOrganization]{ETag: revisionETag(value.Revision), Body: fromOrganization(value)}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "replace-recipe-organization", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite, viewerWrite()), Method: http.MethodPut, Path: "/api/v1/recipes/{id}/organization", Summary: "Replace recipe organization", Description: "Replaces tags, categories, personal state, and provenance, and applies any named book membership changes in the same transaction.", Tags: []string{"Organization"}, Errors: []int{400, 404, 409, 412, 422, 428}}, func(ctx context.Context, input *replaceOrganizationInput) (*organizationOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "replace-recipe-organization", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite, viewerWrite()), Method: http.MethodPut, Path: "/api/v1/recipes/{id}/organization", Summary: "Replace recipe organization", Description: "Replaces tags, categories, personal state, and provenance, and applies any named book membership changes in the same transaction.", Tags: []string{"Organization"}, Errors: []int{400, 404, 409, 412, 422, 428}}, func(ctx context.Context, input *replaceInput[OrganizationInput]) (*etagOutput[RecipeOrganization], error) {
 		expected, err := parseRevisionPrecondition(input.IfMatch, "organization")
 		if err != nil {
 			return nil, err
@@ -154,7 +140,7 @@ func registerRecipeOrganization(api huma.API, service OrganizationService) {
 			return nil, mapOrganizationError(err, "organization")
 		}
 
-		return &organizationOutput{ETag: revisionETag(value.Revision), Body: fromOrganization(value)}, nil
+		return &etagOutput[RecipeOrganization]{ETag: revisionETag(value.Revision), Body: fromOrganization(value)}, nil
 	})
 }
 
@@ -177,17 +163,15 @@ func parseRevisionPrecondition(value, noun string) (uint64, error) {
 }
 
 func mapOrganizationError(err error, entity string) error {
-	if mapped := commonProblem(err); mapped != nil {
+	if mapped := commonProblem(err,
+		problemRule{library.ErrInvalidOrganization, 422, "organization-invalid", "Those tags, books, or collections could not be applied as given"},
+		problemRule{library.ErrBookIdentityInUse, 409, "book-identity-conflict", "A section or entry ID in this book is already used by another book. Use new IDs."},
+		problemRule{library.ErrUnknownMember, 404, "recipe-not-found", "A book entry names a recipe this library does not hold"},
+	); mapped != nil {
 		return mapped
 	}
 
 	switch {
-	case errors.Is(err, library.ErrInvalidOrganization):
-		return problem(422, "organization-invalid", "Those tags, books, or collections could not be applied as given")
-	case errors.Is(err, library.ErrBookIdentityInUse):
-		return problem(409, "book-identity-conflict", "A section or entry ID in this book is already used by another book. Use new IDs.")
-	case errors.Is(err, library.ErrUnknownMember):
-		return problem(404, "recipe-not-found", "A book entry names a recipe this library does not hold")
 	case errors.Is(err, library.ErrNotFound):
 		return problem(404, strings.ReplaceAll(entity, " ", "-")+"-not-found", "The requested "+entity+" does not exist")
 	case errors.Is(err, library.ErrInvalidState):
@@ -208,7 +192,7 @@ func mapOrganizationError(err error, entity string) error {
 }
 
 func toOrganization(recipeID string, input OrganizationInput) library.Organization {
-	r := library.Organization{EntryID: library.EntryID(recipeID), FacetIDs: append([]string(nil), input.FacetIDs...), TagIDs: append([]string(nil), input.TagIDs...), State: library.UserState{Favorite: input.UserState.Favorite, Rating: input.UserState.Rating, PersonalNote: input.UserState.PersonalNote, PreferredYield: toRational(input.UserState.PreferredYield), PreferredScale: toRational(input.UserState.PreferredScale), PreferredYieldAssertion: input.UserState.PreferredYieldAssertion}}
+	r := library.Organization{EntryID: library.EntryID(recipeID), FacetIDs: append([]string(nil), input.FacetIDs...), TagIDs: append([]string(nil), input.TagIDs...), State: library.UserState{Favorite: input.UserState.Favorite, Rating: input.UserState.Rating, PersonalNote: input.UserState.PersonalNote, PreferredYield: toDomainRational(input.UserState.PreferredYield), PreferredScale: toDomainRational(input.UserState.PreferredScale), PreferredYieldAssertion: input.UserState.PreferredYieldAssertion}}
 	for _, v := range input.Sources {
 		r.Sources = append(r.Sources, library.RecipeSource{ID: v.ID, Kind: library.SourceKind(v.Kind), URL: v.URL, PublicationBookID: v.PublicationBookID, PageStart: v.PageStart, PageEnd: v.PageEnd, OriginalTitle: v.OriginalTitle, Attribution: v.Attribution, AccessedAt: v.AccessedAt})
 	}
@@ -230,30 +214,10 @@ func toBookMembership(input []BookMembershipInput) []library.BookMembershipChang
 }
 
 func fromOrganization(v library.Organization) RecipeOrganization {
-	r := RecipeOrganization{LibraryEntryID: string(v.EntryID), Revision: v.Revision, FacetIDs: append([]string(nil), v.FacetIDs...), TagIDs: append([]string(nil), v.TagIDs...), UserState: UserState{Favorite: v.State.Favorite, Rating: v.State.Rating, PersonalNote: v.State.PersonalNote, PreferredYield: fromRational(v.State.PreferredYield), PreferredScale: fromRational(v.State.PreferredScale), PreferredYieldAssertion: v.State.PreferredYieldAssertion}, UpdatedAt: v.UpdatedAt, Sources: []RecipeSource{}}
+	r := RecipeOrganization{LibraryEntryID: string(v.EntryID), Revision: v.Revision, FacetIDs: append([]string(nil), v.FacetIDs...), TagIDs: append([]string(nil), v.TagIDs...), UserState: UserState{Favorite: v.State.Favorite, Rating: v.State.Rating, PersonalNote: v.State.PersonalNote, PreferredYield: fromDomainRational(v.State.PreferredYield), PreferredScale: fromDomainRational(v.State.PreferredScale), PreferredYieldAssertion: v.State.PreferredYieldAssertion}, UpdatedAt: v.UpdatedAt, Sources: []RecipeSource{}}
 	for _, x := range v.Sources {
 		r.Sources = append(r.Sources, RecipeSource{ID: x.ID, Kind: string(x.Kind), URL: x.URL, PublicationBookID: x.PublicationBookID, PageStart: x.PageStart, PageEnd: x.PageEnd, OriginalTitle: x.OriginalTitle, Attribution: x.Attribution, AccessedAt: x.AccessedAt})
 	}
 
 	return r
-}
-
-func toRational(value *string) *recipe.Rational {
-	if value == nil {
-		return nil
-	}
-
-	converted := recipe.Rational(*value)
-
-	return &converted
-}
-
-func fromRational(value *recipe.Rational) *string {
-	if value == nil {
-		return nil
-	}
-
-	converted := value.String()
-
-	return &converted
 }

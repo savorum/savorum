@@ -138,18 +138,13 @@ func registerImportRoutes(api huma.API, mux *routecatalog.Mux, service RecipeSer
 	importGate := newImportBodyGate()
 
 	registerExchange(api, exchanger)
+	previewAPI := previewOperations{API: api, mux: mux}
+	registerPreview(previewAPI, exchanger)
+	registerResolution(previewAPI, exchanger)
 	mux.Register(importRoute(http.MethodPost, "/api/v1/recipes/import-package"), importGate.limit(streamPackageImport(exchanger)))
 	mux.Register(importRoute(http.MethodPost, "/api/v1/recipes/import-external"), importGate.limit(streamExternalRecipeImport(exchanger)))
 	mux.Register(importRoute(http.MethodPost, "/api/v1/recipes/import-preview"), importGate.limit(streamImportPreview(exchanger)))
-	mux.Register(importRoute(http.MethodPost, "/api/v1/recipes/import-previews/{preview_id}/commit"), streamImportPreviewCommit(exchanger))
-	mux.Register(importRoute(http.MethodPost, "/api/v1/recipes/import-previews/{preview_id}/items/{item_id}/text"), streamImportPreviewText(exchanger))
-	mux.Register(importRoute(http.MethodGet, "/api/v1/recipes/import-previews/{preview_id}"), streamStagedImportPreview(exchanger))
 	mux.Register(importRoute(http.MethodGet, "/api/v1/recipes/import-previews/{preview_id}/items/{item_id}/image"), streamImportPreviewImage(exchanger))
-	mux.Register(importRoute(http.MethodGet, "/api/v1/recipes/import-previews/{preview_id}/measurement-resolution-groups/{group_id}"), streamMeasurementResolutionGroup(exchanger))
-	mux.Register(importRoute(http.MethodPost, "/api/v1/recipes/import-previews/{preview_id}/measurement-resolution-plans"), streamMeasurementResolutionPlan(exchanger))
-	mux.Register(importRoute(http.MethodPost, "/api/v1/recipes/import-previews/{preview_id}/measurement-resolution-plans/{plan_id}/apply"), streamMeasurementResolutionPlanApply(exchanger))
-	mux.Register(importRoute(http.MethodDelete, "/api/v1/recipes/import-previews/{preview_id}/measurement-resolution-plans/{plan_id}"), streamMeasurementResolutionPlanRevert(exchanger))
-	mux.Register(importRoute(http.MethodDelete, "/api/v1/recipes/import-previews/{preview_id}"), streamImportPreviewCancel(exchanger))
 	// Routed above, described here. Handling these bodies outside huma is
 	// no reason for the generated contract to omit them.
 	documentDirectImports(api)
@@ -160,6 +155,22 @@ func registerImportRoutes(api huma.API, mux *routecatalog.Mux, service RecipeSer
 
 	return exchanger
 }
+
+// Preview paths overlap /recipes/{id}/revisions on the inner ServeMux.
+type previewOperations struct {
+	huma.API
+	mux *routecatalog.Mux
+}
+
+func (p previewOperations) Adapter() huma.Adapter { return p }
+
+func (p previewOperations) Handle(op *huma.Operation, handler func(huma.Context)) {
+	p.mux.RegisterOperation(op, func(w http.ResponseWriter, r *http.Request) {
+		handler(humago.NewContext(op, r, w))
+	})
+}
+
+func (p previewOperations) ServeHTTP(w http.ResponseWriter, r *http.Request) { p.mux.ServeHTTP(w, r) }
 
 // importRoute is a directly registered import route, which a token with
 // imports:write may call.

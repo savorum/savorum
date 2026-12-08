@@ -71,31 +71,27 @@ type TimeSummary struct {
 }
 
 func toDomainTimes(value *Times) *recipe.Times {
-	if value == nil {
-		return nil
-	}
-
-	return &recipe.Times{
-		Prep:       toDomainDuration(value.Prep),
-		Cook:       toDomainDuration(value.Cook),
-		Additional: toDomainDuration(value.Additional),
-		Total:      toDomainDuration(value.Total),
-		Assertions: toDomainAssertions(value.Assertions),
-	}
+	return mapPtr(value, func(value Times) recipe.Times {
+		return recipe.Times{
+			Prep:       toDomainDuration(value.Prep),
+			Cook:       toDomainDuration(value.Cook),
+			Additional: toDomainDuration(value.Additional),
+			Total:      toDomainDuration(value.Total),
+			Assertions: toDomainAssertions(value.Assertions),
+		}
+	})
 }
 
 func fromDomainTimes(value *recipe.Times) *Times {
-	if value == nil {
-		return nil
-	}
-
-	return &Times{
-		Prep:       fromDomainDuration(value.Prep),
-		Cook:       fromDomainDuration(value.Cook),
-		Additional: fromDomainDuration(value.Additional),
-		Total:      fromDomainDuration(value.Total),
-		Assertions: fromDomainAssertions(value.Assertions),
-	}
+	return mapPtr(value, func(value recipe.Times) Times {
+		return Times{
+			Prep:       fromDomainDuration(value.Prep),
+			Cook:       fromDomainDuration(value.Cook),
+			Additional: fromDomainDuration(value.Additional),
+			Total:      fromDomainDuration(value.Total),
+			Assertions: fromDomainAssertions(value.Assertions),
+		}
+	})
 }
 
 func toDomainDuration(value *DurationExpression) *recipe.DurationExpression {
@@ -119,41 +115,27 @@ func fromDomainDuration(value *recipe.DurationExpression) *DurationExpression {
 }
 
 func toDomainAssertions(values []TimingAssertion) []recipe.TimingAssertion {
-	if values == nil {
-		return nil
-	}
-
-	result := make([]recipe.TimingAssertion, len(values))
-	for index, value := range values {
-		result[index] = recipe.TimingAssertion{
+	return mapSlice(values, func(value TimingAssertion) recipe.TimingAssertion {
+		return recipe.TimingAssertion{
 			ID: value.ID, Kind: recipe.TimingKind(value.Kind), Label: value.Label,
 			Duration:  recipe.DurationExpression(value.Duration),
 			Attention: recipe.Attention(value.Attention), Note: value.Note,
 			Microwave:  toDomainMicrowave(value.Microwave),
 			Provenance: recipe.TimingProvenance(value.Provenance),
 		}
-	}
-
-	return result
+	})
 }
 
 func fromDomainAssertions(values []recipe.TimingAssertion) []TimingAssertion {
-	if values == nil {
-		return nil
-	}
-
-	result := make([]TimingAssertion, len(values))
-	for index, value := range values {
-		result[index] = TimingAssertion{
+	return mapSlice(values, func(value recipe.TimingAssertion) TimingAssertion {
+		return TimingAssertion{
 			ID: value.ID, Kind: string(value.Kind), Label: value.Label,
 			Duration:  DurationExpression(value.Duration),
 			Attention: string(value.Attention), Note: value.Note,
 			Microwave:  fromDomainMicrowave(value.Microwave),
 			Provenance: string(value.Provenance),
 		}
-	}
-
-	return result
+	})
 }
 
 func toDomainMicrowave(value *MicrowaveConditions) *recipe.MicrowaveConditions {
@@ -183,17 +165,13 @@ func fromDomainMicrowave(value *recipe.MicrowaveConditions) *MicrowaveConditions
 }
 
 func toDomainMicrowavePower(value *MicrowavePower) *recipe.MicrowavePower {
-	if value == nil {
-		return nil
-	}
-
-	return &recipe.MicrowavePower{Watts: value.Watts, Percent: value.Percent, Text: value.Text}
+	return mapPtr(value, func(value MicrowavePower) recipe.MicrowavePower {
+		return recipe.MicrowavePower{Watts: value.Watts, Percent: value.Percent, Text: value.Text}
+	})
 }
 
 func fromDomainMicrowavePower(value *recipe.MicrowavePower) *MicrowavePower {
-	if value == nil {
-		return nil
-	}
-
-	return &MicrowavePower{Watts: value.Watts, Percent: value.Percent, Text: value.Text}
+	return mapPtr(value, func(value recipe.MicrowavePower) MicrowavePower {
+		return MicrowavePower{Watts: value.Watts, Percent: value.Percent, Text: value.Text}
+	})
 }

@@ -2,16 +2,19 @@ package v1
 
 import (
 	"context"
-	"encoding/json"
 	"io"
 	"net/http"
 	"strings"
 	"time"
 
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/danielgtaylor/huma/v2/adapters/humago"
+
 	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/httpsecurity"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
+	"github.com/savorum/savorum/internal/routecatalog"
 )
 
 type multipartUpload struct {
@@ -52,35 +55,15 @@ func readMultipartUploads(response http.ResponseWriter, request *http.Request, i
 	return uploads, request.MultipartForm.Value, true
 }
 
-func decodeImportJSON(response http.ResponseWriter, request *http.Request, limit int64, dst any, kind, detail string) bool {
-	request.Body = http.MaxBytesReader(response, request.Body, limit)
-
-	decoder := json.NewDecoder(request.Body)
-	decoder.DisallowUnknownFields()
-
-	var extra any
-	if err := decoder.Decode(dst); err != nil || decoder.Decode(&extra) != io.EOF {
-		writeAssetHTTPError(response, http.StatusBadRequest, kind, detail)
-		return false
-	}
-
-	return true
-}
-
 func writeImportError(response http.ResponseWriter, err error) {
-	status, kind, detail := importHTTPError(err)
-	writeAssetHTTPError(response, status, kind, detail)
+	p := mapImportError(err)
+	writeAssetHTTPError(response, p.Status, p.Code, p.Detail)
 }
 
 func writeImportJSON(response http.ResponseWriter, value any) {
-	body, err := json.Marshal(value)
-	if err != nil {
+	if err := httpsecurity.WriteJSON(response, http.StatusOK, value); err != nil {
 		writeAssetHTTPError(response, http.StatusInternalServerError, "internal-error", "The response could not be encoded.")
-		return
 	}
-
-	response.Header().Set("Content-Type", "application/json")
-	_, _ = response.Write(append(body, '\n'))
 }
 
 func streamImportPreview(service ExchangeService) http.HandlerFunc {
@@ -131,89 +114,6 @@ type ImportPreviewResolutionInput struct {
 	TargetEntryID string `json:"target_entry_id,omitempty"`
 }
 
-func streamImportPreviewCommit(service ExchangeService) http.HandlerFunc {
-	return func(response http.ResponseWriter, request *http.Request) {
-		var input ImportPreviewCommitInput
-		if !decodeImportJSON(response, request, 1<<20, &input, "import-preview-invalid", "Choose the recipes to import.") {
-			return
-		}
-
-		policy := library.DuplicatePolicy(input.OnDuplicate)
-		if policy == "" {
-			policy = library.DuplicateSkip
-		}
-
-		var (
-			committed exchange.ImportCommitResult
-			err       error
-		)
-
-		outlastWriteTimeout(response)
-
-		if len(input.Resolutions) > 0 {
-			resolutions := make([]exchange.PreviewResolution, len(input.Resolutions))
-			for index, resolution := range input.Resolutions {
-				resolutions[index] = exchange.PreviewResolution{
-					ItemID: resolution.ItemID, Action: library.ImportResolutionAction(resolution.Action),
-					TargetEntryID: library.EntryID(resolution.TargetEntryID),
-				}
-			}
-
-			if retained, ok := service.(interface {
-				ReconcilePreviewWithOptions(context.Context, string, []exchange.PreviewResolution, exchange.PreviewCommitOptions) (exchange.ImportCommitResult, error)
-			}); ok {
-				committed, err = retained.ReconcilePreviewWithOptions(request.Context(), request.PathValue("preview_id"), resolutions, exchange.PreviewCommitOptions{RetainSourceItemIDs: input.RetainSourceItemIDs})
-			} else {
-				committed, err = service.ReconcilePreview(request.Context(), request.PathValue("preview_id"), resolutions)
-			}
-		} else {
-			if retained, ok := service.(interface {
-				CommitPreviewWithOptions(context.Context, string, []string, library.DuplicatePolicy, exchange.PreviewCommitOptions) (exchange.ImportCommitResult, error)
-			}); ok {
-				committed, err = retained.CommitPreviewWithOptions(request.Context(), request.PathValue("preview_id"), input.ItemIDs, policy, exchange.PreviewCommitOptions{RetainSourceItemIDs: input.RetainSourceItemIDs})
-			} else {
-				committed, err = service.CommitPreview(request.Context(), request.PathValue("preview_id"), input.ItemIDs, policy)
-			}
-		}
-
-		if err != nil {
-			writeImportError(response, err)
-			return
-		}
-
-		result := ImportPreviewCommitResponse{Items: importResults(committed.Items).Body.Items}
-		if committed.Remaining != nil {
-			remaining := importPreviewResponse(*committed.Remaining)
-			result.Remaining = &remaining
-		}
-
-		writeImportJSON(response, result)
-	}
-}
-
-func streamImportPreviewCancel(service ExchangeService) http.HandlerFunc {
-	return func(response http.ResponseWriter, request *http.Request) {
-		if err := service.CancelPreviewScoped(request.Context(), request.PathValue("preview_id")); err != nil {
-			writeImportError(response, err)
-			return
-		}
-
-		response.WriteHeader(http.StatusNoContent)
-	}
-}
-
-func streamStagedImportPreview(service ExchangeService) http.HandlerFunc {
-	return func(response http.ResponseWriter, request *http.Request) {
-		preview, err := service.Preview(request.Context(), request.PathValue("preview_id"))
-		if err != nil {
-			writeImportError(response, err)
-			return
-		}
-
-		writeImportJSON(response, importPreviewResponse(preview))
-	}
-}
-
 func streamImportPreviewImage(service ExchangeService) http.HandlerFunc {
 	return func(response http.ResponseWriter, request *http.Request) {
 		asset, err := service.PreviewImage(request.Context(), request.PathValue("preview_id"), request.PathValue("item_id"))
@@ -239,29 +139,141 @@ type importPreviewTextInput struct {
 	Text string `json:"text"`
 }
 
-func streamImportPreviewText(service ExchangeService) http.HandlerFunc {
-	return func(response http.ResponseWriter, request *http.Request) {
+type (
+	previewPath struct {
+		PreviewID string `path:"preview_id"`
+	}
+	previewRequest[T any] struct {
+		PreviewID string `path:"preview_id"`
+		Body      T
+	}
+)
+
+func registerPreview(api huma.API, service ExchangeService) {
+	huma.Register(api, huma.Operation{
+		Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), OperationID: "get-import-preview", Method: http.MethodGet,
+		Path:    "/api/v1/recipes/import-previews/{preview_id}",
+		Summary: "Get an import preview", Tags: []string{"Import"},
+		Description: "A review can be finished in passes. This returns the preview as it stands, " +
+			"so what was left after an earlier selection was imported can be taken up again.",
+		Responses: map[string]*huma.Response{"200": {Description: "The staged preview, with the candidates already imported taken out."}},
+		Errors:    withImportFailures(),
+	}, func(ctx context.Context, input *previewPath) (*bodyEnvelope[ImportPreviewResponse], error) {
+		preview, err := service.Preview(ctx, input.PreviewID)
+		if err != nil {
+			return nil, mapImportError(err)
+		}
+
+		return &bodyEnvelope[ImportPreviewResponse]{Body: importPreviewResponse(preview)}, nil
+	})
+	huma.Register(api, huma.Operation{
+		Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), OperationID: "commit-import-preview",
+		Method:  http.MethodPost,
+		Path:    "/api/v1/recipes/import-previews/{preview_id}/commit",
+		Summary: "Commit an import preview",
+		Description: "Either `item_ids` with an `on_duplicate` policy, or `resolutions` naming what to do with each item individually. A preview with items left over comes back as `remaining`. " +
+			"For large previews or ones with photographs on the web, use `start-import-job`: this request waits for every recipe and can outlast a proxy's timeout.",
+		Tags:      []string{"Import"},
+		Responses: map[string]*huma.Response{"200": {Description: "What was imported, and whatever the preview still holds."}},
+		Errors:    withImportFailures(400), MaxBodyBytes: 1 << 20, Middlewares: huma.Middlewares{func(ctx huma.Context, next func(huma.Context)) {
+			_, w := humago.Unwrap(ctx)
+			outlastWriteTimeout(w)
+			next(ctx)
+		}},
+	}, func(ctx context.Context, input *previewRequest[ImportPreviewCommitInput]) (*bodyEnvelope[ImportPreviewCommitResponse], error) {
+		policy := library.DuplicatePolicy(input.Body.OnDuplicate)
+		if policy == "" {
+			policy = library.DuplicateSkip
+		}
+
+		var (
+			committed exchange.ImportCommitResult
+			err       error
+		)
+
+		if len(input.Body.Resolutions) > 0 {
+			resolutions := make([]exchange.PreviewResolution, len(input.Body.Resolutions))
+			for index, resolution := range input.Body.Resolutions {
+				resolutions[index] = exchange.PreviewResolution{
+					ItemID: resolution.ItemID, Action: library.ImportResolutionAction(resolution.Action),
+					TargetEntryID: library.EntryID(resolution.TargetEntryID),
+				}
+			}
+
+			if retained, ok := service.(interface {
+				ReconcilePreviewWithOptions(context.Context, string, []exchange.PreviewResolution, exchange.PreviewCommitOptions) (exchange.ImportCommitResult, error)
+			}); ok {
+				committed, err = retained.ReconcilePreviewWithOptions(ctx, input.PreviewID, resolutions, exchange.PreviewCommitOptions{RetainSourceItemIDs: input.Body.RetainSourceItemIDs})
+			} else {
+				committed, err = service.ReconcilePreview(ctx, input.PreviewID, resolutions)
+			}
+		} else {
+			if retained, ok := service.(interface {
+				CommitPreviewWithOptions(context.Context, string, []string, library.DuplicatePolicy, exchange.PreviewCommitOptions) (exchange.ImportCommitResult, error)
+			}); ok {
+				committed, err = retained.CommitPreviewWithOptions(ctx, input.PreviewID, input.Body.ItemIDs, policy, exchange.PreviewCommitOptions{RetainSourceItemIDs: input.Body.RetainSourceItemIDs})
+			} else {
+				committed, err = service.CommitPreview(ctx, input.PreviewID, input.Body.ItemIDs, policy)
+			}
+		}
+
+		if err != nil {
+			return nil, mapImportError(err)
+		}
+
+		result := ImportPreviewCommitResponse{Items: importResults(committed.Items).Body.Items}
+		if committed.Remaining != nil {
+			remaining := importPreviewResponse(*committed.Remaining)
+			result.Remaining = &remaining
+		}
+
+		return &bodyEnvelope[ImportPreviewCommitResponse]{Body: result}, nil
+	})
+	huma.Register(api, huma.Operation{
+		Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), OperationID: "update-import-preview-text",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/recipes/import-previews/{preview_id}/items/{item_id}/text",
+		Summary:     "Update preview item text",
+		Description: "Reparses corrected text through the common recipe importer while keeping the uploaded original available for the explicit retention choice.",
+		Tags:        []string{"Import"},
+		Responses:   map[string]*huma.Response{"200": {Description: "The revised preview."}},
+		Errors:      withImportFailures(400, 501), MaxBodyBytes: 8 << 20,
+	}, func(ctx context.Context, input *struct {
+		PreviewID string `path:"preview_id"`
+		ItemID    string `path:"item_id"`
+		Body      importPreviewTextInput
+	},
+	) (*bodyEnvelope[ImportPreviewResponse], error) {
 		editable, ok := service.(interface {
 			EditPreviewText(context.Context, string, string, string) (exchange.ImportPreview, error)
 		})
 		if !ok {
-			writeAssetHTTPError(response, http.StatusNotImplemented, "import-preview-edit-unavailable", "Extracted text editing is unavailable.")
-			return
+			return nil, problem(http.StatusNotImplemented, "import-preview-edit-unavailable", "Extracted text editing is unavailable.")
 		}
 
-		var input importPreviewTextInput
-		if !decodeImportJSON(response, request, 8<<20, &input, "import-preview-invalid", "Enter the corrected recipe text.") {
-			return
-		}
-
-		preview, err := editable.EditPreviewText(request.Context(), request.PathValue("preview_id"), request.PathValue("item_id"), input.Text)
+		preview, err := editable.EditPreviewText(ctx, input.PreviewID, input.ItemID, input.Body.Text)
 		if err != nil {
-			writeImportError(response, err)
-			return
+			return nil, mapImportError(err)
 		}
 
-		writeImportJSON(response, importPreviewResponse(preview))
-	}
+		return &bodyEnvelope[ImportPreviewResponse]{Body: importPreviewResponse(preview)}, nil
+	})
+	huma.Register(api, huma.Operation{
+		Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), OperationID: "cancel-import-preview",
+		Method:      http.MethodDelete,
+		Path:        "/api/v1/recipes/import-previews/{preview_id}",
+		Summary:     "Cancel an import preview",
+		Description: "A preview that has expired, has been committed, or was started by another caller returns 404. A client that only wants the preview gone can treat 404 as success.",
+		Tags:        []string{"Import"},
+		Responses:   map[string]*huma.Response{"204": {Description: "The preview is gone."}},
+		Errors:      []int{404}, DefaultStatus: 204,
+	}, func(ctx context.Context, input *previewPath) (*noContentOutput, error) {
+		if err := service.CancelPreviewScoped(ctx, input.PreviewID); err != nil {
+			return nil, mapImportError(err)
+		}
+
+		return &noContentOutput{}, nil
+	})
 }
 
 // ImportPreviewDiagnostic is a diagnostic displayed during import review.
@@ -395,8 +407,8 @@ func importPreviewResponse(preview exchange.ImportPreview) ImportPreviewResponse
 		ID: preview.ID, ExpiresAt: preview.ExpiresAt.UTC().Format(time.RFC3339), PreviewRevision: preview.Revision,
 		Items:               make([]ImportPreviewItem, 0, len(preview.Items)),
 		ResolutionProfiles:  make([]MeasurementResolutionProfile, 0, len(preview.ResolutionProfiles)),
-		ResolutionGroups:    make([]MeasurementResolutionGroup, 0, len(preview.ResolutionGroups)),
-		ResolutionDecisions: make([]MeasurementResolutionDecision, 0, len(preview.ResolutionDecisions)),
+		ResolutionGroups:    mapItems(preview.ResolutionGroups, measurementResolutionGroup),
+		ResolutionDecisions: mapItems(preview.ResolutionDecisions, measurementResolutionDecision),
 	}
 	if assumed := preview.AssumedConvention; assumed != nil {
 		response.AssumedConvention = &AssumedMeasurementConvention{
@@ -410,14 +422,6 @@ func importPreviewResponse(preview exchange.ImportPreview) ImportPreviewResponse
 			ID: profile.ID, Label: profile.Label, Selects: profile.Selects,
 			Unanswered: profile.Unanswered, UnitRegistryVersion: profile.UnitRegistryVersion,
 		})
-	}
-
-	for _, group := range preview.ResolutionGroups {
-		response.ResolutionGroups = append(response.ResolutionGroups, measurementResolutionGroup(group))
-	}
-
-	for _, decision := range preview.ResolutionDecisions {
-		response.ResolutionDecisions = append(response.ResolutionDecisions, measurementResolutionDecision(decision))
 	}
 
 	for _, item := range preview.Items {

@@ -19,11 +19,8 @@ func (h *Handler) managedNativeSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var in struct {
-		Grant    string `json:"grant"`
-		Verifier string `json:"code_verifier"`
-	}
-	if !decodeStrict(w, r, federation.ManagedMaxGrant+1024, &in) {
+	var in managedSessionRequest
+	if !httpsecurity.DecodeJSON(w, r, federation.ManagedMaxGrant+1024, &in) {
 		httpsecurity.WriteProblem(w, http.StatusBadRequest, "invalid_request", "invalid_request")
 		return
 	}

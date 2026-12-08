@@ -128,12 +128,7 @@ type ImportedRecipe struct {
 }
 
 type (
-	importInput  struct{ Body ImportInput }
-	importOutput struct {
-		Body struct {
-			Items []ImportedRecipe `json:"items"`
-		}
-	}
+	importOutput itemsEnvelope[ImportedRecipe]
 )
 
 // ExchangeService brings recipes in as SREF. It needs the asset store as well
@@ -170,7 +165,7 @@ func registerExchange(api huma.API, exchanger ExchangeService) {
 		Summary:     "Preview one or more web pages",
 		Description: "Fetches and interprets one or more public recipe pages without changing the library. The response uses the same candidate and diagnostic model as uploaded JSON-LD and SREF files.",
 		Tags:        []string{"Import"}, Errors: []int{413, 422, 502, 503, 504},
-	}, func(ctx context.Context, input *previewURLInput) (*importPreviewOutput, error) {
+	}, func(ctx context.Context, input *bodyEnvelope[PreviewURLInput]) (*bodyEnvelope[ImportPreviewResponse], error) {
 		var (
 			preview exchange.ImportPreview
 			err     error
@@ -195,7 +190,7 @@ func registerExchange(api huma.API, exchanger ExchangeService) {
 			return nil, mapImportError(err)
 		}
 
-		return &importPreviewOutput{Body: importPreviewResponse(preview)}, nil
+		return &bodyEnvelope[ImportPreviewResponse]{Body: importPreviewResponse(preview)}, nil
 	})
 	huma.Register(api, huma.Operation{
 		OperationID: "import-recipe-url", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), Method: http.MethodPost, Path: "/api/v1/recipes/import-url",
@@ -205,7 +200,7 @@ func registerExchange(api huma.API, exchanger ExchangeService) {
 			"A page that refused to answer, a page with no recipe on it, and a page whose recipe has no ingredients " +
 			"or method are reported as three different problems, because they are.",
 		Tags: []string{"Import"}, Errors: []int{409, 422, 502, 504},
-	}, func(ctx context.Context, input *importURLInput) (*importOutput, error) {
+	}, func(ctx context.Context, input *bodyEnvelope[ImportURLInput]) (*importOutput, error) {
 		results, err := exchanger.ImportURL(ctx, input.Body.URL, library.DuplicatePolicy(input.Body.OnDuplicate))
 		if err != nil {
 			return nil, mapImportError(err)
@@ -218,7 +213,7 @@ func registerExchange(api huma.API, exchanger ExchangeService) {
 		Summary:     "Import SREF documents",
 		Description: "Reads SREF recipe documents. Every recipe is validated before any is written. A recipe already in this library is reported rather than duplicated unless on_duplicate says otherwise. A recipe with photographs travels as a `.sref` package and is uploaded to `/api/v1/recipes/import-package`.",
 		Tags:        []string{"Import"}, DefaultStatus: 200, Errors: []int{409, 422},
-	}, func(ctx context.Context, input *importInput) (*importOutput, error) {
+	}, func(ctx context.Context, input *bodyEnvelope[ImportInput]) (*importOutput, error) {
 		documents := make([][]byte, 0, len(input.Body.Recipes))
 		for _, document := range input.Body.Recipes {
 			documents = append(documents, append([]byte(nil), document.RawMessage...))
@@ -244,11 +239,6 @@ type ImportURLInput struct {
 	URL         string `json:"url" format:"uri"`
 	OnDuplicate string `json:"on_duplicate,omitempty" enum:"reject,skip,replace"`
 }
-type (
-	previewURLInput     struct{ Body PreviewURLInput }
-	importURLInput      struct{ Body ImportURLInput }
-	importPreviewOutput struct{ Body ImportPreviewResponse }
-)
 
 func importResults(results []library.ImportResult) *importOutput {
 	output := &importOutput{}
@@ -299,80 +289,67 @@ func streamPackageImport(exchanger ExchangeService) http.HandlerFunc {
 	}
 }
 
-type importErrorFormatter[T any] func(status int, kind, detail string, params map[string]any) T
-
-func importHTTPError(err error) (int, string, string) {
-	type tuple struct {
-		status int
-		kind   string
-		detail string
-	}
-
-	result := mapImportErrorAs(err, func(status int, kind, detail string, _ map[string]any) tuple {
-		return tuple{status: status, kind: kind, detail: detail}
-	})
-
-	return result.status, result.kind, result.detail
-}
-
-func mapImportErrorAs[T any](err error, format importErrorFormatter[T]) T {
+func mapImportError(err error) *Problem {
 	if exhausted := storageProblem(err); exhausted != nil {
-		return format(exhausted.Status, exhausted.Code, exhausted.Detail, nil)
+		return exhausted
 	}
 
 	if denied := accessProblem(err); denied != nil {
-		return format(denied.Status, denied.Code, denied.Detail, nil)
+		return denied
 	}
 
 	if failure, ok := errors.AsType[*webrecipe.Failure](err); ok {
 		if problemKind, known := webImportProblems[failure.Code]; known {
-			return format(problemKind.status, problemKind.kind, recipetext.Capitalize(failure.Message), nil)
+			return problem(problemKind.status, problemKind.kind, recipetext.Capitalize(failure.Message))
 		}
 
 		message := recipetext.Capitalize(failure.Message)
 
-		return format(http.StatusUnprocessableEntity, "import-invalid", message, map[string]any{"diagnostic": message})
+		p := problem(http.StatusUnprocessableEntity, "import-invalid", message)
+		p.Params = map[string]any{"diagnostic": message}
+
+		return p
 	}
 
 	var duplicate *library.DuplicateError
 	switch {
 	case errors.As(err, &duplicate):
-		return format(http.StatusConflict, "recipe-already-here",
-			"This library already holds “"+duplicate.Title+"”. Choose whether to keep what is here, replace it, or leave it out.", nil)
+		return problem(http.StatusConflict, "recipe-already-here",
+			"This library already holds “"+duplicate.Title+"”. Choose whether to keep what is here, replace it, or leave it out.")
 	case errors.Is(err, library.ErrImportTargetChanged):
-		return format(http.StatusConflict, "import-preview-stale", "A recipe changed after this preview. Refresh the import and review the current recipe before choosing again.", nil)
+		return problem(http.StatusConflict, "import-preview-stale", "A recipe changed after this preview. Refresh the import and review the current recipe before choosing again.")
 	case errors.Is(err, exchange.ErrResolutionPlanStale):
-		return format(http.StatusConflict, "measurement-resolution-stale", "This import preview changed after the measurement plan was generated. Review a fresh plan before applying it.", nil)
+		return problem(http.StatusConflict, "measurement-resolution-stale", "This import preview changed after the measurement plan was generated. Review a fresh plan before applying it.")
 	case errors.Is(err, exchange.ErrResolutionPlanInvalid):
-		return format(http.StatusUnprocessableEntity, "measurement-resolution-invalid", err.Error(), nil)
+		return problem(http.StatusUnprocessableEntity, "measurement-resolution-invalid", err.Error())
 	case errors.Is(err, sref.ErrUnsafePackage):
-		return format(http.StatusUnprocessableEntity, "package-unsafe", "The package could not be read safely: "+err.Error(), nil)
+		return problem(http.StatusUnprocessableEntity, "package-unsafe", "The package could not be read safely: "+err.Error())
 	case errors.Is(err, sref.ErrUnsupportedVersion):
-		return format(http.StatusUnprocessableEntity, "sref-version-unsupported", err.Error(), nil)
+		return problem(http.StatusUnprocessableEntity, "sref-version-unsupported", err.Error())
 	case errors.Is(err, sref.ErrInvalidDocument):
-		return format(http.StatusUnprocessableEntity, "sref-invalid", "The SREF recipe document is invalid.", nil)
+		return problem(http.StatusUnprocessableEntity, "sref-invalid", "The SREF recipe document is invalid.")
 	case errors.Is(err, library.ErrNotFound):
-		return format(http.StatusNotFound, "recipe-not-found", "The requested recipe does not exist", nil)
+		return problem(http.StatusNotFound, "recipe-not-found", "The requested recipe does not exist")
 	case errors.Is(err, library.ErrInvalidState):
-		return format(http.StatusConflict, "import-state-conflict", "A recipe this import would replace is in the trash. Restore it first.", nil)
+		return problem(http.StatusConflict, "import-state-conflict", "A recipe this import would replace is in the trash. Restore it first.")
 	case errors.Is(err, library.ErrInvalidOrganization):
-		return format(http.StatusUnprocessableEntity, "import-invalid", "The import could not be read as a set of recipes this library can hold", nil)
+		return problem(http.StatusUnprocessableEntity, "import-invalid", "The import could not be read as a set of recipes this library can hold")
 	case errors.Is(err, exchange.ErrPreviewImagePending):
-		return format(http.StatusNotFound, "import-preview-image-pending",
-			"This photograph has not been retrieved yet. Savorum fetches it when the recipe is imported.", nil)
+		return problem(http.StatusNotFound, "import-preview-image-pending",
+			"This photograph has not been retrieved yet. Savorum fetches it when the recipe is imported.")
 	case errors.Is(err, exchange.ErrPreviewImageUnavailable):
-		return format(http.StatusNotFound, "import-preview-image-unavailable",
-			"This photograph could not be retrieved. The recipe keeps its address so it can be tried again.", nil)
+		return problem(http.StatusNotFound, "import-preview-image-unavailable",
+			"This photograph could not be retrieved. The recipe keeps its address so it can be tried again.")
 	case errors.Is(err, exchange.ErrPreviewNotFound):
-		return format(http.StatusNotFound, "import-preview-expired", "This import preview has expired. Choose the source again.", nil)
+		return problem(http.StatusNotFound, "import-preview-expired", "This import preview has expired. Choose the source again.")
 	case errors.Is(err, exchange.ErrPreviewTooLarge):
-		return format(http.StatusRequestEntityTooLarge, "import-preview-too-large", "That is more than Savorum can review at once. Choose a smaller source.", nil)
+		return problem(http.StatusRequestEntityTooLarge, "import-preview-too-large", "That is more than Savorum can review at once. Choose a smaller source.")
 	case errors.Is(err, exchange.ErrPreviewBusy):
-		return format(http.StatusServiceUnavailable, "import-preview-busy", "Savorum is already reviewing as many imports as it can hold. Finish or close one, then try again.", nil)
+		return problem(http.StatusServiceUnavailable, "import-preview-busy", "Savorum is already reviewing as many imports as it can hold. Finish or close one, then try again.")
 	case errors.Is(err, exchange.ErrPreviewState):
-		return format(http.StatusUnprocessableEntity, "import-preview-invalid", err.Error(), nil)
+		return problem(http.StatusUnprocessableEntity, "import-preview-invalid", err.Error())
 	default:
-		return format(http.StatusUnprocessableEntity, "import-invalid", err.Error(), nil)
+		return problem(http.StatusUnprocessableEntity, "import-invalid", err.Error())
 	}
 }
 
@@ -390,15 +367,4 @@ var webImportProblems = map[webrecipe.FailureCode]struct {
 	webrecipe.ExtractionLimited:       {422, "import-recipe-too-complex"},
 	webrecipe.RecipeIncomplete:        {422, "import-recipe-incomplete"},
 	webrecipe.NormalizationFailed:     {422, "import-recipe-unreadable"},
-}
-
-func mapImportError(err error) error {
-	return mapImportErrorAs(err, func(status int, kind, detail string, params map[string]any) error {
-		result := problem(status, kind, detail)
-		if params != nil {
-			result.Params = params
-		}
-
-		return result
-	})
 }

@@ -14,7 +14,7 @@ type connectOutput struct {
 	Body         connect.Status
 }
 
-type connectInput struct{ Body connect.Setup }
+type connectInput bodyEnvelope[connect.Setup]
 
 // RegisterConnect adds instance administrator routes for Connect.
 func RegisterConnect(api huma.API, service *connect.Service, authEnabled bool) {

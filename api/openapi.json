@@ -610,6 +610,20 @@
         ],
         "type": "object"
       },
+      "AuthorizationResponse": {
+        "additionalProperties": true,
+        "properties": {
+          "authorization_url": {
+            "description": "Where to send the browser to continue with an OIDC, SAML or managed provider.",
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "authorization_url"
+        ],
+        "type": "object"
+      },
       "Book": {
         "additionalProperties": true,
         "properties": {
@@ -1193,6 +1207,30 @@
           "total",
           "limit",
           "offset"
+        ],
+        "type": "object"
+      },
+      "BrowserFinishRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "type": "object"
+      },
+      "BrowserReturn": {
+        "additionalProperties": true,
+        "properties": {
+          "redirect_uri": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "redirect_uri"
         ],
         "type": "object"
       },
@@ -4906,6 +4944,38 @@
         ],
         "type": "object"
       },
+      "LinkTicketRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "code_challenge": {
+            "description": "Base64url SHA-256 of the app’s code verifier, without padding.",
+            "type": "string"
+          },
+          "code_challenge_method": {
+            "enum": [
+              "S256"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "code_challenge",
+          "code_challenge_method"
+        ],
+        "type": "object"
+      },
+      "LinkTicketResponse": {
+        "additionalProperties": true,
+        "properties": {
+          "link_ticket": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "link_ticket"
+        ],
+        "type": "object"
+      },
       "LinkTranslationInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -5106,6 +5176,27 @@
         ],
         "type": "object"
       },
+      "LoginInput": {
+        "additionalProperties": false,
+        "properties": {
+          "invitation_token": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "link": {
+            "description": "Requires a browser session authenticated within the last five minutes and CSRF proof. The callback rechecks session validity and freshness.",
+            "type": "boolean"
+          },
+          "login": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "type": "object"
+      },
       "LoginRequest": {
         "additionalProperties": false,
         "properties": {
@@ -5208,6 +5299,24 @@
         "required": [
           "items",
           "unresolved_ids"
+        ],
+        "type": "object"
+      },
+      "ManagedSessionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "code_verifier": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "grant": {
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "grant",
+          "code_verifier"
         ],
         "type": "object"
       },
@@ -6325,6 +6434,30 @@
         },
         "type": "object"
       },
+      "NativeCodeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "code_verifier": {
+            "description": "The PKCE verifier: 43 to 128 unreserved characters.",
+            "type": "string",
+            "writeOnly": true
+          },
+          "redirect_uri": {
+            "description": "The return target used to begin the transaction.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "code_verifier",
+          "redirect_uri"
+        ],
+        "type": "object"
+      },
       "Normalization": {
         "additionalProperties": false,
         "properties": {
@@ -7264,6 +7397,76 @@
         ],
         "type": "object"
       },
+      "ProviderSession": {
+        "additionalProperties": true,
+        "properties": {
+          "csrf_token": {
+            "type": "string"
+          },
+          "invitation_accepted": {
+            "type": "boolean"
+          },
+          "user": {
+            "$ref": "#/components/schemas/AccountUser"
+          }
+        },
+        "required": [
+          "user",
+          "csrf_token",
+          "invitation_accepted"
+        ],
+        "type": "object"
+      },
+      "ProviderSummary": {
+        "additionalProperties": true,
+        "properties": {
+          "account_origin": {
+            "description": "Managed provider account origin from trusted deployment configuration.",
+            "format": "uri",
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "oidc",
+              "saml",
+              "ldap",
+              "proxy",
+              "managed"
+            ],
+            "type": "string"
+          },
+          "tenant_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "display_name"
+        ],
+        "type": "object"
+      },
+      "ProvidersResponse": {
+        "additionalProperties": true,
+        "properties": {
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderSummary"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "providers"
+        ],
+        "type": "object"
+      },
       "Quantity": {
         "additionalProperties": false,
         "properties": {
@@ -8106,6 +8309,23 @@
         ],
         "type": "object"
       },
+      "RecoveryLoginRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "writeOnly": true
+          },
+          "login": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "login",
+          "code"
+        ],
+        "type": "object"
+      },
       "RecoveryStatusResponse": {
         "additionalProperties": true,
         "properties": {
@@ -8218,6 +8438,18 @@
         },
         "required": [
           "removed"
+        ],
+        "type": "object"
+      },
+      "RenamePasskeyRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
         ],
         "type": "object"
       },
@@ -12254,16 +12486,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": false,
-                "properties": {
-                  "name": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "name"
-                ],
-                "type": "object"
+                "$ref": "#/components/schemas/RenamePasskeyRequest"
               }
             }
           },
@@ -12553,21 +12776,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": false,
-                "properties": {
-                  "code": {
-                    "type": "string",
-                    "writeOnly": true
-                  },
-                  "login": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "login",
-                  "code"
-                ],
-                "type": "object"
+                "$ref": "#/components/schemas/RecoveryLoginRequest"
               }
             }
           },
@@ -13245,16 +13454,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": false,
-                "properties": {
-                  "state": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "state"
-                ],
-                "type": "object"
+                "$ref": "#/components/schemas/BrowserFinishRequest"
               }
             }
           },
@@ -13265,15 +13465,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "properties": {
-                    "redirect_uri": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "redirect_uri"
-                  ],
-                  "type": "object"
+                  "$ref": "#/components/schemas/BrowserReturn"
                 }
               }
             },
@@ -13372,29 +13564,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": false,
-                "properties": {
-                  "code": {
-                    "description": "The one-time link code from the return target. It expires after one minute and is consumed by the first attempt with a valid session.",
-                    "type": "string",
-                    "writeOnly": true
-                  },
-                  "code_verifier": {
-                    "description": "The PKCE verifier: 43 to 128 unreserved characters.",
-                    "type": "string",
-                    "writeOnly": true
-                  },
-                  "redirect_uri": {
-                    "description": "The return target used to begin the link.",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "code",
-                  "code_verifier",
-                  "redirect_uri"
-                ],
-                "type": "object"
+                "$ref": "#/components/schemas/NativeCodeRequest"
               }
             }
           },
@@ -13405,23 +13575,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "properties": {
-                    "csrf_token": {
-                      "type": "string"
-                    },
-                    "invitation_accepted": {
-                      "type": "boolean"
-                    },
-                    "user": {
-                      "$ref": "#/components/schemas/AccountUser"
-                    }
-                  },
-                  "required": [
-                    "user",
-                    "csrf_token",
-                    "invitation_accepted"
-                  ],
-                  "type": "object"
+                  "$ref": "#/components/schemas/ProviderSession"
                 }
               }
             },
@@ -13522,29 +13676,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": false,
-                "properties": {
-                  "code": {
-                    "description": "The one-time code from the return target. It expires after one minute and is consumed by the first attempt.",
-                    "type": "string",
-                    "writeOnly": true
-                  },
-                  "code_verifier": {
-                    "description": "The PKCE verifier: 43 to 128 unreserved characters.",
-                    "type": "string",
-                    "writeOnly": true
-                  },
-                  "redirect_uri": {
-                    "description": "The return target used to begin the sign-in.",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "code",
-                  "code_verifier",
-                  "redirect_uri"
-                ],
-                "type": "object"
+                "$ref": "#/components/schemas/NativeCodeRequest"
               }
             }
           },
@@ -13555,23 +13687,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "properties": {
-                    "csrf_token": {
-                      "type": "string"
-                    },
-                    "invitation_accepted": {
-                      "type": "boolean"
-                    },
-                    "user": {
-                      "$ref": "#/components/schemas/AccountUser"
-                    }
-                  },
-                  "required": [
-                    "user",
-                    "csrf_token",
-                    "invitation_accepted"
-                  ],
-                  "type": "object"
+                  "$ref": "#/components/schemas/ProviderSession"
                 }
               }
             },
@@ -13653,49 +13769,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "properties": {
-                    "providers": {
-                      "items": {
-                        "properties": {
-                          "account_origin": {
-                            "description": "Managed provider account origin from trusted deployment configuration.",
-                            "format": "uri",
-                            "type": "string"
-                          },
-                          "display_name": {
-                            "type": "string"
-                          },
-                          "id": {
-                            "type": "string"
-                          },
-                          "kind": {
-                            "enum": [
-                              "oidc",
-                              "saml",
-                              "ldap",
-                              "proxy",
-                              "managed"
-                            ],
-                            "type": "string"
-                          },
-                          "tenant_id": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "kind",
-                          "display_name"
-                        ],
-                        "type": "object"
-                      },
-                      "type": "array"
-                    }
-                  },
-                  "required": [
-                    "providers"
-                  ],
-                  "type": "object"
+                  "$ref": "#/components/schemas/ProvidersResponse"
                 }
               }
             },
@@ -14014,25 +14088,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": false,
-                "properties": {
-                  "invitation_token": {
-                    "type": "string",
-                    "writeOnly": true
-                  },
-                  "link": {
-                    "description": "Requires a browser session authenticated within the last five minutes and CSRF proof; callback rechecks session validity and freshness.",
-                    "type": "boolean"
-                  },
-                  "login": {
-                    "type": "string"
-                  },
-                  "password": {
-                    "type": "string",
-                    "writeOnly": true
-                  }
-                },
-                "type": "object"
+                "$ref": "#/components/schemas/LoginInput"
               }
             }
           },
@@ -14045,36 +14101,10 @@
                 "schema": {
                   "oneOf": [
                     {
-                      "properties": {
-                        "authorization_url": {
-                          "description": "Where to send the browser to continue with an OIDC, SAML or managed provider.",
-                          "format": "uri",
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "authorization_url"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/AuthorizationResponse"
                     },
                     {
-                      "properties": {
-                        "csrf_token": {
-                          "type": "string"
-                        },
-                        "invitation_accepted": {
-                          "type": "boolean"
-                        },
-                        "user": {
-                          "$ref": "#/components/schemas/AccountUser"
-                        }
-                      },
-                      "required": [
-                        "user",
-                        "csrf_token",
-                        "invitation_accepted"
-                      ],
-                      "type": "object"
+                      "$ref": "#/components/schemas/ProviderSession"
                     }
                   ]
                 }
@@ -14173,22 +14203,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": false,
-                "properties": {
-                  "code_verifier": {
-                    "type": "string",
-                    "writeOnly": true
-                  },
-                  "grant": {
-                    "type": "string",
-                    "writeOnly": true
-                  }
-                },
-                "required": [
-                  "grant",
-                  "code_verifier"
-                ],
-                "type": "object"
+                "$ref": "#/components/schemas/ManagedSessionRequest"
               }
             }
           },
@@ -14199,23 +14214,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "properties": {
-                    "csrf_token": {
-                      "type": "string"
-                    },
-                    "invitation_accepted": {
-                      "type": "boolean"
-                    },
-                    "user": {
-                      "$ref": "#/components/schemas/AccountUser"
-                    }
-                  },
-                  "required": [
-                    "user",
-                    "csrf_token",
-                    "invitation_accepted"
-                  ],
-                  "type": "object"
+                  "$ref": "#/components/schemas/ProviderSession"
                 }
               }
             },
@@ -14546,24 +14545,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": false,
-                "properties": {
-                  "code_challenge": {
-                    "description": "Base64url SHA-256 of the app's code verifier, without padding. The native entry must present the same challenge.",
-                    "type": "string"
-                  },
-                  "code_challenge_method": {
-                    "enum": [
-                      "S256"
-                    ],
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "code_challenge",
-                  "code_challenge_method"
-                ],
-                "type": "object"
+                "$ref": "#/components/schemas/LinkTicketRequest"
               }
             }
           },
@@ -14574,15 +14556,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "properties": {
-                    "link_ticket": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "link_ticket"
-                  ],
-                  "type": "object"
+                  "$ref": "#/components/schemas/LinkTicketResponse"
                 }
               }
             },
@@ -24005,6 +23979,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
           },
           "500": {
             "content": {

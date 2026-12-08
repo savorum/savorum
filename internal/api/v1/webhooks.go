@@ -11,9 +11,6 @@ import (
 )
 
 type (
-	webhookPath struct {
-		ID string `path:"id"`
-	}
 	webhookWrite struct {
 		ID      string `path:"id"`
 		IfMatch string `header:"If-Match"`
@@ -32,14 +29,8 @@ type (
 		Offset int    `query:"offset" default:"0" minimum:"0" maximum:"1000"`
 		Limit  int    `query:"limit" default:"25" minimum:"1" maximum:"100"`
 	}
-	webhookOutput struct {
-		ETag string `header:"ETag"`
-		Body webhook.Subscription
-	}
-	webhookGrantOutput struct {
-		ETag string `header:"ETag"`
-		Body webhook.Grant
-	}
+	webhookOutput      etagOutput[webhook.Subscription]
+	webhookGrantOutput etagOutput[webhook.Grant]
 )
 
 func webhookProblem(err error) error {
@@ -57,17 +48,18 @@ func webhookProblem(err error) error {
 		}
 
 		return value
-	case errors.Is(err, webhook.ErrInvalid):
-		return problem(422, "webhook-invalid", "Choose a name and supported events for this scope")
-	case errors.Is(err, webhook.ErrDestination):
-		return problem(422, "webhook-destination-rejected", "Use an HTTPS destination that resolves to public addresses, or an explicitly trusted deployment network")
-	case errors.Is(err, webhook.ErrCapacity):
-		return problem(429, "webhook-limit", "The subscription, test, or delivery limit was reached. Wait before retrying")
-	case errors.Is(err, webhook.ErrState):
-		return problem(409, "webhook-delivery-state", "Enable the subscription before sending a test or retrying a finished delivery. A delivery permits at most 32 attempts")
-	default:
-		return mapError(err)
 	}
+
+	if mapped := matchProblem(err,
+		problemRule{webhook.ErrInvalid, 422, "webhook-invalid", "Choose a name and supported events for this scope"},
+		problemRule{webhook.ErrDestination, 422, "webhook-destination-rejected", "Use an HTTPS destination that resolves to public addresses, or an explicitly trusted deployment network"},
+		problemRule{webhook.ErrCapacity, 429, "webhook-limit", "The subscription, test, or delivery limit was reached. Wait before retrying"},
+		problemRule{webhook.ErrState, 409, "webhook-delivery-state", "Enable the subscription before sending a test or retrying a finished delivery. A delivery permits at most 32 attempts"},
+	); mapped != nil {
+		return mapped
+	}
+
+	return mapError(err)
 }
 func webhookETag(revision uint64) string { return revisionETag(revision) }
 
@@ -112,7 +104,7 @@ func registerWebhookScope(api huma.API, service *webhook.Service, instance bool)
 
 		return &webhookGrantOutput{ETag: webhookETag(v.Subscription.Revision), Body: v}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "get-" + prefix, Method: http.MethodGet, Path: base + "/{id}", Summary: "Read " + label + " webhook", Tags: []string{"Webhooks"}}, func(ctx context.Context, in *webhookPath) (*webhookOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "get-" + prefix, Method: http.MethodGet, Path: base + "/{id}", Summary: "Read " + label + " webhook", Tags: []string{"Webhooks"}}, func(ctx context.Context, in *idInput) (*webhookOutput, error) {
 		v, err := service.Get(ctx, scope(ctx), in.ID)
 		if err != nil {
 			return nil, webhookProblem(err)
@@ -158,7 +150,7 @@ func registerWebhookScope(api huma.API, service *webhook.Service, instance bool)
 
 		return &webhookGrantOutput{ETag: webhookETag(v.Subscription.Revision), Body: v}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "create-" + prefix + "-test", Method: http.MethodPost, Path: base + "/{id}/test", DefaultStatus: 202, Summary: "Test " + label + " webhook", Tags: []string{"Webhooks"}}, func(ctx context.Context, in *webhookPath) (*struct{ Body webhook.Delivery }, error) {
+	huma.Register(api, huma.Operation{OperationID: "create-" + prefix + "-test", Method: http.MethodPost, Path: base + "/{id}/test", DefaultStatus: 202, Summary: "Test " + label + " webhook", Tags: []string{"Webhooks"}}, func(ctx context.Context, in *idInput) (*struct{ Body webhook.Delivery }, error) {
 		v, err := service.Test(ctx, scope(ctx), in.ID)
 		if err != nil {
 			return nil, webhookProblem(err)

@@ -45,10 +45,8 @@ func (h *Handler) nativeBrowserFinish(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var in struct {
-		State string `json:"state"`
-	}
-	if !decodeStrict(w, r, 1024, &in) {
+	var in browserFinishRequest
+	if !httpsecurity.DecodeJSON(w, r, 1024, &in) {
 		httpsecurity.WriteProblem(w, http.StatusBadRequest, "invalid_request", "invalid_request")
 		return
 	}
@@ -84,5 +82,5 @@ func (h *Handler) nativeBrowserFinish(w http.ResponseWriter, r *http.Request) {
 	}
 
 	target := t.NativeRedirect + "?" + url.Values{"code": {code}, "state": {t.NativeState}}.Encode()
-	writeJSON(w, map[string]string{"redirect_uri": target})
+	writeJSON(w, browserReturn{RedirectURI: target})
 }

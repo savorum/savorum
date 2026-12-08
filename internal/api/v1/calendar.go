@@ -2,7 +2,6 @@ package v1
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"strconv"
 
@@ -37,15 +36,9 @@ type calendarFeedPath struct {
 	ID string `path:"id" maxLength:"100"`
 }
 
-type calendarFeedsOutput struct {
-	Body struct {
-		Items []calendar.CalendarFeed `json:"items"`
-	}
-}
+type calendarFeedsOutput itemsEnvelope[calendar.CalendarFeed]
 
-type calendarSecretOutput struct {
-	Body calendar.CalendarFeedSecret
-}
+type calendarSecretOutput bodyEnvelope[calendar.CalendarFeedSecret]
 
 func registerMealCalendar(api huma.API, service MealCalendarService) {
 	huma.Register(api, huma.Operation{
@@ -142,16 +135,12 @@ func registerMealCalendar(api huma.API, service MealCalendarService) {
 }
 
 func mapCalendarError(err error) error {
-	if mapped := commonProblem(err); mapped != nil {
+	if mapped := commonProblem(err,
+		problemRule{calendar.ErrNotFound, http.StatusNotFound, "calendar-feed-not-found", "This calendar feed does not exist or was revoked."},
+		problemRule{calendar.ErrInvalid, http.StatusUnprocessableEntity, "calendar-invalid", "Name the feed, or choose a range of at most a year that ends after it starts."},
+	); mapped != nil {
 		return mapped
 	}
 
-	switch {
-	case errors.Is(err, calendar.ErrNotFound):
-		return problem(http.StatusNotFound, "calendar-feed-not-found", "This calendar feed does not exist or was revoked.")
-	case errors.Is(err, calendar.ErrInvalid):
-		return problem(http.StatusUnprocessableEntity, "calendar-invalid", "Name the feed, or choose a range of at most a year that ends after it starts.")
-	default:
-		return problem(http.StatusInternalServerError, "internal-error", "The calendar could not be prepared.")
-	}
+	return problem(http.StatusInternalServerError, "internal-error", "The calendar could not be prepared.")
 }
