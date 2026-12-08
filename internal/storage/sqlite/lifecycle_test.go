@@ -1,9 +1,11 @@
 package sqlite
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"errors"
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -40,7 +42,7 @@ func TestCollectionReadsDoNotDecodeRecipeDocuments(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	advanceToUnsupportedSchemaRevision(ctx, t, store, entry.ID, string(encoded), 99, timestamp.Add(time.Minute))
+	appendStoredRevision(ctx, t, store, entry.ID, string(encoded), 99, timestamp.Add(time.Minute))
 
 	summaries, err := store.List(ctx, library.ListOptions{Limit: 10, State: library.StateActive, Sort: library.ListSortUpdatedDesc})
 	if err != nil {
@@ -960,11 +962,53 @@ func TestSharedAssetRemainsReachableUntilEveryOwningRecipeIsPermanentlyDeleted(t
 	}
 }
 
-// advanceToUnsupportedSchemaRevision writes a current recipe whose document
-// schema discriminator this build cannot decode, together with the retained
-// revision that records it. Both rows change in one transaction because the
-// database refuses a current recipe that no retained revision describes.
-func advanceToUnsupportedSchemaRevision(
+func TestReplaceImportFromV1Snapshot(t *testing.T) {
+	t.Parallel()
+
+	ctx := access.SystemContext(context.Background())
+	store := openStore(ctx, t)
+
+	snapshot, err := os.ReadFile("testdata/v1.recipe.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	document, err := recipecodec.Decode(snapshot, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	now := time.Now().UTC()
+
+	entry := library.Entry{ID: "existing", Recipe: document, Revision: 1, CreatedAt: now, UpdatedAt: now}
+	if err := store.Create(ctx, entry, library.RevisionMetadata{Cause: library.RevisionCauseImport}); err != nil {
+		t.Fatal(err)
+	}
+
+	rev := appendStoredRevision(ctx, t, store, entry.ID, string(bytes.TrimSpace(snapshot)), 1, now.Add(time.Minute))
+
+	existing, err := store.Get(ctx, entry.ID, library.StateActive)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	updated := existing.Recipe
+	updated.Title = "Revised hand pies"
+
+	entries, err := store.ImportMany(ctx, []library.ImportMutation{{
+		ID: entry.ID, ExpectedRevision: rev, ExpectedRecipe: &existing.Recipe,
+		Recipe: updated, Timestamp: now.Add(2 * time.Minute),
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(entries) != 1 || entries[0].Revision != rev+1 || entries[0].Recipe.Title != updated.Title {
+		t.Fatalf("replaced import = %#v", entries)
+	}
+}
+
+func appendStoredRevision(
 	ctx context.Context,
 	t *testing.T,
 	store *Store,

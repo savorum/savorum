@@ -11,7 +11,9 @@ import (
 	"testing"
 
 	"github.com/savorum/savorum/internal/devtools/testfixture"
+	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/httpsecurity"
+	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/sref"
 )
@@ -166,7 +168,7 @@ func TestImportPreviewMeasurementResolutionPlanIsPreviewedAndApplied(t *testing.
 
 	planBody, err := json.Marshal(MeasurementResolutionPlanInput{
 		ResolutionGroupIDs:      []string{group.ID},
-		Interpretation:          MeasurementResolutionInterpretationInput{Kind: "canonical-unit", UnitID: group.Choices[0].UnitID},
+		Interpretation:          exchange.MeasurementResolutionInterpretation{Kind: "canonical-unit", UnitID: group.Choices[0].UnitID},
 		ExpectedPreviewRevision: preview.PreviewRevision,
 	})
 	if err != nil {
@@ -354,8 +356,8 @@ func TestImportPreviewReconcilesSourceMatchesWithoutLosingEntryIdentity(t *testi
 	commit := func(preview ImportPreviewResponse, action, target string) ImportPreviewCommitResponse {
 		t.Helper()
 
-		body, err := json.Marshal(ImportPreviewCommitInput{Resolutions: []ImportPreviewResolutionInput{{
-			ItemID: preview.Items[0].ID, Action: action, TargetEntryID: target,
+		body, err := json.Marshal(ImportPreviewCommitInput{Resolutions: []exchange.PreviewResolution{{
+			ItemID: preview.Items[0].ID, Action: library.ImportResolutionAction(action), TargetEntryID: library.EntryID(target),
 		}}})
 		if err != nil {
 			t.Fatal(err)
@@ -396,8 +398,8 @@ func TestImportPreviewReconcilesSourceMatchesWithoutLosingEntryIdentity(t *testi
 		t.Fatalf("concurrent edit status=%d body=%s", response.Code, response.Body.String())
 	}
 
-	staleBody, err := json.Marshal(ImportPreviewCommitInput{Resolutions: []ImportPreviewResolutionInput{{
-		ItemID: preview.Items[0].ID, Action: "update", TargetEntryID: created.ID,
+	staleBody, err := json.Marshal(ImportPreviewCommitInput{Resolutions: []exchange.PreviewResolution{{
+		ItemID: preview.Items[0].ID, Action: "update", TargetEntryID: library.EntryID(created.ID),
 	}}})
 	if err != nil {
 		t.Fatal(err)

@@ -1,0 +1,125 @@
+{
+  "$defs": {
+    "BookSection": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "position": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "position"
+      ],
+      "type": "object"
+    },
+    "Document": {
+      "additionalProperties": false,
+      "properties": {
+        "author": {
+          "type": "string"
+        },
+        "cover_asset_id": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "edition": {
+          "type": "string"
+        },
+        "editor": {
+          "type": "string"
+        },
+        "entries": {
+          "items": {
+            "$ref": "#/$defs/Entry"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "isbn": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "publication_date": {
+          "type": "string"
+        },
+        "publisher": {
+          "type": "string"
+        },
+        "schema_version": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "sections": {
+          "items": {
+            "$ref": "#/$defs/BookSection"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "id",
+        "kind",
+        "title",
+        "sections",
+        "entries"
+      ],
+      "type": "object"
+    },
+    "Entry": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "library_entry_id": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "position": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "section_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "library_entry_id",
+        "position"
+      ],
+      "type": "object"
+    }
+  },
+  "$ref": "#/$defs/Document"
+}

@@ -9,11 +9,6 @@ import (
 	"github.com/savorum/savorum/internal/identity"
 )
 
-type connectOutput struct {
-	CacheControl string `header:"Cache-Control"`
-	Body         connect.Status
-}
-
 type connectInput bodyEnvelope[connect.Setup]
 
 // RegisterConnect adds instance administrator routes for Connect.
@@ -30,16 +25,18 @@ func RegisterConnect(api huma.API, service *connect.Service, authEnabled bool) {
 
 		return nil
 	}
-	result := func() *connectOutput { return &connectOutput{CacheControl: "no-store", Body: service.Status()} }
+	result := func() *cacheControlOutput[connect.Status] {
+		return &cacheControlOutput[connect.Status]{CacheControl: "no-store", Body: service.Status()}
+	}
 
-	huma.Register(api, huma.Operation{OperationID: "get-connect", Method: http.MethodGet, Path: "/api/v1/instance/connect", Summary: "Get Connect status", Tags: []string{"Instance"}, Description: "Requires an authenticated instance administrator browser session. Mutations require X-CSRF-Token. Personal API tokens are not accepted. Enrollment secrets are never returned.", Security: []map[string][]string{{"browserSession": {}}}, Errors: []int{401, 403, 503}}, func(ctx context.Context, _ *struct{}) (*connectOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "get-connect", Method: http.MethodGet, Path: "/api/v1/instance/connect", Summary: "Get Connect status", Tags: []string{"Instance"}, Description: "Requires an authenticated instance administrator browser session. Mutations require X-CSRF-Token. Personal API tokens are not accepted. Enrollment secrets are never returned.", Security: []map[string][]string{{"browserSession": {}}}, Errors: []int{401, 403, 503}}, func(ctx context.Context, _ *struct{}) (*cacheControlOutput[connect.Status], error) {
 		if err := authorize(ctx); err != nil {
 			return nil, err
 		}
 
 		return result(), nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "replace-connect", Method: http.MethodPut, Path: "/api/v1/instance/connect", Summary: "Configure Connect", Tags: []string{"Instance"}, Description: "Requires an authenticated instance administrator browser session. Mutations require X-CSRF-Token. Personal API tokens are not accepted. Enrollment secrets are never returned.", Security: []map[string][]string{{"browserSession": {}}}, MaxBodyBytes: 8192, Errors: []int{400, 401, 403, 503}}, func(ctx context.Context, input *connectInput) (*connectOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "replace-connect", Method: http.MethodPut, Path: "/api/v1/instance/connect", Summary: "Configure Connect", Tags: []string{"Instance"}, Description: "Requires an authenticated instance administrator browser session. Mutations require X-CSRF-Token. Personal API tokens are not accepted. Enrollment secrets are never returned.", Security: []map[string][]string{{"browserSession": {}}}, MaxBodyBytes: 8192, Errors: []int{400, 401, 403, 503}}, func(ctx context.Context, input *connectInput) (*cacheControlOutput[connect.Status], error) {
 		if err := authorize(ctx); err != nil {
 			return nil, err
 		}
@@ -50,7 +47,7 @@ func RegisterConnect(api huma.API, service *connect.Service, authEnabled bool) {
 
 		return result(), nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "delete-connect", Method: http.MethodDelete, Path: "/api/v1/instance/connect", Summary: "Disconnect remote access", Tags: []string{"Instance"}, Description: "Requires an authenticated instance administrator browser session. Mutations require X-CSRF-Token. Personal API tokens are not accepted. Enrollment secrets are never returned.", Security: []map[string][]string{{"browserSession": {}}}, Errors: []int{401, 403, 503}}, func(ctx context.Context, _ *struct{}) (*connectOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "delete-connect", Method: http.MethodDelete, Path: "/api/v1/instance/connect", Summary: "Disconnect remote access", Tags: []string{"Instance"}, Description: "Requires an authenticated instance administrator browser session. Mutations require X-CSRF-Token. Personal API tokens are not accepted. Enrollment secrets are never returned.", Security: []map[string][]string{{"browserSession": {}}}, Errors: []int{401, 403, 503}}, func(ctx context.Context, _ *struct{}) (*cacheControlOutput[connect.Status], error) {
 		if err := authorize(ctx); err != nil {
 			return nil, err
 		}

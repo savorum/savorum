@@ -13,7 +13,7 @@ import (
 
 // AssumedConvention records a measurement convention inferred from the source domain.
 type AssumedConvention struct {
-	Convention string `json:"convention"`
+	Convention string `json:"convention" enum:"us,au,imperial,metric"`
 	Label      string `json:"label"`
 	Host       string `json:"host"`
 	PlanID     string `json:"plan_id"`

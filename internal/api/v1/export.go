@@ -24,11 +24,6 @@ type ExportService interface {
 	Library() export.Library
 }
 
-type exportRevisionInput struct {
-	ID       string `path:"id"`
-	Revision uint64 `path:"revision" minimum:"1"`
-}
-
 // ExportBundleInput names an ordered selection, which becomes the order of the
 // bundle's manifest.
 type ExportBundleInput struct {
@@ -37,7 +32,7 @@ type ExportBundleInput struct {
 
 func registerExport(api huma.API, exporter ExportService) {
 	registerUnsupportedExportHead[idInput](api, "head-export-recipe-sref", "/api/v1/recipes/{id}/export/sref", http.MethodGet, "a recipe export")
-	registerUnsupportedExportHead[exportRevisionInput](api, "head-export-recipe-revision-sref", "/api/v1/recipes/{id}/revisions/{revision}/export/sref", http.MethodGet, "a recipe revision export")
+	registerUnsupportedExportHead[revisionPathInput](api, "head-export-recipe-revision-sref", "/api/v1/recipes/{id}/revisions/{revision}/export/sref", http.MethodGet, "a recipe revision export")
 	registerUnsupportedExportHead[struct{}](api, "head-export-recipes-sref-bundle", "/api/v1/exports/sref-bundle", http.MethodPost, "a selection bundle export")
 	registerUnsupportedExportHead[idInput](api, "head-export-book-sref-bundle", "/api/v1/books/{id}/export/sref-bundle", http.MethodGet, "a book bundle export")
 
@@ -66,7 +61,7 @@ func registerExport(api huma.API, exporter ExportService) {
 		Tags:        []string{"Export"},
 		Errors:      []int{http.StatusNotFound, http.StatusUnprocessableEntity},
 		Responses:   binaryResponse("A `.sref` package.", "application/zip"),
-	}, func(ctx context.Context, input *exportRevisionInput) (*huma.StreamResponse, error) {
+	}, func(ctx context.Context, input *revisionPathInput) (*huma.StreamResponse, error) {
 		reader := exporter.Library()
 		source := export.NewRevisionSource(reader, library.EntryID(input.ID), input.Revision)
 

@@ -8,29 +8,58 @@ import (
 
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/automation"
+	"github.com/savorum/savorum/internal/configuration"
 	"github.com/savorum/savorum/internal/connect"
+	"github.com/savorum/savorum/internal/exchange"
+	"github.com/savorum/savorum/internal/importjob"
+	"github.com/savorum/savorum/internal/library"
+	"github.com/savorum/savorum/internal/meal"
 	"github.com/savorum/savorum/internal/pantry"
+	"github.com/savorum/savorum/internal/print"
 	"github.com/savorum/savorum/internal/shopping"
 	"github.com/savorum/savorum/internal/webhook"
 )
 
-// schemaNames qualifies domain types whose Go names are too generic for one
-// shared schema namespace.
+// schemaNames preserves public component names for shared types.
 var schemaNames = map[reflect.Type]string{
-	reflect.TypeFor[automation.Target]():    "BulkRecipeTarget",
-	reflect.TypeFor[connect.Setup]():        "RelaySetup",
-	reflect.TypeFor[connect.Status]():       "RelayStatus",
-	reflect.TypeFor[pantry.Entry]():         "PantryEntry",
-	reflect.TypeFor[shopping.Addition]():    "GroceryAddition",
-	reflect.TypeFor[webhook.Attempt]():      "WebhookAttempt",
-	reflect.TypeFor[webhook.Delivery]():     "WebhookDelivery",
-	reflect.TypeFor[webhook.Detail]():       "WebhookDeliveryDetail",
-	reflect.TypeFor[webhook.Grant]():        "WebhookGrant",
-	reflect.TypeFor[webhook.Input]():        "WebhookSubscriptionInput",
-	reflect.TypeFor[webhook.Subscription](): "WebhookSubscription",
+	reflect.TypeFor[automation.Target]():                            "BulkRecipeTarget",
+	reflect.TypeFor[configuration.ImportPolicy]():                   "InstanceConfigurationImportPolicy",
+	reflect.TypeFor[configuration.PrintDefaults]():                  "InstanceConfigurationPrintDefaults",
+	reflect.TypeFor[connect.Setup]():                                "RelaySetup",
+	reflect.TypeFor[connect.Status]():                               "RelayStatus",
+	reflect.TypeFor[exchange.AssumedConvention]():                   "AssumedMeasurementConvention",
+	reflect.TypeFor[exchange.MeasurementConventionProfile]():        "MeasurementResolutionProfile",
+	reflect.TypeFor[exchange.MeasurementResolutionInterpretation](): "MeasurementResolutionInterpretationInput",
+	reflect.TypeFor[exchange.PreviewResolution]():                   "ImportPreviewResolutionInput",
+	reflect.TypeFor[importjob.DiagnosticSummary]():                  "ImportJobDiagnosticSummary",
+	reflect.TypeFor[library.AuthorCandidate]():                      "RecipeAuthorCandidate",
+	reflect.TypeFor[library.AuthorCandidates]():                     "ListRecipeAuthorsOutputBody",
+	reflect.TypeFor[library.BookListItem]():                         "BookSummary",
+	reflect.TypeFor[library.BookMembershipChange]():                 "BookMembershipInput",
+	reflect.TypeFor[library.BookSummary]():                          "LibraryBookSummary",
+	reflect.TypeFor[library.PurgeTarget]():                          "EmptyTrashTarget",
+	reflect.TypeFor[library.Rendition]():                            "TranslationRendition",
+	reflect.TypeFor[library.RevisionSummary]():                      "RecipeRevisionSummary",
+	reflect.TypeFor[library.TranslationSet]():                       "RecipeTranslations",
+	reflect.TypeFor[meal.PlainItem]():                               "MealPlainItem",
+	reflect.TypeFor[pantry.Entry]():                                 "PantryEntry",
+	reflect.TypeFor[print.ArtifactRecipe]():                         "PrintedRecipe",
+	reflect.TypeFor[print.Dimensions]():                             "PrintDimensions",
+	reflect.TypeFor[print.Length]():                                 "PrintLength",
+	reflect.TypeFor[shopping.Addition]():                            "GroceryAddition",
+	reflect.TypeFor[webhook.Attempt]():                              "WebhookAttempt",
+	reflect.TypeFor[webhook.Delivery]():                             "WebhookDelivery",
+	reflect.TypeFor[webhook.Detail]():                               "WebhookDeliveryDetail",
+	reflect.TypeFor[webhook.Grant]():                                "WebhookGrant",
+	reflect.TypeFor[webhook.Input]():                                "WebhookSubscriptionInput",
+	reflect.TypeFor[webhook.Subscription]():                         "WebhookSubscription",
 }
 
 func schemaName(t reflect.Type, hint string) string {
+	for t.Kind() == reflect.Pointer {
+		t = t.Elem()
+	}
+
 	if name, ok := schemaNames[t]; ok {
 		return name
 	}

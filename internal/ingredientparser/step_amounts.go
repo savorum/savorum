@@ -18,10 +18,10 @@ import (
 // StepAmount locates one explicit scalable mass or volume quantity inside step
 // prose. Start and End are Unicode code point (rune) offsets into Step.Text.
 type StepAmount struct {
-	Start         int
-	End           int
-	Quantity      recipe.Quantity
-	IngredientRef string
+	Start         int             `json:"start" minimum:"0"`
+	End           int             `json:"end" minimum:"1"`
+	Quantity      recipe.Quantity `json:"quantity"`
+	IngredientRef string          `json:"ingredient_ref,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"`
 }
 
 // stepSingleNumber matches one number: mixed number, fraction, vulgar fraction,

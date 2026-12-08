@@ -3,6 +3,10 @@ package v1
 type bodyEnvelope[T any] struct{ Body T }
 
 type (
+	revisionPathInput struct {
+		ID       string `path:"id"`
+		Revision uint64 `path:"revision" minimum:"1"`
+	}
 	idInput struct {
 		ID string `path:"id"`
 	}
@@ -14,6 +18,14 @@ type (
 		ID      string `path:"id"`
 		IfMatch string `header:"If-Match"`
 		Body    T
+	}
+	createdOutput[T any] struct {
+		Location string `header:"Location"`
+		Body     T
+	}
+	cacheControlOutput[T any] struct {
+		CacheControl string `header:"Cache-Control"`
+		Body         T
 	}
 	locatedOutput[T any] struct {
 		Location string `header:"Location"`
@@ -38,6 +50,10 @@ type (
 		}
 	}
 )
+
+func listItems[T any](items []T) []T {
+	return append([]T{}, items...)
+}
 
 func mapSlice[In, Out any](items []In, convert func(In) Out) []Out {
 	if items == nil {

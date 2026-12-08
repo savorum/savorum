@@ -45,24 +45,24 @@ type TranslationMember struct {
 // Rendition is another recipe in a translation set, described from the
 // viewpoint of the recipe being read.
 type Rendition struct {
-	ID       EntryID
-	Title    string
-	Language string
+	ID       EntryID `json:"id" doc:"Library entry identifier"`
+	Title    string  `json:"title"`
+	Language string  `json:"language" doc:"BCP 47 tag of the rendition's primary language"`
 	// Relation is how the rendition relates to the recipe being read.
 	// Renditions reached only through another rendition are alternates.
-	Relation recipe.TranslationRelation
+	Relation recipe.TranslationRelation `json:"relation" enum:"original,translation,alternate" doc:"How the rendition relates to the requested recipe"`
 	// Linked reports that one of the two recipes names the other, so the
 	// relationship can be removed from either.
-	Linked bool
+	Linked bool `json:"linked" doc:"One of the two recipes names the other, so the relationship can be removed from either"`
 }
 
 // TranslationSet is what a library knows about the other renditions of one recipe.
 type TranslationSet struct {
-	Renditions []Rendition
+	Renditions []Rendition `json:"renditions" doc:"Other recipes in this library that are renditions of this one"`
 	// Original is the rendition the set declares as its original, or empty.
-	Original EntryID
+	Original EntryID `json:"original,omitempty" doc:"Library entry the renditions declare as their original, when they agree on one"`
 	// Unresolved are the recipe's own declarations that name nothing in this library.
-	Unresolved []recipe.Translation
+	Unresolved []recipe.Translation `json:"unresolved" doc:"This recipe's own declarations that name no recipe in this library"`
 }
 
 // TranslationSets groups members into connected sets of two or more recipes.

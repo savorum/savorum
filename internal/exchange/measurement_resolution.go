@@ -46,8 +46,8 @@ type MeasurementResolutionChoice struct {
 // MeasurementResolutionSubgroup groups related measurement choices.
 type MeasurementResolutionSubgroup struct {
 	SourceText  string `json:"source_text"`
-	Occurrences int    `json:"occurrences"`
-	Recipes     int    `json:"recipes"`
+	Occurrences int    `json:"occurrences" minimum:"1"`
+	Recipes     int    `json:"recipes" minimum:"1"`
 }
 
 // MeasurementResolutionExample provides an authored measurement example.
@@ -130,9 +130,9 @@ type MeasurementResolutionGroupDetail struct {
 
 // MeasurementResolutionInterpretation selects a canonical unit, convention, or authored-text outcome.
 type MeasurementResolutionInterpretation struct {
-	Kind       string
-	UnitID     string
-	Convention string
+	Kind       string `json:"kind" enum:"canonical-unit,convention,keep-written"`
+	UnitID     string `json:"unit_id,omitempty"`
+	Convention string `json:"convention,omitempty" enum:"us,au,imperial,metric"`
 }
 
 // ResolutionCanonicalUnit and related constants identify supported ambiguity resolutions.

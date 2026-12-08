@@ -46,7 +46,7 @@ type PrintFormat struct {
 	Family string      `json:"family"`
 	Width  Length      `json:"width"`
 	Height Length      `json:"height"`
-	Card   *Dimensions `json:"card,omitempty"`
+	Card   *Dimensions `json:"card,omitempty" doc:"Exact card size when cards are arranged on sheets"`
 }
 
 // SheetPlan permits rotation to fit more cards, but never scales their dimensions.

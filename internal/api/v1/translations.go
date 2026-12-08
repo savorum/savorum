@@ -5,11 +5,11 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/savorum/savorum/internal/routecatalog"
-
 	"github.com/danielgtaylor/huma/v2"
+
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
+	"github.com/savorum/savorum/internal/routecatalog"
 )
 
 // TranslationService relates library recipes that are renditions of one another.
@@ -19,22 +19,6 @@ type TranslationService interface {
 	UnlinkTranslation(ctx context.Context, id, counterpart library.EntryID) ([]library.Entry, error)
 	DraftTranslation(ctx context.Context, id library.EntryID, request library.TranslationDraft) (recipe.Document, error)
 	CreateTranslation(ctx context.Context, id library.EntryID, document recipe.Document) (library.Entry, error)
-}
-
-// RecipeTranslations lists the other renditions of a recipe in this library.
-type RecipeTranslations struct {
-	Renditions []TranslationRendition `json:"renditions" doc:"Other recipes in this library that are renditions of this one"`
-	Original   string                 `json:"original,omitempty" doc:"Library entry the renditions declare as their original, when they agree on one"`
-	Unresolved []Translation          `json:"unresolved" doc:"This recipe's own declarations that name no recipe in this library"`
-}
-
-// TranslationRendition is another library recipe related to the one requested.
-type TranslationRendition struct {
-	ID       string `json:"id" doc:"Library entry identifier"`
-	Title    string `json:"title"`
-	Language string `json:"language" doc:"BCP 47 tag of the rendition's primary language"`
-	Relation string `json:"relation" enum:"original,translation,alternate" doc:"How the rendition relates to the requested recipe"`
-	Linked   bool   `json:"linked" doc:"One of the two recipes names the other, so the relationship can be removed from either"`
 }
 
 type linkTranslationInput struct {
@@ -79,29 +63,16 @@ func registerTranslations(api huma.API, service TranslationService) {
 		Description: "Renditions are separate recipes, each with its own address. Opening one never redirects to another.",
 		Tags:        []string{"Recipes"},
 		Errors:      []int{http.StatusNotFound},
-	}, func(ctx context.Context, input *getRecipeInput) (*bodyEnvelope[RecipeTranslations], error) {
+	}, func(ctx context.Context, input *getRecipeInput) (*bodyEnvelope[library.TranslationSet], error) {
 		set, err := service.Translations(ctx, library.EntryID(input.ID))
 		if err != nil {
 			return nil, mapError(err)
 		}
 
-		output := &bodyEnvelope[RecipeTranslations]{}
-		output.Body.Original = string(set.Original)
-		output.Body.Renditions = make([]TranslationRendition, len(set.Renditions))
+		set.Renditions = listItems(set.Renditions)
+		set.Unresolved = listItems(set.Unresolved)
 
-		for index, rendition := range set.Renditions {
-			output.Body.Renditions[index] = TranslationRendition{
-				ID: string(rendition.ID), Title: rendition.Title, Language: rendition.Language,
-				Relation: string(rendition.Relation), Linked: rendition.Linked,
-			}
-		}
-
-		output.Body.Unresolved = fromDomainTranslations(set.Unresolved)
-		if output.Body.Unresolved == nil {
-			output.Body.Unresolved = []Translation{}
-		}
-
-		return output, nil
+		return &bodyEnvelope[library.TranslationSet]{Body: set}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -168,7 +139,7 @@ func registerTranslations(api huma.API, service TranslationService) {
 		DefaultStatus:   http.StatusCreated,
 		MaxBodyBytes:    16 * 1024 * 1024,
 		BodyReadTimeout: 15 * time.Second,
-	}, func(ctx context.Context, input *createTranslationInput) (*createRecipeOutput, error) {
+	}, func(ctx context.Context, input *createTranslationInput) (*locatedOutput[LibraryEntry], error) {
 		entry, err := retryCreate(ctx, api, "create-recipe-translation", input, func(work context.Context) (library.Entry, error) {
 			return service.CreateTranslation(work, library.EntryID(input.ID), toDomain(input.Body))
 		}, func(work context.Context, id string) (library.Entry, error) {
@@ -183,7 +154,7 @@ func registerTranslations(api huma.API, service TranslationService) {
 			return nil, mapError(err)
 		}
 
-		return &createRecipeOutput{
+		return &locatedOutput[LibraryEntry]{
 			Location: "/api/v1/recipes/" + string(entry.ID),
 			ETag:     revisionETag(entry.Revision),
 			Body:     fromLibrary(entry),

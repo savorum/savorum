@@ -45,9 +45,9 @@ type Artifact struct {
 
 // ArtifactRecipe records exactly which version of a recipe was printed.
 type ArtifactRecipe struct {
-	EntryID  string
-	Revision uint64
-	Title    string
+	EntryID  string `json:"entry_id"`
+	Revision uint64 `json:"revision"`
+	Title    string `json:"title"`
 }
 
 // Service turns a print source and a specification into a document. It owns

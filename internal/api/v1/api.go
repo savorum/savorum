@@ -1,7 +1,4 @@
-// Package v1 serves version 1 of Savorum's HTTP API. It maps the application
-// services onto huma operations and owns its own request and response types:
-// the wire format is a published contract, so it is written out here rather
-// than borrowed from the domain models, which are free to change beneath it.
+// Package v1 serves the Savorum HTTP API.
 package v1
 
 import (
@@ -14,6 +11,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
+
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/automation"
@@ -213,6 +211,9 @@ func New(service RecipeService, health HealthChecker, printer PrintService, opti
 	config := huma.DefaultConfig("Savorum API", Version)
 	config.Components.Schemas = huma.NewMapRegistry("#/components/schemas/", schemaName)
 	config.Components.Schemas.RegisterTypeAlias(reflect.TypeFor[access.Role](), reflect.TypeFor[libraryRole]())
+	// Ingredient amounts are unsigned. Temperatures use TemperatureAmount.
+	config.Components.Schemas.RegisterTypeAlias(reflect.TypeFor[recipe.Amount](), reflect.TypeFor[Amount]())
+	config.Components.Schemas.RegisterTypeAlias(reflect.TypeFor[library.BookPurgeTarget](), reflect.TypeFor[library.PurgeTarget]())
 	config.OpenAPIPath = ""
 	config.DocsPath = ""
 	config.SchemasPath = ""

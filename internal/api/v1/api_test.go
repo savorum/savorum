@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
+
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/configuration"
@@ -286,7 +287,7 @@ func readOrganization(t *testing.T, handler http.Handler, path, expectedETag str
 	return organization
 }
 
-func recordCooking(t *testing.T, handler http.Handler, entryID string, body map[string]any) CookingRecord {
+func recordCooking(t *testing.T, handler http.Handler, entryID string, body map[string]any) library.CookingRecord {
 	t.Helper()
 
 	encoded, err := json.Marshal(body)
@@ -299,7 +300,7 @@ func recordCooking(t *testing.T, handler http.Handler, entryID string, body map[
 		t.Fatalf("record cooking status=%d body=%s", response.Code, response.Body.String())
 	}
 
-	var record CookingRecord
+	var record library.CookingRecord
 	if err := json.Unmarshal(response.Body.Bytes(), &record); err != nil {
 		t.Fatal(err)
 	}

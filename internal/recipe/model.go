@@ -65,10 +65,10 @@ type Document struct {
 // library owners, or asset credits. Name alone is required; Kind, KindLabel,
 // and URL are preserved when provided by the source.
 type Author struct {
-	Name      string     `json:"name"`
-	Kind      AuthorKind `json:"kind,omitempty"`
-	KindLabel string     `json:"kind_label,omitempty"`
-	URL       string     `json:"url,omitempty"`
+	Name      string     `json:"name" minLength:"1" maxLength:"1000"`
+	Kind      AuthorKind `json:"kind,omitempty" enum:"person,organization,other" doc:"Absent when the source does not support a defensible classification"`
+	KindLabel string     `json:"kind_label,omitempty" maxLength:"1000" doc:"Source-authored classification used only with kind other"`
+	URL       string     `json:"url,omitempty" format:"uri" pattern:"^[A-Za-z][A-Za-z0-9+.-]*:" maxLength:"10000"`
 }
 
 // AuthorKind classifies a recipe credit without tying it to a Savorum account.
@@ -100,33 +100,33 @@ func AuthorNames(authors []Author) []string {
 // of the Savorum library record, its publication relationships, and import
 // history.
 type Source struct {
-	Name        string `json:"name,omitempty"`
-	URL         string `json:"url,omitempty"`
-	Application string `json:"application,omitempty"`
-	SourceID    string `json:"source_id,omitempty"`
-	RetrievedAt string `json:"retrieved_at,omitempty"`
-	Attribution string `json:"attribution,omitempty"`
+	Name        string `json:"name,omitempty" maxLength:"1000" doc:"Portable source name credited by the recipe"`
+	URL         string `json:"url,omitempty" format:"uri" maxLength:"10000" doc:"Portable canonical source URL"`
+	Application string `json:"application,omitempty" maxLength:"1000" doc:"Portable source application or format identity; namespaces source_id"`
+	SourceID    string `json:"source_id,omitempty" maxLength:"1000" doc:"Identifier within application; never a Savorum library or publication ID"`
+	RetrievedAt string `json:"retrieved_at,omitempty" format:"date-time" doc:"Supplementary retrieval time; does not identify a source"`
+	Attribution string `json:"attribution,omitempty" maxLength:"1000000" doc:"Portable source credit or attribution"`
 }
 
 // Yield is one authored statement of what the recipe makes.
 type Yield struct {
-	Text     string    `json:"text,omitempty"`
+	Text     string    `json:"text,omitempty" maxLength:"1000"`
 	Quantity *Quantity `json:"quantity,omitempty"`
-	Label    string    `json:"label,omitempty"`
+	Label    string    `json:"label,omitempty" maxLength:"1000"`
 }
 
 // NutritionStatement is authored nutrition on one basis; Savorum never calculates it.
 type NutritionStatement struct {
 	Basis     NutritionBasis `json:"basis"`
-	Nutrients []Nutrient     `json:"nutrients"`
-	Note      string         `json:"note,omitempty"`
+	Nutrients []Nutrient     `json:"nutrients" minItems:"1" nullable:"false" maxItems:"200"`
+	Note      string         `json:"note,omitempty" maxLength:"1000000" doc:"Authored qualification of the whole statement"`
 }
 
 // NutritionBasis says what a statement's values describe.
 type NutritionBasis struct {
-	Kind     NutritionBasisKind `json:"kind"`
-	Text     string             `json:"text,omitempty"`
-	Quantity *Quantity          `json:"quantity,omitempty"`
+	Kind     NutritionBasisKind `json:"kind" enum:"recipe,serving,quantity,unspecified" doc:"recipe: the whole recipe as written; serving: one serving; quantity: a stated amount such as 100 g; unspecified: the source did not say"`
+	Text     string             `json:"text,omitempty" maxLength:"1000" doc:"Authored basis wording such as 1 slice"`
+	Quantity *Quantity          `json:"quantity,omitempty" doc:"Serving size or reference amount; required for a quantity basis and absent for an unspecified one"`
 }
 
 // NutritionBasisKind enumerates SREF nutrition bases.
@@ -142,12 +142,12 @@ const (
 
 // Nutrient is one authored value; an unmentioned nutrient is absent, never zero.
 type Nutrient struct {
-	Nutrient   NutrientKind `json:"nutrient"`
-	Label      string       `json:"label,omitempty"`
-	Amount     *Amount      `json:"amount,omitempty"`
-	Unit       NutrientUnit `json:"unit,omitempty"`
-	SourceText string       `json:"source_text,omitempty"`
-	Text       string       `json:"text,omitempty"`
+	Nutrient   NutrientKind `json:"nutrient" enum:"energy,fat,saturated_fat,trans_fat,unsaturated_fat,cholesterol,carbohydrate,sugars,fiber,protein,sodium,salt,other"`
+	Label      string       `json:"label,omitempty" maxLength:"1000" doc:"The source's own name; required for other"`
+	Amount     *Amount      `json:"amount,omitempty" doc:"An authored zero is a value; an unmentioned nutrient is absent"`
+	Unit       NutrientUnit `json:"unit,omitempty" enum:"kcal,kJ,g,mg,mcg" doc:"Absent when the source stated no unit"`
+	SourceText string       `json:"source_text,omitempty" maxLength:"1000"`
+	Text       string       `json:"text,omitempty" maxLength:"1000" doc:"Wording that is not a precise value; excludes amount and unit"`
 }
 
 // NutrientKind enumerates SREF nutrients.
@@ -191,11 +191,11 @@ const (
 
 // DietaryClaim is an authored dietary suitability statement.
 type DietaryClaim struct {
-	Text        string      `json:"text"`
-	Suitability Suitability `json:"suitability"`
-	Diet        Diet        `json:"diet,omitempty"`
-	Condition   string      `json:"condition,omitempty"`
-	VariantRef  string      `json:"variant_ref,omitempty"`
+	Text        string      `json:"text" minLength:"1" maxLength:"1000000" doc:"The complete authored statement"`
+	Suitability Suitability `json:"suitability" enum:"suitable,unsuitable"`
+	Diet        Diet        `json:"diet,omitempty" enum:"diabetic,gluten_free,halal,hindu,kosher,low_calorie,low_fat,low_lactose,low_salt,vegan,vegetarian" doc:"Normalized subject; absent when the diet has none"`
+	Condition   string      `json:"condition,omitempty" maxLength:"1000000" doc:"Authored limit on the claim; a conditional claim is never shown or filtered as unconditional"`
+	VariantRef  string      `json:"variant_ref,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$" doc:"The variant the claim describes, which it does not extend to the recipe as written"`
 }
 
 // Suitability is whether a dietary claim affirms or denies suitability.
@@ -233,11 +233,11 @@ var Diets = []Diet{
 
 // AllergenDeclaration is an authored statement about one substance.
 type AllergenDeclaration struct {
-	Text       string           `json:"text"`
-	Substance  string           `json:"substance"`
-	Presence   AllergenPresence `json:"presence"`
-	Condition  string           `json:"condition,omitempty"`
-	VariantRef string           `json:"variant_ref,omitempty"`
+	Text       string           `json:"text" minLength:"1" maxLength:"1000000" doc:"The complete authored statement"`
+	Substance  string           `json:"substance" minLength:"1" maxLength:"1000" doc:"The substance as the source names it"`
+	Presence   AllergenPresence `json:"presence" enum:"contains,may_contain,free_from" doc:"contains: present; may_contain: precautionary or cross-contact warning; free_from: explicit absence claim"`
+	Condition  string           `json:"condition,omitempty" maxLength:"1000000"`
+	VariantRef string           `json:"variant_ref,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"`
 }
 
 // AllergenPresence keeps presence, precaution, and absence distinct.
@@ -252,9 +252,9 @@ const (
 
 // RecipeReference identifies another recipe without carrying its content.
 type RecipeReference struct {
-	Title    string   `json:"title,omitempty"`
-	RecipeID RecipeID `json:"recipe_id,omitempty"`
-	URL      string   `json:"url,omitempty"`
+	Title    string   `json:"title,omitempty" maxLength:"1000" doc:"The other recipe's title as authored"`
+	RecipeID RecipeID `json:"recipe_id,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$" doc:"The other recipe's portable document ID, not a library entry ID"`
+	URL      string   `json:"url,omitempty" format:"uri" maxLength:"10000" doc:"Where the other recipe is published"`
 }
 
 // DurationExpression is one authored length of time. It has exactly one shape:
@@ -267,12 +267,12 @@ type RecipeReference struct {
 // recipe is as entitled to say "additional: overnight" as it is to say it
 // about one phase.
 type DurationExpression struct {
-	Value       string `json:"value,omitempty"`
-	Min         string `json:"min,omitempty"`
-	Max         string `json:"max,omitempty"`
+	Value       string `json:"value,omitempty" pattern:"^P(?:[0-9]+Y)?(?:[0-9]+M)?(?:[0-9]+W)?(?:[0-9]+D)?(?:T(?:[0-9]+H)?(?:[0-9]+M)?(?:[0-9]+S)?)?$" maxLength:"100"`
+	Min         string `json:"min,omitempty" pattern:"^P(?:[0-9]+Y)?(?:[0-9]+M)?(?:[0-9]+W)?(?:[0-9]+D)?(?:T(?:[0-9]+H)?(?:[0-9]+M)?(?:[0-9]+S)?)?$" maxLength:"100"`
+	Max         string `json:"max,omitempty" pattern:"^P(?:[0-9]+Y)?(?:[0-9]+M)?(?:[0-9]+W)?(?:[0-9]+D)?(?:T(?:[0-9]+H)?(?:[0-9]+M)?(?:[0-9]+S)?)?$" maxLength:"100"`
 	Approximate bool   `json:"approximate,omitempty"`
-	Text        string `json:"text,omitempty"`
-	SourceText  string `json:"source_text,omitempty"`
+	Text        string `json:"text,omitempty" maxLength:"1000" doc:"Opaque wording such as overnight; excludes a value or a range"`
+	SourceText  string `json:"source_text,omitempty" maxLength:"1000"`
 }
 
 // IsOpaque reports whether the expression carries only unparsed wording.
@@ -295,7 +295,7 @@ type Times struct {
 	Cook       *DurationExpression `json:"cook,omitempty"`
 	Additional *DurationExpression `json:"additional,omitempty"`
 	Total      *DurationExpression `json:"total,omitempty"`
-	Assertions []TimingAssertion   `json:"assertions,omitempty"`
+	Assertions []TimingAssertion   `json:"assertions,omitempty" maxItems:"50"`
 }
 
 // TimingKind names what one timing assertion is for. The set is SREF's closed
@@ -351,43 +351,43 @@ const (
 // through Step.TimingRefs rather than the assertion listing its steps, so one
 // event referenced from several steps stays one event.
 type TimingAssertion struct {
-	ID   string     `json:"id"`
-	Kind TimingKind `json:"kind,omitempty"`
+	ID   string     `json:"id" maxLength:"255"`
+	Kind TimingKind `json:"kind,omitempty" enum:"prep,soak,brine,marinate,cure,proof,ferment,chill,freeze,drain,cook,rest,cool,other" doc:"Absent when the source supports a duration but no defensible classification"`
 	// Label names a TimingOther assertion and may retitle a named one.
-	Label      string               `json:"label,omitempty"`
+	Label      string               `json:"label,omitempty" maxLength:"100" doc:"Required when kind is other; may retitle a named one"`
 	Duration   DurationExpression   `json:"duration"`
-	Attention  Attention            `json:"attention,omitempty"`
-	Note       string               `json:"note,omitempty"`
+	Attention  Attention            `json:"attention,omitempty" enum:"active,passive" doc:"Authored semantics; absent means the recipe does not say"`
+	Note       string               `json:"note,omitempty" maxLength:"1000"`
 	Microwave  *MicrowaveConditions `json:"microwave,omitempty"`
-	Provenance TimingProvenance     `json:"provenance,omitempty"`
+	Provenance TimingProvenance     `json:"provenance,omitempty" enum:"derived,supplemental" doc:"How Savorum came to hold this timing; not part of the portable recipe"`
 }
 
 // MicrowaveConditions preserves the cooking conditions the recipe associates
 // with one timing event. It is authored recipe content, never the reader's
 // appliance preference or a calculated duration.
 type MicrowaveConditions struct {
-	RatedOutputWatts int               `json:"rated_output_watts,omitempty"`
+	RatedOutputWatts int               `json:"rated_output_watts,omitempty" minimum:"1" maximum:"1000000"`
 	Power            *MicrowavePower   `json:"power,omitempty"`
-	ModeText         string            `json:"mode_text,omitempty"`
-	SourceText       string            `json:"source_text"`
-	Restrictions     []string          `json:"restrictions,omitempty"`
-	Choices          []MicrowaveChoice `json:"choices,omitempty"`
+	ModeText         string            `json:"mode_text,omitempty" maxLength:"1000"`
+	SourceText       string            `json:"source_text" minLength:"1" maxLength:"1000"`
+	Restrictions     []string          `json:"restrictions,omitempty" maxItems:"100"`
+	Choices          []MicrowaveChoice `json:"choices,omitempty" maxItems:"100"`
 }
 
 // MicrowavePower keeps selected watts, a relative percentage, and opaque
 // authored wording distinct. Exactly one member is present.
 type MicrowavePower struct {
-	Watts   int    `json:"watts,omitempty"`
-	Percent string `json:"percent,omitempty"`
-	Text    string `json:"text,omitempty"`
+	Watts   int    `json:"watts,omitempty" minimum:"1" maximum:"1000000"`
+	Percent string `json:"percent,omitempty" pattern:"^([1-9][0-9]*|[1-9][0-9]*/[1-9][0-9]*)$" maxLength:"128"`
+	Text    string `json:"text,omitempty" maxLength:"1000"`
 }
 
 // MicrowaveChoice is one authored power/time alternative for the same event.
 type MicrowaveChoice struct {
 	Duration         DurationExpression `json:"duration"`
-	RatedOutputWatts int                `json:"rated_output_watts,omitempty"`
+	RatedOutputWatts int                `json:"rated_output_watts,omitempty" minimum:"1" maximum:"1000000"`
 	Power            *MicrowavePower    `json:"power,omitempty"`
-	SourceText       string             `json:"source_text"`
+	SourceText       string             `json:"source_text" minLength:"1" maxLength:"1000"`
 }
 
 // IngredientSection is an ordered group of ingredients under an optional heading.
@@ -427,18 +427,18 @@ type Ingredient struct {
 // it would touch, and content presented as a separately structured recipe is a
 // recipe whatever the prose calls it.
 type Variant struct {
-	ID    string `json:"id,omitempty"`
-	Title string `json:"title,omitempty"`
-	Text  string `json:"text"`
+	ID    string `json:"id,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$" doc:"Recipe-local identifier that claims use to scope themselves to this variant"`
+	Title string `json:"title,omitempty" maxLength:"1000"`
+	Text  string `json:"text" minLength:"1" maxLength:"1000000"`
 }
 
 // Equipment is one authored recipe-level requirement. Name and Note preserve
 // what the recipe says; the optional quantity uses the ordinary SREF quantity
 // model but does not scale automatically with recipe yield.
 type Equipment struct {
-	Name     string    `json:"name"`
-	Quantity *Quantity `json:"quantity,omitempty"`
-	Note     string    `json:"note,omitempty"`
+	Name     string    `json:"name" minLength:"1" maxLength:"1000" doc:"Authored equipment description; not a normalized registry identity"`
+	Quantity *Quantity `json:"quantity,omitempty" doc:"Authored equipment count or measure; does not automatically scale with recipe yield"`
+	Note     string    `json:"note,omitempty" maxLength:"1000000"`
 }
 
 // Translation is one declared relationship between this recipe and another
@@ -446,11 +446,11 @@ type Equipment struct {
 // one is present. RecipeID names a portable recipe document, never a library
 // entry.
 type Translation struct {
-	Relation TranslationRelation `json:"relation"`
-	Language string              `json:"language"`
-	Title    string              `json:"title,omitempty"`
-	RecipeID RecipeID            `json:"recipe_id,omitempty"`
-	URL      string              `json:"url,omitempty"`
+	Relation TranslationRelation `json:"relation" enum:"original,translation,alternate" doc:"original: this recipe was translated from the counterpart; translation: the counterpart was translated from this recipe; alternate: the same recipe in another language with no stated direction"`
+	Language string              `json:"language" minLength:"2" maxLength:"255" doc:"The counterpart's primary language as a BCP 47 tag"`
+	Title    string              `json:"title,omitempty" maxLength:"1000" doc:"The counterpart's title as authored"`
+	RecipeID RecipeID            `json:"recipe_id,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$" doc:"The counterpart's portable recipe document ID, not a library entry ID"`
+	URL      string              `json:"url,omitempty" format:"uri" maxLength:"10000" doc:"Where the counterpart is published"`
 }
 
 // TranslationRelation says how a counterpart relates to the declaring recipe.
@@ -469,9 +469,9 @@ const (
 
 // Normalization records how an ingredient interpretation was produced and reviewed.
 type Normalization struct {
-	Method   NormalizationMethod `json:"method"`
-	Review   ReviewState         `json:"review,omitempty"`
-	Warnings []string            `json:"warnings,omitempty"`
+	Method   NormalizationMethod `json:"method" enum:"authored,extracted,inferred,unresolved"`
+	Review   ReviewState         `json:"review,omitempty" enum:"confirmed,corrected"`
+	Warnings []string            `json:"warnings,omitempty" maxItems:"100"`
 }
 
 // NormalizationMethod identifies the source of a structured ingredient interpretation.
@@ -507,29 +507,29 @@ const (
 
 // Quantity represents one exact amount, a sum of amounts, or a set of alternatives.
 type Quantity struct {
-	Kind    QuantityKind        `json:"kind"`
+	Kind    QuantityKind        `json:"kind" enum:"simple,sum,alternatives,opaque"`
 	Amount  *Amount             `json:"amount,omitempty"`
-	Unit    string              `json:"unit,omitempty"`
-	Terms   []SimpleQuantity    `json:"terms,omitempty"`
-	Options []AlternativeOption `json:"options,omitempty"`
-	Text    string              `json:"text,omitempty"`
+	Unit    string              `json:"unit,omitempty" pattern:"^[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+$" maxLength:"255"`
+	Terms   []SimpleQuantity    `json:"terms,omitempty" maxItems:"100"`
+	Options []AlternativeOption `json:"options,omitempty" maxItems:"100"`
+	Text    string              `json:"text,omitempty" maxLength:"1000"`
 }
 
 // SimpleQuantity pairs a rational amount with one unit identifier.
 type SimpleQuantity struct {
-	Kind   QuantityKind `json:"kind"`
+	Kind   QuantityKind `json:"kind" enum:"simple"`
 	Amount Amount       `json:"amount"`
-	Unit   string       `json:"unit,omitempty"`
+	Unit   string       `json:"unit,omitempty" pattern:"^[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+$" maxLength:"255"`
 }
 
 // AlternativeOption is deliberately shallower than Quantity. An authored
 // alternative may be one simple quantity or one sum of simple quantities, but
 // cannot contain another alternative or an opaque expression.
 type AlternativeOption struct {
-	Kind   QuantityKind     `json:"kind"`
+	Kind   QuantityKind     `json:"kind" enum:"simple,sum"`
 	Amount *Amount          `json:"amount,omitempty"`
-	Unit   string           `json:"unit,omitempty"`
-	Terms  []SimpleQuantity `json:"terms,omitempty"`
+	Unit   string           `json:"unit,omitempty" pattern:"^[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+$" maxLength:"255"`
+	Terms  []SimpleQuantity `json:"terms,omitempty" maxItems:"100"`
 }
 
 // Amount holds an exact rational value or inclusive rational bounds.
@@ -588,8 +588,8 @@ func (value Temperature) MarshalJSON() ([]byte, error) {
 
 // TemperaturePurpose identifies what should reach a temperature, with an optional custom label.
 type TemperaturePurpose struct {
-	Kind  TemperaturePurposeKind `json:"kind"`
-	Label string                 `json:"label,omitempty"`
+	Kind  TemperaturePurposeKind `json:"kind" enum:"oven,internal,oil,water,surface,other"`
+	Label string                 `json:"label,omitempty" maxLength:"1000"`
 }
 
 // TemperaturePurposeKind classifies the target of a cooking temperature.
@@ -616,7 +616,7 @@ type InstructionSection struct {
 // is an independent authored assertion; nil means only that the ingredient
 // participates and does not imply the ingredient's entire declared amount.
 type IngredientUse struct {
-	IngredientRef string    `json:"ingredient_ref"`
+	IngredientRef string    `json:"ingredient_ref" pattern:"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"`
 	Quantity      *Quantity `json:"quantity,omitempty"`
 }
 
@@ -635,26 +635,26 @@ type Step struct {
 
 // Asset identifies media attached to a recipe by logical ID and content hash.
 type Asset struct {
-	ID        string    `json:"id"`
-	Path      string    `json:"path"`
-	MediaType string    `json:"media_type"`
-	SHA256    string    `json:"sha256"`
-	Size      int64     `json:"size"`
-	Role      AssetRole `json:"role,omitempty"`
-	Alt       string    `json:"alt,omitempty"`
-	Caption   string    `json:"caption,omitempty"`
+	ID        string    `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"`
+	Path      string    `json:"path" pattern:"^assets/[A-Za-z0-9][A-Za-z0-9._/-]{0,510}$" maxLength:"512"`
+	MediaType string    `json:"media_type" pattern:"^[A-Za-z0-9!#$&^_.+-]+/[A-Za-z0-9!#$&^_.+-]+$" maxLength:"255"`
+	SHA256    string    `json:"sha256" pattern:"^[a-f0-9]{64}$"`
+	Size      int64     `json:"size" minimum:"0"`
+	Role      AssetRole `json:"role,omitempty" enum:"image,source,other"`
+	Alt       string    `json:"alt,omitempty" maxLength:"1000"`
+	Caption   string    `json:"caption,omitempty" maxLength:"1000000"`
 	// An absent License means the license is unknown.
-	Creator   string        `json:"creator,omitempty"`
-	Credit    string        `json:"credit,omitempty"`
-	Rights    string        `json:"rights,omitempty"`
-	License   *AssetLicense `json:"license,omitempty"`
-	SourceURL string        `json:"source_url,omitempty"`
+	Creator   string        `json:"creator,omitempty" maxLength:"1000" doc:"Who the source credits with creating the file"`
+	Credit    string        `json:"credit,omitempty" maxLength:"1000000" doc:"Authored credit line"`
+	Rights    string        `json:"rights,omitempty" maxLength:"1000000" doc:"Authored copyright or rights statement"`
+	License   *AssetLicense `json:"license,omitempty" doc:"License the source applies to the file; absent means unknown"`
+	SourceURL string        `json:"source_url,omitempty" format:"uri" maxLength:"10000" doc:"Page or file the asset came from"`
 }
 
 // AssetLicense is the license a source applies to one asset.
 type AssetLicense struct {
-	Name string `json:"name,omitempty"`
-	URL  string `json:"url,omitempty"`
+	Name string `json:"name,omitempty" maxLength:"1000"`
+	URL  string `json:"url,omitempty" format:"uri" maxLength:"10000"`
 }
 
 // HasProvenance reports whether the asset carries any provenance.

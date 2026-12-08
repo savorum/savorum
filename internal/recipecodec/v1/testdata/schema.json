@@ -1,0 +1,530 @@
+{
+  "$defs": {
+    "AllergenDeclaration": {
+      "additionalProperties": false,
+      "properties": {
+        "condition": {"type": "string"},
+        "presence": {"type": "string"},
+        "substance": {"type": "string"},
+        "text": {"type": "string"},
+        "variant_ref": {"type": "string"}
+      },
+      "required": ["text", "substance", "presence"],
+      "type": "object"
+    },
+    "AlternativeOption": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {"$ref": "#/$defs/Amount"},
+        "kind": {"type": "string"},
+        "terms": {
+          "items": {"$ref": "#/$defs/SimpleQuantity"},
+          "type": ["array", "null"]
+        },
+        "unit": {"type": "string"}
+      },
+      "required": ["kind"],
+      "type": "object"
+    },
+    "Amount": {
+      "additionalProperties": false,
+      "properties": {
+        "approximate": {"type": "boolean"},
+        "max": {"type": "string"},
+        "min": {"type": "string"},
+        "value": {"type": "string"}
+      },
+      "type": "object"
+    },
+    "Asset": {
+      "additionalProperties": false,
+      "properties": {
+        "alt": {"type": "string"},
+        "caption": {"type": "string"},
+        "creator": {"type": "string"},
+        "credit": {"type": "string"},
+        "id": {"type": "string"},
+        "license": {"$ref": "#/$defs/AssetLicense"},
+        "media_type": {"type": "string"},
+        "path": {"type": "string"},
+        "rights": {"type": "string"},
+        "role": {"type": "string"},
+        "sha256": {"type": "string"},
+        "size": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "source_url": {"type": "string"}
+      },
+      "required": ["id", "path", "media_type", "sha256", "size"],
+      "type": "object"
+    },
+    "AssetLicense": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string"},
+        "url": {"type": "string"}
+      },
+      "type": "object"
+    },
+    "Author": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"type": "string"},
+        "kind_label": {"type": "string"},
+        "name": {"type": "string"},
+        "url": {"type": "string"}
+      },
+      "required": ["name"],
+      "type": "object"
+    },
+    "DietaryClaim": {
+      "additionalProperties": false,
+      "properties": {
+        "condition": {"type": "string"},
+        "diet": {"type": "string"},
+        "suitability": {"type": "string"},
+        "text": {"type": "string"},
+        "variant_ref": {"type": "string"}
+      },
+      "required": ["text", "suitability"],
+      "type": "object"
+    },
+    "Document": {
+      "additionalProperties": false,
+      "properties": {
+        "allergen_declarations": {
+          "items": {"$ref": "#/$defs/AllergenDeclaration"},
+          "type": ["array", "null"]
+        },
+        "assets": {
+          "items": {"$ref": "#/$defs/Asset"},
+          "type": ["array", "null"]
+        },
+        "authors": {
+          "items": {"$ref": "#/$defs/Author"},
+          "type": ["array", "null"]
+        },
+        "categories": {
+          "items": {"type": "string"},
+          "type": ["array", "null"]
+        },
+        "cooking_methods": {
+          "items": {"type": "string"},
+          "type": ["array", "null"]
+        },
+        "courses": {
+          "items": {"type": "string"},
+          "type": ["array", "null"]
+        },
+        "cuisines": {
+          "items": {"type": "string"},
+          "type": ["array", "null"]
+        },
+        "description": {"type": "string"},
+        "dietary_claims": {
+          "items": {"$ref": "#/$defs/DietaryClaim"},
+          "type": ["array", "null"]
+        },
+        "equipment": {
+          "items": {"$ref": "#/$defs/Equipment"},
+          "type": ["array", "null"]
+        },
+        "extensions_raw": {
+          "additionalProperties": {},
+          "type": "object"
+        },
+        "id": {"type": "string"},
+        "image_refs": {
+          "items": {"type": "string"},
+          "type": ["array", "null"]
+        },
+        "ingredient_sections": {
+          "items": {"$ref": "#/$defs/IngredientSection"},
+          "type": ["array", "null"]
+        },
+        "instruction_sections": {
+          "items": {"$ref": "#/$defs/InstructionSection"},
+          "type": ["array", "null"]
+        },
+        "keywords": {
+          "items": {"type": "string"},
+          "type": ["array", "null"]
+        },
+        "language": {"type": "string"},
+        "modified": {"type": "string"},
+        "notes": {
+          "items": {"type": "string"},
+          "type": ["array", "null"]
+        },
+        "nutrition": {
+          "items": {"$ref": "#/$defs/NutritionStatement"},
+          "type": ["array", "null"]
+        },
+        "primary_image": {"type": "string"},
+        "published": {"type": "string"},
+        "schema_version": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "source": {"$ref": "#/$defs/Source"},
+        "source_locale": {"type": "string"},
+        "sref_opaque_raw": {
+          "additionalProperties": {},
+          "type": "object"
+        },
+        "times": {"$ref": "#/$defs/Times"},
+        "title": {"type": "string"},
+        "translations": {
+          "items": {"$ref": "#/$defs/Translation"},
+          "type": ["array", "null"]
+        },
+        "variants": {
+          "items": {"$ref": "#/$defs/Variant"},
+          "type": ["array", "null"]
+        },
+        "yield": {"$ref": "#/$defs/Yield"},
+        "yields": {
+          "items": {"$ref": "#/$defs/Yield"},
+          "type": ["array", "null"]
+        }
+      },
+      "required": ["schema_version", "id", "title", "ingredient_sections", "instruction_sections"],
+      "type": "object"
+    },
+    "DurationExpression": {
+      "additionalProperties": false,
+      "properties": {
+        "approximate": {"type": "boolean"},
+        "max": {"type": "string"},
+        "min": {"type": "string"},
+        "source_text": {"type": "string"},
+        "text": {"type": "string"},
+        "value": {"type": "string"}
+      },
+      "type": "object"
+    },
+    "Equipment": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string"},
+        "note": {"type": "string"},
+        "quantity": {"$ref": "#/$defs/Quantity"}
+      },
+      "required": ["name"],
+      "type": "object"
+    },
+    "Ingredient": {
+      "additionalProperties": false,
+      "properties": {
+        "alternatives": {
+          "items": {"$ref": "#/$defs/Ingredient"},
+          "type": ["array", "null"]
+        },
+        "id": {"type": "string"},
+        "name": {"type": "string"},
+        "normalization": {"$ref": "#/$defs/Normalization"},
+        "note": {"type": "string"},
+        "optional": {"type": "boolean"},
+        "package_size": {"$ref": "#/$defs/SimpleQuantity"},
+        "quantity": {"$ref": "#/$defs/Quantity"},
+        "recipe": {"$ref": "#/$defs/RecipeReference"},
+        "relation": {"type": "string"},
+        "source_text": {"type": "string"},
+        "temperature": {"$ref": "#/$defs/Temperature"}
+      },
+      "required": ["id"],
+      "type": "object"
+    },
+    "IngredientSection": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string"},
+        "ingredients": {
+          "items": {"$ref": "#/$defs/Ingredient"},
+          "type": ["array", "null"]
+        },
+        "title": {"type": "string"}
+      },
+      "required": ["id", "ingredients"],
+      "type": "object"
+    },
+    "IngredientUse": {
+      "additionalProperties": false,
+      "properties": {
+        "ingredient_ref": {"type": "string"},
+        "quantity": {"$ref": "#/$defs/Quantity"}
+      },
+      "required": ["ingredient_ref"],
+      "type": "object"
+    },
+    "InstructionSection": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string"},
+        "steps": {
+          "items": {"$ref": "#/$defs/Step"},
+          "type": ["array", "null"]
+        },
+        "title": {"type": "string"}
+      },
+      "required": ["id", "steps"],
+      "type": "object"
+    },
+    "MicrowaveChoice": {
+      "additionalProperties": false,
+      "properties": {
+        "duration": {"$ref": "#/$defs/DurationExpression"},
+        "power": {"$ref": "#/$defs/MicrowavePower"},
+        "rated_output_watts": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "source_text": {"type": "string"}
+      },
+      "required": ["duration", "source_text"],
+      "type": "object"
+    },
+    "MicrowaveConditions": {
+      "additionalProperties": false,
+      "properties": {
+        "choices": {
+          "items": {"$ref": "#/$defs/MicrowaveChoice"},
+          "type": ["array", "null"]
+        },
+        "mode_text": {"type": "string"},
+        "power": {"$ref": "#/$defs/MicrowavePower"},
+        "rated_output_watts": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "restrictions": {
+          "items": {"type": "string"},
+          "type": ["array", "null"]
+        },
+        "source_text": {"type": "string"}
+      },
+      "required": ["source_text"],
+      "type": "object"
+    },
+    "MicrowavePower": {
+      "additionalProperties": false,
+      "properties": {
+        "percent": {"type": "string"},
+        "text": {"type": "string"},
+        "watts": {
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "Normalization": {
+      "additionalProperties": false,
+      "properties": {
+        "method": {"type": "string"},
+        "review": {"type": "string"},
+        "warnings": {
+          "items": {"type": "string"},
+          "type": ["array", "null"]
+        }
+      },
+      "required": ["method"],
+      "type": "object"
+    },
+    "Nutrient": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {"$ref": "#/$defs/Amount"},
+        "label": {"type": "string"},
+        "nutrient": {"type": "string"},
+        "source_text": {"type": "string"},
+        "text": {"type": "string"},
+        "unit": {"type": "string"}
+      },
+      "required": ["nutrient"],
+      "type": "object"
+    },
+    "NutritionBasis": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"type": "string"},
+        "quantity": {"$ref": "#/$defs/Quantity"},
+        "text": {"type": "string"}
+      },
+      "required": ["kind"],
+      "type": "object"
+    },
+    "NutritionStatement": {
+      "additionalProperties": false,
+      "properties": {
+        "basis": {"$ref": "#/$defs/NutritionBasis"},
+        "note": {"type": "string"},
+        "nutrients": {
+          "items": {"$ref": "#/$defs/Nutrient"},
+          "type": ["array", "null"]
+        }
+      },
+      "required": ["basis", "nutrients"],
+      "type": "object"
+    },
+    "Quantity": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {"$ref": "#/$defs/Amount"},
+        "kind": {"type": "string"},
+        "options": {
+          "items": {"$ref": "#/$defs/AlternativeOption"},
+          "type": ["array", "null"]
+        },
+        "terms": {
+          "items": {"$ref": "#/$defs/SimpleQuantity"},
+          "type": ["array", "null"]
+        },
+        "text": {"type": "string"},
+        "unit": {"type": "string"}
+      },
+      "required": ["kind"],
+      "type": "object"
+    },
+    "RecipeReference": {
+      "additionalProperties": false,
+      "properties": {
+        "recipe_id": {"type": "string"},
+        "title": {"type": "string"},
+        "url": {"type": "string"}
+      },
+      "type": "object"
+    },
+    "SimpleQuantity": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {"$ref": "#/$defs/Amount"},
+        "kind": {"type": "string"},
+        "unit": {"type": "string"}
+      },
+      "required": ["kind", "amount"],
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "properties": {
+        "application": {"type": "string"},
+        "attribution": {"type": "string"},
+        "name": {"type": "string"},
+        "retrieved_at": {"type": "string"},
+        "source_id": {"type": "string"},
+        "url": {"type": "string"}
+      },
+      "type": "object"
+    },
+    "Step": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string"},
+        "image_refs": {
+          "items": {"type": "string"},
+          "type": ["array", "null"]
+        },
+        "ingredient_uses": {
+          "items": {"$ref": "#/$defs/IngredientUse"},
+          "type": ["array", "null"]
+        },
+        "temperatures": {
+          "items": {"$ref": "#/$defs/Temperature"},
+          "type": ["array", "null"]
+        },
+        "text": {"type": "string"},
+        "timing_refs": {
+          "items": {"type": "string"},
+          "type": ["array", "null"]
+        },
+        "title": {"type": "string"}
+      },
+      "required": ["id"],
+      "type": "object"
+    },
+    "Temperature": {
+      "additionalProperties": false,
+      "properties": {
+        "amount": {"$ref": "#/$defs/Amount"},
+        "note": {"type": "string"},
+        "purpose": {"$ref": "#/$defs/TemperaturePurpose"},
+        "source_text": {"type": "string"},
+        "text": {"type": "string"},
+        "unit": {"type": "string"}
+      },
+      "type": "object"
+    },
+    "TemperaturePurpose": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"type": "string"},
+        "label": {"type": "string"}
+      },
+      "required": ["kind"],
+      "type": "object"
+    },
+    "Times": {
+      "additionalProperties": false,
+      "properties": {
+        "additional": {"$ref": "#/$defs/DurationExpression"},
+        "assertions": {
+          "items": {"$ref": "#/$defs/TimingAssertion"},
+          "type": ["array", "null"]
+        },
+        "cook": {"$ref": "#/$defs/DurationExpression"},
+        "prep": {"$ref": "#/$defs/DurationExpression"},
+        "total": {"$ref": "#/$defs/DurationExpression"}
+      },
+      "type": "object"
+    },
+    "TimingAssertion": {
+      "additionalProperties": false,
+      "properties": {
+        "attention": {"type": "string"},
+        "duration": {"$ref": "#/$defs/DurationExpression"},
+        "id": {"type": "string"},
+        "kind": {"type": "string"},
+        "label": {"type": "string"},
+        "microwave": {"$ref": "#/$defs/MicrowaveConditions"},
+        "note": {"type": "string"},
+        "provenance": {"type": "string"}
+      },
+      "required": ["id", "duration"],
+      "type": "object"
+    },
+    "Translation": {
+      "additionalProperties": false,
+      "properties": {
+        "language": {"type": "string"},
+        "recipe_id": {"type": "string"},
+        "relation": {"type": "string"},
+        "title": {"type": "string"},
+        "url": {"type": "string"}
+      },
+      "required": ["relation", "language"],
+      "type": "object"
+    },
+    "Variant": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string"},
+        "text": {"type": "string"},
+        "title": {"type": "string"}
+      },
+      "required": ["text"],
+      "type": "object"
+    },
+    "Yield": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {"type": "string"},
+        "quantity": {"$ref": "#/$defs/Quantity"},
+        "text": {"type": "string"}
+      },
+      "type": "object"
+    }
+  },
+  "$ref": "#/$defs/Document"
+}

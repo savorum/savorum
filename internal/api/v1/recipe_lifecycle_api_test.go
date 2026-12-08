@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/savorum/savorum/internal/devtools/testfixture"
+	"github.com/savorum/savorum/internal/library"
 )
 
 func TestRecipeReferencesSeparateActiveAndTrash(t *testing.T) {
@@ -132,13 +133,13 @@ func TestRecipeLifecycleRejectsStaleWritesAndRetainsHistory(t *testing.T) {
 	}
 
 	var page struct {
-		Items []RecipeRevisionSummary `json:"items"`
+		Items []library.RevisionSummary `json:"items"`
 	}
 	if err := json.Unmarshal(history.Body.Bytes(), &page); err != nil {
 		t.Fatal(err)
 	}
 
-	if len(page.Items) != 2 || page.Items[0].Revision != 2 || strings.Contains(history.Body.String(), `"recipe"`) {
+	if len(page.Items) != 2 || page.Items[0].Number != 2 || strings.Contains(history.Body.String(), `"recipe"`) {
 		t.Fatalf("history list is not metadata-only: %s", history.Body.String())
 	}
 

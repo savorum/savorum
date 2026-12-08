@@ -141,7 +141,6 @@ var narrower = map[string][]string{
 	"recipe":                {"internal/library"},
 	"library":               {"net/http"},
 	"recipecodec":           {"internal/library", "internal/units"},
-	"recipecodec/v1":        {"internal"},
 	"importer":              {"internal/library"},
 	"print":                 {"net/http", "internal/render/typst"},
 	"render/typst":          {"internal/library", "os/exec"},
@@ -189,6 +188,10 @@ func TestEveryPackageImportsOnlyWhatItsLayerAllows(t *testing.T) {
 
 func forbidden(directory string, own layer, imported string) string {
 	if target, internal := strings.CutPrefix(imported, module+"internal/"); internal {
+		if directory == "recipecodec/v1" && target != "recipe" {
+			return "stored v1 types can only share internal/recipe"
+		}
+
 		if other, known := packages[target]; known && !slices.Contains(reaches[own], other) {
 			return string(own) + " packages cannot depend on " + string(other) + " packages"
 		}

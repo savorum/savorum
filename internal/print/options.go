@@ -173,7 +173,7 @@ type Dimensions struct {
 // in.
 type Length struct {
 	Value float64 `json:"value"`
-	Unit  string  `json:"unit"`
+	Unit  string  `json:"unit" enum:"in,mm,pt"`
 }
 
 func (l Length) String() string {

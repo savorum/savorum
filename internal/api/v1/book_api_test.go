@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/savorum/savorum/internal/devtools/testfixture"
+	"github.com/savorum/savorum/internal/library"
 )
 
 func TestBookRevisionTracksMemberRecipeLifecycle(t *testing.T) {
@@ -60,10 +61,10 @@ func TestBookRevisionTracksMemberRecipeLifecycle(t *testing.T) {
 	}
 
 	var summaryPage struct {
-		Items  []BookSummary `json:"items"`
-		Total  int           `json:"total"`
-		Limit  int           `json:"limit"`
-		Offset int           `json:"offset"`
+		Items  []library.BookListItem `json:"items"`
+		Total  int                    `json:"total"`
+		Limit  int                    `json:"limit"`
+		Offset int                    `json:"offset"`
 	}
 	if err := json.Unmarshal(summaries.Body.Bytes(), &summaryPage); err != nil {
 		t.Fatal(err)

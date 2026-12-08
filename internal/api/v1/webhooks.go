@@ -11,15 +11,6 @@ import (
 )
 
 type (
-	webhookWrite struct {
-		ID      string `path:"id"`
-		IfMatch string `header:"If-Match"`
-		Body    webhook.Input
-	}
-	webhookConditional struct {
-		ID      string `path:"id"`
-		IfMatch string `header:"If-Match"`
-	}
 	webhookDeliveryPath struct {
 		ID         string `path:"id"`
 		DeliveryID string `path:"delivery_id"`
@@ -112,7 +103,7 @@ func registerWebhookScope(api huma.API, service *webhook.Service, instance bool)
 
 		return &webhookOutput{ETag: webhookETag(v.Revision), Body: v}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "update-" + prefix, Method: http.MethodPut, Path: base + "/{id}", Summary: "Update " + label + " webhook", Tags: []string{"Webhooks"}}, func(ctx context.Context, in *webhookWrite) (*webhookOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "update-" + prefix, Method: http.MethodPut, Path: base + "/{id}", Summary: "Update " + label + " webhook", Tags: []string{"Webhooks"}}, func(ctx context.Context, in *replaceInput[webhook.Input]) (*webhookOutput, error) {
 		revision, err := parseRevisionPrecondition(in.IfMatch, "webhook")
 		if err != nil {
 			return nil, err
@@ -125,7 +116,7 @@ func registerWebhookScope(api huma.API, service *webhook.Service, instance bool)
 
 		return &webhookOutput{ETag: webhookETag(v.Subscription.Revision), Body: v.Subscription}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "delete-" + prefix, Method: http.MethodDelete, Path: base + "/{id}", DefaultStatus: 204, Summary: "Delete " + label + " webhook", Tags: []string{"Webhooks"}}, func(ctx context.Context, in *webhookConditional) (*struct{}, error) {
+	huma.Register(api, huma.Operation{OperationID: "delete-" + prefix, Method: http.MethodDelete, Path: base + "/{id}", DefaultStatus: 204, Summary: "Delete " + label + " webhook", Tags: []string{"Webhooks"}}, func(ctx context.Context, in *revisionInputByID) (*struct{}, error) {
 		revision, err := parseRevisionPrecondition(in.IfMatch, "webhook")
 		if err != nil {
 			return nil, err
@@ -137,7 +128,7 @@ func registerWebhookScope(api huma.API, service *webhook.Service, instance bool)
 
 		return nil, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "replace-" + prefix + "-secret", Method: http.MethodPost, Path: base + "/{id}/rotate-secret", Summary: "Rotate " + label + " key", Description: "The old secret is retired as soon as rotation completes. All future attempts, including retries of existing deliveries, use the new secret. Install the returned secret before re-enabling a paused subscription. The secret cannot be read later.", Tags: []string{"Webhooks"}}, func(ctx context.Context, in *webhookConditional) (*webhookGrantOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "replace-" + prefix + "-secret", Method: http.MethodPost, Path: base + "/{id}/rotate-secret", Summary: "Rotate " + label + " key", Description: "The old secret is retired as soon as rotation completes. All future attempts, including retries of existing deliveries, use the new secret. Install the returned secret before re-enabling a paused subscription. The secret cannot be read later.", Tags: []string{"Webhooks"}}, func(ctx context.Context, in *revisionInputByID) (*webhookGrantOutput, error) {
 		revision, err := parseRevisionPrecondition(in.IfMatch, "webhook")
 		if err != nil {
 			return nil, err
