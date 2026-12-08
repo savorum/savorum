@@ -19,7 +19,10 @@ type fixedPrintSource struct {
 	snapshots []RecipeSnapshot
 }
 
-func (s fixedPrintSource) Title() string { return s.title }
+func (s fixedPrintSource) Metadata() (SourceIdentity, *PrintBook) {
+	return SourceIdentity{Title: s.title}, nil
+}
+
 func (s fixedPrintSource) Resolve(ctx context.Context, _ int) ([]RecipeSnapshot, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
@@ -30,7 +33,10 @@ func (s fixedPrintSource) Resolve(ctx context.Context, _ int) ([]RecipeSnapshot,
 
 type waitingPrintSource struct{}
 
-func (waitingPrintSource) Title() string { return "Waiting" }
+func (waitingPrintSource) Metadata() (SourceIdentity, *PrintBook) {
+	return SourceIdentity{Title: "Waiting"}, nil
+}
+
 func (waitingPrintSource) Resolve(ctx context.Context, _ int) ([]RecipeSnapshot, error) {
 	<-ctx.Done()
 	return nil, ctx.Err()

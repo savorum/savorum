@@ -32,26 +32,6 @@ import (
 // Version is the supported API version.
 const Version = "1"
 
-// RecipeService provides recipe operations to API handlers.
-type RecipeService interface {
-	Create(ctx context.Context, document recipe.Document) (library.Entry, error)
-	Get(ctx context.Context, id library.EntryID) (library.Entry, error)
-	GetTrashed(ctx context.Context, id library.EntryID) (library.Entry, error)
-	FindActiveByDocumentID(ctx context.Context, documentID recipe.RecipeID) (library.EntryID, error)
-	ListPage(ctx context.Context, options library.ListOptions) ([]library.Summary, int, error)
-	ListReferences(ctx context.Context, state library.State) ([]library.RecipeReference, error)
-	Update(ctx context.Context, id library.EntryID, expectedRevision uint64, document recipe.Document) (library.Entry, error)
-	Trash(ctx context.Context, id library.EntryID, expectedRevision uint64) (library.Entry, error)
-	Restore(ctx context.Context, id library.EntryID, expectedRevision uint64) (library.Entry, error)
-	RestoreRevision(ctx context.Context, id library.EntryID, sourceRevision, expectedRevision uint64) (library.Entry, error)
-	GetRevision(ctx context.Context, id library.EntryID, revision uint64) (library.Revision, error)
-	ListRevisions(ctx context.Context, id library.EntryID, options library.RevisionListOptions) ([]library.RevisionSummary, error)
-	Purge(ctx context.Context, id library.EntryID, expectedRevision uint64) error
-	EmptyTrash(ctx context.Context, recipes []library.PurgeTarget, books []library.BookPurgeTarget) error
-	PreflightImportIdentities(ctx context.Context, documents []recipe.Document, policy library.DuplicatePolicy) ([]bool, error)
-	ImportRecipes(ctx context.Context, documents []recipe.Document, policy library.DuplicatePolicy) ([]library.ImportResult, error)
-}
-
 // HealthChecker reports whether an application dependency is healthy.
 type HealthChecker interface {
 	Ping(ctx context.Context) error
@@ -104,7 +84,7 @@ type Options struct {
 	// Exchange is supplied when the composition root already holds one,
 	// because a background import job and this API must be reviewing the same
 	// staged previews rather than each holding their own.
-	Exchange ExchangeService
+	Exchange *exchange.Service
 	// ImportJobs makes bulk import durable. Without it imports run
 	// synchronously.
 	ImportJobs ImportJobService
@@ -123,15 +103,13 @@ type Options struct {
 
 // registerImportRoutes registers every recipe import route and returns the
 // exchange service they share.
-func registerImportRoutes(api huma.API, mux *routecatalog.Mux, service RecipeService, options Options) ExchangeService {
+func registerImportRoutes(api huma.API, mux *routecatalog.Mux, service *library.Service, options Options) *exchange.Service {
 	exchanger := options.Exchange
 	if exchanger == nil {
 		exchanger = exchange.NewService(service, options.Assets)
 	}
 
-	if refreshURL, ok := exchanger.(SourceRefreshURLService); ok {
-		registerSourceRefreshURL(api, refreshURL)
-	}
+	registerSourceRefreshURL(api, exchanger)
 
 	importGate := newImportBodyGate()
 
@@ -179,7 +157,7 @@ func importRoute(method, path string) routecatalog.Route {
 // New registers every supported route. Printing is registered whenever a print
 // service is supplied; an instance without one simply has no print routes
 // rather than routes that fail only when called.
-func New(service RecipeService, health HealthChecker, printer PrintService, options Options) (*routecatalog.Mux, huma.API, error) {
+func New(service *library.Service, health HealthChecker, printer PrintService, options Options) (*routecatalog.Mux, huma.API, error) {
 	if service == nil {
 		return nil, nil, errors.New("recipe service is required")
 	}
@@ -225,7 +203,7 @@ func New(service RecipeService, health HealthChecker, printer PrintService, opti
 	baseAPI := humago.New(humaMux, config)
 	api := &retryAPI{API: baseAPI, receipts: options.Idempotency, recipes: service, authority: options.CreationAuthority, cooking: options.Cookings}
 	api.UseMiddleware(func(ctx huma.Context, next func(huma.Context)) {
-		next(huma.WithContext(ctx, context.WithValue(ctx.Context(), retryKeyContext{}, ctx.Header("Idempotency-Key"))))
+		next(huma.WithContext(ctx, retryKeyContext.With(ctx.Context(), ctx.Header("Idempotency-Key"))))
 	})
 	describeAPI(api.OpenAPI())
 	describeTags(api.OpenAPI())
@@ -248,9 +226,7 @@ func New(service RecipeService, health HealthChecker, printer PrintService, opti
 		registerSelections(api, options.Selection, options)
 	}
 
-	if authors, ok := service.(RecipeAuthorService); ok {
-		registerRecipeAuthors(api, authors)
-	}
+	registerRecipeAuthors(api, service)
 
 	registerIngredientLines(api)
 
@@ -272,26 +248,19 @@ func New(service RecipeService, health HealthChecker, printer PrintService, opti
 		registerShoppingListManagement(api, options.Shopping)
 	}
 
-	if refresh, ok := service.(SourceRefreshService); ok {
-		registerSourceRefresh(api, refresh)
-	}
+	registerSourceRefresh(api, service)
 
-	if merger, ok := service.(RecipeMergeService); ok {
-		registerRecipeMerge(api, merger)
-	}
+	registerRecipeMerge(api, service)
 
-	if history, ok := service.(ImportHistoryService); ok {
-		registerImportHistory(api, history)
-	}
+	registerImportHistory(api, service)
 
 	if options.Assets != nil {
 		registerAssets(api, service, options.Assets, options.SourceAttachments)
+		registerBookAssets(api, service, options.Assets)
 		mux.Register(routecatalog.Route{Method: http.MethodPost, Path: "/api/v1/assets", Scope: routecatalog.ScopeRecipesWrite}, streamAssetUpload(options.Assets))
 	}
 
-	if organization, ok := service.(OrganizationService); ok {
-		registerOrganization(api, organization, service)
-	}
+	registerOrganization(api, service)
 
 	if printer != nil {
 		registerPrintWithSources(api, printer, options.Shopping, options.Meals)
@@ -303,19 +272,12 @@ func New(service RecipeService, health HealthChecker, printer PrintService, opti
 	}
 
 	// Export is registered whether or not this instance stores files.
-	if reader, exportable := service.(export.Library); exportable {
-		var blobs export.Assets
-		if options.Assets != nil {
-			blobs = options.Assets
-		}
-
-		exporter, err := export.NewService(reader, blobs)
-		if err != nil {
-			return nil, nil, err
-		}
-
-		registerExport(api, exporter)
+	exporter, err := export.NewService(service, options.Assets)
+	if err != nil {
+		return nil, nil, err
 	}
+
+	registerExport(api, exporter)
 
 	if options.Automation != nil {
 		registerAutomation(api, service, options)

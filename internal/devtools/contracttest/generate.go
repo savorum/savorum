@@ -1,122 +1,151 @@
 package contracttest
 
 import (
+	"encoding/json"
+	"errors"
 	"fmt"
 	"regexp/syntax"
 	"strings"
+
+	"github.com/google/jsonschema-go/jsonschema"
 )
 
-// Example builds the smallest value a schema accepts.
-func (c *Contract) Example(schema any) any {
-	return c.example(schema, 0, nil)
+// Example builds a minimal request value for the contract sweep.
+func (c *Contract) Example(schema any) (any, error) {
+	return c.exampleFromJSON(schema, 0)
 }
 
-// ExampleWith is Example with a hook that may supply the value of a named
-// object property.
-func (c *Contract) ExampleWith(schema any, property func(name string) (any, bool)) any {
-	return c.example(schema, 0, property)
+func (c *Contract) exampleFromJSON(value any, depth int) (any, error) {
+	if value == nil {
+		return nil, errors.New("missing request schema")
+	}
+
+	raw, err := json.Marshal(value)
+	if err != nil {
+		return nil, fmt.Errorf("encode request schema: %w", err)
+	}
+
+	var node *jsonschema.Schema
+	if err := json.Unmarshal(raw, &node); err != nil {
+		return nil, fmt.Errorf("decode request schema: %w", err)
+	}
+
+	if node == nil {
+		return nil, errors.New("missing request schema")
+	}
+
+	return c.example(node, depth)
 }
 
-func (c *Contract) example(schema any, depth int, property func(string) (any, bool)) any {
-	node, _ := schema.(map[string]any)
-	if node == nil || depth > 8 {
-		return nil
+func (c *Contract) example(node *jsonschema.Schema, depth int) (any, error) {
+	if depth > 8 {
+		return nil, errors.New("request example exceeds schema depth limit")
 	}
 
-	if ref, ok := node["$ref"].(string); ok {
-		return c.example(c.Schema(strings.TrimPrefix(ref, "#/components/schemas/")), depth+1, property)
+	if node == nil {
+		return nil, nil
 	}
 
-	if value, ok := node["const"]; ok {
-		return value
+	if node.Ref != "" {
+		return c.exampleFromJSON(c.Schema(strings.TrimPrefix(node.Ref, "#/components/schemas/")), depth+1)
 	}
 
-	if values, ok := node["enum"].([]any); ok && len(values) > 0 {
-		return values[0]
+	if node.Const != nil {
+		return *node.Const, nil
 	}
 
-	for _, key := range []string{"allOf", "oneOf", "anyOf"} {
-		if alternatives, ok := node[key].([]any); ok && len(alternatives) > 0 {
-			return c.example(alternatives[0], depth+1, property)
+	if len(node.Enum) > 0 {
+		return node.Enum[0], nil
+	}
+
+	for _, alternatives := range [][]*jsonschema.Schema{node.AllOf, node.OneOf, node.AnyOf} {
+		if len(alternatives) > 0 {
+			return c.example(alternatives[0], depth+1)
 		}
 	}
 
-	switch kind(node) {
+	kind := node.Type
+	for _, t := range node.Types {
+		if t != "null" {
+			kind = t
+			break
+		}
+	}
+
+	if kind == "" && node.Properties != nil {
+		kind = "object"
+	}
+
+	switch kind {
 	case "object":
-		result := map[string]any{}
-
-		required, _ := node["required"].([]any)
-		properties, _ := node["properties"].(map[string]any)
-
-		for _, name := range required {
-			key, _ := name.(string)
-			if property != nil {
-				if value, ok := property(key); ok {
-					result[key] = value
-
-					continue
-				}
-			}
-
-			result[key] = c.example(properties[key], depth+1, property)
-		}
-
-		return result
+		return c.objectExample(node, depth)
 	case "array":
-		count := int(number(node["minItems"]))
-		items := make([]any, 0, count)
+		items := []any{}
 
-		for range count {
-			items = append(items, c.example(node["items"], depth+1, property))
-		}
+		if node.MinItems != nil {
+			for range *node.MinItems {
+				value, err := c.example(node.Items, depth+1)
+				if err != nil {
+					return nil, err
+				}
 
-		return items
-	case "string":
-		return stringExample(node)
-	case "integer":
-		return int(max(number(node["minimum"]), 1))
-	case "number":
-		return max(number(node["minimum"]), 1)
-	case "boolean":
-		return false
-	}
-
-	return nil
-}
-
-func kind(node map[string]any) string {
-	switch value := node["type"].(type) {
-	case string:
-		return value
-	case []any:
-		for _, entry := range value {
-			if text, _ := entry.(string); text != "null" {
-				return text
+				items = append(items, value)
 			}
 		}
+
+		return items, nil
+	case "string":
+		return stringExample(node), nil
+	case "integer", "number":
+		minimum := 1.0
+		if node.Minimum != nil {
+			minimum = max(minimum, *node.Minimum)
+		}
+
+		if kind == "integer" {
+			return int(minimum), nil
+		}
+
+		return minimum, nil
+	case "boolean":
+		return false, nil
 	}
 
-	if _, ok := node["properties"]; ok {
-		return "object"
+	if node.Not != nil {
+		return nil, errors.New("cannot generate request example for negated schema")
 	}
 
-	return ""
+	return nil, nil
 }
 
-func number(value any) float64 {
-	result, _ := value.(float64)
+func (c *Contract) objectExample(node *jsonschema.Schema, depth int) (any, error) {
+	result := map[string]any{}
 
-	return result
+	for _, key := range node.Required {
+		child, ok := node.Properties[key]
+		if !ok {
+			child = node.AdditionalProperties
+		}
+
+		value, err := c.example(child, depth+1)
+		if err != nil {
+			return nil, fmt.Errorf("property %s: %w", key, err)
+		}
+
+		result[key] = value
+	}
+
+	return result, nil
 }
 
-func stringExample(node map[string]any) string {
-	if pattern, ok := node["pattern"].(string); ok {
-		if text, ok := fromPattern(pattern); ok {
+func stringExample(node *jsonschema.Schema) string {
+	if node.Pattern != "" {
+		if text, ok := fromPattern(node.Pattern); ok {
 			return text
 		}
 	}
 
-	switch node["format"] {
+	switch node.Format {
 	case "date":
 		return "2026-01-02"
 	case "date-time":
@@ -129,7 +158,12 @@ func stringExample(node map[string]any) string {
 		return "00000000-0000-4000-8000-000000000000"
 	}
 
-	return fmt.Sprint(strings.Repeat("a", max(int(number(node["minLength"])), 1)))
+	length := 1
+	if node.MinLength != nil {
+		length = max(length, *node.MinLength)
+	}
+
+	return strings.Repeat("a", length)
 }
 
 // fromPattern builds a string that matches a simple regular expression.

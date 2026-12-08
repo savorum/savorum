@@ -8,6 +8,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/savorum/savorum/internal/jsonvalue"
+
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/units"
 )
@@ -508,12 +510,16 @@ func TestTwoWayMergeDefaultsEmptyFieldAndRequiresMaterialChoice(t *testing.T) {
 	}
 }
 
-func TestRefreshStepOrderIgnoresTextOnlyEdits(t *testing.T) {
-	base := []any{map[string]any{"id": "a", "text": "Mix"}, map[string]any{"id": "b", "text": "Bake"}}
+func testRefreshStep(id, text string) *jsonvalue.Value {
+	return jsonvalue.FromObject(jsonvalue.Object{"id": jsonvalue.FromString(id), "text": jsonvalue.FromString(text)})
+}
 
-	local := []any{map[string]any{"id": "a", "text": "Mix gently"}, base[1]}
-	for _, remote := range [][]any{
-		{map[string]any{"id": "preheat", "text": "Preheat"}, base[0], base[1]},
+func TestRefreshStepOrderIgnoresTextOnlyEdits(t *testing.T) {
+	base := []*jsonvalue.Value{testRefreshStep("a", "Mix"), testRefreshStep("b", "Bake")}
+
+	local := []*jsonvalue.Value{testRefreshStep("a", "Mix gently"), base[1]}
+	for _, remote := range [][]*jsonvalue.Value{
+		{testRefreshStep("preheat", "Preheat"), base[0], base[1]},
 		{base[1], base[0]},
 	} {
 		merged, conflicts := mergeStableArray(base, local, remote, "instruction_sections[method].steps")
@@ -521,37 +527,53 @@ func TestRefreshStepOrderIgnoresTextOnlyEdits(t *testing.T) {
 			t.Fatalf("text edit conflicts with source order: %#v", conflicts)
 		}
 
-		if !stableOrderEqual(merged, remote) {
+		got, valid := indexStableArray(merged)
+
+		want, _ := indexStableArray(remote)
+		if !valid || !slices.Equal(got.order, want.order) {
 			t.Fatalf("source order lost: %#v", merged)
 		}
 
-		step, ok := indexStableArray(merged)["a"].(map[string]any)
-		if !ok || step["text"] != "Mix gently" {
+		step, ok := got.byID["a"].AsObject()
+		if !ok || !step["text"].IsString("Mix gently") {
 			t.Fatal("local text lost")
 		}
 	}
 }
 
 func TestRefreshMergesIndependentStepMembershipChanges(t *testing.T) {
-	a := map[string]any{"id": "a", "text": "Mix"}
-	b := map[string]any{"id": "b", "text": "Bake"}
-	c := map[string]any{"id": "c", "text": "Serve"}
-	x := map[string]any{"id": "x", "text": "Preheat"}
+	a := testRefreshStep("a", "Mix")
+	b := testRefreshStep("b", "Bake")
+	c := testRefreshStep("c", "Serve")
+	x := testRefreshStep("x", "Preheat")
 
-	y := map[string]any{"id": "y", "text": "Cool"}
+	y := testRefreshStep("y", "Cool")
 	for _, tc := range []struct {
 		name                string
-		local, remote, want []any
+		local, remote, want []*jsonvalue.Value
 	}{
-		{"insertions", []any{x, a, b, c}, []any{a, b, y, c}, []any{x, a, b, y, c}},
-		{"deletions", []any{a, c}, []any{a, b}, []any{a}},
-		{"insertion and reorder", []any{x, a, b, c}, []any{b, a, c}, []any{b, x, a, c}},
+		{"insertions", []*jsonvalue.Value{x, a, b, c}, []*jsonvalue.Value{a, b, y, c}, []*jsonvalue.Value{x, a, b, y, c}},
+		{"deletions", []*jsonvalue.Value{a, c}, []*jsonvalue.Value{a, b}, []*jsonvalue.Value{a}},
+		{"insertion and reorder", []*jsonvalue.Value{x, a, b, c}, []*jsonvalue.Value{b, a, c}, []*jsonvalue.Value{b, x, a, c}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			merged, conflicts := mergeStableArray([]any{a, b, c}, tc.local, tc.remote, "instruction_sections[method].steps")
-			if len(conflicts) != 0 || !semanticAnyEqual(merged, tc.want) {
+			merged, conflicts := mergeStableArray([]*jsonvalue.Value{a, b, c}, tc.local, tc.remote, "instruction_sections[method].steps")
+			if len(conflicts) != 0 || !slices.EqualFunc(merged, tc.want, semanticAnyEqual) {
 				t.Fatalf("merged=%#v conflicts=%#v", merged, conflicts)
 			}
 		})
+	}
+}
+
+func TestRefreshDuplicateIngredientIDsPreserveLocalListForReview(t *testing.T) {
+	base := refreshDocument()
+	local, remote := cloneRefresh(t, base), cloneRefresh(t, base)
+	local.IngredientSections[0].Ingredients[0].Name = "sea salt"
+	ingredients := remote.IngredientSections[0].Ingredients
+	ingredients[1].ID = ingredients[0].ID
+
+	merged, conflicts, _ := threeWayDocument(base, local, remote)
+	if len(conflicts) != 1 || !reflect.DeepEqual(merged.IngredientSections, local.IngredientSections) || conflicts[0].Path != "ingredient_sections[main].ingredients" {
+		t.Fatalf("merged=%+v conflicts=%+v", merged.IngredientSections, conflicts)
 	}
 }

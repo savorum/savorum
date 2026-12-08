@@ -93,6 +93,7 @@ type IntegrityReport struct {
 
 // BlobStore persists asset blobs.
 type BlobStore interface {
+	AvailableBytes(context.Context) (uint64, error)
 	Put(ctx context.Context, source io.Reader, options IngestOptions) (Blob, error)
 	Stat(ctx context.Context, id ID) (StoredObject, error)
 	Open(ctx context.Context, id ID, expectedSize int64) (io.ReadCloser, error)
@@ -106,6 +107,7 @@ type BlobStore interface {
 
 // Repository provides the durable asset repository.
 type Repository interface {
+	ReuseStoredAsset(context.Context, ID, time.Time) (Blob, error)
 	AuthorizeAssetIngest(ctx context.Context) error
 	RegisterStoredAsset(ctx context.Context, blob Blob, orphanedAt time.Time) (Blob, error)
 	GetStoredAsset(ctx context.Context, id ID) (Blob, error)

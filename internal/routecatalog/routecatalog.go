@@ -4,6 +4,7 @@
 package routecatalog
 
 import (
+	"fmt"
 	"maps"
 	"net/http"
 	"slices"
@@ -118,12 +119,27 @@ func (m *Mux) RegisterOperation(op *huma.Operation, handler http.HandlerFunc) {
 }
 
 func operationRoute(operation *huma.Operation) Route {
-	route := Route{Method: operation.Method, Path: operation.Path}
-	route.Public, _ = operation.Metadata[publicKey].(bool)
-	route.Role, _ = operation.Metadata[roleKey].(access.Role)
-	route.Scope, _ = operation.Metadata[scopeKey].(TokenScope)
+	return Route{
+		Method: operation.Method, Path: operation.Path,
+		Public: metadataValue[bool](operation, publicKey),
+		Role:   metadataValue[access.Role](operation, roleKey),
+		Scope:  metadataValue[TokenScope](operation, scopeKey),
+	}
+}
 
-	return route
+func metadataValue[T any](operation *huma.Operation, key string) T {
+	value, exists := operation.Metadata[key]
+	if !exists {
+		var zero T
+		return zero
+	}
+
+	typed, ok := value.(T)
+	if !ok {
+		panic(fmt.Sprintf("%s %s: invalid %s metadata (%T)", operation.Method, operation.Path, key, value))
+	}
+
+	return typed
 }
 
 func (m *Mux) serve(pattern string, handler http.HandlerFunc) {

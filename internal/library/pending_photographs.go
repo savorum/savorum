@@ -13,21 +13,14 @@ type PendingPhotographs struct {
 	EntryID   EntryID
 }
 
-// PendingPhotographRepository lists recipes with deferred photographs across
-// every library.
-type PendingPhotographRepository interface {
-	ListPendingPhotographs(ctx context.Context, after EntryID, limit int) ([]PendingPhotographs, error)
-}
-
 // PendingPhotographs lists up to limit recipes with deferred photographs after
 // the given entry ID.
 func (s *Service) PendingPhotographs(ctx context.Context, after EntryID, limit int) ([]PendingPhotographs, error) {
-	repository, ok := s.repository.(PendingPhotographRepository)
-	if !ok || limit <= 0 {
+	if limit <= 0 {
 		return nil, nil
 	}
 
-	pending, err := repository.ListPendingPhotographs(ctx, after, limit)
+	pending, err := s.repository.ListPendingPhotographs(ctx, after, limit)
 	if err != nil {
 		return nil, fmt.Errorf("list recipes with pending photographs: %w", err)
 	}

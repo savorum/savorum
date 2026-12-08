@@ -66,7 +66,7 @@ func writeImportJSON(response http.ResponseWriter, value any) {
 	}
 }
 
-func streamImportPreview(service ExchangeService) http.HandlerFunc {
+func streamImportPreview(service *exchange.Service) http.HandlerFunc {
 	return func(response http.ResponseWriter, request *http.Request) {
 		rawUploads, values, ok := readMultipartUploads(
 			response,
@@ -107,7 +107,7 @@ type ImportPreviewCommitInput struct {
 	RetainSourceItemIDs []string                     `json:"retain_source_item_ids,omitempty" maxItems:"500" doc:"Uploaded preview item IDs whose original files should be retained with the imported revision"`
 }
 
-func streamImportPreviewImage(service ExchangeService) http.HandlerFunc {
+func streamImportPreviewImage(service *exchange.Service) http.HandlerFunc {
 	return func(response http.ResponseWriter, request *http.Request) {
 		asset, err := service.PreviewImage(request.Context(), request.PathValue("preview_id"), request.PathValue("item_id"))
 		if err != nil {
@@ -142,7 +142,7 @@ type (
 	}
 )
 
-func registerPreview(api huma.API, service ExchangeService) {
+func registerPreview(api huma.API, service *exchange.Service) {
 	huma.Register(api, huma.Operation{
 		Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), OperationID: "get-import-preview", Method: http.MethodGet,
 		Path:    "/api/v1/recipes/import-previews/{preview_id}",
@@ -159,63 +159,7 @@ func registerPreview(api huma.API, service ExchangeService) {
 
 		return &bodyEnvelope[ImportPreviewResponse]{Body: importPreviewResponse(preview)}, nil
 	})
-	huma.Register(api, huma.Operation{
-		Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), OperationID: "commit-import-preview",
-		Method:  http.MethodPost,
-		Path:    "/api/v1/recipes/import-previews/{preview_id}/commit",
-		Summary: "Commit an import preview",
-		Description: "Either `item_ids` with an `on_duplicate` policy, or `resolutions` naming what to do with each item individually. A preview with items left over comes back as `remaining`. " +
-			"For large previews or ones with photographs on the web, use `start-import-job`: this request waits for every recipe and can outlast a proxy's timeout.",
-		Tags:      []string{"Import"},
-		Responses: map[string]*huma.Response{"200": {Description: "What was imported, and whatever the preview still holds."}},
-		Errors:    withImportFailures(400), MaxBodyBytes: 1 << 20, Middlewares: huma.Middlewares{func(ctx huma.Context, next func(huma.Context)) {
-			_, w := humago.Unwrap(ctx)
-			outlastWriteTimeout(w)
-			next(ctx)
-		}},
-	}, func(ctx context.Context, input *previewRequest[ImportPreviewCommitInput]) (*bodyEnvelope[ImportPreviewCommitResponse], error) {
-		policy := library.DuplicatePolicy(input.Body.OnDuplicate)
-		if policy == "" {
-			policy = library.DuplicateSkip
-		}
-
-		var (
-			committed exchange.ImportCommitResult
-			err       error
-		)
-
-		if len(input.Body.Resolutions) > 0 {
-			resolutions := input.Body.Resolutions
-
-			if retained, ok := service.(interface {
-				ReconcilePreviewWithOptions(context.Context, string, []exchange.PreviewResolution, exchange.PreviewCommitOptions) (exchange.ImportCommitResult, error)
-			}); ok {
-				committed, err = retained.ReconcilePreviewWithOptions(ctx, input.PreviewID, resolutions, exchange.PreviewCommitOptions{RetainSourceItemIDs: input.Body.RetainSourceItemIDs})
-			} else {
-				committed, err = service.ReconcilePreview(ctx, input.PreviewID, resolutions)
-			}
-		} else {
-			if retained, ok := service.(interface {
-				CommitPreviewWithOptions(context.Context, string, []string, library.DuplicatePolicy, exchange.PreviewCommitOptions) (exchange.ImportCommitResult, error)
-			}); ok {
-				committed, err = retained.CommitPreviewWithOptions(ctx, input.PreviewID, input.Body.ItemIDs, policy, exchange.PreviewCommitOptions{RetainSourceItemIDs: input.Body.RetainSourceItemIDs})
-			} else {
-				committed, err = service.CommitPreview(ctx, input.PreviewID, input.Body.ItemIDs, policy)
-			}
-		}
-
-		if err != nil {
-			return nil, mapImportError(err)
-		}
-
-		result := ImportPreviewCommitResponse{Items: importResults(committed.Items).Body.Items}
-		if committed.Remaining != nil {
-			remaining := importPreviewResponse(*committed.Remaining)
-			result.Remaining = &remaining
-		}
-
-		return &bodyEnvelope[ImportPreviewCommitResponse]{Body: result}, nil
-	})
+	registerPreviewCommit(api, service)
 	huma.Register(api, huma.Operation{
 		Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), OperationID: "update-import-preview-text",
 		Method:      http.MethodPost,
@@ -231,14 +175,7 @@ func registerPreview(api huma.API, service ExchangeService) {
 		Body      importPreviewTextInput
 	},
 	) (*bodyEnvelope[ImportPreviewResponse], error) {
-		editable, ok := service.(interface {
-			EditPreviewText(context.Context, string, string, string) (exchange.ImportPreview, error)
-		})
-		if !ok {
-			return nil, problem(http.StatusNotImplemented, "import-preview-edit-unavailable", "Extracted text editing is unavailable.")
-		}
-
-		preview, err := editable.EditPreviewText(ctx, input.PreviewID, input.ItemID, input.Body.Text)
+		preview, err := service.EditPreviewText(ctx, input.PreviewID, input.ItemID, input.Body.Text)
 		if err != nil {
 			return nil, mapImportError(err)
 		}
@@ -532,4 +469,57 @@ func previewRecipe(document recipe.Document, fallback string) ImportPreviewRecip
 	}
 
 	return result
+}
+
+type previewCommitter interface {
+	CommitPreviewWithOptions(context.Context, string, []string, library.DuplicatePolicy, exchange.PreviewCommitOptions) (exchange.ImportCommitResult, error)
+	ReconcilePreviewWithOptions(context.Context, string, []exchange.PreviewResolution, exchange.PreviewCommitOptions) (exchange.ImportCommitResult, error)
+}
+
+func registerPreviewCommit(api huma.API, service previewCommitter) {
+	huma.Register(api, huma.Operation{
+		Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), OperationID: "commit-import-preview",
+		Method:  http.MethodPost,
+		Path:    "/api/v1/recipes/import-previews/{preview_id}/commit",
+		Summary: "Commit an import preview",
+		Description: "Either `item_ids` with an `on_duplicate` policy, or `resolutions` naming what to do with each item individually. A preview with items left over comes back as `remaining`. " +
+			"For large previews or ones with photographs on the web, use `start-import-job`: this request waits for every recipe and can outlast a proxy's timeout.",
+		Tags:      []string{"Import"},
+		Responses: map[string]*huma.Response{"200": {Description: "What was imported, and whatever the preview still holds."}},
+		Errors:    withImportFailures(400), MaxBodyBytes: 1 << 20, Middlewares: huma.Middlewares{func(ctx huma.Context, next func(huma.Context)) {
+			_, w := humago.Unwrap(ctx)
+			outlastWriteTimeout(w)
+			next(ctx)
+		}},
+	}, func(ctx context.Context, input *previewRequest[ImportPreviewCommitInput]) (*bodyEnvelope[ImportPreviewCommitResponse], error) {
+		policy := library.DuplicatePolicy(input.Body.OnDuplicate)
+		if policy == "" {
+			policy = library.DuplicateSkip
+		}
+
+		var (
+			committed exchange.ImportCommitResult
+			err       error
+		)
+
+		if len(input.Body.Resolutions) > 0 {
+			resolutions := input.Body.Resolutions
+
+			committed, err = service.ReconcilePreviewWithOptions(ctx, input.PreviewID, resolutions, exchange.PreviewCommitOptions{RetainSourceItemIDs: input.Body.RetainSourceItemIDs})
+		} else {
+			committed, err = service.CommitPreviewWithOptions(ctx, input.PreviewID, input.Body.ItemIDs, policy, exchange.PreviewCommitOptions{RetainSourceItemIDs: input.Body.RetainSourceItemIDs})
+		}
+
+		if err != nil {
+			return nil, mapImportError(err)
+		}
+
+		result := ImportPreviewCommitResponse{Items: importResults(committed.Items).Body.Items}
+		if committed.Remaining != nil {
+			remaining := importPreviewResponse(*committed.Remaining)
+			result.Remaining = &remaining
+		}
+
+		return &bodyEnvelope[ImportPreviewCommitResponse]{Body: result}, nil
+	})
 }

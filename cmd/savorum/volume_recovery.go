@@ -86,13 +86,12 @@ func actAsVolumeOwner(volume string, euid int, set func(uid, gid int) error) err
 		return nil
 	}
 
-	info, err := os.Stat(volume)
+	uid, gid, err := fileOwner(volume)
 	if err != nil {
-		return fmt.Errorf("inspect recovery volume: %w", err)
+		return err
 	}
 
-	uid, gid, ok := fileOwner(info)
-	if !ok || uid == 0 {
+	if uid == 0 {
 		return nil
 	}
 

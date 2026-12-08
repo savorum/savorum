@@ -6,8 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
 	"mime"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -18,9 +18,10 @@ import (
 
 // Contract is the parsed OpenAPI document.
 type Contract struct {
-	paths      map[string]any
-	components any
-	resolved   sync.Map
+	paths      map[string]map[string]*OperationDetails
+	components map[string]any
+	resolved   map[string]*jsonschema.Resolved
+	mu         sync.RWMutex
 }
 
 var (
@@ -28,6 +29,45 @@ var (
 	contract *Contract
 	loadErr  error
 )
+
+// OperationDetails holds the OpenAPI fields used by the request and response sweeps.
+type OperationDetails struct {
+	Parameters []struct {
+		Name     string          `json:"name"`
+		In       string          `json:"in"`
+		Required bool            `json:"required"`
+		Schema   json.RawMessage `json:"schema"`
+	} `json:"parameters"`
+	RequestBody *Payload            `json:"requestBody"` //nolint:tagliatelle // OpenAPI field name.
+	Responses   map[string]*Payload `json:"responses"`
+}
+
+// Payload describes the media types declared for an OpenAPI request or response.
+type Payload struct {
+	Content mediaTypes `json:"content"`
+}
+
+type (
+	mediaType struct {
+		Schema json.RawMessage `json:"schema"`
+	}
+	mediaTypes map[string]*mediaType
+)
+
+func (m *mediaTypes) UnmarshalJSON(data []byte) error {
+	var content map[string]*mediaType
+	if err := json.Unmarshal(data, &content); err != nil {
+		return fmt.Errorf("decode OpenAPI content: %w", err)
+	}
+
+	if content == nil {
+		return errors.New("null OpenAPI content")
+	}
+
+	*m = content
+
+	return nil
+}
 
 // Load reads api/openapi.json from the module root.
 func Load() (*Contract, error) {
@@ -61,16 +101,38 @@ func read() (*Contract, error) {
 	}
 
 	var document struct {
-		Paths      map[string]any `json:"paths"`
+		Paths      map[string]map[string]json.RawMessage `json:"paths"`
 		Components struct {
-			Schemas any `json:"schemas"`
+			Schemas map[string]any `json:"schemas"`
 		} `json:"components"`
 	}
 	if err := json.Unmarshal(data, &document); err != nil {
 		return nil, fmt.Errorf("parse contract: %w", err)
 	}
 
-	return &Contract{paths: document.Paths, components: document.Components.Schemas}, nil
+	paths := make(map[string]map[string]*OperationDetails, len(document.Paths))
+	for path, item := range document.Paths {
+		operations := map[string]*OperationDetails{}
+
+		for _, method := range []string{"get", "put", "post", "delete", "patch", "head", "options", "trace"} {
+			if raw, ok := item[method]; ok {
+				var op *OperationDetails
+				if err := json.Unmarshal(raw, &op); err != nil {
+					return nil, fmt.Errorf("operation %s %s: %w", method, path, err)
+				}
+
+				if op == nil || len(op.Responses) == 0 {
+					return nil, fmt.Errorf("missing responses for %s %s", method, path)
+				}
+
+				operations[method] = op
+			}
+		}
+
+		paths[path] = operations
+	}
+
+	return &Contract{paths: paths, components: document.Components.Schemas, resolved: make(map[string]*jsonschema.Resolved)}, nil
 }
 
 // Operation is one documented method and path template.
@@ -83,32 +145,23 @@ type Operation struct {
 func (c *Contract) Operations() []Operation {
 	var operations []Operation
 
-	for path, item := range c.paths {
-		methods, _ := item.(map[string]any)
+	for path, methods := range c.paths {
 		for method := range methods {
-			switch method {
-			case "get", "put", "post", "delete", "patch":
-				operations = append(operations, Operation{Method: strings.ToUpper(method), Path: path})
-			}
+			operations = append(operations, Operation{Method: strings.ToUpper(method), Path: path})
 		}
 	}
 
 	return operations
 }
 
-// Details returns the raw OpenAPI operation object.
-func (c *Contract) Details(operation Operation) map[string]any {
-	item, _ := c.paths[operation.Path].(map[string]any)
-	details, _ := item[strings.ToLower(operation.Method)].(map[string]any)
-
-	return details
+// Details returns the declaration for a documented operation.
+func (c *Contract) Details(operation Operation) *OperationDetails {
+	return c.paths[operation.Path][strings.ToLower(operation.Method)]
 }
 
 // Schema resolves a schema fragment of the document for generation or validation.
 func (c *Contract) Schema(name string) any {
-	schemas, _ := c.components.(map[string]any)
-
-	return schemas[name]
+	return c.components[name]
 }
 
 // Validate checks a response's status and JSON body. A non-JSON media type
@@ -124,18 +177,25 @@ func (c *Contract) Validate(operation Operation, status int, contentType string,
 
 func (c *Contract) validate(operation Operation, status int, contentType string, body []byte) error {
 	details := c.Details(operation)
-	responses, _ := details["responses"].(map[string]any)
 
-	response, ok := responses[fmt.Sprint(status)].(map[string]any)
-	if !ok {
-		response, ok = responses["default"].(map[string]any)
+	if details == nil {
+		return fmt.Errorf("unknown operation %s %s", operation.Method, operation.Path)
 	}
 
-	if !ok {
+	response, found := details.Responses[fmt.Sprint(status)]
+	if !found {
+		response, found = details.Responses["default"]
+	}
+
+	if !found {
 		return fmt.Errorf("status %d is not documented", status)
 	}
 
-	content, _ := response["content"].(map[string]any)
+	if response == nil {
+		return fmt.Errorf("invalid response declaration for %d", status)
+	}
+
+	content := response.Content
 	if len(content) == 0 {
 		if len(body) > 0 && status != 204 && status/100 != 3 {
 			return fmt.Errorf("status %d documents no body, got %d bytes", status, len(body))
@@ -144,40 +204,46 @@ func (c *Contract) validate(operation Operation, status int, contentType string,
 		return nil
 	}
 
-	media, _, _ := mime.ParseMediaType(contentType)
-
-	declared, ok := content[media].(map[string]any)
-	if !ok {
-		family, _, _ := strings.Cut(media, "/")
-
-		for _, pattern := range []string{family + "/*", "*/*"} {
-			if declared, ok = content[pattern].(map[string]any); ok {
-				break
-			}
-		}
+	media, _, err := mime.ParseMediaType(contentType)
+	if err != nil {
+		return fmt.Errorf("invalid response media type: %w", err)
 	}
 
-	if !ok {
-		return fmt.Errorf("media type %q is not documented for status %d", media, status)
+	family, _, _ := strings.Cut(media, "/")
+
+	declared, found := content[media]
+	if !found {
+		declared, found = content[family+"/*"]
+	}
+
+	if !found {
+		declared, found = content["*/*"]
+	}
+
+	if !found || declared == nil {
+		return fmt.Errorf("missing declaration for media type %q and status %d", media, status)
+	}
+
+	if operation.Method == http.MethodHead && len(body) == 0 {
+		return nil
 	}
 
 	if !strings.HasSuffix(media, "json") {
 		return nil
 	}
 
-	schema, ok := declared["schema"]
-	if !ok {
-		return nil
-	}
-
-	resolved, err := c.resolve(fmt.Sprintf("%s %s %d %s", operation.Method, operation.Path, status, media), schema)
-	if err != nil {
-		return err
-	}
-
 	var instance any
 	if err := json.Unmarshal(body, &instance); err != nil {
 		return fmt.Errorf("body is not JSON: %w", err)
+	}
+
+	if len(declared.Schema) == 0 {
+		return nil
+	}
+
+	resolved, err := c.resolve(fmt.Sprintf("%s %s %d %s", operation.Method, operation.Path, status, media), declared.Schema)
+	if err != nil {
+		return err
 	}
 
 	if err := resolved.Validate(instance); err != nil {
@@ -187,27 +253,48 @@ func (c *Contract) validate(operation Operation, status int, contentType string,
 	return nil
 }
 
-func (c *Contract) resolve(key string, schema any) (*jsonschema.Resolved, error) {
-	if cached, ok := c.resolved.Load(key); ok {
-		resolved, _ := cached.(*jsonschema.Resolved)
+func (c *Contract) resolve(key string, schema json.RawMessage) (*jsonschema.Resolved, error) {
+	c.mu.RLock()
+	cached := c.resolved[key]
+	c.mu.RUnlock()
 
-		return resolved, nil
+	if cached != nil {
+		return cached, nil
 	}
 
-	root, _ := schema.(map[string]any)
-	rooted := make(map[string]any, len(root)+1)
+	encoded := schema
+	if string(schema) != "true" && string(schema) != "false" {
+		var root map[string]json.RawMessage
+		if err := json.Unmarshal(schema, &root); err != nil || root == nil {
+			return nil, errors.New("invalid response schema")
+		}
 
-	maps.Copy(rooted, root)
+		definitions := map[string]any{}
+		if raw, ok := root["$defs"]; ok {
+			if err := json.Unmarshal(raw, &definitions); err != nil || definitions == nil {
+				return nil, errors.New("invalid schema definitions")
+			}
+		}
 
-	rooted["$defs"] = c.components
+		for name, component := range c.components {
+			definitions["components:"+name] = component
+		}
 
-	encoded, err := json.Marshal(rooted)
-	if err != nil {
-		return nil, fmt.Errorf("encode contract schema: %w", err)
+		defs, err := json.Marshal(definitions)
+		if err != nil {
+			return nil, fmt.Errorf("encode schema definitions: %w", err)
+		}
+
+		root["$defs"] = defs
+
+		encoded, err = json.Marshal(root)
+		if err != nil {
+			return nil, fmt.Errorf("encode response schema: %w", err)
+		}
 	}
 
 	var parsed jsonschema.Schema
-	if err := json.Unmarshal([]byte(strings.ReplaceAll(string(encoded), "#/components/schemas/", "#/$defs/")), &parsed); err != nil {
+	if err := json.Unmarshal([]byte(strings.ReplaceAll(string(encoded), `"$ref":"#/components/schemas/`, `"$ref":"#/$defs/components:`)), &parsed); err != nil {
 		return nil, fmt.Errorf("parse contract schema: %w", err)
 	}
 
@@ -216,7 +303,9 @@ func (c *Contract) resolve(key string, schema any) (*jsonschema.Resolved, error)
 		return nil, fmt.Errorf("resolve contract schema: %w", err)
 	}
 
-	c.resolved.Store(key, resolved)
+	c.mu.Lock()
+	c.resolved[key] = resolved
+	c.mu.Unlock()
 
 	return resolved, nil
 }

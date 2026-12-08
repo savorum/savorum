@@ -4,17 +4,16 @@ package main
 
 import (
 	"fmt"
-	"os"
 	"syscall"
 )
 
-func fileOwner(info os.FileInfo) (int, int, bool) {
-	stat, ok := info.Sys().(*syscall.Stat_t)
-	if !ok {
-		return 0, 0, false
+func fileOwner(path string) (int, int, error) {
+	var stat syscall.Stat_t
+	if err := syscall.Stat(path, &stat); err != nil {
+		return 0, 0, fmt.Errorf("inspect recovery volume: %w", err)
 	}
 
-	return int(stat.Uid), int(stat.Gid), true
+	return int(stat.Uid), int(stat.Gid), nil
 }
 
 func setVolumeOwner(uid, gid int) error {

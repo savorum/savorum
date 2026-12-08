@@ -54,13 +54,13 @@ func webhookProblem(err error) error {
 }
 func webhookETag(revision uint64) string { return revisionETag(revision) }
 
-func registerWebhooks(api huma.API, service *webhook.Service) {
+func registerWebhooks(api *retryAPI, service *webhook.Service) {
 	for _, instance := range []bool{false, true} {
 		registerWebhookScope(api, service, instance)
 	}
 }
 
-func registerWebhookScope(api huma.API, service *webhook.Service, instance bool) {
+func registerWebhookScope(api *retryAPI, service *webhook.Service, instance bool) {
 	base := "/api/v1/webhooks"
 	prefix := "webhook"
 	scope := access.LibraryID
@@ -83,7 +83,7 @@ func registerWebhookScope(api huma.API, service *webhook.Service, instance bool)
 		return &struct{ Body []webhook.Subscription }{v}, nil
 	})
 	huma.Register(api, huma.Operation{OperationID: "create-" + prefix, Method: http.MethodPost, Path: base, DefaultStatus: 201, Summary: "Create " + label + " webhook", Description: description, Tags: []string{"Webhooks"}}, func(ctx context.Context, in *struct{ Body webhook.Input }) (*webhookGrantOutput, error) {
-		v, err := retryCreate(ctx, api, "create-"+prefix, in, func(work context.Context) (webhook.Grant, error) {
+		v, err := retryCreate(ctx, api, "create-"+prefix, "", in, func(work context.Context) (webhook.Grant, error) {
 			return service.Save(work, scope(work), "", in.Body, 0)
 		}, func(work context.Context, id string) (webhook.Grant, error) {
 			v, err := service.Get(work, scope(work), id)

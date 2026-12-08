@@ -2,10 +2,11 @@ package print
 
 import (
 	"bytes"
-	"container/list"
 	"fmt"
 	"reflect"
 	"sync"
+
+	"github.com/hashicorp/golang-lru/v2/simplelru"
 )
 
 // The in-memory cache lets preview, download, and print of one specification
@@ -16,17 +17,10 @@ const (
 )
 
 type artifactCache struct {
-	mutex      sync.Mutex
-	order      *list.List
-	entries    map[string]*list.Element
-	bytes      int
-	maxEntries int
-	maxBytes   int
-}
-
-type cacheEntry struct {
-	key      string
-	artifact Artifact
+	mutex    sync.Mutex
+	entries  *simplelru.LRU[string, Artifact]
+	bytes    int
+	maxBytes int
 }
 
 func newArtifactCache(maxEntries, maxBytes int) *artifactCache {
@@ -38,36 +32,38 @@ func newArtifactCache(maxEntries, maxBytes int) *artifactCache {
 		maxBytes = defaultCacheBytes
 	}
 
-	return &artifactCache{
-		order:      list.New(),
-		entries:    make(map[string]*list.Element, maxEntries),
-		maxEntries: maxEntries,
-		maxBytes:   maxBytes,
+	cache := &artifactCache{maxBytes: maxBytes}
+
+	entries, err := simplelru.NewLRU(maxEntries, func(_ string, artifact Artifact) { cache.bytes -= len(artifact.PDF) })
+	if err != nil {
+		panic(err)
 	}
+
+	cache.entries = entries
+
+	return cache
 }
 
 func (c *artifactCache) get(key, scope string) (Artifact, bool, error) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 
-	element, found := c.entries[key]
+	entry, found := c.entries.Peek(key)
 	if !found {
 		return Artifact{}, false, nil
 	}
 
-	entry := cacheEntryOf(element)
-
-	if entry.key != key || entry.artifact.ID != key {
+	if entry.ID != key {
 		return Artifact{}, false, fmt.Errorf("%w: held artifact does not match its key", ErrArtifactInvariant)
 	}
 
-	if entry.artifact.authorizationScope != scope {
+	if entry.authorizationScope != scope {
 		return Artifact{}, false, nil
 	}
 
-	c.order.MoveToFront(element)
+	c.entries.Get(key)
 
-	return cloneArtifact(entry.artifact), true, nil
+	return cloneArtifact(entry), true, nil
 }
 
 func (c *artifactCache) put(key string, artifact Artifact) error {
@@ -82,26 +78,22 @@ func (c *artifactCache) put(key string, artifact Artifact) error {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 
-	if element, found := c.entries[key]; found {
-		entry := cacheEntryOf(element)
-
-		existing := entry.artifact
+	if existing, found := c.entries.Peek(key); found {
 		if !sameArtifact(existing, artifact) {
 			return fmt.Errorf("%w: one key produced different artifacts", ErrArtifactInvariant)
 		}
 
-		c.order.MoveToFront(element)
+		c.entries.Get(key)
 
 		return nil
 	}
 
 	artifact = cloneArtifact(artifact)
-	element := c.order.PushFront(&cacheEntry{key: key, artifact: artifact})
-	c.entries[key] = element
-
 	c.bytes += len(artifact.PDF)
-	for (len(c.entries) > c.maxEntries || c.bytes > c.maxBytes) && c.order.Len() > 1 {
-		c.evictOldest()
+	c.entries.Add(key, artifact)
+
+	for c.bytes > c.maxBytes {
+		c.entries.RemoveOldest()
 	}
 
 	return nil
@@ -123,25 +115,4 @@ func sameArtifact(left, right Artifact) bool {
 	left.PDF, right.PDF = nil, nil
 
 	return reflect.DeepEqual(left, right)
-}
-
-func (c *artifactCache) evictOldest() {
-	oldest := c.order.Back()
-	if oldest == nil {
-		return
-	}
-
-	entry := cacheEntryOf(oldest)
-	delete(c.entries, entry.key)
-	c.order.Remove(oldest)
-	c.bytes -= len(entry.artifact.PDF)
-}
-
-func cacheEntryOf(element *list.Element) *cacheEntry {
-	entry, ok := element.Value.(*cacheEntry)
-	if !ok {
-		panic("artifact cache list contains a value other than *cacheEntry")
-	}
-
-	return entry
 }

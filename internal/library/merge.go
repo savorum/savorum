@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/savorum/savorum/internal/jsonvalue"
+
 	"github.com/savorum/savorum/internal/recipe"
 )
 
@@ -41,11 +43,6 @@ type MergeMutation struct {
 	ExpectedSurvivorRevision  uint64
 	ExpectedDuplicateRevision uint64
 	Timestamp                 time.Time
-}
-
-// MergeRepository commits a duplicate merge against both expected entry revisions.
-type MergeRepository interface {
-	MergeEntries(context.Context, MergeMutation) (Entry, error)
 }
 
 // CompareRecipes proposes a merged document and identifies conflicting values without writing.
@@ -113,12 +110,13 @@ func (s *Service) MergeRecipes(ctx context.Context, request RecipeMergeRequest) 
 		return Entry{}, ErrDocumentIdentityChange
 	}
 
-	_, conflicts := twoWayMerge(left.Recipe, right.Recipe)
+	lf, rf := semanticFields(left.Recipe), semanticFields(right.Recipe)
+	_, conflicts := mergeComparedFields(left.Recipe, right.Recipe, lf, rf)
 
 	fields := semanticFields(request.Recipe)
 	for _, conflict := range conflicts {
 		value := fields[conflict.Path]
-		if semanticAnyEqual(value, conflict.Left) || semanticAnyEqual(value, conflict.Right) {
+		if semanticAnyEqual(value, lf[conflict.Path]) || semanticAnyEqual(value, rf[conflict.Path]) {
 			continue
 		}
 
@@ -129,20 +127,19 @@ func (s *Service) MergeRecipes(ctx context.Context, request RecipeMergeRequest) 
 		return Entry{}, err
 	}
 
-	if merger, ok := s.repository.(MergeRepository); ok {
-		return merger.MergeEntries(ctx, MergeMutation{Recipe: request.Recipe, Survivor: request.Survivor, Duplicate: request.Duplicate, ExpectedSurvivorRevision: request.ExpectedSurvivorRevision, ExpectedDuplicateRevision: request.ExpectedDuplicateRevision, Timestamp: s.now().UTC()})
-	}
-
-	return Entry{}, fmt.Errorf("%w: repository does not support atomic recipe merge", ErrConflict)
+	return s.repository.MergeEntries(ctx, MergeMutation{Recipe: request.Recipe, Survivor: request.Survivor, Duplicate: request.Duplicate, ExpectedSurvivorRevision: request.ExpectedSurvivorRevision, ExpectedDuplicateRevision: request.ExpectedDuplicateRevision, Timestamp: s.now().UTC()})
 }
 
 func twoWayMerge(left, right recipe.Document) (recipe.Document, []MergeConflict) {
+	return mergeComparedFields(left, right, semanticFields(left), semanticFields(right))
+}
+
+func mergeComparedFields(left, right recipe.Document, lf, rf jsonvalue.Object) (recipe.Document, []MergeConflict) {
 	merged := left
-	lf, rf := semanticFields(left), semanticFields(right)
 
 	var (
 		conflicts []MergeConflict
-		rawRight  map[string]any
+		rawRight  jsonvalue.Object
 	)
 
 	for _, k := range sortedFieldNames(lf, rf) {
@@ -171,25 +168,23 @@ func twoWayMerge(left, right recipe.Document) (recipe.Document, []MergeConflict)
 			continue
 		}
 
-		conflicts = append(conflicts, MergeConflict{Path: k, Left: l, Right: r})
+		conflicts = append(conflicts, MergeConflict{Path: k, Left: l.Native(), Right: r.Native()})
 	}
 
 	return merged, conflicts
 }
 
-func isEmptyValue(value any) bool {
-	if value == nil {
+func isEmptyValue(value *jsonvalue.Value) bool {
+	switch {
+	case value.IsNull():
 		return true
+	case value.IsText():
+		return strings.TrimSpace(value.Text) == ""
+	case value.IsArray():
+		return len(value.Elements) == 0
+	case value.IsObject():
+		return len(value.Members) == 0
+	default:
+		return false
 	}
-
-	switch v := value.(type) {
-	case string:
-		return strings.TrimSpace(v) == ""
-	case []any:
-		return len(v) == 0
-	case map[string]any:
-		return len(v) == 0
-	}
-
-	return false
 }

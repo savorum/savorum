@@ -65,16 +65,17 @@ func TestALinkedRecipeNamesItsPostInsteadOfOfferingItsCaption(t *testing.T) {
 
 	batch := importer.ImportBatch{Recipes: []importer.ImportedRecipe{
 		{
-			Document:         recipe.Document{Title: "Soup", Source: &recipe.Source{URL: "https://example.test/soup"}},
-			ImporterMetadata: map[string]any{"shared_from": "https://social.example/post/1", "source_text": "Soup! Recipe in the link."},
+			Document:     recipe.Document{Title: "Soup", Source: &recipe.Source{URL: "https://example.test/soup"}},
+			ReviewSource: &importer.ReviewSource{SharedFrom: "https://social.example/post/1", Text: "Soup! Recipe in the link."},
 		},
 		{
-			Document:         recipe.Document{Title: "Posset"},
-			ImporterMetadata: map[string]any{"source_text": "Posset\n2 cups cream"},
+			Document:     recipe.Document{Title: "Posset"},
+			ReviewSource: &importer.ReviewSource{Text: "Posset\n2 cups cream"},
 		},
 	}}
 
 	candidates := candidatesFromBatch(batch, "")
+
 	if got := candidates[0].source; got.SharedFrom != "https://social.example/post/1" || got.ExtractedText != "" || got.URL != "https://example.test/soup" {
 		t.Fatalf("linked source=%+v", got)
 	}

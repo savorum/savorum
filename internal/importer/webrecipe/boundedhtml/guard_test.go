@@ -101,7 +101,7 @@ func TestReservationsAbortBeforeGrowth(t *testing.T) {
 			defer func() {
 				v := recover()
 
-				stop, ok := v.(stopped)
+				stop, ok := v.(*stopped)
 				if !ok || !errors.Is(stop.err, ErrLimit) {
 					t.Fatalf("expected limit, got %v", v)
 				}
@@ -143,7 +143,7 @@ func TestReservationsAbortBeforeGrowth(t *testing.T) {
 	defer func() {
 		v := recover()
 
-		stop, ok := v.(stopped)
+		stop, ok := v.(*stopped)
 		if !ok || !errors.Is(stop.err, context.Canceled) {
 			t.Fatalf("cancellation: %v", v)
 		}
@@ -193,7 +193,7 @@ func TestAttachmentDepthBeforeMutation(t *testing.T) {
 	defer func() {
 		v := recover()
 
-		stop, ok := v.(stopped)
+		stop, ok := v.(*stopped)
 		if !ok || !errors.Is(stop.err, ErrLimit) {
 			t.Fatalf("depth: %v", v)
 		}
@@ -253,7 +253,7 @@ func TestTextAndTokenReservationsBeforeMutation(t *testing.T) {
 		defer func() {
 			v := recover()
 
-			stop, ok := v.(stopped)
+			stop, ok := v.(*stopped)
 			if !ok || !errors.Is(stop.err, ErrLimit) {
 				t.Fatalf("text: %v", v)
 			}
@@ -275,7 +275,7 @@ func TestTextAndTokenReservationsBeforeMutation(t *testing.T) {
 		defer func() {
 			v := recover()
 
-			stop, ok := v.(stopped)
+			stop, ok := v.(*stopped)
 			if !ok || !errors.Is(stop.err, ErrLimit) {
 				t.Fatalf("token: %v", v)
 			}
@@ -306,7 +306,7 @@ func TestRepeatedByteWorkIsReserved(t *testing.T) {
 	defer func() {
 		v := recover()
 
-		stop, ok := v.(stopped)
+		stop, ok := v.(*stopped)
 		if !ok || !errors.Is(stop.err, ErrLimit) {
 			t.Fatalf("repeated scan: %v", v)
 		}
@@ -357,7 +357,7 @@ func TestRepeatedNamesAndAttributeKeysAreReserved(t *testing.T) {
 			defer func() {
 				v := recover()
 
-				stop, ok := v.(stopped)
+				stop, ok := v.(*stopped)
 				if !ok || !errors.Is(stop.err, ErrLimit) {
 					t.Fatalf("byte work: %v", v)
 				}

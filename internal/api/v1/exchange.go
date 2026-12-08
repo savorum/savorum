@@ -41,7 +41,7 @@ func (srefImportDocument) Schema(huma.Registry) *huma.Schema {
 	}
 }
 
-func streamExternalRecipeImport(service ExchangeService) http.HandlerFunc {
+func streamExternalRecipeImport(service *exchange.Service) http.HandlerFunc {
 	return func(response http.ResponseWriter, request *http.Request) {
 		uploads, _, ok := readMultipartUploads(
 			response,
@@ -131,35 +131,7 @@ type (
 	importOutput itemsEnvelope[ImportedRecipe]
 )
 
-// ExchangeService brings recipes in as SREF. It needs the asset store as well
-// as the library, because a package carries the bytes of the photographs its
-// recipe declares. Export is a separate service with a separate contract; see
-// export.go.
-type ExchangeService interface {
-	ProbeSources(ctx context.Context, inputs []importer.Input) ([]importer.Format, error)
-	ImportSources(ctx context.Context, inputs []importer.Input, options importer.Options, policy library.DuplicatePolicy) ([]library.ImportResult, error)
-	ImportDocuments(ctx context.Context, documents [][]byte, policy library.DuplicatePolicy) ([]library.ImportResult, error)
-	ImportPackage(ctx context.Context, data []byte, policy library.DuplicatePolicy) ([]library.ImportResult, error)
-	ImportURL(ctx context.Context, rawURL string, policy library.DuplicatePolicy) ([]library.ImportResult, error)
-	PreviewFiles(ctx context.Context, uploads []exchange.UploadedImport) (exchange.ImportPreview, error)
-	PreviewURL(ctx context.Context, rawURL string) (exchange.ImportPreview, error)
-	PreviewImage(ctx context.Context, previewID, itemID string) (exchange.PreviewAsset, error)
-	Preview(ctx context.Context, previewID string) (exchange.ImportPreview, error)
-	MeasurementResolutionGroup(ctx context.Context, previewID, groupID string) (exchange.MeasurementResolutionGroupDetail, error)
-	CreateMeasurementResolutionPlan(ctx context.Context, previewID string, request exchange.MeasurementResolutionPlanRequest) (exchange.MeasurementResolutionPlan, error)
-	ApplyMeasurementResolutionPlan(ctx context.Context, previewID, planID string, expectedRevision uint64) (exchange.MeasurementResolutionPlan, error)
-	RevertMeasurementResolutionPlan(ctx context.Context, previewID, planID string, expectedRevision uint64) (exchange.ImportPreview, error)
-	CommitPreview(ctx context.Context, previewID string, itemIDs []string, policy library.DuplicatePolicy) (exchange.ImportCommitResult, error)
-	PlanPreviewImport(ctx context.Context, previewID string, selections []exchange.PreviewResolution, resolved bool) (exchange.ImportPlan, error)
-	ReconcilePreview(ctx context.Context, previewID string, selections []exchange.PreviewResolution) (exchange.ImportCommitResult, error)
-	CancelPreviewScoped(ctx context.Context, previewID string) error
-}
-
-type batchURLPreviewer interface {
-	PreviewURLs(ctx context.Context, rawURLs []string) (exchange.ImportPreview, error)
-}
-
-func registerExchange(api huma.API, exchanger ExchangeService) {
+func registerExchange(api huma.API, exchanger *exchange.Service) {
 	huma.Register(api, huma.Operation{
 		OperationID: "preview-recipe-url", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), Method: http.MethodPost, Path: "/api/v1/recipes/import-url/preview",
 		Summary:     "Preview one or more web pages",
@@ -172,12 +144,7 @@ func registerExchange(api huma.API, exchanger ExchangeService) {
 		)
 
 		if len(input.Body.URLs) > 0 {
-			batch, ok := exchanger.(batchURLPreviewer)
-			if !ok {
-				return nil, problem(http.StatusBadRequest, "recipe-import-invalid", "Batch URL preview is unavailable")
-			}
-
-			preview, err = batch.PreviewURLs(ctx, input.Body.URLs)
+			preview, err = exchanger.PreviewURLs(ctx, input.Body.URLs)
 		} else {
 			if strings.TrimSpace(input.Body.URL) == "" {
 				return nil, problem(http.StatusUnprocessableEntity, "recipe-import-invalid", "Provide url or urls to preview")
@@ -256,7 +223,11 @@ func importResults(results []library.ImportResult) *importOutput {
 	return output
 }
 
-func streamPackageImport(exchanger ExchangeService) http.HandlerFunc {
+type packageImporter interface {
+	ImportPackage(context.Context, []byte, library.DuplicatePolicy) ([]library.ImportResult, error)
+}
+
+func streamPackageImport(exchanger packageImporter) http.HandlerFunc {
 	return func(response http.ResponseWriter, request *http.Request) {
 		contentType := strings.TrimSpace(strings.Split(request.Header.Get("Content-Type"), ";")[0])
 		if contentType != "application/zip" && contentType != "application/octet-stream" {

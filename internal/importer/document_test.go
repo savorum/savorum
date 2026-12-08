@@ -180,25 +180,28 @@ func TestLocalOCRRejectsLargeImage(t *testing.T) {
 }
 
 type fakeOCR struct {
-	calls []string
-	text  string
-	err   error
+	calls    []string
+	language string
+	text     string
+	err      error
 }
 
-func (f *fakeOCR) Extract(_ context.Context, name string, _ []byte) (string, error) {
+func (f *fakeOCR) ExtractDetailed(_ context.Context, name string, _ []byte, language string) (ocrExtraction, error) {
 	f.calls = append(f.calls, name)
-	return f.text, f.err
+	f.language = language
+
+	return ocrExtraction{text: f.text}, f.err
 }
 
 func TestDocumentUsesReplaceableExtractorAndCommonParser(t *testing.T) {
 	f := &fakeOCR{text: "Toast\n\nIngredients:\n1 cup flour\n\nInstructions:\nMix."}
 
-	b, e := (documentAdapter{OCR: f}).Import(context.Background(), Input{Name: "scan.jpg", Data: []byte("image")}, Options{})
+	b, e := (documentAdapter{OCR: f}).Import(context.Background(), Input{Name: "scan.jpg", Data: []byte("image")}, Options{OCRLanguage: "fra"})
 	if e != nil {
 		t.Fatal(e)
 	}
 
-	if len(f.calls) != 1 || len(b.Recipes) != 1 || len(b.Recipes[0].Document.IngredientSections) != 1 || len(b.Recipes[0].Document.InstructionSections) != 1 {
+	if f.language != "fra" || len(f.calls) != 1 || len(b.Recipes) != 1 || len(b.Recipes[0].Document.IngredientSections) != 1 || len(b.Recipes[0].Document.InstructionSections) != 1 {
 		t.Fatalf("calls=%v batch=%#v", f.calls, b)
 	}
 
@@ -382,4 +385,6 @@ func TestDocumentAdapterNormalizesOCRFractionsAndSkipsNoiseTitles(t *testing.T) 
 
 type stubOCR string
 
-func (s stubOCR) Extract(context.Context, string, []byte) (string, error) { return string(s), nil }
+func (s stubOCR) ExtractDetailed(context.Context, string, []byte, string) (ocrExtraction, error) {
+	return ocrExtraction{text: string(s)}, nil
+}

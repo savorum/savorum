@@ -17,20 +17,10 @@ import (
 
 // Translation errors distinguish a missing precondition from a refused link.
 var (
-	ErrTranslationUnsupported      = errors.New("this library cannot relate translations")
 	ErrTranslationLanguageRequired = errors.New("both recipes need a language before they can be related as translations")
 	ErrTranslationSelf             = errors.New("a recipe cannot be its own translation")
 	ErrTranslationNotLinked        = errors.New("the recipes do not name each other as translations")
 )
-
-// TranslationRepository reads the recipes that take part in translation
-// relationships and applies several revisions atomically.
-type TranslationRepository interface {
-	// TranslationMembers returns every active recipe that declares a
-	// relationship by recipe ID or is named by one.
-	TranslationMembers(ctx context.Context) ([]TranslationMember, error)
-	ReviseMany(ctx context.Context, commands []RevisionCommand) ([]Entry, error)
-}
 
 // TranslationMember is one active library recipe in a translation relationship.
 type TranslationMember struct {
@@ -260,15 +250,6 @@ func inverseRelation(relation recipe.TranslationRelation) recipe.TranslationRela
 	}
 }
 
-func (s *Service) translationRepository() (TranslationRepository, error) {
-	repository, ok := s.repository.(TranslationRepository)
-	if !ok {
-		return nil, ErrTranslationUnsupported
-	}
-
-	return repository, nil
-}
-
 // Translations reports the other renditions of an active recipe.
 func (s *Service) Translations(ctx context.Context, id EntryID) (TranslationSet, error) {
 	entry, err := s.Get(ctx, id)
@@ -276,12 +257,7 @@ func (s *Service) Translations(ctx context.Context, id EntryID) (TranslationSet,
 		return TranslationSet{}, err
 	}
 
-	repository, err := s.translationRepository()
-	if err != nil {
-		return TranslationSet{}, err
-	}
-
-	members, err := repository.TranslationMembers(ctx)
+	members, err := s.repository.TranslationMembers(ctx)
 	if err != nil {
 		return TranslationSet{}, fmt.Errorf("read translation members: %w", err)
 	}
@@ -317,11 +293,6 @@ func (s *Service) Translations(ctx context.Context, id EntryID) (TranslationSet,
 func (s *Service) LinkTranslation(ctx context.Context, id, counterpart EntryID, relation recipe.TranslationRelation) ([]Entry, error) {
 	if id == counterpart {
 		return nil, ErrTranslationSelf
-	}
-
-	repository, err := s.translationRepository()
-	if err != nil {
-		return nil, err
 	}
 
 	entry, err := s.Get(ctx, id)
@@ -364,17 +335,12 @@ func (s *Service) LinkTranslation(ctx context.Context, id, counterpart EntryID, 
 		})
 	}
 
-	return s.reviseMany(ctx, repository, commands)
+	return s.reviseMany(ctx, commands)
 }
 
 // UnlinkTranslation removes the declarations two recipes make about each
 // other. Renditions related only through a third recipe are not linked.
 func (s *Service) UnlinkTranslation(ctx context.Context, id, counterpart EntryID) ([]Entry, error) {
-	repository, err := s.translationRepository()
-	if err != nil {
-		return nil, err
-	}
-
 	entry, err := s.Get(ctx, id)
 	if err != nil {
 		return nil, err
@@ -412,7 +378,7 @@ func (s *Service) UnlinkTranslation(ctx context.Context, id, counterpart EntryID
 		return nil, ErrTranslationNotLinked
 	}
 
-	return s.reviseMany(ctx, repository, commands)
+	return s.reviseMany(ctx, commands)
 }
 
 // TranslationDraft describes the unsaved start of a new translation.
@@ -479,11 +445,6 @@ func (s *Service) DraftTranslation(ctx context.Context, id EntryID, request Tran
 // recipe and links the two. A relationship the new document already declares
 // with the source is kept; otherwise the source is recorded as its original.
 func (s *Service) CreateTranslation(ctx context.Context, id EntryID, document recipe.Document) (Entry, error) {
-	repository, err := s.translationRepository()
-	if err != nil {
-		return Entry{}, err
-	}
-
 	source, err := s.Get(ctx, id)
 	if err != nil {
 		return Entry{}, err
@@ -514,12 +475,12 @@ func (s *Service) CreateTranslation(ctx context.Context, id EntryID, document re
 	// The new recipe already names its source, which relates the two on its
 	// own, so a source that changed meanwhile keeps the relationship one-sided
 	// rather than failing the translation that was just saved.
-	_ = s.declareReverse(ctx, repository, id, created, inverseRelation(relation))
+	_ = s.declareReverse(ctx, id, created, inverseRelation(relation))
 
 	return created, nil
 }
 
-func (s *Service) declareReverse(ctx context.Context, repository TranslationRepository, id EntryID, created Entry, relation recipe.TranslationRelation) error {
+func (s *Service) declareReverse(ctx context.Context, id EntryID, created Entry, relation recipe.TranslationRelation) error {
 	source, err := s.Get(ctx, id)
 	if err != nil {
 		return err
@@ -530,7 +491,7 @@ func (s *Service) declareReverse(ctx context.Context, repository TranslationRepo
 		return err
 	}
 
-	_, err = s.reviseMany(ctx, repository, []RevisionCommand{{
+	_, err = s.reviseMany(ctx, []RevisionCommand{{
 		ID: source.ID, ExpectedRevision: source.Revision, Recipe: updated,
 		CurrentState: StateActive, TargetState: StateActive,
 		Metadata: RevisionMetadata{Cause: RevisionCauseManualEdit},
@@ -591,7 +552,7 @@ func equalTranslations(left, right []recipe.Translation) bool {
 	return slices.Equal(left, right)
 }
 
-func (s *Service) reviseMany(ctx context.Context, repository TranslationRepository, commands []RevisionCommand) ([]Entry, error) {
+func (s *Service) reviseMany(ctx context.Context, commands []RevisionCommand) ([]Entry, error) {
 	if len(commands) == 0 {
 		return []Entry{}, nil
 	}
@@ -601,7 +562,7 @@ func (s *Service) reviseMany(ctx context.Context, repository TranslationReposito
 		commands[index].Timestamp = timestamp
 	}
 
-	entries, err := repository.ReviseMany(ctx, commands)
+	entries, err := s.repository.ReviseMany(ctx, commands)
 	if err != nil {
 		return nil, fmt.Errorf("revise translation relationship: %w", err)
 	}

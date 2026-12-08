@@ -3,6 +3,8 @@ package identity
 import (
 	"context"
 	"slices"
+
+	"github.com/savorum/savorum/internal/contextkey"
 )
 
 // TokenPolicy controls personal automation credential lifetimes.
@@ -45,15 +47,14 @@ func ValidTokenScope(scope string) bool {
 	return slices.Contains([]string{"recipes:read", "recipes:write", "library:read", "library:write", "imports:write"}, scope)
 }
 
-type personalTokenKey struct{}
+var personalTokenKey contextkey.Key[PersonalToken]
 
 // WithPersonalToken records the token that authenticated a request.
 func WithPersonalToken(ctx context.Context, token PersonalToken) context.Context {
-	return context.WithValue(ctx, personalTokenKey{}, token)
+	return personalTokenKey.With(ctx, token)
 }
 
 // PersonalTokenFromContext returns the token that authenticated the request, if any.
 func PersonalTokenFromContext(ctx context.Context) (PersonalToken, bool) {
-	token, ok := ctx.Value(personalTokenKey{}).(PersonalToken)
-	return token, ok
+	return personalTokenKey.Get(ctx)
 }

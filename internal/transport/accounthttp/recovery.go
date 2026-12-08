@@ -16,13 +16,7 @@ type recoveryRepository interface {
 }
 
 func (h *Handler) recoveryStatus(w http.ResponseWriter, r *http.Request) {
-	store, ok := h.store.(recoveryRepository)
-	if !ok {
-		problem(w, 409, problemRecoveryUnavailable)
-		return
-	}
-
-	n, allowed, err := store.RecoveryStatus(r.Context(), getBrowser(r).principal.UserID)
+	n, allowed, err := h.store.RecoveryStatus(r.Context(), getBrowser(r).principal.UserID)
 	if err != nil {
 		operationError(w, err)
 		return
@@ -36,13 +30,7 @@ func (h *Handler) generateRecovery(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	store, ok := h.store.(recoveryRepository)
-	if !ok {
-		problem(w, 409, problemRecoveryUnavailable)
-		return
-	}
-
-	codes, err := store.GenerateRecoveryCodes(r.Context(), getBrowser(r).principal.UserID)
+	codes, err := h.store.GenerateRecoveryCodes(r.Context(), getBrowser(r).principal.UserID)
 	if err != nil {
 		operationError(w, err)
 		return
@@ -79,18 +67,12 @@ func (h *Handler) recoveryLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	store, ok := h.store.(recoveryRepository)
-	if !ok {
-		problem(w, 409, problemRecoveryUnavailable)
-		return
-	}
-
 	var in recoveryLoginRequest
 	if !decode(w, r, &in) {
 		return
 	}
 
-	p, err := store.AuthenticateRecovery(r.Context(), in.Login, in.Code, httpsecurity.CredentialClientKey(r))
+	p, err := h.store.AuthenticateRecovery(r.Context(), in.Login, in.Code, httpsecurity.CredentialClientKey(r))
 	if err != nil {
 		problem(w, 401, problemInvalidCredentials)
 		return

@@ -90,18 +90,28 @@ func (c *readerConnector) Connect(context.Context) (driver.Conn, error) {
 		return nil, translateMemoryError(err)
 	}
 
-	return &readerConn{Conn: conn}, nil
-}
-
-type readerConn struct{ driver.Conn }
-
-func (c *readerConn) NewBackup(destination string) (*sqliteDriver.Backup, error) {
-	backuper, ok := c.Conn.(onlineBackuper)
+	reader, ok := conn.(readerDriverConn)
 	if !ok {
-		return nil, errors.New("SQLite driver does not support online backup")
+		_ = conn.Close()
+		return nil, errors.New("SQLite reader requires context operations and online backup")
 	}
 
-	backup, err := backuper.NewBackup(destination)
+	return &readerConn{reader}, nil
+}
+
+type readerDriverConn interface {
+	driver.Conn
+	driver.ConnBeginTx
+	driver.ConnPrepareContext
+	driver.ExecerContext
+	driver.QueryerContext
+	onlineBackuper
+}
+
+type readerConn struct{ readerDriverConn }
+
+func (c *readerConn) NewBackup(destination string) (*sqliteDriver.Backup, error) {
+	backup, err := c.readerDriverConn.NewBackup(destination)
 	if err != nil {
 		return nil, translateMemoryError(err)
 	}
@@ -110,23 +120,12 @@ func (c *readerConn) NewBackup(destination string) (*sqliteDriver.Backup, error)
 }
 
 func (c *readerConn) BeginTx(ctx context.Context, opts driver.TxOptions) (driver.Tx, error) {
-	if beginner, ok := c.Conn.(driver.ConnBeginTx); ok {
-		tx, err := beginner.BeginTx(ctx, opts)
-		return tx, translateMemoryError(err)
-	}
-
-	tx, err := c.Conn.Begin() //nolint:staticcheck // Fallback for drivers without ConnBeginTx.
-
+	tx, err := c.readerDriverConn.BeginTx(ctx, opts)
 	return tx, translateMemoryError(err)
 }
 
 func (c *readerConn) ExecContext(ctx context.Context, q string, args []driver.NamedValue) (driver.Result, error) {
-	execer, ok := c.Conn.(driver.ExecerContext)
-	if !ok {
-		return nil, driver.ErrSkip
-	}
-
-	result, err := execer.ExecContext(ctx, q, args)
+	result, err := c.readerDriverConn.ExecContext(ctx, q, args)
 
 	return result, translateMemoryError(err)
 }
@@ -136,31 +135,22 @@ func (c *readerConn) Prepare(q string) (driver.Stmt, error) {
 }
 
 func (c *readerConn) PrepareContext(ctx context.Context, q string) (driver.Stmt, error) {
-	var (
-		stmt driver.Stmt
-		err  error
-	)
-
-	if prep, ok := c.Conn.(driver.ConnPrepareContext); ok {
-		stmt, err = prep.PrepareContext(ctx, q)
-	} else {
-		stmt, err = c.Conn.Prepare(q)
-	}
-
+	stmt, err := c.readerDriverConn.PrepareContext(ctx, q)
 	if err != nil {
 		return nil, translateMemoryError(err)
 	}
 
-	return &readerStmt{Stmt: stmt}, nil
+	prepared, ok := stmt.(readerDriverStmt)
+	if !ok {
+		_ = stmt.Close()
+		return nil, errors.New("SQLite reader requires context-aware prepared statements")
+	}
+
+	return &readerStmt{prepared}, nil
 }
 
 func (c *readerConn) QueryContext(ctx context.Context, q string, args []driver.NamedValue) (driver.Rows, error) {
-	queryer, ok := c.Conn.(driver.QueryerContext)
-	if !ok {
-		return nil, driver.ErrSkip
-	}
-
-	rows, err := queryer.QueryContext(ctx, q, args)
+	rows, err := c.readerDriverConn.QueryContext(ctx, q, args)
 	if err != nil {
 		return nil, translateMemoryError(err)
 	}
@@ -168,15 +158,15 @@ func (c *readerConn) QueryContext(ctx context.Context, q string, args []driver.N
 	return &readerRows{Rows: rows}, nil
 }
 
-type readerStmt struct{ driver.Stmt }
+type readerDriverStmt interface {
+	driver.Stmt
+	driver.StmtQueryContext
+	driver.StmtExecContext
+}
+type readerStmt struct{ readerDriverStmt }
 
 func (s *readerStmt) QueryContext(ctx context.Context, args []driver.NamedValue) (driver.Rows, error) {
-	queryer, ok := s.Stmt.(driver.StmtQueryContext)
-	if !ok {
-		return nil, driver.ErrSkip
-	}
-
-	rows, err := queryer.QueryContext(ctx, args)
+	rows, err := s.readerDriverStmt.QueryContext(ctx, args)
 	if err != nil {
 		return nil, translateMemoryError(err)
 	}

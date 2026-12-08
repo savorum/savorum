@@ -20,7 +20,10 @@ type fakeTransaction struct {
 	expires                    time.Time
 }
 
+func (f *fakeStore) RecordAuthenticationFailure(context.Context) error { f.failures++; return nil }
+
 type fakeStore struct {
+	failures     int
 	transactions map[string]fakeTransaction
 	grants       map[string]federation.NativeGrant
 	subjects     []string
@@ -149,6 +152,10 @@ func TestProxyTrustBoundary(t *testing.T) {
 
 			if w.Code != tc.status {
 				t.Fatalf("status %d, body %s", w.Code, w.Body.String())
+			}
+
+			if tc.status == http.StatusUnauthorized && f.failures != 1 {
+				t.Fatalf("recorded authentication failures = %d, want 1", f.failures)
 			}
 
 			if tc.status != 200 && len(f.subjects) != 0 {

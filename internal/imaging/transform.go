@@ -2,7 +2,6 @@ package imaging
 
 import (
 	"image"
-	"image/draw"
 	"math"
 )
 
@@ -37,27 +36,24 @@ func (d Decoded) Size() (int, int) {
 // Reduce produces the canonical form of region, a rectangle in oriented
 // coordinates, resampled to width by height. It resamples the stored pixels
 // first, so orientation and color conversion cost only as much as the output.
-func Reduce(decoded Decoded, region image.Rectangle, width, height int) image.Image {
-	source, ok := decoded.Image.(croppable)
-	if !ok {
-		bounds := decoded.Image.Bounds()
-		copied := image.NewNRGBA(image.Rect(0, 0, bounds.Dx(), bounds.Dy()))
-		draw.Draw(copied, copied.Bounds(), decoded.Image, bounds.Min, draw.Src)
-		source = copied
-	}
-
-	cropped := source.SubImage(storedRegion(region, decoded.Orientation, source.Bounds()))
+func Reduce(decoded Decoded, region image.Rectangle, width, height int) *image.NRGBA {
+	bounds := storedRegion(region, decoded.Orientation, decoded.Image.Bounds())
 
 	if swapsSides(decoded.Orientation) {
 		width, height = height, width
 	}
 
-	return Canonical(Decoded{Image: Resample(cropped, width, height), Orientation: decoded.Orientation, Color: decoded.Color})
-}
+	result := resampleRegion(decoded.Image, bounds, width, height)
+	if decoded.Orientation >= 2 && decoded.Orientation <= 8 {
+		result = orientedCopy(result, decoded.Orientation)
+	}
 
-type croppable interface {
-	image.Image
-	SubImage(image.Rectangle) image.Image
+	space := ResolveColorSpace(decoded.Color)
+	if space.srgb {
+		return result
+	}
+
+	return convert(result, space)
 }
 
 func swapsSides(orientation int) bool { return orientation >= 5 && orientation <= 8 }
@@ -189,6 +185,10 @@ func orient(source image.Image, orientation int) image.Image {
 		return source
 	}
 
+	return orientedCopy(source, orientation)
+}
+
+func orientedCopy(source image.Image, orientation int) *image.NRGBA {
 	b := source.Bounds()
 	w, h := b.Dx(), b.Dy()
 
@@ -197,37 +197,13 @@ func orient(source image.Image, orientation int) image.Image {
 	}
 
 	target := image.NewNRGBA(image.Rect(0, 0, w, h))
-	stored, direct := source.(*image.NRGBA)
 
 	for y := range h {
 		for x := range w {
 			point := storedPixel(image.Pt(x, y), orientation, b)
-			if direct {
-				copy(target.Pix[target.PixOffset(x, y):][:4], stored.Pix[stored.PixOffset(point.X, point.Y):])
-				continue
-			}
-
 			target.Set(x, y, source.At(point.X, point.Y))
 		}
 	}
 
 	return target
-}
-
-// opaque reports whether every pixel is fully covered.
-func opaque(source image.Image) bool {
-	if known, ok := source.(interface{ Opaque() bool }); ok {
-		return known.Opaque()
-	}
-
-	for y := source.Bounds().Min.Y; y < source.Bounds().Max.Y; y++ {
-		for x := source.Bounds().Min.X; x < source.Bounds().Max.X; x++ {
-			_, _, _, a := source.At(x, y).RGBA()
-			if a != 0xffff {
-				return false
-			}
-		}
-	}
-
-	return true
 }

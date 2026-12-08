@@ -4,6 +4,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/savorum/savorum/internal/jsonvalue"
+
 	"golang.org/x/net/html"
 )
 
@@ -11,7 +13,7 @@ import (
 // JSON-LD produces, so that every normalization rule above applies to it
 // unchanged. Microdata is a fallback: when a page carries both, the JSON-LD is
 // the representation its author maintains and the microdata is usually older.
-func (d *document) microdataRecipe() (map[string]any, bool, error) {
+func (d *document) microdataRecipe() (jsonvalue.Object, bool, error) {
 	if d.root == nil {
 		return nil, false, nil
 	}
@@ -50,7 +52,7 @@ func (d *document) microdataRecipe() (map[string]any, bool, error) {
 
 	if firstString(node["name"]) == "" {
 		if heading := d.heading; heading != "" {
-			node["name"] = heading
+			node["name"] = jsonvalue.FromString(heading)
 		}
 	}
 
@@ -72,7 +74,7 @@ func (d *document) microdataRecipe() (map[string]any, bool, error) {
 }
 
 // Recover a pair of orphaned recipe properties only inside the same article.
-func (d *document) unscopedRecipe(root *html.Node) (map[string]any, bool, error) {
+func (d *document) unscopedRecipe(root *html.Node) (jsonvalue.Object, bool, error) {
 	ingredients, methods := d.orphanProperties(root)
 
 	if len(ingredients) == 0 || len(methods) == 0 || len(methods) > maximumSemanticCandidates {
@@ -108,7 +110,7 @@ func (d *document) unscopedRecipe(root *html.Node) (map[string]any, bool, error)
 		return nil, false, nil
 	}
 
-	result := map[string]any{"@type": "Recipe", "name": d.heading}
+	result := jsonvalue.Object{"@type": jsonvalue.FromString("Recipe"), "name": jsonvalue.FromString(d.heading)}
 
 	c := microdataCollector{document: d, result: result, ingredientElements: len(ingredients)}
 	for _, node := range append(ingredients, methods...) {
@@ -133,7 +135,7 @@ func (d *document) orphanProperties(root *html.Node) (ingredients, methods []*ht
 		}
 
 		if hasItemScope(node) && !articlePropertyScope(node) {
-			if attribute(node, "itemprop") == "recipeInstructions" && (hasType(attribute(node, "itemtype"), "HowToSection") || hasType(attribute(node, "itemtype"), "HowToStep")) {
+			if attribute(node, "itemprop") == "recipeInstructions" && (hasType(jsonvalue.FromString(attribute(node, "itemtype")), "HowToSection") || hasType(jsonvalue.FromString(attribute(node, "itemtype")), "HowToStep")) {
 				methods = append(methods, node)
 			}
 
@@ -165,7 +167,7 @@ func articlePropertyScope(node *html.Node) bool {
 
 	t := attribute(node, "itemtype")
 
-	return t == "" || hasType(t, "Article") || hasType(t, "BlogPosting") || hasType(t, "NewsArticle")
+	return t == "" || hasType(jsonvalue.FromString(t), "Article") || hasType(jsonvalue.FromString(t), "BlogPosting") || hasType(jsonvalue.FromString(t), "NewsArticle")
 }
 
 func nearestArticle(node *html.Node) *html.Node {
@@ -196,14 +198,14 @@ func isRecipeItemType(value string) bool {
 // microdataObject collects the itemprops belonging to one item scope. A nested
 // scope becomes a nested object rather than being flattened into its parent,
 // which is what keeps a HowToSection's steps attached to their section.
-func (d *document) microdataObject(scope *html.Node, scopeDepth int) (map[string]any, error) {
+func (d *document) microdataObject(scope *html.Node, scopeDepth int) (jsonvalue.Object, error) {
 	if scopeDepth > maximumJSONNesting {
 		return nil, errExtractionLimited
 	}
 
-	result := map[string]any{}
+	result := jsonvalue.Object{}
 	if itemType := attribute(scope, "itemtype"); itemType != "" {
-		result["@type"] = lastPathSegment(itemType)
+		result["@type"] = jsonvalue.FromString(lastPathSegment(itemType))
 	}
 
 	collector := microdataCollector{document: d, result: result, scopeDepth: scopeDepth}
@@ -233,7 +235,7 @@ func (d *document) microdataObject(scope *html.Node, scopeDepth int) (map[string
 
 type microdataCollector struct {
 	document           *document
-	result             map[string]any
+	result             jsonvalue.Object
 	scopeDepth         int
 	text               strings.Builder
 	ingredientElements int
@@ -275,7 +277,7 @@ func (c *microdataCollector) readElement(node *html.Node) error {
 			property = "itemListElement"
 		}
 
-		addMicrodataProperty(c.result, property, value)
+		addMicrodataProperty(c.result, property, jsonvalue.FromObject(value))
 
 		return nil
 	}
@@ -294,7 +296,7 @@ func (c *microdataCollector) readElement(node *html.Node) error {
 	if property == "recipeIngredient" || property == "ingredients" {
 		if lines := markupLines(node, lineOptions{ingredients: true, divisions: c.ingredientElements == 1}); len(lines) > 1 {
 			for _, line := range lines {
-				addMicrodataProperty(c.result, property, line)
+				addMicrodataProperty(c.result, property, jsonvalue.FromString(line))
 			}
 
 			return nil
@@ -303,14 +305,23 @@ func (c *microdataCollector) readElement(node *html.Node) error {
 
 	if property == "recipeInstructions" || property == "instructions" {
 		if lines := markupLines(node, lineOptions{divisions: true}); len(lines) > 1 {
-			addMicrodataProperty(c.result, property, strings.Join(lines, "\n"))
+			addMicrodataProperty(c.result, property, jsonvalue.FromString(strings.Join(lines, "\n")))
 			return nil
 		}
 	}
 
+	return c.readValue(node, property, start)
+}
+
+func (c *microdataCollector) readValue(node *html.Node, property string, start int) error {
 	value, found := microdataMachineValue(node)
 	if found && (strings.HasPrefix(value, "[{") || strings.HasPrefix(value, `["`)) && (property == "recipeIngredient" || property == "recipeInstructions") {
-		return c.readArray(property, value)
+		read, err := c.readArray(property, value)
+		if err != nil || read {
+			return err
+		}
+
+		found = false
 	}
 
 	if !found {
@@ -325,28 +336,28 @@ func (c *microdataCollector) readElement(node *html.Node) error {
 		return nil
 	}
 
-	addMicrodataProperty(c.result, property, value)
+	addMicrodataProperty(c.result, property, jsonvalue.FromString(value))
 
 	return nil
 }
 
-func (c *microdataCollector) readArray(property, value string) error {
+func (c *microdataCollector) readArray(property, value string) (bool, error) {
 	values, _, err := parseJSONValues(c.document.budget.ctx, c.document.budget, value)
 	if err != nil {
-		return err
+		return false, err
 	}
 
 	if len(values) == 1 {
-		if list, ok := values[0].([]any); ok {
+		if list, ok := values[0].AsArray(); ok {
 			for _, entry := range list {
 				addMicrodataProperty(c.result, property, entry)
 			}
 
-			return nil
+			return true, nil
 		}
 	}
 
-	return nil
+	return false, nil
 }
 
 func appendBlockSpace(builder *strings.Builder, node *html.Node) {
@@ -366,11 +377,11 @@ func proseBoundary(tag string) bool {
 
 // addMicrodataProperty accumulates repeated properties into an array, because
 // recipeIngredient appearing forty times is a list and not forty overwrites.
-func addMicrodataProperty(target map[string]any, property string, value any) {
+func addMicrodataProperty(target jsonvalue.Object, property string, value *jsonvalue.Value) {
 	existing, present := target[property]
 	if !present {
 		if isRepeatedMicrodataProperty(property) {
-			target[property] = []any{value}
+			target[property] = jsonvalue.FromArray([]*jsonvalue.Value{value})
 			return
 		}
 
@@ -379,12 +390,12 @@ func addMicrodataProperty(target map[string]any, property string, value any) {
 		return
 	}
 
-	if list, ok := existing.([]any); ok {
-		target[property] = append(list, value)
+	if list, ok := existing.AsArray(); ok {
+		target[property] = jsonvalue.FromArray(append(list, value))
 		return
 	}
 
-	target[property] = []any{existing, value}
+	target[property] = jsonvalue.FromArray([]*jsonvalue.Value{existing, value})
 }
 
 func isRepeatedMicrodataProperty(property string) bool {

@@ -27,6 +27,8 @@ const (
 	maxPlainTextLineBytes = 64 << 10
 )
 
+func (a plainTextAdapter) AvailableFormat() (Format, bool) { return a.Format(), true }
+
 func (plainTextAdapter) Format() Format {
 	return Format{InputKinds: []string{"file", "text"}, MediaTypes: []string{"text/plain"}, ID: "plain-text", Name: "Plain text recipe", Version: "1", Extensions: []string{".txt"}, Capabilities: Capabilities{StructuredIngredients: true, StructuredInstructions: true}}
 }
@@ -86,7 +88,7 @@ func (plainTextAdapter) Import(_ context.Context, input Input, options Options) 
 		Title:         title,
 		Source:        plainTextSource(input.URL, lines),
 	}
-	item := ImportedRecipe{Document: doc, SourceKey: fmt.Sprintf("sha256:%x", hash[:]), ImporterMetadata: map[string]any{"source_text": text}}
+	item := ImportedRecipe{Document: doc, SourceKey: fmt.Sprintf("sha256:%x", hash[:]), ReviewSource: &ReviewSource{Text: text}}
 	locale := ocrLanguageToLocale(options.OCRLanguage)
 	parser := plainTextParser{item: &item, mode: plainModeNotes, readingLocale: locale}
 	parser.parse(lines, start)

@@ -9,33 +9,41 @@ import (
 )
 
 func TestJSONLDLiteralWhitespaceKeepsAuthoredStrings(t *testing.T) {
-	body := "{\"@type\":\"Recipe\",\"name\":\"Invented soup\",\"recipeIngredient\":[\"2 carrots\"],\"recipeInstructions\":[\"Mix the carrots.\nKeep stirring.\r\nServe\twarm.\"]}"
+	body := "{\"@type\":\"Recipe\",\"name\":\"Draft\",\"name\":\"Invented soup\",\"recipeIngredient\":[\"2 carrots\",null,\"salt\"],\"recipeInstructions\":[\"Mix the carrots.\nKeep stirring.\r\nServe\twarm.\"]}"
 	for _, source := range []string{body, htmlWith(body), htmlWith("<!--" + body + "-->")} {
 		result := mustExtract(t, source, "https://example.test/soup")
+		if ingredients := allIngredients(result.IngredientGroups); result.Name != "Invented soup" || !slices.Equal(ingredients, []string{"2 carrots", "salt"}) {
+			t.Fatalf("name = %q, ingredients = %v", result.Name, ingredients)
+		}
+
 		if steps := allSteps(result.Sections); len(steps) != 3 || steps[1].Text != "Keep stirring." || steps[2].Text != "Serve warm." {
 			t.Fatalf("steps = %#v", steps)
 		}
 	}
-
-	var decoded struct{ RecipeInstructions []string }
 
 	fixed, err := escapeJSONWhitespace(t.Context(), newWorkBudget(t.Context()), body)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if err = decodeJSON(t.Context(), fixed, &decoded); err != nil {
+	decoded, err := decodeStructuredValue(t.Context(), fixed)
+	if err != nil {
 		t.Fatal(err)
 	}
 
-	got := decoded.RecipeInstructions[0]
+	steps, ok := decoded.Members["recipeInstructions"].AsArray()
+	if !ok || len(steps) != 1 {
+		t.Fatalf("authored steps = %v", steps)
+	}
+
+	got, _ := steps[0].AsString()
 	if got != "Mix the carrots.\nKeep stirring.\r\nServe\twarm." {
 		t.Fatalf("authored text = %q", got)
 	}
 }
 
 func TestJSONLDWhitespaceRepairKeepsLimitsAndInvalidSyntax(t *testing.T) {
-	for _, body := range []string{`{"@type":"Recipe", "name":"Bad" "recipeIngredient":["water"]}`, `{"@type":"Recipe","name":'Bad',"recipeIngredient":["water"]}`} {
+	for _, body := range []string{`{"@type":"Recipe","name":"Overflow","unused":1e400}`, `{"@type":"Recipe", "name":"Bad" "recipeIngredient":["water"]}`, `{"@type":"Recipe","name":'Bad',"recipeIngredient":["water"]}`} {
 		if code := extractFailure(t, htmlWith(body), "https://example.test/r"); code != MalformedStructuredData {
 			t.Fatalf("invalid syntax = %s", code)
 		}

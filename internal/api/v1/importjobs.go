@@ -182,7 +182,7 @@ type importJobIDInput struct {
 // registerImportJobs puts jobs at their own resource rather than under
 // /recipes. A job is not a recipe, and Go's router cannot tell
 // /recipes/import-jobs/{id} apart from /recipes/{id}/revisions.
-func registerImportJobs(api huma.API, exchanger ExchangeService, jobs ImportJobService, receipts *idempotency.Coordinator) {
+func registerImportJobs(api huma.API, exchanger *exchange.Service, jobs ImportJobService, receipts *idempotency.Coordinator) {
 	registerImportJobStart(api, exchanger, jobs, receipts)
 
 	huma.Register(api, huma.Operation{
@@ -432,7 +432,7 @@ func unwrapJobState(err error) string {
 	return message
 }
 
-func registerImportJobStart(api huma.API, exchanger ExchangeService, jobs ImportJobService, receipts *idempotency.Coordinator) {
+func registerImportJobStart(api huma.API, exchanger *exchange.Service, jobs ImportJobService, receipts *idempotency.Coordinator) {
 	huma.Register(api, huma.Operation{
 		OperationID: "start-import-job", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), Method: http.MethodPost,
 		Path:          "/api/v1/recipes/import-previews/{preview_id}/jobs",
@@ -487,18 +487,7 @@ func registerImportJobStart(api huma.API, exchanger ExchangeService, jobs Import
 			return err
 		}
 
-		var plan exchange.ImportPlan
-		if planner, ok := exchanger.(interface {
-			PlanPreviewImportWithOptions(context.Context, string, []exchange.PreviewResolution, bool, exchange.PreviewCommitOptions) (exchange.ImportPlan, error)
-		}); ok {
-			plan, err = planner.PlanPreviewImportWithOptions(ctx, input.PreviewID, selections, resolved, exchange.PreviewCommitOptions{RetainSourceItemIDs: input.Body.RetainSourceItemIDs, AcceptPlan: start})
-		} else {
-			plan, err = exchanger.PlanPreviewImport(ctx, input.PreviewID, selections, resolved)
-			if err == nil {
-				err = start(plan)
-			}
-		}
-
+		plan, err := exchanger.PlanPreviewImportWithOptions(ctx, input.PreviewID, selections, resolved, exchange.PreviewCommitOptions{RetainSourceItemIDs: input.Body.RetainSourceItemIDs, AcceptPlan: start})
 		if err != nil {
 			return nil, mapImportJobError(err)
 		}

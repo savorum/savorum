@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 
 	"github.com/savorum/savorum/internal/recipe"
 	codecV1 "github.com/savorum/savorum/internal/recipecodec/v1"
@@ -67,7 +68,45 @@ func Decode(data []byte, schemaVersion int) (recipe.Document, error) {
 		stored.Yields = []recipe.Yield{*stored.LegacyYield}
 	}
 
-	return toDomain(stored), nil
+	document := toDomain(stored)
+	if err := identifyStoredVariantScopes(document); err != nil {
+		return recipe.Document{}, err
+	}
+
+	return document, nil
+}
+
+// Bind positional scopes in stored snapshots before an edit can reorder the variants.
+func identifyStoredVariantScopes(document recipe.Document) error {
+	scopes, _ := document.Extensions[recipe.ScopedExtensionsMember].(map[string]any)
+	if len(scopes) == 0 && len(document.SREFOpaque) == 0 {
+		return nil
+	}
+
+	for index, variant := range document.Variants {
+		if variant.ID == "" {
+			continue
+		}
+
+		target := "variant:" + variant.ID
+
+		position := "variants/" + strconv.Itoa(index)
+		for _, scope := range []struct {
+			members map[string]any
+			from    string
+		}{{scopes, position}, {document.SREFOpaque, "document/" + position}} {
+			if data, found := scope.members[scope.from]; found {
+				if _, collision := scope.members[target]; collision {
+					return fmt.Errorf("conflicting stored scopes for variant %q", variant.ID)
+				}
+
+				scope.members[target] = data
+				delete(scope.members, scope.from)
+			}
+		}
+	}
+
+	return nil
 }
 
 func toDomain(document codecV1.Document) recipe.Document {

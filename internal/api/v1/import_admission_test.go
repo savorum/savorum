@@ -81,7 +81,7 @@ func (w importDeadlineWriter) SetReadDeadline(deadline time.Time) error {
 	return nil
 }
 
-type delayedPackageImport struct{ ExchangeService }
+type delayedPackageImport struct{}
 
 func (delayedPackageImport) ImportPackage(ctx context.Context, _ []byte, _ library.DuplicatePolicy) ([]library.ImportResult, error) {
 	timer := time.NewTimer(200 * time.Millisecond)

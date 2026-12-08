@@ -24,6 +24,8 @@ import (
 // not accidentally bless JSON or other structured imports for source storage.
 type sourceDocumentAdapter struct{ document recipe.Document }
 
+func (a sourceDocumentAdapter) AvailableFormat() (importer.Format, bool) { return a.Format(), true }
+
 func (sourceDocumentAdapter) Format() importer.Format {
 	return importer.Format{ID: "document", Name: "PDF or image recipe", Version: "1", Extensions: []string{".pdf", ".png", ".jpg", ".jpeg"}}
 }
@@ -43,8 +45,8 @@ func (a sourceDocumentAdapter) Import(context.Context, importer.Input, importer.
 		Source: importer.ImportSource{Format: a.Format()},
 		Recipes: []importer.ImportedRecipe{{
 			Document: a.document,
-			ImporterMetadata: map[string]any{
-				"source_text": "Scanned card\n\nIngredients\n1 cup flour\n\nInstructions\nMix.",
+			ReviewSource: &importer.ReviewSource{
+				Text: "Scanned card\n\nIngredients\n1 cup flour\n\nInstructions\nMix.",
 			},
 		}},
 	}, nil

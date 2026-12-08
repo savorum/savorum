@@ -14,6 +14,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/savorum/savorum/internal/jsonvalue"
+
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/sref/archivepolicy"
 	"github.com/savorum/savorum/internal/units"
@@ -524,6 +526,7 @@ func TestPaprikaRatingStaysInsideWhatTheLibraryHolds(t *testing.T) {
 	}{
 		{name: "unrated", rating: 0.0},
 		{name: "rated", rating: 4.0, wantRating: new(uint8(4))},
+		{name: "text", rating: "four stars", wantReport: true},
 		{name: "out of range", rating: 9.0, wantReport: true},
 	}
 
@@ -531,7 +534,7 @@ func TestPaprikaRatingStaysInsideWhatTheLibraryHolds(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			item := paprikaRecipe(map[string]any{"uid": "p1", "name": "P", "rating": tc.rating})
+			item := paprikaTestRecipe(t, map[string]any{"uid": "p1", "name": "P", "rating": tc.rating})
 
 			switch {
 			case tc.wantRating == nil && item.LibraryMetadata.Rating != nil:
@@ -551,7 +554,7 @@ func TestPaprikaRatingStaysInsideWhatTheLibraryHolds(t *testing.T) {
 func TestNativeFieldsTheSourceLeftUnsetAreNotReportedAsLost(t *testing.T) {
 	t.Parallel()
 
-	item := paprikaRecipe(map[string]any{
+	item := paprikaTestRecipe(t, map[string]any{
 		"uid": "p1", "name": "P",
 		"difficulty": nil, "nutritional_info": nil, "photo": nil, "photo_hash": nil,
 		"future_field": nil, "empty_list": []any{},
@@ -568,7 +571,7 @@ func TestPaprikaCarriesASinglePhotographAndKeepsItsBookkeepingQuiet(t *testing.T
 	t.Parallel()
 
 	tiny := []byte("\x89PNG\r\n\x1a\nsynthetic")
-	item := paprikaRecipe(map[string]any{
+	item := paprikaTestRecipe(t, map[string]any{
 		"uid": "p1", "name": "P",
 		"photo":      "P1.PNG",
 		"photo_hash": "ABCD",
@@ -601,7 +604,7 @@ func TestPaprikaDoesNotAttachOnePhotographTwice(t *testing.T) {
 	t.Parallel()
 
 	tiny := base64.StdEncoding.EncodeToString([]byte("\x89PNG\r\n\x1a\nsynthetic"))
-	item := paprikaRecipe(map[string]any{
+	item := paprikaTestRecipe(t, map[string]any{
 		"uid": "p1", "name": "P",
 		"photos": []any{
 			map[string]any{"filename": "Shot.png", "data": tiny},
@@ -641,4 +644,20 @@ func TestNativeSourcesShareExpansionBudget(t *testing.T) {
 	if _, err := registry.Import(t.Context(), Input{Name: "mealie.zip", Data: data}, options); !errors.Is(err, archivepolicy.ErrLimit) {
 		t.Fatalf("second source gets a fresh budget: %v", err)
 	}
+}
+
+func paprikaTestRecipe(t *testing.T, fields map[string]any) ImportedRecipe {
+	t.Helper()
+
+	data, err := json.Marshal(fields)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	decoded, err := decodeNativeFields(data, jsonvalue.Float64Numbers)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return paprikaRecipe(decoded)
 }

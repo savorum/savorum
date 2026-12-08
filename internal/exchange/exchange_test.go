@@ -32,6 +32,19 @@ type importLibrary struct {
 	imported  []recipe.Document
 }
 
+func (*importLibrary) AnalyzeImportCandidates(_ context.Context, documents []recipe.Document) ([]library.ImportAnalysis, error) {
+	analyses := make([]library.ImportAnalysis, len(documents))
+	for i := range analyses {
+		analyses[i] = library.ImportAnalysis{Status: library.ImportDefinitelyNew, Matches: []library.ImportMatch{}}
+	}
+
+	return analyses, nil
+}
+
+func (*importLibrary) ApplyImportedLibraryMetadata(context.Context, string, library.ImportedLibraryMetadata) error {
+	return nil
+}
+
 func (*importLibrary) Get(context.Context, library.EntryID) (library.Entry, error) {
 	return library.Entry{}, library.ErrNotFound
 }
@@ -76,6 +89,8 @@ func (f *countingAssets) Ingest(context.Context, io.Reader, assets.IngestOptions
 type staticFetcher struct{ fetches int }
 
 type futureAdapter struct{ document recipe.Document }
+
+func (adapter futureAdapter) AvailableFormat() (importer.Format, bool) { return adapter.Format(), true }
 
 func (futureAdapter) Format() importer.Format {
 	return importer.Format{ID: "future", Name: "Future source", Version: "1", Extensions: []string{".future"}, Capabilities: importer.Capabilities{SourceIdentity: true}}
@@ -2414,6 +2429,10 @@ func (f *ratingLibrary) ApplyImportedLibraryMetadata(context.Context, string, li
 // metadataAdapter hands every recipe library details alongside the document.
 type metadataAdapter struct{ documents []recipe.Document }
 
+func (adapter metadataAdapter) AvailableFormat() (importer.Format, bool) {
+	return adapter.Format(), true
+}
+
 func (metadataAdapter) Format() importer.Format {
 	return importer.Format{ID: "metadata", Name: "Metadata source", Version: "1", Extensions: []string{".metadata"}}
 }
@@ -2475,4 +2494,28 @@ func TestLibraryDetailsThatCannotBeAppliedDoNotUndoTheImport(t *testing.T) {
 			t.Fatalf("%q warnings = %#v", result.Title, result.Warnings)
 		}
 	}
+}
+
+func (*importLibrary) ImportRecipesWithSources(context.Context, []recipe.Document, library.DuplicatePolicy, [][]library.SourceAttachment) ([]library.ImportResult, error) {
+	panic("unexpected ImportRecipesWithSources call")
+}
+
+func (*importLibrary) ReconcileImportRecipesWithSources(context.Context, []recipe.Document, []library.ImportResolution, [][]library.SourceAttachment) ([]library.ImportResult, error) {
+	panic("unexpected ReconcileImportRecipesWithSources call")
+}
+
+func (*importLibrary) CheckSourceUpdates(context.Context, library.EntryID, recipe.Document, uint64) (library.SourceRefreshPreview, error) {
+	panic("unexpected CheckSourceUpdates call")
+}
+
+func (*importLibrary) PendingPhotographs(ctx context.Context, after library.EntryID, limit int) ([]library.PendingPhotographs, error) {
+	panic("unexpected PendingPhotographs call")
+}
+
+func (*importLibrary) CompletePendingPhotographs(ctx context.Context, id library.EntryID, expectedRevision uint64, document recipe.Document) (library.Entry, error) {
+	panic("unexpected CompletePendingPhotographs call")
+}
+
+func (*importLibrary) ReconcileImportRecipes(context.Context, []recipe.Document, []library.ImportResolution) ([]library.ImportResult, error) {
+	panic("unexpected ReconcileImportRecipes call")
 }

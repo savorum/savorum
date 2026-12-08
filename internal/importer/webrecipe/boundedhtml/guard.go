@@ -77,15 +77,18 @@ type guard struct {
 	ctx         context.Context
 	limits      Limits
 	nodes, work int
+	stopped     stopped
 }
+
+func (g *guard) stop(err error) { g.stopped.err = err; panic(&g.stopped) }
 
 func (g *guard) spend(amount int) {
 	if err := g.ctx.Err(); err != nil {
-		panic(stopped{err})
+		g.stop(err)
 	}
 
 	if amount < 0 || amount > g.limits.Work-g.work {
-		panic(stopped{ErrLimit})
+		g.stop(ErrLimit)
 	}
 
 	g.work += amount
@@ -93,11 +96,13 @@ func (g *guard) spend(amount int) {
 
 // Parse builds an HTML5 tree within the allocation and work limits.
 func Parse(ctx context.Context, body []byte, limits Limits, options ...ParseOption) (root *Node, err error) {
+	g := &guard{ctx: ctx, limits: limits}
+
 	defer func() {
 		if v := recover(); v != nil {
-			if stop, ok := v.(stopped); ok {
+			if v == &g.stopped {
 				root = nil
-				err = stop.err
+				err = g.stopped.err
 			} else {
 				root = nil
 				err = fmt.Errorf("HTML parser: %v", v)
@@ -105,7 +110,7 @@ func Parse(ctx context.Context, body []byte, limits Limits, options ...ParseOpti
 		}
 	}()
 
-	p := &parser{input: body, guard: &guard{ctx: ctx, limits: limits}, tokenizer: html.NewTokenizer(contextio.Reader(ctx, bytes.NewReader(body))), scripting: true, framesetOK: true, im: initialIM}
+	p := &parser{input: body, guard: g, tokenizer: html.NewTokenizer(contextio.Reader(ctx, bytes.NewReader(body))), scripting: true, framesetOK: true, im: initialIM}
 	for _, option := range options {
 		option(p)
 	}
@@ -128,7 +133,7 @@ func (p *parser) newNode(value Node) *Node {
 	p.guard.spend(1)
 
 	if p.guard.nodes == p.guard.limits.Nodes {
-		panic(stopped{ErrLimit})
+		p.guard.stop(ErrLimit)
 	}
 
 	p.guard.nodes++
@@ -204,7 +209,7 @@ func (p *parser) readAttributes(tag []byte, more bool) []Attribute {
 
 		size += cost
 		if size > p.guard.limits.AttributeBytes {
-			panic(stopped{ErrAttributeLimit})
+			p.guard.stop(ErrAttributeLimit)
 		}
 
 		p.guard.spend(cost + 48)
@@ -243,7 +248,7 @@ func (p *parser) growAttributes(dst *Node, attr Attribute) {
 	}
 
 	if size > p.guard.limits.AttributeBytes {
-		panic(stopped{ErrAttributeLimit})
+		p.guard.stop(ErrAttributeLimit)
 	}
 
 	p.guard.spend(96)
@@ -286,7 +291,7 @@ func (p *parser) pushFormatting(node *Node) {
 	p.guard.spend(1)
 
 	if len(p.afe) == 256 {
-		panic(stopped{ErrLimit})
+		p.guard.stop(ErrLimit)
 	}
 
 	p.afe = append(p.afe, node)
@@ -296,7 +301,7 @@ func (p *parser) pushTemplate(mode insertionMode) {
 	p.guard.spend(1)
 
 	if len(p.templateStack) == 256 {
-		panic(stopped{ErrLimit})
+		p.guard.stop(ErrLimit)
 	}
 
 	p.templateStack = append(p.templateStack, mode)
@@ -312,7 +317,7 @@ func (p *parser) checkAttachment(parent, child *Node) {
 
 		parentDepth++
 		if parentDepth >= 256 {
-			panic(stopped{ErrLimit})
+			p.guard.stop(ErrLimit)
 		}
 	}
 
@@ -322,7 +327,7 @@ func (p *parser) checkAttachment(parent, child *Node) {
 		p.guard.spend(1)
 
 		if parentDepth+depth > 256 {
-			panic(stopped{ErrLimit})
+			p.guard.stop(ErrLimit)
 		}
 
 		if n.FirstChild != nil {

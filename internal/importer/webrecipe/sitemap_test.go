@@ -27,6 +27,11 @@ func TestReadSitemapSeparatesPagesFromNestedSitemaps(t *testing.T) {
 }
 
 func TestReadSitemapKeepsLimits(t *testing.T) {
+	oversized := "<urlset><url><loc>https://cook.example/" + strings.Repeat("a", 4096) + "<![CDATA[tail]]></loc></url></urlset>"
+	if _, err := ReadSitemap(t.Context(), Load([]byte(oversized), "application/xml", "https://cook.example")); CodeOf(err) != ExtractionLimited {
+		t.Fatalf("long location: %v", err)
+	}
+
 	entries := strings.Repeat("<url><loc>https://cook.example/a</loc></url>", maximumSitemapEntries+1)
 	if _, err := ReadSitemap(t.Context(), Load([]byte("<urlset>"+entries+"</urlset>"), "application/xml", "https://cook.example/sitemap.xml")); CodeOf(err) != ExtractionLimited {
 		t.Fatalf("entry limit: %v", err)

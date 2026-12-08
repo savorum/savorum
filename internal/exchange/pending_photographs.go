@@ -1,7 +1,9 @@
 package exchange
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -19,12 +21,6 @@ const pendingImagesExtension = "x-org.savorum.pending-images"
 
 // PendingPhotographBatch is how many recipes share one round's remote allowance.
 const PendingPhotographBatch = 25
-
-// PendingPhotographLibrary stores photographs fetched after an import.
-type PendingPhotographLibrary interface {
-	PendingPhotographs(ctx context.Context, after library.EntryID, limit int) ([]library.PendingPhotographs, error)
-	CompletePendingPhotographs(ctx context.Context, id library.EntryID, expectedRevision uint64, document recipe.Document) (library.Entry, error)
-}
 
 // pendingPhotographs fetches deferred photographs after an import and once at
 // startup. It never runs on a timer, so an idle server can stand by.
@@ -50,15 +46,10 @@ func (s *Service) FetchingPhotographs() bool {
 // FetchPendingPhotographs fetches every library's deferred photographs in the
 // background.
 func (s *Service) FetchPendingPhotographs(ctx context.Context) error {
-	pending, ok := s.library.(PendingPhotographLibrary)
-	if !ok {
-		return nil
-	}
-
 	var after library.EntryID
 
 	for {
-		listed, err := pending.PendingPhotographs(ctx, after, PendingPhotographBatch)
+		listed, err := s.library.PendingPhotographs(ctx, after, PendingPhotographBatch)
 		if err != nil {
 			return err
 		}
@@ -155,11 +146,6 @@ type pendingCandidate struct {
 // progress but still have photographs deferred. A recipe edited during the
 // round is left deferred.
 func (s *Service) fetchPendingPhotographs(ctx context.Context, targets []library.PendingPhotographs) ([]library.PendingPhotographs, error) {
-	pending, ok := s.library.(PendingPhotographLibrary)
-	if !ok {
-		return nil, nil
-	}
-
 	candidates := make([]pendingCandidate, 0, len(targets))
 	items := make([]ImportItem, 0, len(targets))
 	documents := make([]recipe.Document, 0, len(targets))
@@ -176,7 +162,13 @@ func (s *Service) fetchPendingPhotographs(ctx context.Context, targets []library
 			return nil, fmt.Errorf("read recipe %s with deferred photographs: %w", target.EntryID, err)
 		}
 
-		entry, deferred, unresolved, err := s.limitPendingPhotographs(scope, pending, entry)
+		deferred, unresolved, err := pendingRemoteAssets(entry.Recipe)
+		if err != nil {
+			slog.Warn("cannot read pending photographs", "recipe", target.EntryID, "error", err)
+			continue
+		}
+
+		entry, deferred, unresolved, err = s.limitPendingPhotographs(scope, entry, deferred, unresolved)
 		if _, stale := errors.AsType[*library.PreconditionError](err); stale || errors.Is(err, library.ErrNotFound) || errors.Is(err, library.ErrInvalidState) {
 			continue
 		}
@@ -227,7 +219,7 @@ func (s *Service) fetchPendingPhotographs(ctx context.Context, targets []library
 			document.Extensions = nil
 		}
 
-		_, err := pending.CompletePendingPhotographs(access.WithLibrary(ctx, candidate.target.LibraryID), candidate.entry.ID, candidate.entry.Revision, document)
+		_, err := s.library.CompletePendingPhotographs(access.WithLibrary(ctx, candidate.target.LibraryID), candidate.entry.ID, candidate.entry.Revision, document)
 		if _, stale := errors.AsType[*library.PreconditionError](err); stale || errors.Is(err, library.ErrNotFound) || errors.Is(err, library.ErrInvalidState) {
 			continue
 		}
@@ -245,48 +237,38 @@ func (s *Service) fetchPendingPhotographs(ctx context.Context, targets []library
 }
 
 // pendingRemoteAssets reads back an import's deferred and unresolved photographs.
-func pendingRemoteAssets(document recipe.Document) (deferred, unresolved []importer.RemoteAsset) {
-	retained, ok := document.Extensions[pendingImagesExtension].(map[string]any)
-	if !ok {
-		return nil, nil
+func pendingRemoteAssets(document recipe.Document) ([]importer.RemoteAsset, []importer.RemoteAsset, error) {
+	value, exists := document.Extensions[pendingImagesExtension]
+	if !exists {
+		return nil, nil, nil
 	}
 
-	return remoteReferencesFrom(retained["deferred"]), remoteReferencesFrom(retained["unresolved"])
-}
-
-func remoteReferencesFrom(value any) []importer.RemoteAsset {
-	entries, _ := value.([]any)
-	remotes := make([]importer.RemoteAsset, 0, len(entries))
-
-	for _, value := range entries {
-		entry, ok := value.(map[string]any)
-		if !ok {
-			continue
-		}
-
-		text := func(key string) string { value, _ := entry[key].(string); return value }
-
-		remote := importer.RemoteAsset{
-			URL: text("url"), LogicalID: text("logical_id"), Role: recipe.AssetRole(text("role")),
-			Alt: text("alt"), Caption: text("caption"),
-			Creator: text("creator"), Credit: text("credit"), Rights: text("rights"),
-		}
-		if remote.URL == "" {
-			continue
-		}
-
-		remote.RecipeImage, _ = entry["recipe_image"].(bool)
-
-		if license, ok := entry["license"].(map[string]any); ok {
-			name, _ := license["name"].(string)
-			url, _ := license["url"].(string)
-			remote.License = &recipe.AssetLicense{Name: name, URL: url}
-		}
-
-		remotes = append(remotes, remote)
+	data, err := json.Marshal(value)
+	if err != nil {
+		return nil, nil, fmt.Errorf("encode pending photographs: %w", err)
 	}
 
-	return remotes
+	var retained struct {
+		Deferred   []importer.RemoteAsset `json:"deferred"`
+		Unresolved []importer.RemoteAsset `json:"unresolved"`
+	}
+
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+
+	if err := decoder.Decode(&retained); err != nil {
+		return nil, nil, fmt.Errorf("decode pending photographs: %w", err)
+	}
+
+	for _, references := range [][]importer.RemoteAsset{retained.Deferred, retained.Unresolved} {
+		for _, reference := range references {
+			if reference.URL == "" {
+				return nil, nil, errors.New("pending photograph has no URL")
+			}
+		}
+	}
+
+	return retained.Deferred, retained.Unresolved, nil
 }
 
 // nameUnnamedAssets gives each unnamed deferred photograph an unused ID.
@@ -318,9 +300,7 @@ func nameUnnamedAssets(document *recipe.Document, remotes []importer.RemoteAsset
 	}
 }
 
-func (s *Service) limitPendingPhotographs(ctx context.Context, pending PendingPhotographLibrary, entry library.Entry) (library.Entry, []importer.RemoteAsset, []importer.RemoteAsset, error) {
-	deferred, unresolved := pendingRemoteAssets(entry.Recipe)
-
+func (s *Service) limitPendingPhotographs(ctx context.Context, entry library.Entry, deferred, unresolved []importer.RemoteAsset) (library.Entry, []importer.RemoteAsset, []importer.RemoteAsset, error) {
 	fetched := 0
 
 	for _, asset := range entry.Recipe.Assets {
@@ -340,7 +320,7 @@ func (s *Service) limitPendingPhotographs(ctx context.Context, pending PendingPh
 	document.Extensions = maps.Clone(document.Extensions)
 	delete(document.Extensions, pendingImagesExtension)
 	retainRemoteReferences(&document, deferred, unresolved)
-	updated, err := pending.CompletePendingPhotographs(ctx, entry.ID, entry.Revision, document)
+	updated, err := s.library.CompletePendingPhotographs(ctx, entry.ID, entry.Revision, document)
 
 	return updated, deferred, unresolved, err
 }

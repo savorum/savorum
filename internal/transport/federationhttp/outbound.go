@@ -26,7 +26,7 @@ func (h *Handler) providerClient(id string) *http.Client {
 	return h.client
 }
 
-func newProviderClient(privateNetworks []netip.Prefix) *http.Client {
+func newProviderClient(privateNetworks []netip.Prefix, defaults *tls.Config) *http.Client {
 	privateNetworks = slices.Clone(privateNetworks)
 	dialer := &net.Dialer{Timeout: 5 * time.Second, KeepAlive: 30 * time.Second}
 	transport := &http.Transport{
@@ -69,8 +69,8 @@ func newProviderClient(privateNetworks []netip.Prefix) *http.Client {
 	}
 
 	// Preserve custom CA roots without inheriting proxy or dialing hooks.
-	if defaults, ok := http.DefaultTransport.(*http.Transport); ok && defaults.TLSClientConfig != nil {
-		transport.TLSClientConfig = &tls.Config{RootCAs: defaults.TLSClientConfig.RootCAs, MinVersion: tls.VersionTLS12}
+	if defaults != nil {
+		transport.TLSClientConfig = &tls.Config{RootCAs: defaults.RootCAs, MinVersion: tls.VersionTLS12}
 	}
 
 	return &http.Client{

@@ -59,7 +59,7 @@ func (s *nodeStack) insert(g *guard, i int, n *Node) {
 	g.spend(len(*s) + 1)
 
 	if len(*s) == 256 {
-		panic(stopped{ErrLimit})
+		g.stop(ErrLimit)
 	}
 
 	(*s) = append(*s, nil)

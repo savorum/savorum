@@ -62,9 +62,15 @@ func ReadSitemap(ctx context.Context, page *Page) (*Sitemap, error) {
 
 			location.Reset()
 		case xml.CharData:
-			if len(path) > 0 && path[len(path)-1] == "loc" && location.Len() < 4096 {
-				location.Write(element)
+			if len(path) == 0 || path[len(path)-1] != "loc" {
+				continue
 			}
+
+			if len(element) > 4096-location.Len() {
+				return nil, controlledExtractionError(errExtractionLimited)
+			}
+
+			location.Write(element)
 		case xml.EndElement:
 			if len(path) >= 2 && path[len(path)-1] == "loc" {
 				if err := sitemap.add(page.URL, path[len(path)-2], location.String()); err != nil {
@@ -72,9 +78,7 @@ func ReadSitemap(ctx context.Context, page *Page) (*Sitemap, error) {
 				}
 			}
 
-			if len(path) > 0 {
-				path = path[:len(path)-1]
-			}
+			path = path[:len(path)-1]
 		}
 	}
 }

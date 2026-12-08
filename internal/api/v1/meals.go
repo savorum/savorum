@@ -143,14 +143,14 @@ type listSavedMealsInput struct {
 	Offset int `query:"offset" default:"0" minimum:"0"`
 }
 
-func registerMeals(api huma.API, service MealService) {
+func registerMeals(api *retryAPI, service MealService) {
 	huma.Register(api, huma.Operation{OperationID: "create-meal", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPost, Path: "/api/v1/meals", Summary: "Plan a meal", Tags: []string{"Plan"}, DefaultStatus: 201, Errors: []int{403, 404, 422}}, func(ctx context.Context, input *struct{ Body MealInput }) (*mealOutput, error) {
 		mealInput, err := mealFromInput(input.Body)
 		if err != nil {
 			return nil, mapMealError(err, "meal")
 		}
 
-		value, err := retryCreate(ctx, api, "create-meal", input, func(work context.Context) (meal.Meal, error) { return service.CreateMeal(work, mealInput) }, service.GetMeal)
+		value, err := retryCreate(ctx, api, "create-meal", "", input, func(work context.Context) (meal.Meal, error) { return service.CreateMeal(work, mealInput) }, service.GetMeal)
 
 		return mealResponse(value, "/api/v1/meals/"+value.ID, err)
 	})
@@ -218,7 +218,7 @@ func registerMeals(api huma.API, service MealService) {
 			return nil, mapMealError(err, "meal")
 		}
 
-		value, err := retryCreate(ctx, api, "create-meal-copy", input, func(work context.Context) (meal.Meal, error) {
+		value, err := retryCreate(ctx, api, "create-meal-copy", input.ID, input, func(work context.Context) (meal.Meal, error) {
 			return service.CopyMeal(work, input.ID, date, meal.MealType(input.Body.MealType))
 		}, service.GetMeal)
 
@@ -228,9 +228,9 @@ func registerMeals(api huma.API, service MealService) {
 	registerSavedMeals(api, service)
 }
 
-func registerSavedMeals(api huma.API, service MealService) {
+func registerSavedMeals(api *retryAPI, service MealService) {
 	huma.Register(api, huma.Operation{OperationID: "create-saved-meal", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPost, Path: "/api/v1/saved-meals", Summary: "Save a reusable meal", Tags: []string{"Plan"}, DefaultStatus: 201, Errors: []int{404, 422}}, func(ctx context.Context, input *struct{ Body SavedMealInput }) (*savedMealOutput, error) {
-		value, err := retryCreate(ctx, api, "create-saved-meal", input, func(work context.Context) (meal.SavedMeal, error) {
+		value, err := retryCreate(ctx, api, "create-saved-meal", "", input, func(work context.Context) (meal.SavedMeal, error) {
 			return service.CreateSavedMeal(work, savedMealFromInput(input.Body))
 		}, service.GetSavedMeal)
 
@@ -285,7 +285,7 @@ func registerSavedMeals(api huma.API, service MealService) {
 			return nil, mapMealError(err, "saved meal")
 		}
 
-		value, err := retryCreate(ctx, api, "create-meal-from-saved", input, func(work context.Context) (meal.Meal, error) {
+		value, err := retryCreate(ctx, api, "create-meal-from-saved", input.ID, input, func(work context.Context) (meal.Meal, error) {
 			return service.InstantiateSavedMeal(work, input.ID, date, meal.MealType(input.Body.MealType))
 		}, service.GetMeal)
 

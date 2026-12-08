@@ -1,12 +1,16 @@
 package federationhttp
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/savorum/savorum/internal/jsonvalue"
 
 	"github.com/coreos/go-oidc/v3/oidc"
 	"golang.org/x/oauth2"
@@ -136,7 +140,7 @@ func (h *Handler) oidcCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var all map[string]any
+	var all json.RawMessage
 	if verified.Claims(&all) != nil {
 		h.failAfter(w, r, t, "authentication_failed")
 		return
@@ -152,14 +156,26 @@ func (h *Handler) oidcCallback(w http.ResponseWriter, r *http.Request) {
 }
 
 // claimGroups reads only explicitly configured paths from already verified claims.
-func claimGroups(claims map[string]any, path string) ([]string, error) {
+func claimGroups(claims json.RawMessage, path string) ([]string, error) {
+	current, err := jsonvalue.Decode(bytes.NewReader(claims), jsonvalue.Float64Numbers)
+	if err != nil {
+		return nil, fmt.Errorf("read group claims: %w", err)
+	}
+
+	if current == nil {
+		return nil, nil
+	}
+
+	if current.Kind() != '{' {
+		return nil, errors.New("invalid claims object")
+	}
+
 	if path == "" {
 		return nil, nil
 	}
 
-	var current any = claims
 	for part := range strings.SplitSeq(path, ".") {
-		obj, ok := current.(map[string]any)
+		obj, ok := current.AsObject()
 		if !ok {
 			return nil, errors.New("invalid group claim object")
 		}
@@ -170,7 +186,7 @@ func claimGroups(claims map[string]any, path string) ([]string, error) {
 		}
 	}
 
-	values, ok := current.([]any)
+	values, ok := current.AsArray()
 	if !ok {
 		return nil, errors.New("group claim must be an array of strings")
 	}
@@ -181,7 +197,7 @@ func claimGroups(claims map[string]any, path string) ([]string, error) {
 
 	groups := make([]string, 0, len(values))
 	for _, v := range values {
-		s, ok := v.(string)
+		s, ok := v.AsString()
 		if !ok || len(s) > 4096 {
 			return nil, errors.New("invalid group claim value")
 		}

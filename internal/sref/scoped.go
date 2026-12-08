@@ -1,10 +1,16 @@
 package sref
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"maps"
+	"strconv"
 	"strings"
+
+	"github.com/savorum/savorum/internal/jsonvalue"
+
+	"github.com/savorum/savorum/internal/recipe"
 )
 
 // ScopedExtensionsMember is where Savorum stores extension members it found on
@@ -13,7 +19,7 @@ import (
 // together and re-attached by address on the way out, so this container is
 // never written to SREF. It is still a conforming extension name under
 // Savorum's domain, `savorum.app`.
-const ScopedExtensionsMember = "x-app.savorum.scoped-extensions"
+const ScopedExtensionsMember = recipe.ScopedExtensionsMember
 
 // Addresses name an object inside a recipe. An object carrying a recipe-local
 // identifier is addressed by it, so the address survives reordering and simply
@@ -34,6 +40,7 @@ var identifiedCollections = map[string]string{
 	"alternatives":         "ingredient",
 	"steps":                "step",
 	"assets":               "asset",
+	"variants":             "variant",
 	// Timing assertions carry stable IDs, so an extension on one survives
 	// reordering.
 	"assertions": "timing",
@@ -48,12 +55,18 @@ func liftScopedExtensions(members map[string]json.RawMessage) (map[string]any, e
 		return nil, fmt.Errorf("encode standard members for extension lifting: %w", err)
 	}
 
-	var document map[string]any
-	if err := decodeWithNumbers(body, &document); err != nil {
+	root, err := jsonvalue.Decode(bytes.NewReader(body), jsonvalue.ExactNumbers)
+	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrInvalidDocument, err)
 	}
 
+	document := root.Members
+
 	lifted := map[string]any{}
+	if value, exists := document[ScopedExtensionsMember]; exists {
+		lifted["document"] = map[string]any{ScopedExtensionsMember: value.Native()}
+		delete(document, ScopedExtensionsMember)
+	}
 
 	for name, value := range document {
 		// Top-level extensions are handled by the caller, which has to tell
@@ -62,14 +75,14 @@ func liftScopedExtensions(members map[string]json.RawMessage) (map[string]any, e
 			continue
 		}
 
-		document[name] = strip(value, "", name, lifted)
+		strip(value, "", name, lifted)
 	}
 
 	if len(lifted) == 0 {
 		return nil, nil
 	}
 
-	rebuilt, err := json.Marshal(document)
+	rebuilt, err := json.Marshal(root.Native())
 	if err != nil {
 		return nil, fmt.Errorf("encode document after extension lifting: %w", err)
 	}
@@ -91,76 +104,91 @@ func liftScopedExtensions(members map[string]json.RawMessage) (map[string]any, e
 // strip walks one value, recording and removing every extension member it
 // finds. base is the address of the nearest identified ancestor and member is
 // the path from it.
-func strip(value any, base, member string, lifted map[string]any) any {
-	switch holder := value.(type) {
-	case map[string]any:
-		return stripMap(holder, base, member, lifted)
-	case []any:
-		return stripSlice(holder, base, member, lifted)
-	default:
-		return value
+func strip(value *jsonvalue.Value, base, member string, lifted map[string]any) {
+	switch {
+	case value.IsObject():
+		holder := value.Members
+		stripMap(holder, base, member, lifted)
+	case value.IsArray():
+		holder := value.Elements
+		stripSlice(holder, base, member, lifted)
 	}
 }
 
-func stripMap(holder map[string]any, base, member string, lifted map[string]any) map[string]any {
+func stripMap(holder jsonvalue.Object, base, member string, lifted map[string]any) {
 	address := join(base, member)
 	found := map[string]any{}
 
 	for name, child := range holder {
 		if isExtensionName(name) {
-			found[name] = child
+			found[name] = child.Native()
 			delete(holder, name)
 
 			continue
 		}
 
-		holder[name] = strip(child, base, join(member, name), lifted)
+		strip(child, base, join(member, name), lifted)
 	}
 
 	if len(found) > 0 && address != "" {
 		lifted[address] = found
 	}
-
-	return holder
 }
 
-func stripSlice(holder []any, base, member string, lifted map[string]any) []any {
+func stripSlice(holder []*jsonvalue.Value, base, member string, lifted map[string]any) {
 	collection := lastSegment(member)
 
 	prefix, identified := identifiedCollections[collection]
 	for index := range holder {
 		if collection == "ingredient_uses" {
-			if object, ok := holder[index].(map[string]any); ok {
-				if reference, named := object["ingredient_ref"].(string); named {
-					holder[index] = strip(object, base, join(member, "ingredient:"+reference), lifted)
+			if object, ok := holder[index].AsObject(); ok {
+				if reference, named := object["ingredient_ref"].AsString(); named {
+					strip(holder[index], base, join(member, "ingredient:"+reference), lifted)
 					continue
 				}
 			}
 		}
 
 		if identified {
-			if object, ok := holder[index].(map[string]any); ok {
-				if id, named := object["id"].(string); named {
-					holder[index] = strip(object, prefix+":"+id, "", lifted)
+			if object, ok := holder[index].AsObject(); ok {
+				if id, named := object["id"].AsString(); named && id != "" {
+					strip(holder[index], prefix+":"+id, "", lifted)
 					continue
 				}
 			}
 		}
 
-		holder[index] = strip(holder[index], base, join(member, fmt.Sprint(index)), lifted)
+		strip(holder[index], base, join(member, fmt.Sprint(index)), lifted)
 	}
-
-	return holder
 }
 
 // restoreScopedExtensions puts the lifted members back on the objects they came
 // from. An address that no longer resolves is dropped rather than attached to
 // something else, which is what an edit between reading and writing can cause.
 func restoreScopedExtensions(members map[string]json.RawMessage, lifted map[string]any) error {
-	return restoreScopedMembers(members, lifted, false)
+	scopes, err := checkedScopes(lifted)
+	if err != nil {
+		return err
+	}
+
+	return restoreScopedMembers(members, scopes, false)
 }
 
-func restoreScopedMembers(members map[string]json.RawMessage, lifted map[string]any, requireEveryAddress bool) error {
+func checkedScopes(values map[string]any) (memberScopes, error) {
+	scopes := make(memberScopes, len(values))
+	for address, value := range values {
+		scope, ok := value.(map[string]any)
+		if !ok {
+			return nil, fmt.Errorf("%w: invalid scope at %s", ErrInvalidDocument, address)
+		}
+
+		scopes[address] = scope
+	}
+
+	return scopes, nil
+}
+
+func restoreScopedMembers(members map[string]json.RawMessage, lifted memberScopes, requireEveryAddress bool) error {
 	if len(lifted) == 0 {
 		return nil
 	}
@@ -170,22 +198,13 @@ func restoreScopedMembers(members map[string]json.RawMessage, lifted map[string]
 		return fmt.Errorf("encode standard members for extension restore: %w", err)
 	}
 
-	var document map[string]any
-	if err := decodeWithNumbers(body, &document); err != nil {
+	document, err := jsonvalue.Decode(bytes.NewReader(body), jsonvalue.ExactNumbers)
+	if err != nil {
 		return fmt.Errorf("decode standard members for extension restore: %w", err)
 	}
 
-	for address, extensions := range lifted {
-		carried, ok := extensions.(map[string]any)
-		if !ok {
-			if requireEveryAddress {
-				return fmt.Errorf("%w: invalid sidecar entry at %s", ErrOpaqueDataDetached, address)
-			}
-
-			continue
-		}
-
-		target := resolve(document, address)
+	for address, carried := range lifted {
+		target := resolve(document.Members, address)
 		if target == nil {
 			if requireEveryAddress {
 				return fmt.Errorf("%w: %s no longer resolves", ErrOpaqueDataDetached, address)
@@ -195,17 +214,28 @@ func restoreScopedMembers(members map[string]json.RawMessage, lifted map[string]
 		}
 
 		for name, value := range carried {
-			if _, collision := target[name]; collision && requireEveryAddress {
-				if address != "document/sref" || (name != "version" && name != "unit_registry") {
-					return fmt.Errorf("%w: %s member %s is now understood", ErrOpaqueDataDetached, address, name)
-				}
+			if !requireEveryAddress && !isExtensionName(name) {
+				return fmt.Errorf("%w: invalid scoped extension %q at %s", ErrInvalidDocument, name, address)
 			}
 
-			target[name] = value
+			versionHeader := address == "document/sref" && (name == "version" || name == "unit_registry")
+			if _, collision := target[name]; collision && requireEveryAddress && !versionHeader {
+				return fmt.Errorf("%w: %s member %s is now understood", ErrOpaqueDataDetached, address, name)
+			}
+
+			encoded, err := json.Marshal(value)
+			if err != nil {
+				return fmt.Errorf("encode scoped member %q: %w", name, err)
+			}
+
+			target[name], err = jsonvalue.Decode(bytes.NewReader(encoded), jsonvalue.ExactNumbers)
+			if err != nil {
+				return fmt.Errorf("decode scoped member %q: %w", name, err)
+			}
 		}
 	}
 
-	rebuilt, err := json.Marshal(document)
+	rebuilt, err := json.Marshal(document.Native())
 	if err != nil {
 		return fmt.Errorf("encode document after extension restore: %w", err)
 	}
@@ -222,7 +252,7 @@ func restoreScopedMembers(members map[string]json.RawMessage, lifted map[string]
 
 // resolve finds the object an address names, or nil when the recipe no longer
 // contains it.
-func resolve(document map[string]any, address string) map[string]any {
+func resolve(document jsonvalue.Object, address string) jsonvalue.Object {
 	parts := strings.Split(address, "/")
 
 	current := anchor(document, parts[0])
@@ -231,16 +261,18 @@ func resolve(document map[string]any, address string) map[string]any {
 			continue
 		}
 
-		switch holder := current.(type) {
-		case map[string]any:
+		switch {
+		case current.IsObject():
+			holder := current.Members
 			current = holder[part]
-		case []any:
+		case current.IsArray():
+			holder := current.Elements
 			if reference, ingredientUse := strings.CutPrefix(part, "ingredient:"); ingredientUse {
 				current = nil
 
 				for _, item := range holder {
-					if object, ok := item.(map[string]any); ok && object["ingredient_ref"] == reference {
-						current = object
+					if object, ok := item.AsObject(); ok && object["ingredient_ref"].IsString(reference) {
+						current = item
 						break
 					}
 				}
@@ -252,8 +284,8 @@ func resolve(document map[string]any, address string) map[string]any {
 				continue
 			}
 
-			var index int
-			if _, err := fmt.Sscanf(part, "%d", &index); err != nil || index < 0 || index >= len(holder) {
+			index, err := strconv.Atoi(part)
+			if err != nil || index < 0 || index >= len(holder) {
 				return nil
 			}
 
@@ -263,7 +295,7 @@ func resolve(document map[string]any, address string) map[string]any {
 		}
 	}
 
-	object, ok := current.(map[string]any)
+	object, ok := current.AsObject()
 	if !ok {
 		return nil
 	}
@@ -273,9 +305,9 @@ func resolve(document map[string]any, address string) map[string]any {
 
 // anchor finds the object an address's first segment names, which is either an
 // identified object anywhere in the recipe or a top-level member.
-func anchor(document map[string]any, head string) any {
+func anchor(document jsonvalue.Object, head string) *jsonvalue.Value {
 	if head == "document" {
-		return document
+		return jsonvalue.FromObject(document)
 	}
 
 	prefix, id, identified := strings.Cut(head, ":")
@@ -283,15 +315,15 @@ func anchor(document map[string]any, head string) any {
 		return document[head]
 	}
 
-	var found any
+	var found *jsonvalue.Value
 
-	walk(document, func(object map[string]any, member string) {
+	walk(document, "document", func(object jsonvalue.Object, member string) {
 		if found != nil {
 			return
 		}
 
-		if identifiedCollections[member] == prefix && object["id"] == id {
-			found = object
+		if identifiedCollections[member] == prefix && object["id"].IsString(id) {
+			found = jsonvalue.FromObject(object)
 		}
 	})
 
@@ -300,27 +332,22 @@ func anchor(document map[string]any, head string) any {
 
 // walk visits every object in the recipe together with the member name of the
 // collection it came from.
-func walk(value any, visit func(map[string]any, string)) {
-	switch holder := value.(type) {
-	case map[string]any:
-		for name, child := range holder {
-			if list, ok := child.([]any); ok {
-				for _, item := range list {
-					if object, ok := item.(map[string]any); ok {
-						visit(object, name)
-					}
-
-					walk(item, visit)
-				}
-
-				continue
-			}
-
-			walk(child, visit)
+func walk(holder jsonvalue.Object, context string, visit func(jsonvalue.Object, string)) {
+	for name, child := range holder {
+		if !knownObjectMembers[context][name] || name == StandardExtensionsMember {
+			continue
 		}
-	case []any:
-		for _, item := range holder {
-			walk(item, visit)
+
+		switch {
+		case child.IsObject():
+			walk(child.Members, childContext(context, name), visit)
+		case child.IsArray():
+			for _, entry := range child.Elements {
+				if object, ok := entry.AsObject(); ok {
+					visit(object, name)
+					walk(object, collectionContext(name), visit)
+				}
+			}
 		}
 	}
 }

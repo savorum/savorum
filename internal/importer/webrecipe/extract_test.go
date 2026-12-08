@@ -417,17 +417,20 @@ func TestHowToStepWithNullTextDoesNotCrash(t *testing.T) {
 }
 
 func TestHowToStepItemListElementRetainsDirectionsAndTips(t *testing.T) {
-	body := `{"@type":"Recipe","name":"Detailed","recipeIngredient":["flour"],
-		"recipeInstructions":[{"@type":"HowToStep","name":"Shape",
-		"itemListElement":[{"@type":"HowToDirection","text":"Roll it thin."},
-		{"@type":"HowToTip","text":"Chill it first if it tears."}]}]}`
+	body := `{"@graph":[{"@type":"Recipe","name":"Detailed","recipeIngredient":["flour"],
+ "recipeInstructions":[{"@type":"HowToStep","name":"Shape","itemListElement":[
+ {"@type":"ListItem","position":"2","item":{"@id":"#roll"}},
+ {"@type":"ListItem","position":"1","item":{"@type":"HowToDirection","text":"Flour the board."}},
+ {"@type":"ListItem","position":"3","item":{"@id":"#tip"}}]}]},
+ {"@id":"#roll","@type":"HowToDirection","text":"Roll it thin."},
+ {"@id":"#tip","@type":"HowToTip","text":"Chill it first if it tears."}]}`
 
 	steps := allSteps(mustExtract(t, body, "").Sections)
 	if len(steps) != 1 {
 		t.Fatalf("steps = %#v", steps)
 	}
 
-	if len(steps[0].Directions) != 1 || steps[0].Directions[0] != "Roll it thin." {
+	if !slices.Equal(steps[0].Directions, []string{"Flour the board.", "Roll it thin."}) {
 		t.Fatalf("directions = %#v", steps[0].Directions)
 	}
 
@@ -512,6 +515,7 @@ func TestYieldInEveryShape(t *testing.T) {
 	for name, fixture := range map[string]struct{ json, want string }{
 		"string":            {`"6 servings"`, "6 servings"},
 		"number":            {`12`, "12"},
+		"exponent":          {`1.5e2`, "150"},
 		"list":              {`["12","12 rolls"]`, "12 rolls"},
 		"list with a verb":  {`["8","serves 8"]`, "serves 8"},
 		"quantitativeValue": {`{"@type":"QuantitativeValue","value":6,"unitText":"servings"}`, "6 servings"},
@@ -1205,5 +1209,46 @@ func TestMicrodataReadsIngredientLinesWrittenAsDivisions(t *testing.T) {
 	result := mustExtract(t, body, "https://example.test/x")
 	if len(allIngredients(result.IngredientGroups)) != 3 || len(allSteps(result.Sections)) != 2 {
 		t.Fatalf("recipe = %+v", result)
+	}
+}
+
+func TestMicrodataRecoversDisplayedInstructionsFromMalformedList(t *testing.T) {
+	body := `<div itemscope itemtype="https://schema.org/Recipe"><h1 itemprop="name">Soup</h1><p itemprop="recipeIngredient">Water</p><p itemprop="recipeInstructions" content='["broken'>Bring to a boil.</p></div>`
+
+	steps := allSteps(mustExtract(t, body, "").Sections)
+	if len(steps) != 1 || steps[0].Text != "Bring to a boil." {
+		t.Fatalf("steps = %+v", steps)
+	}
+}
+
+func TestReferencedRecipeContentKeepsAuthoredOrder(t *testing.T) {
+	body := `{"@graph":[{"@type":"Recipe","name":"Soup","author":{"@value":"Ann"},"recipeYield":{"@id":"#yield"},"recipeIngredient":{"@list":[{"@id":"#salt"},{"@value":"Water"}]},"recipeInstructions":[{"@type":"HowToSection","name":"Stock","itemListElement":{"@id":"#boil"}},{"@type":"CreativeWork","text":"Serve."}],"image":{"@type":"ImageObject","contentUrl":"photos/soup.jpg","creator":[null,{"name":"Ann"},{"name":"Jo"}]}},{"@id":"#salt","name":"Salt"},{"@id":"#yield","@type":"QuantitativeValue","value":2,"unitText":"bowls"},{"@id":"#boil","@type":"HowToStep","text":"Boil."}]}`
+	r := mustExtract(t, body, "https://example.test/soup")
+
+	rows := allIngredients(r.IngredientGroups)
+	if len(rows) != 2 || rows[0] != "Salt" || rows[1] != "Water" {
+		t.Fatalf("ingredients = %+v", rows)
+	}
+
+	steps := allSteps(r.Sections)
+	if len(steps) != 2 || steps[0].Text != "Boil." || steps[1].Text != "Serve." {
+		t.Fatalf("steps = %+v", steps)
+	}
+
+	if len(r.Authors) != 1 || r.Authors[0].Name != "Ann" || len(r.Yields) != 1 || r.Yields[0].Text != "2 bowls" {
+		t.Fatalf("authors=%+v yields=%+v", r.Authors, r.Yields)
+	}
+
+	if !slices.Equal(r.Images, []string{"https://example.test/photos/soup.jpg"}) || r.ImageProvenance[r.Images[0]].Creator != "Ann, Jo" {
+		t.Fatalf("images=%+v credits=%+v", r.Images, r.ImageProvenance)
+	}
+}
+
+func TestCyclicInstructionReferencesReturnExtractionLimit(t *testing.T) {
+	body := `{"@graph":[{"@type":"Recipe","name":"Soup","recipeInstructions":{"@id":"#method"}},{"@id":"#method","@type":"HowToSection","itemListElement":{"@id":"#method"}}]}`
+
+	_, err := Extract(Load([]byte(body), "application/ld+json", "https://example.test/soup"))
+	if CodeOf(err) != ExtractionLimited {
+		t.Fatalf("cycle error = %v", err)
 	}
 }

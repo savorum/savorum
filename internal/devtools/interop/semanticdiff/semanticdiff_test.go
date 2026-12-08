@@ -446,3 +446,18 @@ func TestLostReportsAListThatGotShorter(t *testing.T) {
 		t.Fatal("discarded notes were not reported as a loss")
 	}
 }
+
+func TestOpaqueKeysCannotAliasNestedPaths(t *testing.T) {
+	left, right := testfixture.Document(), testfixture.Document()
+	for _, pair := range [][2]any{
+		{map[string]any{"a.b": "kept"}, map[string]any{"a": map[string]any{"b": "kept"}}},
+		{map[string]any{"a[0]": "kept"}, map[string]any{"a": []any{"kept"}}},
+	} {
+		left.Extensions = map[string]any{"x-org.example.data": pair[0]}
+
+		right.Extensions = map[string]any{"x-org.example.data": pair[1]}
+		if semanticdiff.Equal(left, right) {
+			t.Fatalf("different extension trees compared equal: %v %v", pair[0], pair[1])
+		}
+	}
+}

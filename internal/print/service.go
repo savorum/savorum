@@ -154,16 +154,12 @@ func (s *Service) Render(ctx context.Context, request Request) (Artifact, error)
 		return Artifact{}, err
 	}
 
-	source := resolvedSourceIdentity(request.Source, snapshots)
+	identity, book := request.Source.Metadata()
+	source := resolvedSourceIdentity(identity, snapshots)
 
 	scope := s.requestScope(ctx)
 
 	signature := renderSignature(s.renderer.Version(), scope, source, options, snapshots)
-
-	var book *PrintBook
-	if bs, ok := request.Source.(bookPrintSource); ok {
-		book = bs.BookMeta()
-	}
 
 	return s.renderJob(callerContext, ctx, renderRequest{
 		signature: signature,
@@ -589,14 +585,10 @@ func hashSignature(version string, payload any) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func resolvedSourceIdentity(source PrintSource, snapshots []RecipeSnapshot) SourceIdentity {
-	identity := SourceIdentity{Kind: "custom", Title: strings.TrimSpace(source.Title())}
-	if identified, ok := source.(identifiedPrintSource); ok {
-		identity = identified.Identity()
-		identity.Kind = strings.TrimSpace(identity.Kind)
-		identity.ID = strings.TrimSpace(identity.ID)
-		identity.Title = strings.TrimSpace(identity.Title)
-	}
+func resolvedSourceIdentity(identity SourceIdentity, snapshots []RecipeSnapshot) SourceIdentity {
+	identity.Kind = strings.TrimSpace(identity.Kind)
+	identity.ID = strings.TrimSpace(identity.ID)
+	identity.Title = strings.TrimSpace(identity.Title)
 
 	if identity.Kind == "" {
 		identity.Kind = "custom"

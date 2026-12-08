@@ -31,16 +31,11 @@ func (s *Service) ApplyReview(ctx context.Context, input ShoppingApplyInput) (Sh
 		return ShoppingList{}, fmt.Errorf("encode shopping confirmation: %w", err)
 	}
 
-	digest := sha256.Sum256(data)
+	sum := sha256.Sum256(data)
+	digest := hex.EncodeToString(sum[:])
 
 	replay := func() (ShoppingList, bool, error) {
-		if reader, ok := s.store.(interface {
-			ReplayShopping(context.Context, string, string, string) (ShoppingList, bool, error)
-		}); ok {
-			return reader.ReplayShopping(ctx, selectedList(ctx), input.ID, hex.EncodeToString(digest[:]))
-		}
-
-		return ShoppingList{}, false, nil
+		return s.store.ReplayShopping(ctx, selectedList(ctx), input.ID, digest)
 	}
 	if value, found, err := replay(); found || err != nil {
 		return value, err
@@ -55,7 +50,7 @@ func (s *Service) ApplyReview(ctx context.Context, input ShoppingApplyInput) (Sh
 		return ShoppingList{}, err
 	}
 
-	return s.store.EditShoppingList(ctx, selectedList(ctx), Edit{OperationID: input.ID, Digest: hex.EncodeToString(digest[:]), Role: access.Editor, Activity: ActivityReview, MealPins: mealPins(review.Requirements), MealRevisions: review.mealRevisions, Mutate: func(list *ShoppingList) error {
+	return s.store.EditShoppingList(ctx, selectedList(ctx), Edit{OperationID: input.ID, Digest: digest, Role: access.Editor, Activity: ActivityReview, MealPins: mealPins(review.Requirements), MealRevisions: review.mealRevisions, Mutate: func(list *ShoppingList) error {
 		if input.Token != review.Token || list.Revision != review.Revision {
 			return ErrConflict
 		}

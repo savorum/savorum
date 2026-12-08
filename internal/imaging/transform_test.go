@@ -167,7 +167,9 @@ func TestReduceMatchesOrientingTheWholeImageFirst(t *testing.T) {
 			image.Rect(2, 2, width-2, height-4),
 		} {
 			for _, factor := range []int{1, 2} {
-				crop, ok := whole.(croppable)
+				crop, ok := whole.(interface {
+					SubImage(image.Rectangle) image.Image
+				})
 				if !ok {
 					t.Fatalf("orientation %d produced an image that cannot be cropped", orientation)
 				}
@@ -189,5 +191,16 @@ func TestReduceMatchesOrientingTheWholeImageFirst(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+func TestReduceAveragesHighDepthPixelsBeforeQuantizing(t *testing.T) {
+	source := image.NewNRGBA64(image.Rect(10, 20, 12, 21))
+	source.SetNRGBA64(10, 20, color.NRGBA64{R: 255, A: 65535})
+	source.SetNRGBA64(11, 20, color.NRGBA64{R: 257, A: 65535})
+
+	got := Reduce(Decoded{Image: struct{ image.Image }{source}}, image.Rect(0, 0, 2, 1), 1, 1)
+	if pixel := nrgbaAt(t, got, 0); pixel.R != 1 || pixel.A != 255 {
+		t.Fatalf("averaged pixel = %+v", pixel)
 	}
 }

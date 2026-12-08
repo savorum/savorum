@@ -59,9 +59,9 @@ func TestSocialPostUsesAuthorCommentThatHoldsTheRecipe(t *testing.T) {
 
 	item := batch.Recipes[0]
 
-	source, _ := item.ImporterMetadata["source_text"].(string)
+	source := item.ReviewSource.Text
 	if !slices.Contains(diagnosticCodes(item), "social-comment") || strings.Contains(source, "cream") {
-		t.Fatalf("recipe came from another commenter: %v %q", diagnosticCodes(item), item.ImporterMetadata["source_text"])
+		t.Fatalf("recipe came from another commenter: %v %q", diagnosticCodes(item), item.ReviewSource.Text)
 	}
 
 	if item.SourceKey != "https://social.example/cook/posts/garlic-soup/123456789/" {

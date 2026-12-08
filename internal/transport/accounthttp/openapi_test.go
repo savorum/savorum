@@ -9,14 +9,8 @@ import (
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 )
 
-type openAPIRouteStore struct {
-	unexpectedRepository
-	unexpectedPasskeyRepository
-	unexpectedProvisioningRepository
-}
-
 func TestEveryAccountRouteHasAnOpenAPIContract(t *testing.T) {
-	handler := New(openAPIRouteStore{}, Options{}, http.NotFoundHandler())
+	handler := New(unexpectedRepository{}, Options{}, http.NotFoundHandler())
 	api := humago.New(http.NewServeMux(), huma.DefaultConfig("test", "1"))
 	RegisterOpenAPI(api)
 

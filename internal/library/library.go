@@ -361,6 +361,17 @@ func (e *BookPurgeError) Unwrap() error {
 
 // Repository persists recipe aggregates and their immutable revision history.
 type Repository interface {
+	// TranslationMembers returns every active recipe that declares a
+	// relationship by recipe ID or is named by one.
+	TranslationMembers(ctx context.Context) ([]TranslationMember, error)
+	ReviseMany(ctx context.Context, commands []RevisionCommand) ([]Entry, error)
+	ListPendingPhotographs(ctx context.Context, after EntryID, limit int) ([]PendingPhotographs, error)
+	MergeEntries(context.Context, MergeMutation) (Entry, error)
+	GetSourceImportBaseline(context.Context, EntryID) (SourceImportBaseline, error)
+	// ListRevisionDocuments reads a history page from one snapshot and reports ErrNotFound for a missing entry.
+	ListRevisionDocuments(ctx context.Context, id EntryID, options RevisionListOptions) ([]Revision, error)
+	ListImportEvents(context.Context, EntryID, RevisionListOptions) ([]ImportEvent, error)
+	FindRecipeAuthors(context.Context, string, int) (AuthorCandidates, error)
 	Create(ctx context.Context, entry Entry, metadata RevisionMetadata) error
 	Get(ctx context.Context, id EntryID, state State) (Entry, error)
 	// FindByDocumentID reports the entry already carrying a portable recipe
@@ -377,19 +388,8 @@ type Repository interface {
 	ListReferences(ctx context.Context, state State) ([]RecipeReference, error)
 	Revise(ctx context.Context, command RevisionCommand) (Entry, error)
 	GetRevision(ctx context.Context, id EntryID, revision uint64) (Revision, error)
-	ListRevisions(ctx context.Context, id EntryID, options RevisionListOptions) ([]RevisionSummary, error)
 	Purge(ctx context.Context, id EntryID, expectedRevision uint64, orphanedAt time.Time) error
 	PurgeMany(ctx context.Context, recipes []PurgeTarget, books []BookPurgeTarget, orphanedAt time.Time) error
-}
-
-// RevisionDocumentRepository reads full revision rows so history can derive a
-// page of summaries and what each change touched from one snapshot. Listing
-// history does not need the documents, which is why this is separate from
-// Repository: a store that cannot supply them returns history without change
-// summaries rather than failing. An empty page for a missing entry reports
-// ErrNotFound.
-type RevisionDocumentRepository interface {
-	ListRevisionDocuments(ctx context.Context, id EntryID, options RevisionListOptions) ([]Revision, error)
 }
 
 // OrganizationRepository persists application-owned organization separately
@@ -431,16 +431,11 @@ type OrganizationRepository interface {
 // to any provenance-bearing imported baseline; the most recent date is always
 // read from actual records rather than an imported aggregate.
 type CookingRepository interface {
+	SetImportedCookCountBaseline(ctx context.Context, recipeID, userID string, baseline ImportedCookCountBaseline) error
 	ListCookings(ctx context.Context, recipeID, userID string, options CookingListOptions) (CookingHistory, error)
 	RecordCooking(ctx context.Context, recipeID, userID string, record CookingRecord) (CookingRecord, error)
 	ReplaceCooking(ctx context.Context, recipeID, userID string, record CookingRecord) (CookingRecord, error)
 	DeleteCooking(ctx context.Context, recipeID, userID, cookingID string) error
-}
-
-// ImportMetadataRepository persists library facts supplied by another system.
-// It is intentionally separate from portable recipe persistence.
-type ImportMetadataRepository interface {
-	SetImportedCookCountBaseline(ctx context.Context, recipeID, userID string, baseline ImportedCookCountBaseline) error
 }
 
 // Persistence is the complete storage contract required by the library

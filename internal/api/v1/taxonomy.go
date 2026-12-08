@@ -86,7 +86,7 @@ type (
 	facetsOutput itemsEnvelope[Facet]
 )
 
-func registerTaxonomy(api huma.API, service OrganizationService) {
+func registerTaxonomy(api *retryAPI, service *library.Service) {
 	registerTaxonomyResource(api, taxonomyResource[TagInput, library.Tag, Tag]{
 		name: "tag", label: "Tags", decode: toTag, encode: fromTag,
 		identity: func(v library.Tag) (string, uint64) { return v.ID, v.Revision },
@@ -121,7 +121,7 @@ func registerTaxonomy(api huma.API, service OrganizationService) {
 	})
 }
 
-func registerTaxonomyResource[I, D, O any](api huma.API, resource taxonomyResource[I, D, O]) {
+func registerTaxonomyResource[I, D, O any](api *retryAPI, resource taxonomyResource[I, D, O]) {
 	operation := func(verb, method, suffix, summary string, status int, errors ...int) huma.Operation {
 		scope := routecatalog.ScopeLibraryWrite
 		if method == http.MethodGet {
@@ -131,7 +131,7 @@ func registerTaxonomyResource[I, D, O any](api huma.API, resource taxonomyResour
 		return huma.Operation{OperationID: verb + "-" + resource.name, Metadata: routecatalog.ScopeOperation(scope), Method: method, Path: "/api/v1/" + resource.name + "s" + suffix, Summary: summary + " a " + resource.name, Tags: []string{resource.label}, DefaultStatus: status, Errors: errors}
 	}
 	huma.Register(api, operation("create", http.MethodPost, "", "Create", 201, 404, 409, 422), func(ctx context.Context, input *bodyEnvelope[I]) (*locatedOutput[O], error) {
-		value, err := retryCreate(ctx, api, "create-"+resource.name, input, func(work context.Context) (D, error) { return resource.create(work, resource.decode(input.Body)) }, resource.get)
+		value, err := retryCreate(ctx, api, "create-"+resource.name, "", input, func(work context.Context) (D, error) { return resource.create(work, resource.decode(input.Body)) }, resource.get)
 		if err != nil {
 			return nil, mapOrganizationError(err, resource.name)
 		}

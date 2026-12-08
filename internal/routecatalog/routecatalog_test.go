@@ -136,3 +136,14 @@ func TestTokenScopeAdmits(t *testing.T) {
 		}
 	}
 }
+
+func TestRegistrationRejectsMalformedRole(t *testing.T) {
+	mux := New()
+	defer func() {
+		if recover() == nil || len(mux.Routes()) != 0 {
+			t.Fatal("registered a route with malformed role metadata")
+		}
+	}()
+
+	mux.RegisterOperation(&huma.Operation{Method: http.MethodDelete, Path: "/restricted", Metadata: map[string]any{roleKey: "admin"}}, func(http.ResponseWriter, *http.Request) {})
+}

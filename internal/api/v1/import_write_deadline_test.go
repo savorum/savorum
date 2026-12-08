@@ -17,19 +17,22 @@ import (
 )
 
 type slowPreviewCommit struct {
-	ExchangeService
 	hold time.Duration
 }
 
-func (s slowPreviewCommit) CommitPreview(context.Context, string, []string, library.DuplicatePolicy) (exchange.ImportCommitResult, error) {
+func (s slowPreviewCommit) CommitPreviewWithOptions(context.Context, string, []string, library.DuplicatePolicy, exchange.PreviewCommitOptions) (exchange.ImportCommitResult, error) {
 	time.Sleep(s.hold)
 
 	return exchange.ImportCommitResult{}, nil
 }
 
+func (slowPreviewCommit) ReconcilePreviewWithOptions(context.Context, string, []exchange.PreviewResolution, exchange.PreviewCommitOptions) (exchange.ImportCommitResult, error) {
+	panic("unexpected reconciliation")
+}
+
 func TestImportPreviewCommitAnswersAfterTheServerWriteTimeout(t *testing.T) {
 	mux := http.NewServeMux()
-	registerPreview(humago.New(mux, huma.DefaultConfig("test", "1")), slowPreviewCommit{hold: 300 * time.Millisecond})
+	registerPreviewCommit(humago.New(mux, huma.DefaultConfig("test", "1")), slowPreviewCommit{hold: 300 * time.Millisecond})
 
 	listener, err := (&net.ListenConfig{}).Listen(access.SystemContext(t.Context()), "tcp", "127.0.0.1:0")
 	if err != nil {

@@ -138,13 +138,14 @@ type writeValidation struct {
 	imageReferences       []imageReference
 	assetIDs              map[string]struct{}
 	assertionIDs          map[string]struct{}
+	variantIDs            map[string]struct{}
 }
 
 func (v *writeValidation) identities() map[string]map[string]struct{} {
 	return map[string]map[string]struct{}{
 		"section": v.ingredientSectionIDs, "instructions": v.instructionSectionIDs,
 		"ingredient": v.ingredientIDs, "step": v.stepIDs, "asset": v.assetIDs,
-		"timing": v.assertionIDs,
+		"timing": v.assertionIDs, "variant": v.variantIDs,
 	}
 }
 
@@ -209,7 +210,7 @@ func (v *writeValidation) metadata(document Document) {
 	}
 
 	collector.nutrition(document.Nutrition, units)
-	collector.claims(document)
+	v.variantIDs = collector.claims(document)
 
 	if document.Times != nil {
 		if document.Times.Prep == nil && document.Times.Cook == nil && document.Times.Additional == nil && document.Times.Total == nil && len(document.Times.Assertions) == 0 {
@@ -1505,8 +1506,8 @@ func (c *violationCollector) nutrient(path string, nutrient Nutrient) {
 	}
 }
 
-func (c *violationCollector) claims(document Document) {
-	variants := make(map[string]bool, len(document.Variants))
+func (c *violationCollector) claims(document Document) map[string]struct{} {
+	variants := make(map[string]struct{}, len(document.Variants))
 	for index, variant := range document.Variants {
 		if variant.ID == "" {
 			continue
@@ -1515,15 +1516,15 @@ func (c *violationCollector) claims(document Document) {
 		path := fmt.Sprintf("variants[%d].id", index)
 		c.portableID(path, variant.ID)
 
-		if variants[variant.ID] {
+		if _, exists := variants[variant.ID]; exists {
 			c.add(path, "variant.id_duplicate", "variant IDs must be unique")
 		}
 
-		variants[variant.ID] = true
+		variants[variant.ID] = struct{}{}
 	}
 
 	scope := func(path, reference string) {
-		if reference != "" && !variants[reference] {
+		if _, exists := variants[reference]; reference != "" && !exists {
 			c.add(path+".variant_ref", "reference.dangling", "variant reference does not resolve")
 		}
 	}
@@ -1566,4 +1567,6 @@ func (c *violationCollector) claims(document Document) {
 
 		scope(path, declaration.VariantRef)
 	}
+
+	return variants
 }

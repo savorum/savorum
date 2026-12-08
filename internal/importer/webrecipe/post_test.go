@@ -6,6 +6,8 @@ import (
 	"html"
 	"strings"
 	"testing"
+
+	"github.com/savorum/savorum/internal/jsonvalue"
 )
 
 func TestPostReadsBoundedObjectInsideLargeScript(t *testing.T) {
@@ -46,14 +48,14 @@ func TestIdentifiedJSONObjectsKeepBounds(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	if err := visitIdentifiedJSONObjects(ctx, newWorkBudget(ctx), `{}`, nil, func(map[string]any) { t.Fatal("visited cancelled input") }); !errors.Is(err, context.Canceled) {
+	if err := visitIdentifiedJSONObjects(ctx, newWorkBudget(ctx), `{}`, nil, func(jsonvalue.Object) { t.Fatal("visited cancelled input") }); !errors.Is(err, context.Canceled) {
 		t.Fatalf("cancellation: %v", err)
 	}
 
 	budget := newWorkBudget(t.Context())
 
 	budget.remaining = 20
-	if err := visitIdentifiedJSONObjects(t.Context(), budget, `{"unused":"`+strings.Repeat("x", 30)+`"}`, nil, func(map[string]any) {}); !errors.Is(err, errExtractionLimited) {
+	if err := visitIdentifiedJSONObjects(t.Context(), budget, `{"unused":"`+strings.Repeat("x", 30)+`"}`, nil, func(jsonvalue.Object) {}); !errors.Is(err, errExtractionLimited) {
 		t.Fatalf("scan work: %v", err)
 	}
 }
@@ -164,13 +166,13 @@ func TestPostLocaleRequiresExplicitEvidence(t *testing.T) {
 
 func TestPostRejectsOversizedAuthoredText(t *testing.T) {
 	post := &Post{}
-	post.readIdentifiedCaption(map[string]any{"id": "recipe123", "contents": []any{map[string]any{"desc": strings.Repeat("a", 256<<10)}, map[string]any{"desc": "b"}}}, []string{"recipe123"})
+	post.readIdentifiedCaption(jsonvalue.Object{"id": jsonvalue.FromString("recipe123"), "contents": jsonvalue.FromArray([]*jsonvalue.Value{jsonvalue.FromObject(jsonvalue.Object{"desc": jsonvalue.FromString(strings.Repeat("a", 256<<10))}), jsonvalue.FromObject(jsonvalue.Object{"desc": jsonvalue.FromString("b")})})}, []string{"recipe123"})
 
 	if post.AuthoredText != "" {
 		t.Fatal("oversized paragraphs retained")
 	}
 
-	post.readObject(map[string]any{"@type": "VideoObject", "description": strings.Repeat("a", (256<<10)+1)}, "", nil)
+	post.readObject(jsonvalue.Object{"@type": jsonvalue.FromString("VideoObject"), "description": jsonvalue.FromString(strings.Repeat("a", (256<<10)+1))}, "", nil)
 
 	if post.AuthoredText != "" {
 		t.Fatal("oversized structured caption retained")
@@ -200,7 +202,7 @@ func TestPostThumbnailsBelongToRequestedVideo(t *testing.T) {
 }
 
 func TestPostChoosesLargestPublishedThumbnail(t *testing.T) {
-	body := `<script>var page={"videoId":"recipe123","shortDescription":"Caption","thumbnail":{"thumbnails":[{"url":"https://example.com/small.jpg","width":120,"height":90},{"url":"https://example.com/large.jpg","width":640,"height":480}]}};</script>`
+	body := `<script>var page={"videoId":"recipe123","shortDescription":"Caption","thumbnail":{"thumbnails":[{"url":"https://example.com/small.jpg","width":120,"height":90},{"url":"https://example.com/large.jpg","width":640,"height":480},{"url":"unusable","width":1000,"height":1000}]}};</script>`
 
 	post, err := ExtractPostContext(context.Background(), Load([]byte(body), "text/html", "https://example.com/watch?v=recipe123"))
 	if err != nil || len(post.Images) != 1 || post.Images[0] != "https://example.com/large.jpg" {
@@ -266,5 +268,14 @@ func TestMetadataCaptionRequiresMatchingDescription(t *testing.T) {
 		if got := metadataCaption(test.title, test.description); got != test.want {
 			t.Errorf("caption from %q and %q = %q, want %q", test.title, test.description, got, test.want)
 		}
+	}
+}
+
+func TestPostRetainsReadableParagraphsFromIdentifiedPost(t *testing.T) {
+	body := `<script type="application/json">{"post":{"id":"recipe123","contents":[{"desc":"Rice"},{"sticker":"rice bowl"},"Simmer."]}}</script>`
+
+	post, err := ExtractPostContext(t.Context(), Load([]byte(body), "text/html", "https://video.example/post/recipe123"))
+	if err != nil || post == nil || post.AuthoredText != "Rice\nSimmer." {
+		t.Fatalf("post=%+v, err=%v", post, err)
 	}
 }

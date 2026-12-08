@@ -28,6 +28,8 @@ func DefaultRegistryWithSREFLimits(packageLimits sref.Limits, bundleLimits bundl
 	return defaultRegistry(srefAdapter{packageLimits: packageLimits, bundleLimits: bundleLimits})
 }
 
+func (adapter srefAdapter) AvailableFormat() (Format, bool) { return adapter.Format(), true }
+
 func (srefAdapter) Format() Format {
 	return Format{InputKinds: []string{"file"}, MediaTypes: []string{"application/json", "application/zip"}, ID: "sref", Name: "SREF", Version: sref.Version, Extensions: []string{".json", ".sref", bundle.Extension}, Capabilities: Capabilities{
 		Collection: true, Images: true, StructuredIngredients: true, StructuredInstructions: true, SourceIdentity: true,
@@ -40,10 +42,12 @@ func (adapter srefAdapter) Probe(_ context.Context, input Input) ProbeResult {
 	}
 
 	if kind := probeSREFArchive(input.Data); kind != "" {
-		return ProbeResult{Confidence: ConfidenceExact, Reason: kind + " manifest"}
+		return ProbeResult{Confidence: ConfidenceExact, chargesInput: true, Reason: kind + " manifest"}
 	}
 
-	return ProbeResult{Confidence: extensionConfidence(adapter.Format(), input.Name), Reason: "filename extension"}
+	ext := strings.ToLower(filepath.Ext(input.Name))
+
+	return ProbeResult{chargesInput: ext == ".sref" || ext == bundle.Extension, Confidence: extensionConfidence(adapter.Format(), input.Name), Reason: "filename extension"}
 }
 
 func (adapter srefAdapter) Import(ctx context.Context, input Input, options Options) (ImportBatch, error) {

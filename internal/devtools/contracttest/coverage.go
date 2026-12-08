@@ -3,6 +3,7 @@ package contracttest
 import (
 	"bufio"
 	"fmt"
+	"net/http"
 	"os"
 	"slices"
 	"strings"
@@ -35,7 +36,7 @@ func record(operation Operation, status int) {
 }
 
 // Uncovered lists the operations that never produced a validated success or
-// redirect response in the recorded runs.
+// redirect response, or the declared 405 for a HEAD operation that refuses access.
 func (c *Contract) Uncovered(path string) ([]Operation, error) {
 	file, err := os.Open(path) //nolint:gosec // The path is the recorded-coverage file the caller names.
 	if err != nil {
@@ -45,12 +46,22 @@ func (c *Contract) Uncovered(path string) ([]Operation, error) {
 	defer file.Close()
 
 	succeeded := map[Operation]bool{}
+	refused := map[Operation]bool{}
 
 	scanner := bufio.NewScanner(file)
 	for scanner.Scan() {
 		fields := strings.Fields(scanner.Text())
-		if len(fields) == 3 && (strings.HasPrefix(fields[2], "2") || strings.HasPrefix(fields[2], "3")) {
-			succeeded[Operation{Method: fields[0], Path: fields[1]}] = true
+		if len(fields) != 3 {
+			continue
+		}
+
+		operation := Operation{Method: fields[0], Path: fields[1]}
+		if strings.HasPrefix(fields[2], "2") || strings.HasPrefix(fields[2], "3") {
+			succeeded[operation] = true
+		}
+
+		if operation.Method == http.MethodHead && fields[2] == "405" {
+			refused[operation] = true
 		}
 	}
 
@@ -61,7 +72,7 @@ func (c *Contract) Uncovered(path string) ([]Operation, error) {
 	var missing []Operation
 
 	for _, operation := range c.Operations() {
-		if !succeeded[operation] {
+		if !succeeded[operation] && (!refused[operation] || !c.declaresRefusal(operation)) {
 			missing = append(missing, operation)
 		}
 	}
@@ -69,4 +80,18 @@ func (c *Contract) Uncovered(path string) ([]Operation, error) {
 	slices.SortFunc(missing, func(a, b Operation) int { return strings.Compare(a.Path+" "+a.Method, b.Path+" "+b.Method) })
 
 	return missing, nil
+}
+
+func (c *Contract) declaresRefusal(operation Operation) bool {
+	responses := c.Details(operation).Responses
+
+	for status := range responses {
+		if strings.HasPrefix(status, "2") || strings.HasPrefix(status, "3") {
+			return false
+		}
+	}
+
+	_, declared := responses["405"]
+
+	return declared
 }

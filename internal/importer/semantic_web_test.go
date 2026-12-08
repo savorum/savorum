@@ -52,7 +52,7 @@ func TestSemanticWebDraftUsesEditableReviewWithoutGuessedSections(t *testing.T) 
 	}
 
 	item := batch.Recipes[0]
-	if len(item.Document.IngredientSections)+len(item.Document.InstructionSections) != 0 || len(item.Document.Notes) != 1 || item.ImporterMetadata["source_text"] != item.Document.Notes[0] {
+	if len(item.Document.IngredientSections)+len(item.Document.InstructionSections) != 0 || len(item.Document.Notes) != 1 || item.ReviewSource.Text != item.Document.Notes[0] {
 		t.Fatalf("draft = %+v", item)
 	}
 

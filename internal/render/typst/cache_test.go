@@ -213,55 +213,38 @@ func TestTheCompilerCacheAcceptsTheSystemTemporaryPath(t *testing.T) {
 	}
 }
 
-type cacheEntryInfo struct {
-	os.FileInfo
-	owner *syscall.Stat_t
-	mode  os.FileMode
-}
-
-func (info cacheEntryInfo) Sys() any          { return info.owner }
-func (info cacheEntryInfo) Mode() os.FileMode { return info.mode }
-func (info cacheEntryInfo) IsDir() bool       { return info.mode.IsDir() }
-
 func TestTheCompilerCacheRequiresTrustedOwnership(t *testing.T) {
-	info, err := os.Stat(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-
 	current := uint32(os.Geteuid()) //nolint:gosec // effective user IDs fit the operating system's uid_t
 	foreign := current + 1
 
 	for name, test := range map[string]struct {
-		uid   uint32
-		mode  os.FileMode
+		stat  syscall.Stat_t
 		leaf  bool
 		valid bool
 	}{
-		"current ancestor":        {current, os.ModeDir | 0o755, false, true},
-		"root ancestor":           {0, os.ModeDir | 0o755, false, true},
-		"foreign ancestor":        {foreign, os.ModeDir | 0o700, false, false},
-		"current cache":           {current, os.ModeDir | 0o700, true, true},
-		"foreign cache":           {foreign, os.ModeDir | 0o700, true, false},
-		"root cache":              {0, os.ModeDir | 0o700, true, current == 0},
-		"root sticky ancestor":    {0, os.ModeDir | os.ModeSticky | 0o777, false, true},
-		"foreign sticky ancestor": {foreign, os.ModeDir | os.ModeSticky | 0o777, false, false},
-		"foreign child of sticky": {foreign, os.ModeDir | 0o755, false, false},
-		"current alias":           {current, os.ModeSymlink | 0o777, false, true},
-		"root alias":              {0, os.ModeSymlink | 0o777, false, true},
-		"foreign alias":           {foreign, os.ModeSymlink | 0o777, false, false},
-		"cache alias":             {current, os.ModeSymlink | 0o777, true, false},
-		"regular file":            {current, 0o600, false, false},
+		"current ancestor":        {syscall.Stat_t{Uid: current, Mode: syscall.S_IFDIR | 0o755}, false, true},
+		"root ancestor":           {syscall.Stat_t{Uid: 0, Mode: syscall.S_IFDIR | 0o755}, false, true},
+		"foreign ancestor":        {syscall.Stat_t{Uid: foreign, Mode: syscall.S_IFDIR | 0o700}, false, false},
+		"current cache":           {syscall.Stat_t{Uid: current, Mode: syscall.S_IFDIR | 0o700}, true, true},
+		"foreign cache":           {syscall.Stat_t{Uid: foreign, Mode: syscall.S_IFDIR | 0o700}, true, false},
+		"root cache":              {syscall.Stat_t{Uid: 0, Mode: syscall.S_IFDIR | 0o700}, true, current == 0},
+		"root sticky ancestor":    {syscall.Stat_t{Uid: 0, Mode: syscall.S_IFDIR | syscall.S_ISVTX | 0o777}, false, true},
+		"foreign sticky ancestor": {syscall.Stat_t{Uid: foreign, Mode: syscall.S_IFDIR | syscall.S_ISVTX | 0o777}, false, false},
+		"foreign child of sticky": {syscall.Stat_t{Uid: foreign, Mode: syscall.S_IFDIR | 0o755}, false, false},
+		"current alias":           {syscall.Stat_t{Uid: current, Mode: syscall.S_IFLNK | 0o777}, false, true},
+		"root alias":              {syscall.Stat_t{Uid: 0, Mode: syscall.S_IFLNK | 0o777}, false, true},
+		"foreign alias":           {syscall.Stat_t{Uid: foreign, Mode: syscall.S_IFLNK | 0o777}, false, false},
+		"cache alias":             {syscall.Stat_t{Uid: current, Mode: syscall.S_IFLNK | 0o777}, true, false},
+		"regular file":            {syscall.Stat_t{Uid: current, Mode: 0o600}, false, false},
 	} {
 		t.Run(name, func(t *testing.T) {
-			entry := cacheEntryInfo{FileInfo: info, owner: &syscall.Stat_t{Uid: test.uid}, mode: test.mode}
-			if err := validateCacheEntry(entry, test.leaf); (err == nil) != test.valid {
+			if err := validateCacheEntry(&test.stat, test.leaf); (err == nil) != test.valid {
 				t.Fatalf("valid = %v, want %v: %v", err == nil, test.valid, err)
 			}
 		})
 	}
 
-	if err := validateCacheEntry(cacheEntryInfo{FileInfo: info, mode: os.ModeDir | 0o700}, true); err == nil {
+	if err := validateCacheEntry(nil, true); err == nil {
 		t.Fatal("missing ownership metadata was accepted")
 	}
 }

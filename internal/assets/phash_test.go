@@ -12,7 +12,7 @@ import (
 	"github.com/savorum/savorum/internal/imaging"
 )
 
-func generateTestPattern(w, h int, frequency float64) image.Image {
+func generateTestPattern(w, h int, frequency float64) *image.RGBA {
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
 	for y := range h {
 		for x := range w {
@@ -125,10 +125,10 @@ func TestCropHashBankMatching(t *testing.T) {
 	orig := generateTestPattern(900, 1350, 2.0)
 	origBank := assets.ComputeCropHashBank(orig)
 
-	squareCrop := assets.CropImage(orig, 1.0)
+	squareCrop := orig.SubImage(assets.CenterCropRect(orig.Bounds().Dx(), orig.Bounds().Dy(), 1.0))
 	squareBank := assets.ComputeCropHashBank(squareCrop)
 
-	wideCrop := assets.CropImage(orig, 16.0/9.0)
+	wideCrop := orig.SubImage(assets.CenterCropRect(orig.Bounds().Dx(), orig.Bounds().Dy(), 16.0/9.0))
 	wideBank := assets.ComputeCropHashBank(wideCrop)
 
 	// Global distance between tall original and 16:9 crop is large without crop awareness

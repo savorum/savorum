@@ -22,11 +22,13 @@ import (
 // webRecipeAdapter adapts the web extraction pipeline to the common importer,
 // so a saved page imports through the same stages as a pasted link. It is the
 // only place that decides what Savorum keeps; extraction preserves the page.
-type webRecipeAdapter struct{ fetch PageFetcher }
+type webRecipeAdapter struct{}
 
 // PageFetcher retrieves a recipe page. The default applies the outbound policy
 // in webrecipe.Fetch; a replacement is responsible for its own.
 type PageFetcher func(ctx context.Context, rawURL string) (*webrecipe.Page, error)
+
+func (adapter webRecipeAdapter) AvailableFormat() (Format, bool) { return adapter.Format(), true }
 
 func (webRecipeAdapter) Format() Format {
 	return Format{InputKinds: []string{"file", "url"}, MediaTypes: []string{"text/html", "application/ld+json", "application/json"}, ID: "web-recipe", Name: "Recipe web page", Version: "1", Extensions: []string{".json", ".jsonld", ".html", ".htm"}, Capabilities: Capabilities{
@@ -56,9 +58,9 @@ func (adapter webRecipeAdapter) Probe(_ context.Context, input Input) ProbeResul
 	}
 }
 
-func (adapter webRecipeAdapter) Import(ctx context.Context, input Input, _ Options) (ImportBatch, error) {
+func (webRecipeAdapter) Import(ctx context.Context, input Input, options Options) (ImportBatch, error) {
 	if strings.TrimSpace(input.URL) != "" {
-		fetch := adapter.fetch
+		fetch := options.pageFetcher
 		if fetch == nil {
 			return FetchWebRecipe(ctx, input.URL)
 		}
@@ -244,7 +246,7 @@ func mapWebRecipe(source *webrecipe.Recipe, retrievedAt time.Time) ImportedRecip
 	}
 
 	if source.ReviewText != "" {
-		item.ImporterMetadata["source_text"] = source.ReviewText
+		item.ReviewSource = &ReviewSource{Text: source.ReviewText}
 	}
 
 	item.Assets = webAssets(source, document.Title)

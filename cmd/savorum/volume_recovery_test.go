@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -70,14 +69,13 @@ func TestVolumeRecoveryActsAsTheVolumeOwnerOnlyAsRoot(t *testing.T) {
 		t.Fatal("a non-root process acted as the volume owner", err, calls)
 	}
 
-	info, err := os.Stat(root)
+	uid, gid, err := fileOwner(root)
 	if err != nil {
-		t.Fatal(err)
-	}
+		if err := actAsVolumeOwner(root, 0, setter); err == nil || len(calls) != 0 {
+			t.Fatal("root recovery accepted unavailable ownership", err, calls)
+		}
 
-	uid, gid, ok := fileOwner(info)
-	if !ok {
-		t.Skip("the volume owner is unavailable on this platform")
+		return
 	}
 
 	if err := actAsVolumeOwner(root, 0, setter); err != nil {

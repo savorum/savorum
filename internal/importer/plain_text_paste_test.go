@@ -105,7 +105,7 @@ func assertPastedLines(t *testing.T, item ImportedRecipe, source string, ingredi
 		t.Fatalf("ingredients=%q; steps=%q", gotIngredients, gotSteps)
 	}
 
-	if item.ImporterMetadata["source_text"] != source {
+	if item.ReviewSource.Text != source {
 		t.Fatal("original text lost")
 	}
 

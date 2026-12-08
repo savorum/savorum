@@ -3,15 +3,14 @@ package webrecipe
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
-	"fmt"
-	"io"
 	"maps"
 	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/savorum/savorum/internal/jsonvalue"
 
 	"github.com/savorum/savorum/internal/contextio"
 
@@ -80,7 +79,7 @@ type document struct {
 	page              *Page
 	blocks            []block
 	scripts           map[*html.Node][]byte
-	byID              map[string]map[string]any
+	byID              map[string]jsonvalue.Object
 	// warnings records what was survived rather than what stopped anything.
 	warnings []Warning
 }
@@ -89,7 +88,7 @@ type document struct {
 // whole body when the fetched document was JSON-LD in its own right.
 type block struct {
 	index int
-	value any
+	value *jsonvalue.Value
 	// broken marks an unreadable block, kept so "every block was broken" can
 	// be told from "there was no structured data".
 	broken bool
@@ -99,7 +98,7 @@ type block struct {
 // own, because sites routinely ship one broken block beside a good one.
 func parse(ctx context.Context, page *Page) (*document, error) {
 	budget := newWorkBudget(ctx)
-	result := &document{budget: budget, page: page, byID: map[string]map[string]any{}}
+	result := &document{budget: budget, page: page, byID: map[string]jsonvalue.Object{}}
 	bodyBytes := bytes.TrimSpace(page.Body)
 
 	if looksLikeJSONBytes(bodyBytes, page.ContentType) {
@@ -234,7 +233,7 @@ func (d *document) warn(code, message string) {
 // node written once and referenced from elsewhere can be resolved.
 func (d *document) index() {
 	for _, item := range d.blocks {
-		walkObjects(item.value, func(object map[string]any, _ string, _ []string) {
+		walkObjects(item.value, func(object jsonvalue.Object, _ string, _ []string) {
 			if id := strings.TrimSpace(firstString(object["@id"])); id != "" {
 				if previous := d.byID[id]; previous == nil || referenceOnly(previous) && !referenceOnly(object) {
 					d.byID[id] = object
@@ -244,29 +243,37 @@ func (d *document) index() {
 	}
 }
 
-func referenceOnly(object map[string]any) bool {
+func referenceOnly(object jsonvalue.Object) bool {
 	return object["@id"] != nil && (len(object) == 1 || len(object) == 2 && object["@type"] != nil)
 }
 
 // resolve follows a bare {"@id": ...} reference to the node it names. A
 // reference that goes nowhere is returned unchanged rather than dropped: the
 // reference itself may still carry a usable name or url.
-func (d *document) resolve(value any) any {
-	object, ok := value.(map[string]any)
-	if !ok || !referenceOnly(object) {
+func (d *document) resolve(value *jsonvalue.Value) *jsonvalue.Value {
+	object, ok := value.AsObject()
+	if !ok {
 		return value
+	}
+
+	return jsonvalue.FromObject(d.resolveObject(object))
+}
+
+func (d *document) resolveObject(object jsonvalue.Object) jsonvalue.Object {
+	if !referenceOnly(object) {
+		return object
 	}
 
 	id := strings.TrimSpace(firstString(object["@id"]))
 	if id == "" {
-		return value
+		return object
 	}
 
 	if target, found := d.byID[id]; found {
 		return target
 	}
 
-	return value
+	return object
 }
 
 func (d *document) allBroken() bool {
@@ -303,7 +310,7 @@ func linkedDataType(value string) bool {
 // a script wrapped in an HTML comment or CDATA, two objects concatenated
 // without a separating comma, or trailing markup after the JSON has ended.
 // broken reports that something was there and could not be read.
-func parseJSONValues(ctx context.Context, budget *workBudget, text string) (values []any, broken bool, err error) {
+func parseJSONValues(ctx context.Context, budget *workBudget, text string) (values []*jsonvalue.Value, broken bool, err error) {
 	trimmed := strings.TrimSpace(stripScriptWrappers(text))
 	if trimmed == "" {
 		return nil, false, nil
@@ -318,9 +325,8 @@ func parseJSONValues(ctx context.Context, budget *workBudget, text string) (valu
 		return nil, true, err
 	}
 
-	var single any
-	if err := decodeJSON(ctx, trimmed, &single); err == nil {
-		return []any{single}, false, nil
+	if single, err := decodeStructuredValue(ctx, trimmed); err == nil {
+		return []*jsonvalue.Value{single}, false, nil
 	}
 
 	trimmed, err = escapeJSONWhitespace(ctx, budget, trimmed)
@@ -328,8 +334,8 @@ func parseJSONValues(ctx context.Context, budget *workBudget, text string) (valu
 		return nil, true, err
 	}
 
-	if err := decodeJSON(ctx, trimmed, &single); err == nil {
-		return []any{single}, false, nil
+	if single, err := decodeStructuredValue(ctx, trimmed); err == nil {
+		return []*jsonvalue.Value{single}, false, nil
 	}
 
 	for _, candidate := range spans {
@@ -338,8 +344,7 @@ func parseJSONValues(ctx context.Context, budget *workBudget, text string) (valu
 			return nil, true, err
 		}
 
-		var value any
-		if err := decodeJSON(ctx, candidate, &value); err == nil {
+		if value, err := decodeStructuredValue(ctx, candidate); err == nil {
 			values = append(values, value)
 		}
 	}
@@ -386,17 +391,8 @@ func escapeJSONWhitespace(ctx context.Context, budget *workBudget, text string) 
 	return escapedText.String(), nil
 }
 
-func decodeJSON(ctx context.Context, text string, target any) error {
-	decoder := json.NewDecoder(contextio.Reader(ctx, strings.NewReader(text)))
-	if err := decoder.Decode(target); err != nil {
-		return fmt.Errorf("decode JSON value: %w", err)
-	}
-
-	if err := decoder.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
-		return errors.New("trailing JSON value")
-	}
-
-	return nil
+func decodeStructuredValue(ctx context.Context, text string) (*jsonvalue.Value, error) {
+	return jsonvalue.Decode(contextio.Reader(ctx, strings.NewReader(text)), jsonvalue.Float64Numbers)
 }
 
 // stripScriptWrappers removes the comment and CDATA guards pages sometimes
@@ -452,16 +448,18 @@ func checkJSONScanContext(ctx context.Context, index int) error {
 // The visitor is given the key its object arrived under and the @type of the
 // object that held it, which is what lets selection recognize a Recipe reached
 // through WebPage.mainEntity rather than one merely present on the page.
-func walkObjects(value any, visit func(object map[string]any, parentKey string, parentTypes []string)) {
-	var descend func(value any, parentKey string, parentTypes []string)
+func walkObjects(value *jsonvalue.Value, visit func(object jsonvalue.Object, parentKey string, parentTypes []string)) {
+	var descend func(value *jsonvalue.Value, parentKey string, parentTypes []string)
 
-	descend = func(value any, parentKey string, parentTypes []string) {
-		switch typed := value.(type) {
-		case []any:
+	descend = func(value *jsonvalue.Value, parentKey string, parentTypes []string) {
+		switch {
+		case value.IsArray():
+			typed := value.Elements
 			for _, item := range typed {
 				descend(item, parentKey, parentTypes)
 			}
-		case map[string]any:
+		case value.IsObject():
+			typed := value.Members
 			lowerPropertyNames(typed)
 			visit(typed, parentKey, parentTypes)
 
@@ -479,8 +477,8 @@ func walkObjects(value any, visit func(object map[string]any, parentKey string, 
 }
 
 // Accept capitalized Schema.org property names without replacing canonical spellings.
-func lowerPropertyNames(object map[string]any) {
-	var renamed map[string]any
+func lowerPropertyNames(object jsonvalue.Object) {
+	var renamed jsonvalue.Object
 
 	for key, value := range object {
 		first, size := utf8.DecodeRuneInString(key)
@@ -491,7 +489,7 @@ func lowerPropertyNames(object map[string]any) {
 		lowered := string(unicode.ToLower(first)) + key[size:]
 		if _, exists := object[lowered]; !exists {
 			if renamed == nil {
-				renamed = map[string]any{}
+				renamed = jsonvalue.Object{}
 			}
 
 			renamed[lowered] = value
@@ -503,7 +501,7 @@ func lowerPropertyNames(object map[string]any) {
 
 // typeNames reads @type in every shape it appears in: a string, an array of
 // strings, a full IRI, or a compact prefixed name.
-func typeNames(value any) []string {
+func typeNames(value *jsonvalue.Value) []string {
 	var result []string
 
 	for _, item := range flatStrings(value) {
@@ -522,7 +520,7 @@ func typeNames(value any) []string {
 	return result
 }
 
-func hasType(value any, wanted string) bool {
+func hasType(value *jsonvalue.Value, wanted string) bool {
 	for _, name := range typeNames(value) {
 		if strings.EqualFold(name, wanted) {
 			return true
@@ -535,7 +533,7 @@ func hasType(value any, wanted string) bool {
 // flatStrings reduces a JSON value to the strings inside it. An object is
 // reduced through the members that conventionally carry its display value, so
 // that an author given as a Person object still yields a name.
-func flatStrings(value any) []string {
+func flatStrings(value *jsonvalue.Value) []string {
 	values := rawStrings(value)
 	for i := range values {
 		values[i] = decodeEntities(values[i])
@@ -544,22 +542,27 @@ func flatStrings(value any) []string {
 	return values
 }
 
-func rawStrings(value any) []string {
-	switch typed := value.(type) {
-	case string:
+func rawStrings(value *jsonvalue.Value) []string {
+	switch {
+	case value.IsText():
+		typed := value.Text
 		return []string{typed}
-	case float64:
+	case value.IsNumber():
+		typed := value.Float64
 		return []string{trimNumber(typed)}
-	case bool, nil:
+	case value.IsTrue() || value.IsFalse() || value.IsNull():
 		return nil
-	case []any:
+	case value.IsArray():
+		typed := value.Elements
+
 		var result []string
 		for _, item := range typed {
 			result = append(result, rawStrings(item)...)
 		}
 
 		return result
-	case map[string]any:
+	case value.IsObject():
+		typed := value.Members
 		for _, key := range []string{"name", "text", "value", "url", "@value", "@id"} {
 			if found := rawStrings(typed[key]); len(found) > 0 {
 				return found
@@ -581,7 +584,7 @@ func decodeEntities(value string) string {
 	return html.UnescapeString(value)
 }
 
-func firstString(value any) string {
+func firstString(value *jsonvalue.Value) string {
 	if found := flatStrings(value); len(found) > 0 {
 		return strings.TrimSpace(found[0])
 	}
@@ -725,4 +728,35 @@ func firstElementChild(node *html.Node) *html.Node {
 	}
 
 	return nil
+}
+
+func oneOrMany(value *jsonvalue.Value) []*jsonvalue.Value {
+	if list, ok := value.AsArray(); ok {
+		return list
+	}
+
+	return []*jsonvalue.Value{value}
+}
+
+// JSON-LD URL values can be strings or node references.
+func structuredURLs(value *jsonvalue.Value) []string {
+	var urls []string
+
+	items := oneOrMany(value)
+	for _, entry := range items[:min(64, len(items))] {
+		switch {
+		case entry.IsText():
+			v := entry.Text
+			urls = append(urls, v)
+		case entry.IsObject():
+			v := entry.Members
+			if id, ok := v["@id"].AsString(); ok {
+				urls = append(urls, id)
+			} else if literal, ok := v["@value"].AsString(); ok {
+				urls = append(urls, literal)
+			}
+		}
+	}
+
+	return urls
 }

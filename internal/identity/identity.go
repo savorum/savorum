@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/savorum/savorum/internal/contextkey"
 )
 
 // ErrCredentials deliberately does not distinguish absent and incorrect accounts.
@@ -59,17 +61,16 @@ type User struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
-type principalKey struct{}
+var principalKey contextkey.Key[Principal]
 
 // WithPrincipal binds an explicitly resolved principal to a request.
 func WithPrincipal(ctx context.Context, p Principal) context.Context {
-	return context.WithValue(ctx, principalKey{}, p)
+	return principalKey.With(ctx, p)
 }
 
 // PrincipalFromContext reports the current request principal.
 func PrincipalFromContext(ctx context.Context) (Principal, bool) {
-	p, ok := ctx.Value(principalKey{}).(Principal)
-	return p, ok
+	return principalKey.Get(ctx)
 }
 
 // Session contains only non-secret session metadata.

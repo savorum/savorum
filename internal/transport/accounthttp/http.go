@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/savorum/savorum/internal/access"
+	"github.com/savorum/savorum/internal/contextkey"
 	"github.com/savorum/savorum/internal/httpsecurity"
 	"github.com/savorum/savorum/internal/identity"
 	"github.com/savorum/savorum/internal/routecatalog"
@@ -23,6 +24,11 @@ import (
 
 // Repository is shared by browser authentication and owner-controlled CLI recovery.
 type Repository interface {
+	passkeyRepository
+	tokenRepository
+	recoveryRepository
+	assistantRepository
+	provisioningRepository
 	AuditEvents(context.Context, identity.AuditFilter) ([]identity.AuditEvent, error)
 	LocalPrincipal(context.Context) (identity.Principal, error)
 	User(context.Context, string) (identity.User, error)
@@ -74,11 +80,10 @@ type Routes interface {
 type (
 	// Handler resolves identity before dispatching protected application requests.
 	Handler struct {
-		store       Repository
-		options     Options
-		next        http.Handler
-		routes      *routecatalog.Mux
-		provisioner provisioningRepository
+		store   Repository
+		options Options
+		next    http.Handler
+		routes  *routecatalog.Mux
 	}
 	browser struct {
 		principal     identity.Principal
@@ -86,8 +91,9 @@ type (
 		token         string
 		personalToken *identity.PersonalToken
 	}
-	browserKey struct{}
 )
+
+var browserKey contextkey.Key[browser]
 
 const (
 	sessionCookie = httpsecurity.SessionCookie
@@ -97,7 +103,6 @@ const (
 // New constructs the browser account and library authorization boundary.
 func New(store Repository, options Options, next http.Handler) *Handler {
 	h := &Handler{store: store, options: options, next: next, routes: routecatalog.New()}
-	h.provisioner, _ = store.(provisioningRepository)
 	h.registerRoutes()
 
 	return h
@@ -245,10 +250,17 @@ func withBrowser(ctx context.Context, b browser) context.Context {
 		ctx = identity.WithPersonalToken(ctx, *b.personalToken)
 	}
 
-	return context.WithValue(ctx, browserKey{}, b)
+	return browserKey.With(ctx, b)
 }
 
-func getBrowser(r *http.Request) browser { b, _ := r.Context().Value(browserKey{}).(browser); return b }
+func getBrowser(r *http.Request) browser {
+	b, ok := browserKey.Get(r.Context())
+	if !ok {
+		panic("account handler missing browser context")
+	}
+
+	return b
+}
 
 func (h *Handler) current(w http.ResponseWriter, r *http.Request) {
 	b := getBrowser(r)
@@ -713,8 +725,7 @@ func (h *Handler) resolveBrowser(w http.ResponseWriter, r *http.Request) (browse
 	)
 
 	if authorization := r.Header.Get("Authorization"); authorization != "" {
-		store, ok := h.store.(tokenRepository)
-		if !ok || !h.options.Enabled {
+		if !h.options.Enabled {
 			challenge(w, problemInvalidCredentials, "This instance runs in local mode and accepts no API tokens. Send requests without an Authorization header.")
 			return b, false
 		}
@@ -726,7 +737,7 @@ func (h *Handler) resolveBrowser(w http.ResponseWriter, r *http.Request) (browse
 
 		var token identity.PersonalToken
 
-		b.principal, token, err = store.ResolvePersonalToken(r.Context(), strings.TrimPrefix(authorization, "Bearer "))
+		b.principal, token, err = h.store.ResolvePersonalToken(r.Context(), strings.TrimPrefix(authorization, "Bearer "))
 		if err != nil {
 			challenge(w, problemInvalidCredentials, "This API token is not valid. It may have expired or been revoked. Create a new one in Savorum under Account, API tokens (/account/tokens).")
 			return b, false

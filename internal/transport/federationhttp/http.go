@@ -31,6 +31,7 @@ import (
 
 // Repository persists external identities, sessions and one-time protocol state.
 type Repository interface {
+	RecordAuthenticationFailure(context.Context) error
 	ResolveManagedIdentity(context.Context, string, string, string, string) (identity.Principal, error)
 
 	RegisterProviders(context.Context, []federation.Provider) error
@@ -112,11 +113,16 @@ func New(store Repository, c federation.Config, o Options, next http.Handler) (*
 		return nil, errors.New("external authentication requires a canonical HTTPS public URL")
 	}
 
+	defaults, ok := http.DefaultTransport.(*http.Transport)
+	if !ok || defaults == nil {
+		return nil, errors.New("federation requires an HTTP transport with accessible TLS configuration")
+	}
+
 	h := &Handler{
 		ldapDial: ldapConnect, store: store, options: o, next: next,
 		providers: map[string]federation.Provider{}, metadata: map[string]*saml.EntityDescriptor{},
 		managedKeys: map[string]map[string]ed25519.PublicKey{}, routes: http.NewServeMux(),
-		client: newProviderClient(nil), privateClients: map[string]*http.Client{},
+		client: newProviderClient(nil, defaults.TLSClientConfig), privateClients: map[string]*http.Client{},
 	}
 	if e := store.RegisterProviders(context.Background(), c.Providers); e != nil {
 		return nil, e
@@ -137,7 +143,7 @@ func New(store Repository, c federation.Config, o Options, next http.Handler) (*
 		if !p.Disabled {
 			h.providers[p.ID] = p
 			if len(p.PrivateNetworks) != 0 {
-				h.privateClients[p.ID] = newProviderClient(p.PrivateNetworks)
+				h.privateClients[p.ID] = newProviderClient(p.PrivateNetworks, defaults.TLSClientConfig)
 			}
 
 			if p.SAML != nil && p.SAML.AllowMutableSubject {
@@ -222,16 +228,8 @@ func writeJSON(w http.ResponseWriter, v any) {
 	}
 }
 
-func (h *Handler) recordFailure(r *http.Request) error {
-	if recorder, ok := h.store.(interface{ RecordAuthenticationFailure(context.Context) error }); ok {
-		return recorder.RecordAuthenticationFailure(r.Context())
-	}
-
-	return nil
-}
-
 func (h *Handler) fail(w http.ResponseWriter, r *http.Request) {
-	if err := h.recordFailure(r); err != nil {
+	if err := h.store.RecordAuthenticationFailure(r.Context()); err != nil {
 		httpsecurity.WriteProblem(w, http.StatusInternalServerError, "authentication-unavailable", "authentication-unavailable")
 		return
 	}

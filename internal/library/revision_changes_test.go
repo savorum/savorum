@@ -104,19 +104,7 @@ func TestDocumentAreaNamesNestedPathsByTheirField(t *testing.T) {
 type revisionHistoryRepository struct {
 	*memoryRepository
 	revisions     []Revision
-	summaryReads  int
 	documentReads int
-}
-
-func (repository *revisionHistoryRepository) ListRevisions(_ context.Context, id EntryID, options RevisionListOptions) ([]RevisionSummary, error) {
-	repository.summaryReads++
-
-	summaries := make([]RevisionSummary, 0, len(repository.revisions))
-	for _, revision := range repository.revisions {
-		summaries = append(summaries, RevisionSummary{EntryID: id, Number: revision.Number, State: revision.State, Cause: revision.Cause, CreatedAt: revision.CreatedAt})
-	}
-
-	return page(summaries, options), nil
 }
 
 func (repository *revisionHistoryRepository) ListRevisionDocuments(_ context.Context, _ EntryID, options RevisionListOptions) ([]Revision, error) {
@@ -242,8 +230,8 @@ func TestListRevisionsReadsEachPageWithItsPredecessorOnce(t *testing.T) {
 		}
 	}
 
-	if repository.documentReads != 3 || repository.summaryReads != 0 {
-		t.Fatalf("history reads = %d document, %d summary; want 3 document, 0 summary", repository.documentReads, repository.summaryReads)
+	if repository.documentReads != 3 {
+		t.Fatalf("history page reads = %d, want 3", repository.documentReads)
 	}
 }
 

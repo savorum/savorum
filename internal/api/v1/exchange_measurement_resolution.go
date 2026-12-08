@@ -16,7 +16,7 @@ type measurementPlanRequest struct {
 	Body      MeasurementResolutionPlanApplyInput
 }
 
-func registerResolution(api huma.API, service ExchangeService) {
+func registerResolution(api huma.API, service *exchange.Service) {
 	huma.Register(api, huma.Operation{
 		Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), OperationID: "get-measurement-resolution-group", Method: http.MethodGet,
 		Path:    "/api/v1/recipes/import-previews/{preview_id}/measurement-resolution-groups/{group_id}",

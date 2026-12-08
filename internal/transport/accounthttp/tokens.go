@@ -16,13 +16,12 @@ type tokenRepository interface {
 }
 
 func (h *Handler) tokenList(w http.ResponseWriter, r *http.Request) {
-	store, ok := h.store.(tokenRepository)
-	if !ok || !h.options.Enabled {
+	if !h.options.Enabled {
 		problem(w, 409, problemTokensUnavailable)
 		return
 	}
 
-	tokens, err := store.PersonalTokens(r.Context())
+	tokens, err := h.store.PersonalTokens(r.Context())
 	if err != nil {
 		operationError(w, err)
 		return
@@ -46,8 +45,7 @@ func (h *Handler) tokenList(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) tokenCreate(w http.ResponseWriter, r *http.Request) {
-	store, ok := h.store.(tokenRepository)
-	if !ok || !h.options.Enabled {
+	if !h.options.Enabled {
 		problem(w, 409, problemTokensUnavailable)
 		return
 	}
@@ -61,7 +59,7 @@ func (h *Handler) tokenCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	grant, err := store.CreatePersonalToken(r.Context(), in, h.options.TokenPolicy)
+	grant, err := h.store.CreatePersonalToken(r.Context(), in, h.options.TokenPolicy)
 	if err != nil {
 		operationError(w, err)
 		return
@@ -71,13 +69,12 @@ func (h *Handler) tokenCreate(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) tokenRevoke(w http.ResponseWriter, r *http.Request) {
-	store, ok := h.store.(tokenRepository)
-	if !ok || !h.options.Enabled {
+	if !h.options.Enabled {
 		problem(w, 409, problemTokensUnavailable)
 		return
 	}
 
-	finish(w, store.RevokePersonalToken(r.Context(), r.PathValue("id")))
+	finish(w, h.store.RevokePersonalToken(r.Context(), r.PathValue("id")))
 }
 
 // tokenScope is the scope a personal API token needs for r. Account and

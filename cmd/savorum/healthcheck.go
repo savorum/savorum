@@ -49,8 +49,8 @@ func healthcheck(parent context.Context, target string) error {
 	}
 
 	defaultTransport, ok := http.DefaultTransport.(*http.Transport)
-	if !ok {
-		return errors.New("default HTTP transport has an unexpected type")
+	if !ok || defaultTransport == nil {
+		return errors.New("health check requires a configurable HTTP transport")
 	}
 
 	transport := defaultTransport.Clone()

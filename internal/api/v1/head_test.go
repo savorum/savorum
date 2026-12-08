@@ -322,3 +322,11 @@ func (l *headExportLibrary) GetBook(context.Context, string) (library.Book, erro
 	l.calls++
 	return library.Book{}, library.ErrNotFound
 }
+
+func (*headPrintService) RenderShoppingList(ctx context.Context, input print.ShoppingListInput, options print.Options) (print.Artifact, error) {
+	return print.Artifact{}, errors.New("unexpected RenderShoppingList call")
+}
+
+func (*headPrintService) RenderMealPlan(ctx context.Context, input print.MealPlanInput, options print.Options) (print.Artifact, error) {
+	return print.Artifact{}, errors.New("unexpected RenderMealPlan call")
+}

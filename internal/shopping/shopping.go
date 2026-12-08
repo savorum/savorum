@@ -168,6 +168,7 @@ type ShoppingActivity struct {
 
 // Persistence serializes mutation and operation receipts in one transaction.
 type Persistence interface {
+	ReplayShopping(context.Context, string, string, string) (ShoppingList, bool, error)
 	ListShoppingLists(context.Context) ([]ShoppingList, error)
 	GetShoppingList(context.Context, string) (ShoppingList, error)
 	EditShoppingList(context.Context, string, Edit) (ShoppingList, error)

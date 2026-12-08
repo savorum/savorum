@@ -32,8 +32,12 @@ func makeCosTable() (table [8][32]float64) {
 // 4) Calculate the median of the 63 AC coefficients (excluding DC at (0,0)).
 // 5) Set each bit to 1 if its coefficient is above the median, 0 otherwise.
 func ComputePHash(img image.Image) uint64 {
+	return computeRegionPHash(img, img.Bounds())
+}
+
+func computeRegionPHash(img image.Image, region image.Rectangle) uint64 {
 	dst := image.NewRGBA(image.Rect(0, 0, 32, 32))
-	draw.BiLinear.Scale(dst, dst.Bounds(), img, img.Bounds(), draw.Over, nil)
+	draw.BiLinear.Scale(dst, dst.Bounds(), img, region, draw.Over, nil)
 
 	var lum [32][32]float64
 
@@ -145,35 +149,6 @@ func CenterCropRect(w, h int, targetAspect float64) image.Rectangle {
 	return image.Rect(0, y, w, y+newH)
 }
 
-type subImager interface {
-	SubImage(r image.Rectangle) image.Image
-}
-
-// CropImage returns a center-cropped image with the given target aspect ratio.
-// If the image already matches the target aspect ratio, it returns the image unchanged.
-func CropImage(img image.Image, targetAspect float64) image.Image {
-	b := img.Bounds()
-
-	w, h := b.Dx(), b.Dy()
-	if w <= 0 || h <= 0 || targetAspect <= 0 {
-		return img
-	}
-
-	rect := CenterCropRect(w, h, targetAspect).Add(b.Min)
-	if rect == b {
-		return img
-	}
-
-	if si, ok := img.(subImager); ok {
-		return si.SubImage(rect)
-	}
-
-	dst := image.NewRGBA(image.Rect(0, 0, rect.Dx(), rect.Dy()))
-	draw.Draw(dst, dst.Bounds(), img, rect.Min, draw.Src)
-
-	return dst
-}
-
 // StandardAspectRatios defines standard aspect ratios for center-crop perceptual hashing:
 // 1:1 (square), 4:3, 3:2, 16:9, 4:5, 2:3.
 var StandardAspectRatios = [6]float64{
@@ -197,8 +172,9 @@ func ComputeCropHashBank(img image.Image) CropHashBank {
 		Global: ComputePHash(img),
 	}
 	for i, aspect := range StandardAspectRatios {
-		cropped := CropImage(img, aspect)
-		bank.Crops[i] = ComputePHash(cropped)
+		bounds := img.Bounds()
+		region := CenterCropRect(bounds.Dx(), bounds.Dy(), aspect).Add(bounds.Min)
+		bank.Crops[i] = computeRegionPHash(img, region)
 	}
 
 	return bank

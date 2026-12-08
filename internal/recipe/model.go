@@ -417,6 +417,9 @@ type Ingredient struct {
 	Recipe        *RecipeReference `json:"recipe,omitempty"`
 }
 
+// ScopedExtensionsMember carries SREF extensions addressed to objects inside the recipe.
+const ScopedExtensionsMember = "x-app.savorum.scoped-extensions"
+
 // Variant is one authored alternate realization of the recipe, such as "for a
 // richer version, add 100 ml cream with the stock".
 //

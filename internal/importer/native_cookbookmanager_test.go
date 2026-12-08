@@ -32,11 +32,12 @@ exportedBy: Shared from CookBook
 `
 
 func TestCookbookManagerDecodePreservesMetadataAndAllowsRepeatedIngredientLines(t *testing.T) {
-	document, err := decodeCookbookManagerRecipe([]byte(cookbookManagerExported), "Test Rolls_12345.yml")
+	item, err := decodeCookbookManagerRecipe([]byte(cookbookManagerExported), "Test Rolls_12345.yml")
 	if err != nil {
 		t.Fatal(err)
 	}
 
+	document := item.Document
 	if document.ID != "cookbook.12345" || document.Source.Application != "CookbookManager.com" || document.FirstYield().Text != "12 rolls" {
 		t.Fatalf("metadata = %#v", document)
 	}
@@ -45,7 +46,7 @@ func TestCookbookManagerDecodePreservesMetadataAndAllowsRepeatedIngredientLines(
 		t.Fatalf("CookbookManager export must not invent language or locale: %#v", document)
 	}
 
-	ingredients := document.IngredientSections[0].Ingredients
+	ingredients := item.Document.IngredientSections[0].Ingredients
 	if len(ingredients) != 2 || ingredients[0].ID == ingredients[1].ID {
 		t.Fatalf("ingredients = %#v", ingredients)
 	}
@@ -60,18 +61,8 @@ func TestCookbookManagerDecodePreservesMetadataAndAllowsRepeatedIngredientLines(
 		t.Fatalf("derived timings = %#v", document.Times.Assertions)
 	}
 
-	extension, ok := document.Extensions["x-cookbookmanager"].(map[string]any)
-	if !ok {
-		t.Fatalf("CookbookManager extension = %#v, want object", document.Extensions["x-cookbookmanager"])
-	}
-
-	if extension["favorite"] != nil || extension["cook_count"] != nil {
-		t.Fatalf("library metadata leaked into extension: %#v", extension)
-	}
-
-	favorite, cookCount, err := cookbookManagerLibraryMetadata([]byte(cookbookManagerExported), "Test Rolls_12345.yml")
-	if err != nil || !favorite || cookCount != 37 {
-		t.Fatalf("library metadata = %v, %d, %v", favorite, cookCount, err)
+	if item.LibraryMetadata.Favorite == nil || !*item.LibraryMetadata.Favorite || item.LibraryMetadata.ImportedCookCount == nil || item.LibraryMetadata.ImportedCookCount.Count != 37 {
+		t.Fatalf("library metadata = %#v", item.LibraryMetadata)
 	}
 }
 
@@ -86,12 +77,12 @@ directions:
   - Mix.
 `)
 
-	document, err := decodeCookbookManagerRecipe(data, "Ingredient evidence_9.yml")
+	item, err := decodeCookbookManagerRecipe(data, "Ingredient evidence_9.yml")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	ingredients := document.IngredientSections[0].Ingredients
+	ingredients := item.Document.IngredientSections[0].Ingredients
 	if len(ingredients) != 4 {
 		t.Fatalf("ingredients = %#v", ingredients)
 	}

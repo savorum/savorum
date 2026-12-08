@@ -189,7 +189,6 @@ func mapError(err error) error {
 		problemRule{library.ErrTranslationLanguageRequired, http.StatusUnprocessableEntity, "translation-language-required", "Both recipes need a language before they can be related as translations"},
 		problemRule{library.ErrTranslationSelf, http.StatusUnprocessableEntity, "translation-self", "A recipe cannot be its own translation"},
 		problemRule{library.ErrTranslationNotLinked, http.StatusConflict, "translation-not-linked", "These recipes do not name each other as translations"},
-		problemRule{library.ErrTranslationUnsupported, http.StatusNotImplemented, "translation-unsupported", "This library cannot relate translations"},
 		problemRule{library.ErrInvalidSearch, http.StatusUnprocessableEntity, "search-invalid", "The library search query is invalid"},
 		problemRule{library.ErrInvalidOrganization, http.StatusUnprocessableEntity, "recipe-request-invalid", "The request could not be applied as given"},
 	); mapped != nil {

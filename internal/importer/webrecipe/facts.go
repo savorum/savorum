@@ -4,6 +4,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/savorum/savorum/internal/jsonvalue"
 )
 
 // Nutrition is one Schema.org NutritionInformation block as the page wrote it.
@@ -33,18 +35,25 @@ var nutritionProperties = []string{
 	"sodiumContent",
 }
 
-func normalizeNutrition(value any) *Nutrition {
-	node, ok := value.(map[string]any)
-	if !ok {
-		if list, isList := value.([]any); isList && len(list) > 0 {
-			node, ok = list[0].(map[string]any)
+func normalizeNutrition(value *jsonvalue.Value) []Nutrition {
+	var result []Nutrition
+
+	for _, entry := range oneOrMany(value) {
+		node, ok := entry.AsObject()
+		if !ok {
+			continue
 		}
 
-		if !ok {
-			return nil
+		block := nutritionBlock(node)
+		if len(block.Values) > 0 {
+			result = append(result, block)
 		}
 	}
 
+	return result
+}
+
+func nutritionBlock(node jsonvalue.Object) Nutrition {
 	result := Nutrition{ServingSize: collapseSpace(firstString(node["servingSize"]))}
 	for _, property := range nutritionProperties {
 		if text := collapseSpace(firstString(node[property])); text != "" {
@@ -52,14 +61,10 @@ func normalizeNutrition(value any) *Nutrition {
 		}
 	}
 
-	if len(result.Values) == 0 {
-		return nil
-	}
-
-	return &result
+	return result
 }
 
-func normalizeDiets(value any) []string {
+func normalizeDiets(value *jsonvalue.Value) []string {
 	var result []string
 
 	seen := map[string]bool{}
@@ -79,25 +84,23 @@ func normalizeDiets(value any) []string {
 	return result
 }
 
-func normalizeImageProvenance(value any) map[string]ImageProvenance {
+func (d *document) normalizeImageProvenance(value *jsonvalue.Value) map[string]ImageProvenance {
 	result := map[string]ImageProvenance{}
 
-	var visit func(any)
+	var visit func(*jsonvalue.Value)
 
-	visit = func(value any) {
-		switch typed := value.(type) {
-		case []any:
+	visit = func(value *jsonvalue.Value) {
+		switch {
+		case value.IsArray():
+			typed := value.Elements
 			for _, item := range typed {
 				visit(item)
 			}
-		case map[string]any:
-			address := firstString(typed["url"])
-			if address == "" {
-				address = firstString(typed["contentUrl"])
-			}
+		case value.IsObject():
+			typed := value.Members
 
 			provenance := ImageProvenance{
-				Creator:    collapseSpace(personName(typed["creator"])),
+				Creator:    collapseSpace(personName(d.resolveAll(typed["creator"]))),
 				Credit:     collapseSpace(firstString(typed["creditText"])),
 				Rights:     collapseSpace(firstString(typed["copyrightNotice"])),
 				LicenseURL: strings.TrimSpace(firstString(typed["license"])),
@@ -106,8 +109,14 @@ func normalizeImageProvenance(value any) map[string]ImageProvenance {
 				provenance.License, provenance.LicenseURL = provenance.LicenseURL, ""
 			}
 
-			if address != "" && provenance != (ImageProvenance{}) {
-				result[strings.TrimSpace(address)] = provenance
+			if provenance != (ImageProvenance{}) {
+				for _, key := range []string{"url", "contentUrl"} {
+					for _, address := range structuredURLs(typed[key]) {
+						if resolved := pageImageURL(address, d.page.URL); resolved != "" {
+							result[resolved] = provenance
+						}
+					}
+				}
 			}
 		}
 	}
@@ -116,21 +125,34 @@ func normalizeImageProvenance(value any) map[string]ImageProvenance {
 	return result
 }
 
-func personName(value any) string {
-	switch typed := value.(type) {
-	case map[string]any:
-		return firstString(typed["name"])
-	case []any:
-		if len(typed) > 0 {
-			return personName(typed[0])
+func personName(value *jsonvalue.Value) string {
+	switch {
+	case value.IsObject():
+		typed := value.Members
+		if name := firstString(typed["name"]); name != "" {
+			return name
 		}
+
+		return postText(typed["@value"])
+	case value.IsArray():
+		typed := value.Elements
+
+		var names []string
+
+		for _, item := range typed {
+			if name := personName(item); name != "" {
+				names = append(names, name)
+			}
+		}
+
+		return strings.Join(names, ", ")
 	}
 
 	return firstString(value)
 }
 
-func normalizeYields(value any) []Yield {
-	list, ok := value.([]any)
+func normalizeYields(value *jsonvalue.Value) []Yield {
+	list, ok := value.AsArray()
 	if !ok {
 		if single := normalizeYield(value); single.Text != "" {
 			return []Yield{single}

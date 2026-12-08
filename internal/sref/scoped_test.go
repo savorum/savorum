@@ -2,10 +2,15 @@ package sref_test
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
 	"testing"
+
+	"github.com/savorum/savorum/internal/recipecodec"
+
+	"github.com/savorum/savorum/internal/devtools/testfixture"
 
 	"github.com/savorum/savorum/internal/devtools/srefcheckout"
 	"github.com/savorum/savorum/internal/sref"
@@ -86,8 +91,6 @@ func extensionsByPath(t *testing.T, data []byte) map[string]any {
 	walk = func(value any, path string) {
 		switch holder := value.(type) {
 		case map[string]any:
-			// Savorum's own carrier is where lifted extensions rest between a
-			// read and a write; it is not itself part of the comparison.
 			identity, _ := holder["id"].(string)
 
 			here := path
@@ -96,10 +99,6 @@ func extensionsByPath(t *testing.T, data []byte) map[string]any {
 			}
 
 			for name, child := range holder {
-				if name == sref.ScopedExtensionsMember {
-					continue
-				}
-
 				if len(name) > 2 && name[0] == 'x' && name[1] == '-' {
 					found[here+"/"+name] = child
 					continue
@@ -139,4 +138,111 @@ func itoa(value int) string {
 	}
 
 	return digits
+}
+
+func TestScopedExtensionCarrierRoundTrip(t *testing.T) {
+	data, err := sref.Encode(testfixture.Document())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var wire map[string]any
+	if err := json.Unmarshal(data, &wire); err != nil {
+		t.Fatal(err)
+	}
+
+	wire[sref.ScopedExtensionsMember] = "publisher data"
+
+	data, err = json.Marshal(wire)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	document, err := sref.Decode(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	data, err = sref.Encode(document)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var result map[string]any
+	if err := json.Unmarshal(data, &result); err != nil {
+		t.Fatal(err)
+	}
+
+	if result[sref.ScopedExtensionsMember] != "publisher data" {
+		t.Fatal("lost publisher extension")
+	}
+
+	document.Extensions[sref.ScopedExtensionsMember] = 42
+	if _, err := sref.Encode(document); !errors.Is(err, sref.ErrInvalidDocument) {
+		t.Fatalf("malformed scoped extension error = %v", err)
+	}
+}
+
+func TestDeletedIngredientCannotAttachExtensionsToPublisherData(t *testing.T) {
+	document := testfixture.Document()
+	publisher := map[string]any{"ingredients": []any{map[string]any{"id": "deleted"}}}
+	document.Extensions = map[string]any{"x-org.example.publisher": publisher, sref.ScopedExtensionsMember: map[string]any{"ingredient:deleted": map[string]any{"x-org.example.annotation": "ingredient only"}}}
+
+	data, err := sref.Encode(document)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var result map[string]any
+	if err := json.Unmarshal(data, &result); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := result["x-org.example.publisher"]; !reflect.DeepEqual(got, publisher) {
+		t.Fatalf("publisher data = %#v", got)
+	}
+}
+
+func TestNamedVariantScopesSurviveStorageAndReordering(t *testing.T) {
+	const source = `{"sref":{"version":"0.7.0","unit_registry":"0.3.0"},"id":"soup","title":"Soup","instruction_sections":[{"id":"main","steps":[{"id":"stir","text":"Stir."}]}],"variants":[{"id":"spicy","text":"Add pepper.","future_note":"hot","x-org.example.note":"red"},{"id":"mild","text":"Omit pepper."}]}`
+	for _, legacy := range []bool{false, true} {
+		doc, err := sref.Decode([]byte(source))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if legacy {
+			doc.Extensions[sref.ScopedExtensionsMember] = map[string]any{"variants/0": map[string]any{"x-org.example.note": "red"}}
+			delete(doc.SREFOpaque, "variant:spicy")
+			doc.SREFOpaque["document/variants/0"] = map[string]any{"future_note": "hot"}
+		}
+
+		stored, version, err := recipecodec.Encode(doc)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		doc, err = recipecodec.Decode(stored, version)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		doc.Variants[0], doc.Variants[1] = doc.Variants[1], doc.Variants[0]
+
+		wire, err := sref.Encode(doc)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		var output struct {
+			Variants []map[string]any `json:"variants"`
+		}
+		if err := json.Unmarshal(wire, &output); err != nil {
+			t.Fatal(err)
+		}
+
+		if output.Variants[1]["id"] != "spicy" || output.Variants[1]["future_note"] != "hot" || output.Variants[1]["x-org.example.note"] != "red" {
+			t.Fatalf("legacy=%t variants=%+v", legacy, output.Variants)
+		}
+	}
 }

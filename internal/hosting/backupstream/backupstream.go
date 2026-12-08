@@ -134,7 +134,7 @@ func (h *Handler) authorize(header, subject string) error {
 		return errors.New("malformed token")
 	}
 
-	if kind, _ := token.Headers[0].ExtraHeaders[jose.HeaderType].(string); kind != TokenType {
+	if token.Headers[0].ExtraHeaders[jose.HeaderType] != TokenType {
 		return errors.New("wrong token type")
 	}
 

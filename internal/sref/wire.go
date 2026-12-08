@@ -1,11 +1,13 @@
 package sref
 
 import (
+	"bytes"
 	"encoding/json"
 	"encoding/json/jsontext"
 	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
+	"io"
 	"strconv"
 	"strings"
 
@@ -133,7 +135,7 @@ type wireStep struct {
 
 // toWire produces the member set of an SREF document, with extensions merged
 // back in at the top level under the names they must travel under.
-func toWire(document recipe.Document) (map[string]json.RawMessage, error) {
+func toWire(document recipe.Document, opaque memberScopes) (map[string]json.RawMessage, error) {
 	shaped := wireDocument{
 		SREF:                 envelope{Version: Version, UnitRegistry: UnitRegistryVersion},
 		ID:                   string(document.ID),
@@ -192,16 +194,22 @@ func toWire(document recipe.Document) (map[string]json.RawMessage, error) {
 
 		members[name] = carried
 	}
+
+	if err := restoreScopedMembers(members, opaque, true); err != nil {
+		return nil, err
+	}
+
 	// Extensions that belonged to an object inside the recipe go back onto
 	// that object rather than being left at the top level.
-	if scoped, held := document.Extensions[ScopedExtensionsMember].(map[string]any); held {
+	if value, held := document.Extensions[ScopedExtensionsMember]; held {
+		scoped, ok := value.(map[string]any)
+		if !ok {
+			return nil, fmt.Errorf("%w: invalid %s object", ErrInvalidDocument, ScopedExtensionsMember)
+		}
+
 		if err := restoreScopedExtensions(members, scoped); err != nil {
 			return nil, err
 		}
-	}
-
-	if err := restoreScopedMembers(members, document.SREFOpaque, true); err != nil {
-		return nil, err
 	}
 
 	return members, nil
@@ -217,6 +225,33 @@ func memberPath(pointer jsontext.Pointer) string {
 	}
 
 	return strings.Join(names, ".")
+}
+
+// Typed Go decoding can collapse null and an explicitly empty collection into absence.
+func validateStandardValues(compact []byte) error {
+	if !bytes.Contains(compact, []byte("null")) && !bytes.Contains(compact, []byte("[]")) {
+		return nil
+	}
+
+	decoder := jsontext.NewDecoder(bytes.NewReader(compact))
+	for {
+		token, err := decoder.ReadToken()
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+
+		if err != nil {
+			return fmt.Errorf("%w: %w", ErrInvalidDocument, err)
+		}
+
+		if token.Kind() == 'n' {
+			return fmt.Errorf("%w: %s cannot be null", ErrInvalidDocument, decoder.StackPointer())
+		}
+
+		if token.Kind() == '[' && decoder.PeekKind() == ']' {
+			return fmt.Errorf("%w: %s must contain at least one item when present", ErrInvalidDocument, decoder.StackPointer())
+		}
+	}
 }
 
 func decodeStandard(body []byte) (recipe.Document, error) {

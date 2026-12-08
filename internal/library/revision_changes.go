@@ -1,6 +1,9 @@
 package library
 
-import "github.com/savorum/savorum/internal/recipe"
+import (
+	"github.com/savorum/savorum/internal/jsonvalue"
+	"github.com/savorum/savorum/internal/recipe"
+)
 
 // areaOrder lists recipe areas in reading order.
 var areaOrder = []string{
@@ -32,7 +35,7 @@ func ChangedAreas(previous, current recipe.Document) []string {
 
 // changedAreas compares prepared semantic fields so a history page can prepare
 // each document once.
-func changedAreas(before, after map[string]any) []string {
+func changedAreas(before, after jsonvalue.Object) []string {
 	if before == nil || after == nil {
 		return nil
 	}
@@ -81,7 +84,7 @@ func revisionSummaries(documents []Revision, limit int) []RevisionSummary {
 		return []RevisionSummary{}
 	}
 
-	fields := make([]map[string]any, len(documents))
+	fields := make([]jsonvalue.Object, len(documents))
 	for index, document := range documents {
 		fields[index] = semanticFields(document.Recipe)
 	}

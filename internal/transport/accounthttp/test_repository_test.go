@@ -109,88 +109,140 @@ func (unexpectedRepository) DeleteLibrary(context.Context, string, string) error
 	panic(unexpectedRepositoryCall)
 }
 
-type unexpectedPasskeyRepository struct{}
-
-func (unexpectedPasskeyRepository) RecordAuthenticationFailure(context.Context) error {
+func (unexpectedRepository) RecordAuthenticationFailure(context.Context) error {
 	panic(unexpectedRepositoryCall)
 }
 
-func (unexpectedPasskeyRepository) Passkeys(context.Context, string) ([]identity.Passkey, error) {
+func (unexpectedRepository) Passkeys(context.Context, string) ([]identity.Passkey, error) {
 	panic(unexpectedRepositoryCall)
 }
 
-func (unexpectedPasskeyRepository) StorePasskey(context.Context, string, string, string, webauthn.Credential) error {
+func (unexpectedRepository) StorePasskey(context.Context, string, string, string, webauthn.Credential) error {
 	panic(unexpectedRepositoryCall)
 }
 
-func (unexpectedPasskeyRepository) UpdatePasskeyCredential(context.Context, string, webauthn.Credential, webauthn.Credential) error {
+func (unexpectedRepository) UpdatePasskeyCredential(context.Context, string, webauthn.Credential, webauthn.Credential) error {
 	panic(unexpectedRepositoryCall)
 }
 
-func (unexpectedPasskeyRepository) ChangePasskey(context.Context, string, string, string, bool) error {
+func (unexpectedRepository) ChangePasskey(context.Context, string, string, string, bool) error {
 	panic(unexpectedRepositoryCall)
 }
 
-func (unexpectedPasskeyRepository) SaveWebAuthnCeremony(context.Context, string, string, string, string, string, webauthn.SessionData) error {
+func (unexpectedRepository) SaveWebAuthnCeremony(context.Context, string, string, string, string, string, webauthn.SessionData) error {
 	panic(unexpectedRepositoryCall)
 }
 
-func (unexpectedPasskeyRepository) TakeWebAuthnCeremony(context.Context, string, string, string, string, string) (webauthn.SessionData, error) {
+func (unexpectedRepository) TakeWebAuthnCeremony(context.Context, string, string, string, string, string) (webauthn.SessionData, error) {
 	panic(unexpectedRepositoryCall)
 }
 
-func (unexpectedPasskeyRepository) CredentialRateLimit(context.Context, string, string, int) error {
+func (unexpectedRepository) CredentialRateLimit(context.Context, string, string, int) error {
 	panic(unexpectedRepositoryCall)
 }
 
-type unexpectedProvisioningRepository struct{}
-
-func (unexpectedProvisioningRepository) CreateInvitation(context.Context, string, access.Role, string, int) (identity.Invitation, string, error) {
+func (unexpectedRepository) CreateInvitation(context.Context, string, access.Role, string, int) (identity.Invitation, string, error) {
 	panic(unexpectedRepositoryCall)
 }
 
-func (unexpectedProvisioningRepository) Invitations(context.Context, string) ([]identity.Invitation, error) {
+func (unexpectedRepository) Invitations(context.Context, string) ([]identity.Invitation, error) {
 	panic(unexpectedRepositoryCall)
 }
 
-func (unexpectedProvisioningRepository) RevokeInvitation(context.Context, string) error {
+func (unexpectedRepository) RevokeInvitation(context.Context, string) error {
 	panic(unexpectedRepositoryCall)
 }
 
-func (unexpectedProvisioningRepository) AcceptInvitation(context.Context, string) error {
+func (unexpectedRepository) AcceptInvitation(context.Context, string) error {
 	panic(unexpectedRepositoryCall)
 }
 
-func (unexpectedProvisioningRepository) RegisterInvitedLocalUser(context.Context, string, string, string, string) (identity.Principal, error) {
+func (unexpectedRepository) RegisterInvitedLocalUser(context.Context, string, string, string, string) (identity.Principal, error) {
 	panic(unexpectedRepositoryCall)
 }
 
-func (unexpectedProvisioningRepository) SignInMethods(context.Context, string) ([]identity.SignInMethod, error) {
+func (unexpectedRepository) SignInMethods(context.Context, string) ([]identity.SignInMethod, error) {
 	panic(unexpectedRepositoryCall)
 }
 
-func (unexpectedProvisioningRepository) UnlinkIdentity(context.Context, string, string, string, bool) error {
+func (unexpectedRepository) UnlinkIdentity(context.Context, string, string, string, bool) error {
 	panic(unexpectedRepositoryCall)
 }
 
-func (unexpectedProvisioningRepository) ProviderDependentUsers(context.Context, string) ([]identity.User, error) {
+func (unexpectedRepository) ProviderDependentUsers(context.Context, string) ([]identity.User, error) {
 	panic(unexpectedRepositoryCall)
 }
 
-func (unexpectedProvisioningRepository) GroupMappings(context.Context) ([]identity.GroupMapping, error) {
+func (unexpectedRepository) GroupMappings(context.Context) ([]identity.GroupMapping, error) {
 	panic(unexpectedRepositoryCall)
 }
 
-func (unexpectedProvisioningRepository) SetGroupMapping(context.Context, identity.GroupMapping) (identity.GroupMapping, error) {
+func (unexpectedRepository) SetGroupMapping(context.Context, identity.GroupMapping) (identity.GroupMapping, error) {
 	panic(unexpectedRepositoryCall)
 }
 
-func (unexpectedProvisioningRepository) DeleteGroupMapping(context.Context, string) error {
+func (unexpectedRepository) DeleteGroupMapping(context.Context, string) error {
 	panic(unexpectedRepositoryCall)
 }
 
-var (
-	_ Repository             = unexpectedRepository{}
-	_ passkeyRepository      = unexpectedPasskeyRepository{}
-	_ provisioningRepository = unexpectedProvisioningRepository{}
-)
+var _ Repository = unexpectedRepository{}
+
+func (unexpectedRepository) CreatePersonalToken(context.Context, identity.TokenRequest, identity.TokenPolicy) (identity.TokenGrant, error) {
+	panic(unexpectedRepositoryCall)
+}
+
+func (unexpectedRepository) PersonalTokens(context.Context) ([]identity.PersonalToken, error) {
+	panic(unexpectedRepositoryCall)
+}
+
+func (unexpectedRepository) RevokePersonalToken(context.Context, string) error {
+	panic(unexpectedRepositoryCall)
+}
+
+func (unexpectedRepository) ResolvePersonalToken(context.Context, string) (identity.Principal, identity.PersonalToken, error) {
+	panic(unexpectedRepositoryCall)
+}
+
+func (unexpectedRepository) RegisterAssistantClient(context.Context, identity.OAuthClient, string) (identity.OAuthClient, error) {
+	panic(unexpectedRepositoryCall)
+}
+
+func (unexpectedRepository) AssistantClient(context.Context, string) (identity.OAuthClient, error) {
+	panic(unexpectedRepositoryCall)
+}
+
+func (unexpectedRepository) CreateAssistantRequest(context.Context, identity.AuthorizationRequest) (identity.AuthorizationRequest, string, error) {
+	panic(unexpectedRepositoryCall)
+}
+
+func (unexpectedRepository) AssistantRequest(context.Context, string) (identity.AuthorizationRequest, error) {
+	panic(unexpectedRepositoryCall)
+}
+
+func (unexpectedRepository) ApproveAssistantRequest(context.Context, string, string, bool, bool, bool, identity.TokenPolicy) (identity.AuthorizationRequest, string, error) {
+	panic(unexpectedRepositoryCall)
+}
+
+func (unexpectedRepository) ExchangeAssistantCredential(context.Context, string, string, string, string, string, string) (identity.ConnectionCredentials, string, error) {
+	panic(unexpectedRepositoryCall)
+}
+
+func (unexpectedRepository) AssistantConnections(context.Context) ([]identity.Connection, error) {
+	panic(unexpectedRepositoryCall)
+}
+
+func (unexpectedRepository) RecoveryStatus(context.Context, string) (int, bool, error) {
+	panic(unexpectedRepositoryCall)
+}
+
+func (unexpectedRepository) GenerateRecoveryCodes(context.Context, string) ([]string, error) {
+	panic(unexpectedRepositoryCall)
+}
+
+func (unexpectedRepository) AuthenticateRecovery(context.Context, string, string, string) (identity.Principal, error) {
+	panic(unexpectedRepositoryCall)
+}
+
+func (unexpectedRepository) PreviewInvitation(context.Context, string) (identity.InvitationPreview, error) {
+	panic(unexpectedRepositoryCall)
+}

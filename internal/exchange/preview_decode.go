@@ -71,6 +71,7 @@ func (s *Service) decodeUpload(ctx context.Context, upload UploadedImport, optio
 	}
 
 	items := candidatesFromBatch(batch, filename)
+
 	for i := range items {
 		if batch.Source.Format.ID == "document" {
 			items[i].sourceBytes = append([]byte(nil), upload.Data...)
@@ -96,10 +97,11 @@ func candidatesFromBatch(batch importer.ImportBatch, filename string) []decodedC
 			source.Attribution = document.Source.Attribution
 		}
 
-		if sharedFrom, ok := imported.ImporterMetadata["shared_from"].(string); ok && sharedFrom != "" {
-			source.SharedFrom = sharedFrom
-		} else if extracted, ok := imported.ImporterMetadata["source_text"].(string); ok && strings.TrimSpace(extracted) != "" {
-			source.ExtractedText = extracted
+		if review := imported.ReviewSource; review != nil {
+			source.SharedFrom = review.SharedFrom
+			if review.SharedFrom == "" && strings.TrimSpace(review.Text) != "" {
+				source.ExtractedText = review.Text
+			}
 		}
 
 		result = append(result, decodedCandidate{
@@ -111,7 +113,7 @@ func candidatesFromBatch(batch importer.ImportBatch, filename string) []decodedC
 			},
 			source:           source,
 			metadata:         imported.LibraryMetadata,
-			importerMetadata: imported.ImporterMetadata,
+			importerMetadata: imported.RetainedMetadata(),
 			diagnostics:      imported.Diagnostics,
 			batchDiagnostics: batch.Diagnostics,
 		})
@@ -147,29 +149,18 @@ func (s *Service) createPreview(ctx context.Context, decoded []decodedCandidate,
 	session := &previewSession{expiresAt: expiresAt, candidates: map[string]*previewCandidate{}, stagedRemote: map[string]stagedRemoteAsset{}, scope: s.previewScope(ctx), revision: 1, resolutionPlans: map[string]*storedResolutionPlan{}, pendingDecisions: map[string]*pendingIngredientDecisions{}}
 	preview := ImportPreview{ID: previewID, ExpiresAt: expiresAt, Revision: 1}
 
-	analyses := make([]library.ImportAnalysis, len(decoded))
-	for index := range analyses {
-		analyses[index] = library.ImportAnalysis{Status: library.ImportDefinitelyNew, Matches: []library.ImportMatch{}}
+	documents := make([]recipe.Document, len(decoded))
+	for index := range decoded {
+		documents[index] = decoded[index].document
 	}
 
-	if analyzer, ok := s.library.(interface {
-		AnalyzeImportCandidates(context.Context, []recipe.Document) ([]library.ImportAnalysis, error)
-	}); ok {
-		documents := make([]recipe.Document, len(decoded))
-		for index := range decoded {
-			documents[index] = decoded[index].document
-		}
+	analyses, err := s.library.AnalyzeImportCandidates(ctx, documents)
+	if err != nil {
+		return ImportPreview{}, fmt.Errorf("analyze import candidates: %w", err)
+	}
 
-		analyzed, err := analyzer.AnalyzeImportCandidates(ctx, documents)
-		if err != nil {
-			return ImportPreview{}, fmt.Errorf("analyze import candidates: %w", err)
-		}
-
-		if len(analyzed) != len(decoded) {
-			return ImportPreview{}, fmt.Errorf("analyze import candidates: got %d results for %d candidates", len(analyzed), len(decoded))
-		}
-
-		analyses = analyzed
+	if len(analyses) != len(decoded) {
+		return ImportPreview{}, fmt.Errorf("analyze import candidates: got %d results for %d candidates", len(analyses), len(decoded))
 	}
 
 	seenRecipes := map[recipe.RecipeID]bool{}

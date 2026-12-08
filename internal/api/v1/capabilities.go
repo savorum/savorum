@@ -170,13 +170,8 @@ func authenticatedCapabilities(value Capabilities, options Options, printRecipes
 		value.EventTypes = event.Types()
 	}
 
-	if formats, ok := options.Exchange.(interface{ Formats() []importer.Format }); ok {
-		advertised := formats.Formats()
-		if available, ok := options.Exchange.(interface{ AvailableFormats() []importer.Format }); ok {
-			advertised = available.AvailableFormats()
-		}
-
-		for _, format := range advertised {
+	if options.Exchange != nil {
+		for _, format := range options.Exchange.AvailableFormats() {
 			value.Importers = append(value.Importers, CapabilityAdapter{ID: format.ID, Name: format.Name, Version: format.Version, InputKinds: format.InputKinds, Extensions: format.Extensions, MediaTypes: format.MediaTypes, Collection: format.Capabilities.Collection})
 			if format.ID == "document" {
 				value.OCRLanguages = importer.AvailableOCRLanguages()

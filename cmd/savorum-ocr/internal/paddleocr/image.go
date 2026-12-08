@@ -3,6 +3,8 @@ package paddleocr
 import (
 	"fmt"
 	"image"
+	"image/color"
+	"image/draw"
 	_ "image/jpeg" // register JPEG decoder for image.Decode
 	_ "image/png"  // register PNG decoder for image.Decode
 	"math"
@@ -69,8 +71,9 @@ func downscaleToBGR(src image.Image, maxSide int) *BGR {
 	row := make([]float32, dw*3)
 	acc := map[int][]float32{}
 
+	readRow := bgrRowReader(src)
 	for y := range sh {
-		readRowBGR(src, b.Min.Y+y, b.Min.X, sw, px)
+		readRow(b.Min.Y+y, px)
 		resampleRowHorizontal(px, row, xw)
 		accumulateRowVertical(y, row, yw, acc, dw, out.Pix)
 	}
@@ -124,30 +127,42 @@ func accumulateRowVertical(y int, row []float32, yw [][]areaTap, acc map[int][]f
 	}
 }
 
-func readRowBGR(src image.Image, y, minX, sw int, px []float32) {
-	switch im := src.(type) {
-	case *image.YCbCr:
-		for x := range sw {
-			r, g, b, _ := im.YCbCrAt(minX+x, y).RGBA()
-			px[x*3], px[x*3+1], px[x*3+2] = float32(b>>8), float32(g>>8), float32(r>>8)
+// The reusable row keeps conversion storage independent of the source height.
+func bgrRowReader(src image.Image) func(int, []float32) {
+	bounds := src.Bounds()
+	rowBounds := image.Rect(0, 0, bounds.Dx(), 1)
+
+	switch src.ColorModel() {
+	case color.NRGBAModel:
+		row := image.NewNRGBA(rowBounds)
+
+		return func(y int, dst []float32) {
+			draw.Draw(row, rowBounds, src, image.Pt(bounds.Min.X, y), draw.Src)
+			bgrFromRGBABytes(dst, row.Pix)
 		}
-	case *image.RGBA:
-		off := (y - im.Rect.Min.Y) * im.Stride
-		for x := range sw {
-			i := off + x*4
-			px[x*3], px[x*3+1], px[x*3+2] = float32(im.Pix[i+2]), float32(im.Pix[i+1]), float32(im.Pix[i])
-		}
-	case *image.NRGBA:
-		off := (y - im.Rect.Min.Y) * im.Stride
-		for x := range sw {
-			i := off + x*4
-			px[x*3], px[x*3+1], px[x*3+2] = float32(im.Pix[i+2]), float32(im.Pix[i+1]), float32(im.Pix[i])
+	case color.YCbCrModel:
+		row := image.NewRGBA(rowBounds)
+
+		return func(y int, dst []float32) {
+			draw.Draw(row, rowBounds, src, image.Pt(bounds.Min.X, y), draw.Src)
+			bgrFromRGBABytes(dst, row.Pix)
 		}
 	default:
-		for x := range sw {
-			r, g, b, _ := src.At(minX+x, y).RGBA()
-			px[x*3], px[x*3+1], px[x*3+2] = float32(b>>8), float32(g>>8), float32(r>>8)
+		pixel := image.NewNRGBA64(image.Rect(0, 0, 1, 1))
+
+		return func(y int, dst []float32) {
+			for x := range bounds.Dx() {
+				pixel.Set(0, 0, src.At(bounds.Min.X+x, y))
+				c := pixel.NRGBA64At(0, 0)
+				dst[x*3], dst[x*3+1], dst[x*3+2] = float32(c.B>>8), float32(c.G>>8), float32(c.R>>8)
+			}
 		}
+	}
+}
+
+func bgrFromRGBABytes(dst []float32, row []byte) {
+	for x := range len(dst) / 3 {
+		dst[x*3], dst[x*3+1], dst[x*3+2] = float32(row[x*4+2]), float32(row[x*4+1]), float32(row[x*4])
 	}
 }
 

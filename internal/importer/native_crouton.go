@@ -3,12 +3,13 @@ package importer
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
 	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/savorum/savorum/internal/jsonvalue"
 
 	"github.com/savorum/savorum/internal/recipe"
 )
@@ -38,6 +39,8 @@ var croutonUnitNames = map[string]string{
 }
 
 type croutonAdapter struct{}
+
+func (a croutonAdapter) AvailableFormat() (Format, bool) { return a.Format(), true }
 
 func (croutonAdapter) Format() Format {
 	return Format{
@@ -81,14 +84,14 @@ func isCroutonJSON(data []byte) bool {
 		return false
 	}
 
-	var obj map[string]any
-	if err := json.Unmarshal(data, &obj); err != nil {
+	obj, err := decodeNativeFields(data, jsonvalue.Float64Numbers)
+	if err != nil {
 		return false
 	}
 
-	_, hasUUID := obj["uuid"].(string)
-	_, hasName := obj["name"].(string)
-	_, hasSteps := obj["steps"].([]any)
+	hasUUID := obj["uuid"].Kind() == '"'
+	hasName := obj["name"].Kind() == '"'
+	hasSteps := obj["steps"].Kind() == '['
 	_, hasCookingDuration := obj["cookingDuration"]
 	_, hasWebLink := obj["webLink"]
 
@@ -100,28 +103,30 @@ func (croutonAdapter) Import(ctx context.Context, in Input, options Options) (Im
 }
 
 func parseCroutonRecipe(data []byte, fallbackName string) (ImportedRecipe, error) {
-	var raw map[string]any
-	if err := json.Unmarshal(data, &raw); err != nil {
+	raw, err := decodeNativeFields(data, jsonvalue.Float64Numbers)
+	if err != nil {
 		return ImportedRecipe{}, fmt.Errorf("decode Crouton recipe: %w", err)
 	}
 
-	title := strings.TrimSpace(firstString(raw, "name"))
+	var item ImportedRecipe
+
+	title := strings.TrimSpace(item.firstString(raw, "name"))
 	if title == "" {
 		title = strings.TrimSuffix(filepath.Base(fallbackName), filepath.Ext(fallbackName))
 	}
 
-	sourceID := strings.TrimSpace(firstString(raw, "uuid"))
+	sourceID := strings.TrimSpace(item.firstString(raw, "uuid"))
 	if sourceID == "" {
 		sourceID = title
 	}
 
 	doc := sourceDoc("Crouton", sourceID, title)
 
-	if serves, ok := raw["serves"].(float64); ok && serves > 0 {
+	if serves, ok := nativeField(&item, raw, "serves", (*jsonvalue.Value).AsFloat64); ok && serves > 0 {
 		doc.Yields = []recipe.Yield{{Text: strconv.FormatFloat(serves, 'f', -1, 64) + " servings"}}
 	}
 
-	if webLink := strings.TrimSpace(firstString(raw, "webLink")); webLink != "" {
+	if webLink := strings.TrimSpace(item.firstString(raw, "webLink")); webLink != "" {
 		if strings.HasPrefix(webLink, "http://") || strings.HasPrefix(webLink, "https://") {
 			doc.Source.URL = webLink
 		} else {
@@ -129,33 +134,31 @@ func parseCroutonRecipe(data []byte, fallbackName string) (ImportedRecipe, error
 		}
 	}
 
-	setTimes(&doc, raw["duration"], raw["cookingDuration"], nil)
+	setTimes(&doc, raw["duration"].Native(), raw["cookingDuration"].Native(), nil)
 
-	if ingGroups := croutonIngredientGroups(raw["ingredients"]); len(ingGroups) > 0 {
+	if ingGroups := item.croutonIngredientGroups(raw["ingredients"]); len(ingGroups) > 0 {
 		addNativeLines(&doc, ingGroups, ReadingLocale(doc))
 	}
 
-	if stepGroups := croutonStepGroups(raw["steps"]); len(stepGroups) > 0 {
+	if stepGroups := item.croutonStepGroups(raw["steps"]); len(stepGroups) > 0 {
 		addDirections(&doc, stepGroups)
 	}
 
-	if notes := strings.TrimSpace(firstString(raw, "notes")); notes != "" {
+	if notes := strings.TrimSpace(item.firstString(raw, "notes")); notes != "" {
 		doc.Notes = append(doc.Notes, notes)
 	}
 
-	item := ImportedRecipe{
-		Document:  doc,
-		SourceKey: sourceID,
-	}
+	item.Document = doc
+	item.SourceKey = sourceID
 
-	for _, tag := range stringSlice(raw["tags"]) {
+	for _, tag := range item.stringList("tags", raw["tags"]) {
 		name := strings.TrimSpace(tag)
 		if name != "" {
 			item.OrganizationMemberships = append(item.OrganizationMemberships, OrganizationMembership{Kind: "tag", SourceKey: strings.ToLower(name), Name: name})
 		}
 	}
 
-	attachImages(&item, melaBase64Images(raw["images"]))
+	attachBase64Images(&item, raw["images"])
 
 	appendUnresolvedDiagnostic(&item)
 
@@ -164,12 +167,12 @@ func parseCroutonRecipe(data []byte, fallbackName string) (ImportedRecipe, error
 	return item, nil
 }
 
-func croutonIngredientGroups(v any) []nativeLineGroup {
+func (item *ImportedRecipe) croutonIngredientGroups(v *jsonvalue.Value) []nativeLineGroup {
 	var groups nativeLineGroups
 
-	for _, entry := range croutonOrdered(v) {
-		name := croutonIngredientName(entry)
-		if isSection, _ := entry["isSection"].(bool); isSection {
+	for _, entry := range item.croutonOrdered("ingredients", v, "name") {
+		name := item.croutonIngredientName(entry)
+		if isSection, _ := nativeField(item, entry, "isSection", (*jsonvalue.Value).AsBool); isSection {
 			if name != "" {
 				groups.heading(name)
 			}
@@ -178,7 +181,7 @@ func croutonIngredientGroups(v any) []nativeLineGroup {
 		}
 
 		if name != "" {
-			groups.line(formatCroutonIngredientLine(entry, name))
+			groups.line(item.formatCroutonIngredientLine(entry, name))
 		}
 	}
 
@@ -186,11 +189,23 @@ func croutonIngredientGroups(v any) []nativeLineGroup {
 }
 
 // croutonOrdered sorts entries by their "order" field.
-func croutonOrdered(v any) []map[string]any {
-	items := arrayMaps(v)
+func (item *ImportedRecipe) croutonOrdered(field string, v *jsonvalue.Value, textKey string) []jsonvalue.Object {
+	items := item.objectList(field, v, textKey)
+	positioned := true
+
+	for _, entry := range items {
+		if _, ok := nativeField(item, entry, "order", (*jsonvalue.Value).AsFloat64); !ok {
+			positioned = false
+		}
+	}
+
+	if !positioned {
+		return items
+	}
+
 	sort.SliceStable(items, func(i, j int) bool {
-		oi, _ := items[i]["order"].(float64)
-		oj, _ := items[j]["order"].(float64)
+		oi, _ := items[i]["order"].AsFloat64()
+		oj, _ := items[j]["order"].AsFloat64()
 
 		return oi < oj
 	})
@@ -198,24 +213,30 @@ func croutonOrdered(v any) []map[string]any {
 	return items
 }
 
-func croutonIngredientName(entry map[string]any) string {
-	ingObj, _ := entry["ingredient"].(map[string]any)
-	if name := strings.TrimSpace(firstString(ingObj, "name")); name != "" {
+func (item *ImportedRecipe) croutonIngredientName(entry jsonvalue.Object) string {
+	if name, ok := entry["ingredient"].AsString(); ok && strings.TrimSpace(name) != "" {
+		return strings.TrimSpace(name)
+	}
+
+	ingObj, _ := nativeField(item, entry, "ingredient", (*jsonvalue.Value).AsObject)
+	if name := strings.TrimSpace(item.firstString(ingObj, "name")); name != "" {
 		return name
 	}
 
-	return strings.TrimSpace(firstString(entry, "name"))
+	return strings.TrimSpace(item.firstString(entry, "name"))
 }
 
-func formatCroutonIngredientLine(entry map[string]any, name string) string {
+func (item *ImportedRecipe) formatCroutonIngredientLine(entry jsonvalue.Object, name string) string {
 	var parts []string
 
-	if qtyObj, ok := entry["quantity"].(map[string]any); ok {
-		if amount, ok := qtyObj["amount"].(float64); ok && amount > 0 {
+	if qtyObj, ok := nativeField(item, entry, "quantity", (*jsonvalue.Value).AsObject); ok {
+		if text, ok := qtyObj["amount"].AsString(); ok {
+			parts = append(parts, strings.TrimSpace(text))
+		} else if amount, ok := nativeField(item, qtyObj, "amount", (*jsonvalue.Value).AsFloat64); ok && amount > 0 {
 			parts = append(parts, strconv.FormatFloat(amount, 'f', -1, 64))
 		}
 
-		if unit := croutonUnitText(firstString(qtyObj, "quantityType")); unit != "" {
+		if unit := croutonUnitText(item.firstString(qtyObj, "quantityType")); unit != "" {
 			parts = append(parts, unit)
 		}
 	}
@@ -238,12 +259,12 @@ func croutonUnitText(rawUnit string) string {
 	return strings.ToLower(strings.ReplaceAll(trimmed, "_", " "))
 }
 
-func croutonStepGroups(v any) []nativeLineGroup {
+func (item *ImportedRecipe) croutonStepGroups(v *jsonvalue.Value) []nativeLineGroup {
 	var groups nativeLineGroups
 
-	for _, entry := range croutonOrdered(v) {
-		text := strings.TrimSpace(firstString(entry, "step", "text"))
-		if isSection, _ := entry["isSection"].(bool); isSection && text != "" {
+	for _, entry := range item.croutonOrdered("steps", v, "step") {
+		text := strings.TrimSpace(item.firstString(entry, "step", "text"))
+		if isSection, _ := nativeField(item, entry, "isSection", (*jsonvalue.Value).AsBool); isSection && text != "" {
 			groups.heading(text)
 		} else if text != "" {
 			groups.line(text)

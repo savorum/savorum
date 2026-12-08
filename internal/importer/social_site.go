@@ -53,7 +53,8 @@ func creatorRecipe(ctx context.Context, page *webrecipe.Page, post *webrecipe.Po
 			Area: "source", Count: 1,
 			Message: "Imported a recipe with a matching name from the creator's website. Check that it is the recipe in the post.",
 		})
-		item.ImporterMetadata = map[string]any{"shared_from": page.URL, "source_text": post.AuthoredText}
+		item.ImporterMetadata = nil
+		item.ReviewSource = &ReviewSource{Text: post.AuthoredText, SharedFrom: page.URL}
 
 		return batch, true
 	}

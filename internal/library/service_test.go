@@ -640,8 +640,6 @@ func TestParseSearchQueryAcceptsStableIdentifiers(t *testing.T) {
 }
 
 type memoryRepository struct {
-	OrganizationRepository
-	CookingRepository
 	created     Entry
 	createCalls int
 	reviseCalls int
@@ -799,10 +797,6 @@ func (*memoryRepository) GetRevision(context.Context, EntryID, uint64) (Revision
 	return Revision{}, ErrNotFound
 }
 
-func (*memoryRepository) ListRevisions(context.Context, EntryID, RevisionListOptions) ([]RevisionSummary, error) {
-	return nil, ErrNotFound
-}
-
 func (repository *memoryRepository) Purge(context.Context, EntryID, uint64, time.Time) error {
 	return repository.error
 }
@@ -929,4 +923,176 @@ func TestImportSuggestionsKeepBestFiveWithStableTies(t *testing.T) {
 			t.Fatalf("match %d: got %s, want %s", index, result.Matches[index].EntryID, id)
 		}
 	}
+}
+
+func (*memoryRepository) TranslationMembers(ctx context.Context) ([]TranslationMember, error) {
+	panic("unexpected TranslationMembers call")
+}
+
+func (*memoryRepository) ReviseMany(ctx context.Context, commands []RevisionCommand) ([]Entry, error) {
+	panic("unexpected ReviseMany call")
+}
+
+func (*memoryRepository) ListPendingPhotographs(ctx context.Context, after EntryID, limit int) ([]PendingPhotographs, error) {
+	panic("unexpected ListPendingPhotographs call")
+}
+
+func (*memoryRepository) MergeEntries(context.Context, MergeMutation) (Entry, error) {
+	panic("unexpected MergeEntries call")
+}
+
+func (*memoryRepository) GetSourceImportBaseline(context.Context, EntryID) (SourceImportBaseline, error) {
+	panic("unexpected GetSourceImportBaseline call")
+}
+
+func (*memoryRepository) ListRevisionDocuments(ctx context.Context, id EntryID, options RevisionListOptions) ([]Revision, error) {
+	panic("unexpected ListRevisionDocuments call")
+}
+
+func (*memoryRepository) ListImportEvents(context.Context, EntryID, RevisionListOptions) ([]ImportEvent, error) {
+	panic("unexpected ListImportEvents call")
+}
+
+func (*memoryRepository) FindRecipeAuthors(context.Context, string, int) (AuthorCandidates, error) {
+	panic("unexpected FindRecipeAuthors call")
+}
+
+func (*memoryRepository) GetOrganization(ctx context.Context, recipeID, userID string) (Organization, error) {
+	panic("unexpected GetOrganization call")
+}
+
+func (*memoryRepository) ReplaceOrganization(ctx context.Context, recipeID, userID string, expectedRevision uint64, replacement Organization, membership []BookMembershipChange, timestamp time.Time) (Organization, error) {
+	panic("unexpected ReplaceOrganization call")
+}
+
+func (*memoryRepository) CreateTag(ctx context.Context, tag Tag) error {
+	panic("unexpected CreateTag call")
+}
+
+func (*memoryRepository) GetTag(ctx context.Context, id string) (Tag, error) {
+	panic("unexpected GetTag call")
+}
+
+func (*memoryRepository) ListTags(ctx context.Context) ([]Tag, error) {
+	panic("unexpected ListTags call")
+}
+
+func (*memoryRepository) ReplaceTag(ctx context.Context, expectedRevision uint64, tag Tag) (Tag, error) {
+	panic("unexpected ReplaceTag call")
+}
+
+func (*memoryRepository) DeleteTag(ctx context.Context, id string, expectedRevision uint64, timestamp time.Time) error {
+	panic("unexpected DeleteTag call")
+}
+
+func (*memoryRepository) MergeTag(ctx context.Context, id string, expectedRevision uint64, targetID string, timestamp time.Time) error {
+	panic("unexpected MergeTag call")
+}
+
+func (*memoryRepository) CreateFacet(ctx context.Context, facet Facet) error {
+	panic("unexpected CreateFacet call")
+}
+
+func (*memoryRepository) GetFacet(ctx context.Context, id string) (Facet, error) {
+	panic("unexpected GetFacet call")
+}
+
+func (*memoryRepository) ListFacets(ctx context.Context, kind FacetKind) ([]Facet, error) {
+	panic("unexpected ListFacets call")
+}
+
+func (*memoryRepository) ReplaceFacet(ctx context.Context, expectedRevision uint64, facet Facet) (Facet, error) {
+	panic("unexpected ReplaceFacet call")
+}
+
+func (*memoryRepository) DeleteFacet(ctx context.Context, id string, expectedRevision uint64, timestamp time.Time) error {
+	panic("unexpected DeleteFacet call")
+}
+
+func (*memoryRepository) MergeFacet(ctx context.Context, id string, expectedRevision uint64, targetID string, timestamp time.Time) error {
+	panic("unexpected MergeFacet call")
+}
+
+func (*memoryRepository) CreateBook(ctx context.Context, book Book) error {
+	panic("unexpected CreateBook call")
+}
+
+func (*memoryRepository) GetBook(ctx context.Context, id string, state State) (Book, error) {
+	panic("unexpected GetBook call")
+}
+
+func (*memoryRepository) ListBooks(ctx context.Context, options BookListOptions) ([]BookListItem, error) {
+	panic("unexpected ListBooks call")
+}
+
+func (*memoryRepository) CountBooks(ctx context.Context, state State) (int, error) {
+	panic("unexpected CountBooks call")
+}
+
+func (*memoryRepository) ListBookSourceRecipes(ctx context.Context, id string) ([]BookSourceRecipe, error) {
+	panic("unexpected ListBookSourceRecipes call")
+}
+
+func (*memoryRepository) ReplaceBook(ctx context.Context, expectedRevision uint64, book Book) (Book, error) {
+	panic("unexpected ReplaceBook call")
+}
+
+func (*memoryRepository) ReviseBookState(ctx context.Context, id string, expectedRevision uint64, currentState, targetState State, metadata RevisionMetadata, timestamp time.Time) (Book, error) {
+	panic("unexpected ReviseBookState call")
+}
+
+func (*memoryRepository) RestoreBookRevision(ctx context.Context, id string, sourceRevision, expectedRevision uint64, metadata RevisionMetadata, timestamp time.Time) (Book, error) {
+	panic("unexpected RestoreBookRevision call")
+}
+
+func (*memoryRepository) GetBookRevision(ctx context.Context, id string, revision uint64) (BookRevision, error) {
+	panic("unexpected GetBookRevision call")
+}
+
+func (*memoryRepository) ListBookRevisions(ctx context.Context, id string, options RevisionListOptions) ([]BookRevisionSummary, error) {
+	panic("unexpected ListBookRevisions call")
+}
+
+func (*memoryRepository) PurgeBook(ctx context.Context, id string, expectedRevision uint64, orphanedAt time.Time) error {
+	panic("unexpected PurgeBook call")
+}
+
+func (*memoryRepository) CreateSavedView(ctx context.Context, view SavedView) error {
+	panic("unexpected CreateSavedView call")
+}
+
+func (*memoryRepository) GetSavedView(ctx context.Context, id string) (SavedView, error) {
+	panic("unexpected GetSavedView call")
+}
+
+func (*memoryRepository) ListSavedViews(ctx context.Context) ([]SavedView, error) {
+	panic("unexpected ListSavedViews call")
+}
+
+func (*memoryRepository) ReplaceSavedView(ctx context.Context, expectedRevision uint64, view SavedView) (SavedView, error) {
+	panic("unexpected ReplaceSavedView call")
+}
+
+func (*memoryRepository) DeleteSavedView(ctx context.Context, id string, expectedRevision uint64) error {
+	panic("unexpected DeleteSavedView call")
+}
+
+func (*memoryRepository) SetImportedCookCountBaseline(ctx context.Context, recipeID, userID string, baseline ImportedCookCountBaseline) error {
+	panic("unexpected SetImportedCookCountBaseline call")
+}
+
+func (*memoryRepository) ListCookings(ctx context.Context, recipeID, userID string, options CookingListOptions) (CookingHistory, error) {
+	panic("unexpected ListCookings call")
+}
+
+func (*memoryRepository) RecordCooking(ctx context.Context, recipeID, userID string, record CookingRecord) (CookingRecord, error) {
+	panic("unexpected RecordCooking call")
+}
+
+func (*memoryRepository) ReplaceCooking(ctx context.Context, recipeID, userID string, record CookingRecord) (CookingRecord, error) {
+	panic("unexpected ReplaceCooking call")
+}
+
+func (*memoryRepository) DeleteCooking(ctx context.Context, recipeID, userID, cookingID string) error {
+	panic("unexpected DeleteCooking call")
 }

@@ -147,11 +147,13 @@ func sweep(t *testing.T, include func(contracttest.Operation) bool, origin strin
 	}
 }
 
-func streams(details map[string]any) bool {
-	responses, _ := details["responses"].(map[string]any)
-	for _, response := range responses {
-		content, _ := response.(map[string]any)["content"].(map[string]any)
-		if _, ok := content["text/event-stream"]; ok {
+func streams(details *contracttest.OperationDetails) bool {
+	for _, response := range details.Responses {
+		if response == nil {
+			continue
+		}
+
+		if _, ok := response.Content["text/event-stream"]; ok {
 			return true
 		}
 	}
@@ -159,7 +161,7 @@ func streams(details map[string]any) bool {
 	return false
 }
 
-func minimalRequest(t *testing.T, contract *contracttest.Contract, operation contracttest.Operation, details map[string]any) (target, body string, headers map[string]string) {
+func minimalRequest(t *testing.T, contract *contracttest.Contract, operation contracttest.Operation, details *contracttest.OperationDetails) (target, body string, headers map[string]string) {
 	t.Helper()
 
 	target = operation.Path
@@ -167,14 +169,15 @@ func minimalRequest(t *testing.T, contract *contracttest.Contract, operation con
 
 	var query []string
 
-	parameters, _ := details["parameters"].([]any)
-	for _, entry := range parameters {
-		parameter, _ := entry.(map[string]any)
-		name, _ := parameter["name"].(string)
-		value := contract.Example(parameter["schema"])
-		required, _ := parameter["required"].(bool)
+	for _, parameter := range details.Parameters {
+		name := parameter.Name
 
-		switch parameter["in"] {
+		value, err := contract.Example(parameter.Schema)
+		if err != nil {
+			t.Fatalf("parameter %s: %v", name, err)
+		}
+
+		switch parameter.In {
 		case "path":
 			if name == "provider" {
 				value = "work"
@@ -182,11 +185,11 @@ func minimalRequest(t *testing.T, contract *contracttest.Contract, operation con
 
 			target = strings.ReplaceAll(target, "{"+name+"}", toText(value))
 		case "query":
-			if required {
+			if parameter.Required {
 				query = append(query, name+"="+toText(value))
 			}
 		case "header":
-			if required && !slices.Contains([]string{"Origin", "X-CSRF-Token"}, name) {
+			if parameter.Required && !slices.Contains([]string{"Origin", "X-CSRF-Token"}, name) {
 				headers[name] = toText(value)
 			}
 		}
@@ -196,16 +199,22 @@ func minimalRequest(t *testing.T, contract *contracttest.Contract, operation con
 		target += "?" + strings.Join(query, "&")
 	}
 
-	if request, ok := details["requestBody"].(map[string]any); ok {
-		content, _ := request["content"].(map[string]any)
-		for media, entry := range content {
+	if details.RequestBody != nil {
+		for media, entry := range details.RequestBody.Content {
 			if !strings.HasSuffix(media, "json") {
 				continue
 			}
 
-			declared, _ := entry.(map[string]any)
+			if entry == nil {
+				t.Fatal("missing request body declaration")
+			}
 
-			encoded, err := json.Marshal(contract.Example(declared["schema"]))
+			example, err := contract.Example(entry.Schema)
+			if err != nil {
+				t.Fatalf("request body: %v", err)
+			}
+
+			encoded, err := json.Marshal(example)
 			if err != nil {
 				t.Fatal(err)
 			}

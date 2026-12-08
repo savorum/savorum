@@ -240,44 +240,24 @@ func importHistory(items []ImportItem, dropped []int, deferred [][]importer.Remo
 }
 
 func (s *Service) commitImportedRecipes(ctx context.Context, recipes []recipe.Document, items []ImportItem, decisions []bool, policy library.DuplicatePolicy, resolutions []library.ImportResolution) ([]library.ImportResult, error) {
-	atomic, hasAtomicSources := s.library.(atomicSourceLibrary)
-	for index, item := range items {
-		if decisions[index] && item.RetainSource && !hasAtomicSources {
-			return nil, fmt.Errorf("retain import source: library does not support atomic source attachments")
-		}
-	}
-
-	var attachments [][]library.SourceAttachment
-
-	if hasAtomicSources {
-		var err error
-
-		attachments, err = s.ingestSelectedSources(ctx, items, decisions)
-		if err != nil {
-			return nil, err
-		}
+	attachments, err := s.ingestSelectedSources(ctx, items, decisions)
+	if err != nil {
+		return nil, err
 	}
 
 	if resolutions == nil {
-		if hasAtomicSources && hasSourceAttachments(attachments) {
-			return atomic.ImportRecipesWithSources(ctx, recipes, policy, attachments)
+		if hasSourceAttachments(attachments) {
+			return s.library.ImportRecipesWithSources(ctx, recipes, policy, attachments)
 		}
 
 		return s.library.ImportRecipes(ctx, recipes, policy)
 	}
 
-	reconciler, ok := s.library.(interface {
-		ReconcileImportRecipes(context.Context, []recipe.Document, []library.ImportResolution) ([]library.ImportResult, error)
-	})
-	if !ok {
-		return nil, fmt.Errorf("library does not support import reconciliation")
+	if hasSourceAttachments(attachments) {
+		return s.library.ReconcileImportRecipesWithSources(ctx, recipes, resolutions, attachments)
 	}
 
-	if hasAtomicSources && hasSourceAttachments(attachments) {
-		return atomic.ReconcileImportRecipesWithSources(ctx, recipes, resolutions, attachments)
-	}
-
-	return reconciler.ReconcileImportRecipes(ctx, recipes, resolutions)
+	return s.library.ReconcileImportRecipes(ctx, recipes, resolutions)
 }
 
 func decorateAssetResults(results []library.ImportResult, dropped []int, deferred [][]importer.RemoteAsset) {

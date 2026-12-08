@@ -4,10 +4,12 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/savorum/savorum/internal/jsonvalue"
+
 	"golang.org/x/net/html"
 )
 
-func (d *document) hRecipe() (map[string]any, bool) {
+func (d *document) hRecipe() (jsonvalue.Object, bool) {
 	if d.root == nil {
 		return nil, false
 	}
@@ -37,8 +39,8 @@ func (d *document) hRecipe() (map[string]any, bool) {
 	return nil, false
 }
 
-func (d *document) readHRecipe(root *html.Node, legacy bool) (map[string]any, bool) {
-	recipe := map[string]any{"@type": "Recipe"}
+func (d *document) readHRecipe(root *html.Node, legacy bool) (jsonvalue.Object, bool) {
+	recipe := jsonvalue.Object{"@type": jsonvalue.FromString("Recipe")}
 
 	name, ingredient, method, yield, photo := "p-name", "p-ingredient", "e-instructions", "p-yield", "u-photo"
 
@@ -46,11 +48,11 @@ func (d *document) readHRecipe(root *html.Node, legacy bool) (map[string]any, bo
 		name, ingredient, method, yield, photo = "fn", "ingredient", "instructions", "yield", "photo"
 	}
 
-	var ingredients, methods []any
+	var ingredients, methods []*jsonvalue.Value
 
 	setText := func(key string, node *html.Node) {
 		if value := textContent(node); value != "" {
-			recipe[key] = value
+			recipe[key] = jsonvalue.FromString(value)
 		}
 	}
 
@@ -60,7 +62,7 @@ func (d *document) readHRecipe(root *html.Node, legacy bool) (map[string]any, bo
 			setText("name", node)
 		case hasClass(node, ingredient) && (!legacy || node.Data != "a"):
 			if text := textContent(node); text != "" {
-				ingredients = append(ingredients, text)
+				ingredients = append(ingredients, jsonvalue.FromString(text))
 			}
 		case hasClass(node, method) && attribute(node, "itemprop") != "about":
 			methods = append(methods, hRecipeSteps(node))
@@ -69,18 +71,18 @@ func (d *document) readHRecipe(root *html.Node, legacy bool) (map[string]any, bo
 		case hasClass(node, "p-summary"):
 			setText("description", node)
 		case hasClass(node, "dt-duration"):
-			recipe["totalTime"] = cmpOr(attribute(node, "datetime"), textContent(node))
+			recipe["totalTime"] = jsonvalue.FromString(cmpOr(attribute(node, "datetime"), textContent(node)))
 		case hasClass(node, photo) && recipe["image"] == nil && (!legacy || node.Data == "img"):
-			recipe["image"] = cmpOr(attribute(node, "src"), attribute(node, "href"), textContent(node))
+			recipe["image"] = jsonvalue.FromString(cmpOr(attribute(node, "src"), attribute(node, "href"), textContent(node)))
 		}
 	})
 
 	if len(ingredients) > 0 {
-		recipe["recipeIngredient"] = ingredients
+		recipe["recipeIngredient"] = jsonvalue.FromArray(ingredients)
 	}
 
 	if len(methods) > 0 {
-		recipe["recipeInstructions"] = methods
+		recipe["recipeInstructions"] = jsonvalue.FromArray(methods)
 	}
 
 	if legacy && len(ingredients) == 0 {
@@ -89,29 +91,29 @@ func (d *document) readHRecipe(root *html.Node, legacy bool) (map[string]any, bo
 
 	if recipe["name"] == nil {
 		if heading := d.heading; heading != "" {
-			recipe["name"] = heading
+			recipe["name"] = jsonvalue.FromString(heading)
 		}
 	}
 
 	return recipe, recipe["name"] != nil && (len(ingredients) > 0 || recipe["recipeInstructions"] != nil)
 }
 
-func hRecipeSteps(node *html.Node) any {
+func hRecipeSteps(node *html.Node) *jsonvalue.Value {
 	for _, tag := range []string{"li", "p"} {
-		var steps []any
+		var steps []*jsonvalue.Value
 
 		for _, element := range elementsByTag(node, tag) {
 			if text := collapseSpace(textContent(element)); text != "" {
-				steps = append(steps, text)
+				steps = append(steps, jsonvalue.FromString(text))
 			}
 		}
 
 		if len(steps) > 0 {
-			return steps
+			return jsonvalue.FromArray(steps)
 		}
 	}
 
-	return collapseSpace(textContent(node))
+	return jsonvalue.FromString(collapseSpace(textContent(node)))
 }
 
 func hasClass(node *html.Node, name string) bool {

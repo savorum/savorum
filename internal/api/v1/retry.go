@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/savorum/savorum/internal/contextkey"
 	"github.com/savorum/savorum/internal/idempotency"
 	"github.com/savorum/savorum/internal/library"
 )
@@ -22,32 +23,32 @@ type CookingReader interface {
 }
 
 type (
-	retryKeyContext struct{}
-	retryAPI        struct {
+	retryAPI struct {
 		huma.API
 		authority CreationAuthority
 		receipts  *idempotency.Coordinator
-		recipes   RecipeService
+		recipes   *library.Service
 		cooking   CookingReader
 	}
 )
 
+var retryKeyContext contextkey.Key[string]
+
 // retryCreate resolves committed identities before executing creation again.
-func retryCreate[T any](ctx context.Context, api huma.API, operation string, input any, create func(context.Context) (T, error), read func(context.Context, string) (T, error)) (T, error) {
+func retryCreate[T any](ctx context.Context, api *retryAPI, operation, parentID string, input any, create func(context.Context) (T, error), read func(context.Context, string) (T, error)) (T, error) {
 	var zero T
 
-	key, _ := ctx.Value(retryKeyContext{}).(string)
+	key, _ := retryKeyContext.Get(ctx)
 	if key == "" {
 		return create(ctx)
 	}
 
-	configured, ok := api.(*retryAPI)
-	if !ok || configured.receipts == nil {
+	if api.receipts == nil {
 		return zero, problem(503, "idempotency-unavailable", "Retry receipts are unavailable")
 	}
 
-	if configured.authority != nil {
-		if err := configured.authority.AuthorizeCreation(ctx, operation); err != nil {
+	if api.authority != nil {
+		if err := api.authority.AuthorizeCreation(ctx, operation); err != nil {
 			return zero, err
 		}
 	}
@@ -57,7 +58,11 @@ func retryCreate[T any](ctx context.Context, api huma.API, operation string, inp
 		return zero, fmt.Errorf("encode creation request: %w", err)
 	}
 
-	work, id, release, err := configured.receipts.Begin(ctx, creationOperation(operation, input), key, data)
+	if parentID != "" {
+		operation += ":" + parentID
+	}
+
+	work, id, release, err := api.receipts.Begin(ctx, operation, key, data)
 	if err != nil {
 		return zero, retryProblem(err)
 	}
@@ -120,18 +125,5 @@ func describeRetry(api huma.API) {
 		}
 
 		op.Description += " Creation accepts Idempotency-Key; reuse it only with the same request. Receipts last at least 24 hours."
-	}
-}
-
-func creationOperation(operation string, input any) string {
-	switch value := input.(type) {
-	case *placeMealInput:
-		return operation + ":" + value.ID
-	case *createTranslationInput:
-		return operation + ":" + value.ID
-	case *recordCookingInput:
-		return operation + ":" + value.ID
-	default:
-		return operation
 	}
 }

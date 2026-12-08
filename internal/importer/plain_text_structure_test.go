@@ -67,7 +67,7 @@ func TestCaptionSectionBoundaries(t *testing.T) {
 				t.Fatalf("wrapped step lost: %+v", doc)
 			}
 
-			if batch.Recipes[0].ImporterMetadata["source_text"] != test.caption {
+			if batch.Recipes[0].ReviewSource.Text != test.caption {
 				t.Fatal("source text changed")
 			}
 		})
@@ -107,7 +107,7 @@ func TestSocialCaptionInfersIngredientsAndSteps(t *testing.T) {
 				t.Fatalf("sections: %+v %+v; lines=%v action=%v", doc.IngredientSections, doc.InstructionSections, textIngredientLines(strings.Split(test.caption, "\n"), ""), recipeTextAction(test.instruction))
 			}
 
-			if item.ImporterMetadata["source_text"] != test.caption {
+			if item.ReviewSource.Text != test.caption {
 				t.Fatal("original caption lost")
 			}
 

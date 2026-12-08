@@ -15,45 +15,6 @@ import (
 	"github.com/savorum/savorum/internal/routecatalog"
 )
 
-// OrganizationService provides organization operations to API handlers.
-type OrganizationService interface {
-	GetOrganization(context.Context, string) (library.Organization, error)
-	ReplaceOrganization(context.Context, string, uint64, library.Organization, []library.BookMembershipChange) (library.Organization, error)
-	CreateTag(context.Context, library.Tag) (library.Tag, error)
-	GetTag(context.Context, string) (library.Tag, error)
-	ListTags(context.Context) ([]library.Tag, error)
-	ReplaceTag(context.Context, string, uint64, library.Tag) (library.Tag, error)
-	DeleteTag(context.Context, string, uint64) error
-	MergeTag(context.Context, string, uint64, string) error
-	CreateFacet(context.Context, library.Facet) (library.Facet, error)
-	GetFacet(context.Context, string) (library.Facet, error)
-	ListFacets(context.Context, library.FacetKind) ([]library.Facet, error)
-	ReplaceFacet(context.Context, string, uint64, library.Facet) (library.Facet, error)
-	DeleteFacet(context.Context, string, uint64) error
-	MergeFacet(context.Context, string, uint64, string) error
-	CreateBook(context.Context, library.Book) (library.Book, error)
-	GetBook(context.Context, string) (library.Book, error)
-	GetTrashedBook(context.Context, string) (library.Book, error)
-	ListBooks(context.Context, library.BookListOptions) ([]library.BookListItem, int, error)
-	ListBookSourceRecipes(context.Context, string) ([]library.BookSourceRecipe, error)
-	ReplaceBook(context.Context, string, uint64, library.Book) (library.Book, error)
-	DeleteBook(context.Context, string, uint64) error
-	RestoreBook(context.Context, string, uint64) (library.Book, error)
-	GetBookRevision(context.Context, string, uint64) (library.BookRevision, error)
-	ListBookRevisions(context.Context, string, library.RevisionListOptions) ([]library.BookRevisionSummary, error)
-	RestoreBookRevision(context.Context, string, uint64, uint64) (library.Book, error)
-	PurgeBook(context.Context, string, uint64) error
-	CreateSavedView(context.Context, library.SavedView) (library.SavedView, error)
-	GetSavedView(context.Context, string) (library.SavedView, error)
-	ListSavedViews(context.Context) ([]library.SavedView, error)
-	ReplaceSavedView(context.Context, string, uint64, library.SavedView) (library.SavedView, error)
-	DeleteSavedView(context.Context, string, uint64) error
-	ListCookings(context.Context, string, library.CookingListOptions) (library.CookingHistory, error)
-	RecordCooking(context.Context, string, library.CookingRecord) (library.CookingRecord, error)
-	ReplaceCooking(context.Context, string, string, library.CookingRecord) (library.CookingRecord, error)
-	DeleteCooking(context.Context, string, string) error
-}
-
 // RecipeSource describes the source of a recipe in an organization view.
 type RecipeSource struct {
 	ID                string     `json:"id,omitempty"`
@@ -89,15 +50,15 @@ type OrganizationInput struct {
 
 type noContentOutput struct{}
 
-func registerOrganization(api huma.API, service OrganizationService, recipes RecipeService) {
+func registerOrganization(api *retryAPI, service *library.Service) {
 	registerTaxonomy(api, service)
 	registerCookings(api, service)
 	registerRecipeOrganization(api, service)
 	registerBooks(api, service)
-	registerSavedViews(api, service, recipes)
+	registerSavedViews(api, service)
 }
 
-func registerRecipeOrganization(api huma.API, service OrganizationService) {
+func registerRecipeOrganization(api huma.API, service *library.Service) {
 	huma.Register(api, huma.Operation{OperationID: "get-recipe-organization", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/recipes/{id}/organization", Summary: "Get recipe organization", Tags: []string{"Organization"}, Errors: []int{404, 409}}, func(ctx context.Context, input *idInput) (*etagOutput[RecipeOrganization], error) {
 		value, err := service.GetOrganization(ctx, input.ID)
 		if err != nil {

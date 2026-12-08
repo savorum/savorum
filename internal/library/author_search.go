@@ -25,11 +25,6 @@ type AuthorCandidates struct {
 	CandidateLimitReached bool              `json:"candidate_limit_reached" doc:"Typo candidate retrieval exceeded 128 names; additional suggestions may exist"`
 }
 
-// AuthorQueryRepository resolves names only from the selected library's authors.
-type AuthorQueryRepository interface {
-	FindRecipeAuthors(context.Context, string, int) (AuthorCandidates, error)
-}
-
 // FindRecipeAuthors validates a bounded author-name discovery request.
 func (s *Service) FindRecipeAuthors(ctx context.Context, query string, limit int) (AuthorCandidates, error) {
 	query = strings.TrimSpace(query)
@@ -45,12 +40,7 @@ func (s *Service) FindRecipeAuthors(ctx context.Context, query string, limit int
 		return AuthorCandidates{}, fmt.Errorf("author limit must be between 1 and 50: %w", ErrInvalidSearch)
 	}
 
-	repository, ok := s.repository.(AuthorQueryRepository)
-	if !ok {
-		return AuthorCandidates{}, fmt.Errorf("repository does not support author discovery")
-	}
-
-	return repository.FindRecipeAuthors(ctx, query, limit)
+	return s.repository.FindRecipeAuthors(ctx, query, limit)
 }
 
 // NormalizeName is the one equality for names a cook types: tags, categories,

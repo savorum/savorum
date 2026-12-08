@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/savorum/savorum/internal/contextkey"
 	"golang.org/x/net/idna"
 )
 
@@ -45,11 +46,9 @@ var forwardedHeaders = []string{
 	"X-Real-Ip",
 }
 
-type contextKey uint8
-
-const (
-	clientAddressKey contextKey = iota
-	immediatePeerKey
+var (
+	clientAddressKey contextkey.Key[netip.Addr]
+	immediatePeerKey contextkey.Key[string]
 )
 
 // Options controls which immediate network peers may describe the original
@@ -111,7 +110,7 @@ func NewHandler(next http.Handler, options Options) http.Handler {
 			return
 		}
 
-		request = request.WithContext(context.WithValue(request.Context(), immediatePeerKey, request.RemoteAddr))
+		request = request.WithContext(immediatePeerKey.With(request.Context(), request.RemoteAddr))
 		if err := applyForwarded(request, options.TrustedProxies); err != nil {
 			WriteProblem(response, http.StatusBadRequest, "invalid-forwarded-request", err.Error())
 			return
@@ -431,9 +430,7 @@ func connectRequest(request *http.Request, origin string) bool {
 
 	// Only the tunnel handler marks Connect requests. RemoteAddr may already be
 	// a forwarded client address, so a loopback peer proves nothing.
-	trusted, _ := request.Context().Value(connectTransportKey{}).(bool)
-
-	return trusted
+	return request.Context().Value(connectTransportKey{}) == true
 }
 
 func parseOrigin(value string) (*url.URL, error) {
@@ -495,7 +492,7 @@ func defaultPort(scheme string) string {
 // ClientAddress returns the validated originating client address. It is the
 // immediate peer unless a trusted proxy supplied a valid forwarding chain.
 func ClientAddress(request *http.Request) netip.Addr {
-	if address, ok := request.Context().Value(clientAddressKey).(netip.Addr); ok {
+	if address, ok := clientAddressKey.Get(request.Context()); ok {
 		return address
 	}
 
@@ -560,7 +557,7 @@ func applyForwarded(request *http.Request, trusted []netip.Prefix) error {
 		stripForwarded(request.Header)
 
 		if peerOK {
-			*request = *request.WithContext(context.WithValue(request.Context(), clientAddressKey, peer))
+			*request = *request.WithContext(clientAddressKey.With(request.Context(), peer))
 		}
 
 		return nil
@@ -617,7 +614,7 @@ func applyForwarded(request *http.Request, trusted []netip.Prefix) error {
 	request.Header.Del("X-Forwarded-Prefix")
 	request.Header.Del("X-Real-Ip")
 	request.RemoteAddr = net.JoinHostPort(client.String(), "0")
-	*request = *request.WithContext(context.WithValue(request.Context(), clientAddressKey, client))
+	*request = *request.WithContext(clientAddressKey.With(request.Context(), client))
 
 	return nil
 }
@@ -759,7 +756,7 @@ func WriteProblem(response http.ResponseWriter, status int, kind, detail string)
 
 // ImmediatePeer returns the original socket peer, unaffected by forwarding metadata.
 func ImmediatePeer(request *http.Request) string {
-	if peer, ok := request.Context().Value(immediatePeerKey).(string); ok {
+	if peer, ok := immediatePeerKey.Get(request.Context()); ok {
 		return peer
 	}
 
@@ -775,11 +772,11 @@ func ConnectTransport(next http.Handler) http.Handler {
 	})
 }
 
-type connectOriginKey struct{}
+var connectOriginKey contextkey.Key[string]
 
 // ConnectOrigin returns the verified tunnel origin, or an empty string for local requests.
 func ConnectOrigin(ctx context.Context) string {
-	origin, _ := ctx.Value(connectOriginKey{}).(string)
+	origin, _ := connectOriginKey.Get(ctx)
 	return origin
 }
 
@@ -788,7 +785,7 @@ func withConnectOrigin(request *http.Request, origin string) *http.Request {
 		origin = ""
 	}
 
-	return request.WithContext(context.WithValue(request.Context(), connectOriginKey{}, origin))
+	return request.WithContext(connectOriginKey.With(request.Context(), origin))
 }
 
 // PublicOrigin is the origin clients reach this request through: the Connect

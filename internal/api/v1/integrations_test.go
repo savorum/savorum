@@ -118,11 +118,18 @@ func TestIntegrationHTTPContractsAndCapabilityPrivacy(t *testing.T) {
 		t.Fatalf("bootstrap leaked operational metadata: %s", public.Body.String())
 	}
 
+	t.Setenv("PATH", t.TempDir())
 	authorized := request(t, handler, http.MethodGet, "/api/v1/capabilities", nil)
 
 	var complete Capabilities
 	if err := json.Unmarshal(authorized.Body.Bytes(), &complete); err != nil {
 		t.Fatal(err)
+	}
+
+	for _, format := range complete.Importers {
+		if format.ID == "document" {
+			t.Fatal("advertised document importer without extraction tools")
+		}
 	}
 
 	if len(complete.Importers) == 0 || len(complete.Exporters) == 0 || complete.Limits == nil || len(complete.EventTypes) == 0 {

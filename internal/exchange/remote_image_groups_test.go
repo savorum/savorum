@@ -173,8 +173,8 @@ func TestCenterCropDeduplicatesDifferentAspectRatiosAndFilenames(t *testing.T) {
 		}
 	}
 
-	squareImg := assets.CropImage(origImg, 1.0)
-	bannerImg := assets.CropImage(origImg, 16.0/9.0)
+	squareImg := origImg.SubImage(assets.CenterCropRect(origImg.Bounds().Dx(), origImg.Bounds().Dy(), 1.0))
+	bannerImg := origImg.SubImage(assets.CenterCropRect(origImg.Bounds().Dx(), origImg.Bounds().Dy(), 16.0/9.0))
 
 	encode := func(img image.Image) []byte {
 		var buf bytes.Buffer

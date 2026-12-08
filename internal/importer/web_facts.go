@@ -38,30 +38,30 @@ var nutrientByProperty = map[string]recipe.NutrientKind{
 var nutrientValuePattern = regexp.MustCompile(`(?i)^(about|approx\.?|approximately|around|~)?\s*(\d+(?:[.,]\d+)?)(?:\s*(?:-|–|to)\s*(\d+(?:[.,]\d+)?))?\s*(kcal|calories|cals?|kj|g|grams?|mg|milligrams?|mcg|µg|micrograms?)?\.?$`)
 
 // Without a servingSize the basis stays unspecified, even beside a serving count.
-func webNutrition(value *webrecipe.Nutrition) []recipe.NutritionStatement {
-	if value == nil {
-		return nil
-	}
+func webNutrition(values []webrecipe.Nutrition) []recipe.NutritionStatement {
+	var statements []recipe.NutritionStatement
 
-	statement := recipe.NutritionStatement{Basis: recipe.NutritionBasis{Kind: recipe.NutritionBasisUnspecified}}
-	if value.ServingSize != "" {
-		statement.Basis = recipe.NutritionBasis{Kind: recipe.NutritionBasisServing, Text: value.ServingSize}
-	}
-
-	for _, property := range value.Values {
-		kind, known := nutrientByProperty[property.Property]
-		if !known {
-			continue
+	for _, value := range values {
+		statement := recipe.NutritionStatement{Basis: recipe.NutritionBasis{Kind: recipe.NutritionBasisUnspecified}}
+		if value.ServingSize != "" {
+			statement.Basis = recipe.NutritionBasis{Kind: recipe.NutritionBasisServing, Text: value.ServingSize}
 		}
 
-		statement.Nutrients = append(statement.Nutrients, webNutrient(kind, property.Text))
+		for _, property := range value.Values {
+			kind, known := nutrientByProperty[property.Property]
+			if !known {
+				continue
+			}
+
+			statement.Nutrients = append(statement.Nutrients, webNutrient(kind, property.Text))
+		}
+
+		if len(statement.Nutrients) > 0 {
+			statements = append(statements, statement)
+		}
 	}
 
-	if len(statement.Nutrients) == 0 {
-		return nil
-	}
-
-	return []recipe.NutritionStatement{statement}
+	return statements
 }
 
 func webNutrient(kind recipe.NutrientKind, text string) recipe.Nutrient {

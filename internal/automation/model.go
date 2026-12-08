@@ -134,14 +134,19 @@ type Repository interface {
 	ExpireAutomationJobs(context.Context) ([]string, error)
 }
 
-// Library is the existing resource service boundary used for each bulk item.
-type Library interface {
+// BulkLibrary provides the recipe operations used by a bulk action.
+type BulkLibrary interface {
 	GetBook(context.Context, string) (library.Book, error)
 	Get(context.Context, library.EntryID) (library.Entry, error)
 	Trash(context.Context, library.EntryID, uint64) (library.Entry, error)
 	Restore(context.Context, library.EntryID, uint64) (library.Entry, error)
 	GetOrganization(context.Context, string) (library.Organization, error)
 	ReplaceOrganization(context.Context, string, uint64, library.Organization, []library.BookMembershipChange) (library.Organization, error)
+}
+
+// Library is the existing resource service boundary used for each bulk item.
+type Library interface {
+	BulkLibrary
 	ListReferences(context.Context, library.State) ([]library.RecipeReference, error)
 }
 
