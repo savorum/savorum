@@ -105,10 +105,11 @@ func ParseWithContext(line, id, sourceLocale string, context ResolutionContext) 
 	source := norm.NFC.String(written)
 	stated, optional := splitAuthoredOptional(tidyLine(source), sourceLocale)
 
-	discovered := aliasAmbiguities(stated, id, source, sourceLocale)
+	var discovered []Ambiguity
 
 	read := reading{locale: sourceLocale, convention: context.Convention}
 	if len(context.Interpretations) != 0 {
+		discovered = aliasAmbiguities(stated, id, source, sourceLocale)
 		permitted := make(map[string]string, len(context.Interpretations))
 
 		for _, ambiguity := range discovered {
@@ -135,7 +136,12 @@ func ParseWithContext(line, id, sourceLocale string, context ResolutionContext) 
 	unresolved := parsed.Normalization != nil && parsed.Normalization.Method == recipe.NormalizationUnresolved
 	if unresolved || context.empty() {
 		result := ParseResult{Ingredient: parsed}
+
 		if unresolved {
+			if len(context.Interpretations) == 0 {
+				discovered = aliasAmbiguities(stated, id, source, sourceLocale)
+			}
+
 			result.Ambiguities = outstanding(discovered, read)
 		}
 

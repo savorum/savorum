@@ -34,9 +34,11 @@ type Renderer struct {
 	idle        time.Duration
 	start       func(context.Context, compiler.Config) (documentCompiler, error)
 
-	mutex    sync.Mutex
-	settled  *sync.Cond
-	compiler documentCompiler
+	starting    chan struct{}
+	cancelStart context.CancelFunc
+	mutex       sync.Mutex
+	settled     *sync.Cond
+	compiler    documentCompiler
 	// renders cancels each render holding the compiler, by acquisition number.
 	renders map[int]context.CancelFunc
 	next    int
@@ -121,11 +123,15 @@ func (r *Renderer) Close() error {
 	r.mutex.Lock()
 	r.closed = true
 
+	if r.cancelStart != nil {
+		r.cancelStart()
+	}
+
 	for _, cancel := range r.renders {
 		cancel()
 	}
 
-	for len(r.renders) > 0 {
+	for r.starting != nil || len(r.renders) > 0 {
 		r.settled.Wait()
 	}
 
@@ -170,16 +176,41 @@ func (r *Renderer) acquire(ctx context.Context) (documentCompiler, context.Conte
 	r.mutex.Lock()
 	defer r.mutex.Unlock()
 
-	if r.closed {
-		return nil, nil, nil, errors.New("the document compiler is closed")
-	}
+	for r.compiler == nil && !r.closed {
+		if err := ctx.Err(); err != nil {
+			return nil, nil, nil, err
+		}
 
-	if r.compiler == nil {
-		instance, err := r.start(ctx, compiler.Config{
+		if pending := r.starting; pending != nil {
+			r.mutex.Unlock()
+
+			select {
+			case <-ctx.Done():
+			case <-pending:
+			}
+
+			r.mutex.Lock()
+
+			continue
+		}
+
+		startCtx, cancel := context.WithCancel(ctx)
+		r.cancelStart = cancel
+		r.starting = make(chan struct{})
+		r.mutex.Unlock()
+		instance, err := r.start(startCtx, compiler.Config{
 			MemoryLimitPages:   uint32(r.memoryLimit / compiler.MemoryPageBytes), //nolint:gosec // compilerMemoryLimit caps this at 65536 pages
 			CloseOnContextDone: true,
 			CacheDirectory:     r.cache,
 		})
+
+		cancel()
+		r.mutex.Lock()
+		close(r.starting)
+		r.starting = nil
+		r.cancelStart = nil
+		r.settled.Broadcast()
+
 		if err != nil {
 			return nil, nil, nil, fmt.Errorf("prepare the document compiler: %w", err)
 		}
@@ -189,6 +220,14 @@ func (r *Renderer) acquire(ctx context.Context) (documentCompiler, context.Conte
 		}
 
 		r.compiler = instance
+	}
+
+	if r.closed {
+		return nil, nil, nil, errors.New("the document compiler is closed")
+	}
+
+	if err := ctx.Err(); err != nil {
+		return nil, nil, nil, err
 	}
 
 	ctx, cancel := context.WithCancel(ctx)

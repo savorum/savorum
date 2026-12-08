@@ -14,6 +14,7 @@ import (
 	"unicode/utf8"
 
 	"golang.org/x/text/language"
+	"golang.org/x/text/unicode/norm"
 
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/recipetext"
@@ -775,16 +776,92 @@ func readDialects() map[string]dialectSpec {
 	return byLocale
 }
 
+// Unit names and number words provide candidate languages before grammar scoring.
+// Compact scripts have no word boundaries, so each script character is a cue.
+var (
+	languageCue  = regexp.MustCompile(`[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}\p{Thai}]|[\pL\pM]+`)
+	languageCues = sync.OnceValue(func() map[string][]string {
+		index := map[string][]string{}
+		add := func(locale, phrase string) {
+			for _, word := range languageCue.FindAllString(strings.ToLower(phrase), -1) {
+				if !slices.Contains(index[word], locale) {
+					index[word] = append(index[word], locale)
+				}
+			}
+		}
+
+		for _, aliases := range catalog.AliasSets() {
+			base, _, _ := strings.Cut(aliases.Language, "-")
+			for _, form := range aliases.Forms {
+				add(base, form)
+			}
+		}
+
+		for locale, spec := range dialectSpecs {
+			for _, sense := range spec.Senses {
+				for _, word := range sense.Words {
+					add(locale, word)
+				}
+			}
+
+			for word := range spec.NumberWords {
+				add(locale, word)
+			}
+
+			for _, words := range [][]string{spec.Approximate, spec.Modifiers, spec.Articles, spec.RangeWords, spec.ImpliedOne, spec.PrefixUnits} {
+				for _, word := range words {
+					add(locale, word)
+				}
+			}
+		}
+		// Shared English spellings alone cannot identify another language.
+		for word, locales := range index {
+			if slices.Contains(locales, AliasLanguage) {
+				delete(index, word)
+			}
+		}
+
+		return index
+	})
+)
+
 // ReadingLanguage infers the ingredient language when the declaration is English or absent.
 func ReadingLanguage(lines []string, stated string) string {
 	if base, _ := language.Make(stated).Base(); stated != "" && base.String() != AliasLanguage {
 		return stated
 	}
 
+	if len(lines) < 3 {
+		return stated
+	}
+
+	candidates := map[string]bool{}
+	cues := languageCues()
+
+	for _, line := range lines {
+		for _, word := range languageCue.FindAllString(strings.ToLower(norm.NFC.String(line)), -1) {
+			for _, locale := range cues[word] {
+				candidates[locale] = true
+			}
+		}
+	}
+
+	if len(candidates) == 0 {
+		return stated
+	}
+
 	statedScore := measuredLines(lines, cmp.Or(stated, AliasLanguage))
+	if 2*statedScore > len(lines) {
+		return stated
+	}
+
 	best, bestScore := stated, statedScore
 
 	for _, candidate := range dialectLanguages {
+		if !candidates[candidate] {
+			continue
+		}
+
 		if score := measuredLines(lines, candidate); score > bestScore {
 			best, bestScore = candidate, score
 		}
