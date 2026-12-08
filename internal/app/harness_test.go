@@ -11,7 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/app"
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/configuration"
@@ -96,19 +95,9 @@ func newHarnessWith(t *testing.T, adjust func(*app.Options)) *harness {
 
 	closeServices(t, application)
 
-	worker, stop := context.WithCancel(access.SystemContext(context.Background()))
-	done := make(chan struct{})
-
-	go func() {
-		defer close(done)
-
-		_ = application.Automation.Run(worker)
-	}()
-
-	t.Cleanup(func() {
-		stop()
-		<-done
-	})
+	if err := application.Start(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 
 	return &harness{t: t, handler: contracttest.Handler(t, application.Handler), store: store, application: application}
 }
@@ -263,12 +252,8 @@ func closeServices(t *testing.T, application *app.Application) {
 	t.Helper()
 
 	t.Cleanup(func() {
-		if application.ImportJobs != nil {
-			application.ImportJobs.Close()
-		}
-
-		if application.Renderer != nil {
-			_ = application.Renderer.Close()
+		if err := application.Shutdown(context.Background()); err != nil {
+			t.Error(err)
 		}
 	})
 }

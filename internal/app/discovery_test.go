@@ -38,6 +38,8 @@ func TestAStrangerCanFindTheGuide(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	closeServices(t, application)
+
 	get := func(target string) *httptest.ResponseRecorder {
 		request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, target, nil)
 		request.Host = "recipes.example.com"

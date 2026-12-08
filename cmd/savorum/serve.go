@@ -30,7 +30,6 @@ import (
 	"github.com/savorum/savorum/internal/configuration"
 	"github.com/savorum/savorum/internal/connect"
 	"github.com/savorum/savorum/internal/dnssd"
-	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/federation"
 	"github.com/savorum/savorum/internal/hosting/backupstream"
 	"github.com/savorum/savorum/internal/hosting/standby"
@@ -74,7 +73,7 @@ func newServeCommand(savorum *application) *cobra.Command {
 	return command
 }
 
-func serve(rootContext context.Context, deployment configuration.Deployment, memoryLimit int64) error {
+func serve(rootContext context.Context, deployment configuration.Deployment, memoryLimit int64) (result error) {
 	rootContext, stop := context.WithCancel(rootContext)
 	defer stop()
 
@@ -111,7 +110,20 @@ func serve(rootContext context.Context, deployment configuration.Deployment, mem
 	if err != nil {
 		return err
 	}
-	defer store.Close()
+
+	shutdown := sync.OnceValues(func() (context.Context, context.CancelFunc) {
+		return context.WithTimeout(context.Background(), 10*time.Second)
+	})
+	shutdownContext := func() context.Context { ctx, _ := shutdown(); return ctx }
+
+	defer func() {
+		ctx, cancel := shutdown()
+		defer cancel()
+
+		if err := store.Shutdown(ctx); err != nil {
+			result = errors.Join(result, fmt.Errorf("drain SQLite: %w", err))
+		}
+	}()
 
 	if err := bootstrapBeforeServing(background, store, deployment); err != nil {
 		return err
@@ -163,24 +175,19 @@ func serve(rootContext context.Context, deployment configuration.Deployment, mem
 	if err != nil {
 		return fmt.Errorf("construct application: %w", err)
 	}
-	defer application.Renderer.Close()
-	// Recover interrupted imports before the listener opens.
-	if application.ImportJobs != nil {
-		if _, err := application.ImportJobs.Recover(background); err != nil {
-			return fmt.Errorf("recover interrupted import jobs: %w", err)
-		}
-		defer application.ImportJobs.Close()
+	defer func() { result = errors.Join(result, application.Shutdown(shutdownContext())) }()
+
+	if err := application.Start(background); err != nil {
+		return err
 	}
-
-	closePhotographs := fetchDeferredPhotographs(background, application.Exchange)
-	defer closePhotographs()
-
-	workers := startIntegrationWorkers(background, application)
-	defer workers.close()
 
 	backups, err := backupCollection(background, deployment, store)
 	if err != nil {
 		return err
+	}
+
+	if backups != nil {
+		defer func() { result = errors.Join(result, backups.Shutdown(shutdownContext())) }()
 	}
 
 	idle, closeStandby, err := standbyMonitor(background, deployment, application, store, backups, stop)
@@ -188,8 +195,11 @@ func serve(rootContext context.Context, deployment configuration.Deployment, mem
 		return err
 	}
 
-	closeStandby = closeOnce(closeStandby)
-	defer func() { _ = closeStandby() }()
+	defer func() {
+		if err := closeStandby(); err != nil {
+			result = errors.Join(result, fmt.Errorf("close maintenance socket: %w", err))
+		}
+	}()
 
 	handler := idle(withBackups(application.Handler, backups))
 
@@ -212,16 +222,21 @@ func serve(rootContext context.Context, deployment configuration.Deployment, mem
 	stopRemote := func() { stopConnect(); <-connectDone }
 	defer stopRemote()
 
-	server := httpsecurity.NewServer(deployment.ListenAddress, handler)
-	serverErrors := make(chan error, 1)
-
 	advertiser := startDNSSD(background, deployment, store, configurationService)
 	if advertiser != nil {
 		defer advertiser.Shutdown()
 	}
 
+	server := httpsecurity.NewServer(deployment.ListenAddress, handler)
+
+	return serveHTTP(rootContext, stop, server, application.WorkerErrors(), shutdownContext)
+}
+
+func serveHTTP(ctx context.Context, stop context.CancelFunc, server *http.Server, workerErrors <-chan error, shutdownContext func() context.Context) error {
+	serverErrors := make(chan error, 1)
+
 	go func() {
-		slog.Info("Savorum is listening", "address", deployment.ListenAddress)
+		slog.Info("Savorum is listening", "address", server.Addr)
 
 		serverErrors <- server.ListenAndServe()
 	}()
@@ -231,16 +246,10 @@ func serve(rootContext context.Context, deployment configuration.Deployment, mem
 	serverDone := false
 
 	select {
-	case <-rootContext.Done():
-	case err := <-workers.done:
-		workers.count--
-
-		if rootContext.Err() == nil {
+	case <-ctx.Done():
+	case err := <-workerErrors:
+		if ctx.Err() == nil {
 			_ = server.Close()
-
-			if err == nil {
-				err = errors.New("background worker stopped unexpectedly")
-			}
 
 			serveErr = fmt.Errorf("integration worker: %w", err)
 		}
@@ -254,93 +263,18 @@ func serve(rootContext context.Context, deployment configuration.Deployment, mem
 
 	stop()
 
-	return shutdownServe(server, serverDone, serverErrors, serveErr, stopRemote, application, backups, closeStandby, workers, closePhotographs, store.Shutdown)
-}
-
-func shutdownServe(
-	server *http.Server,
-	serverDone bool,
-	serverErrors <-chan error,
-	serveErr error,
-	stopRemote func(),
-	application *app.Application,
-	backups *backupstream.Handler,
-	closeStandby func() error,
-	workers *integrationWorkers,
-	closePhotographs func(),
-	shutdownStore func(context.Context) error,
-) error {
-	shutdownContext, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-
-	var shutdownErr error
-
 	if !serverDone {
-		if err := server.Shutdown(shutdownContext); err != nil {
+		if err := server.Shutdown(shutdownContext()); err != nil {
 			_ = server.Close()
-			shutdownErr = fmt.Errorf("shut down HTTP server: %w", err)
+			return errors.Join(serveErr, fmt.Errorf("shut down HTTP server: %w", err))
 		}
-	}
 
-	stopRemote()
-
-	drainErr := drainStoreUsers(shutdownContext, application, backups, closeStandby, workers, closePhotographs)
-
-	var storeErr error
-	if err := shutdownStore(shutdownContext); err != nil {
-		storeErr = fmt.Errorf("drain SQLite: %w", err)
-	}
-
-	if err := firstError(serveErr, shutdownErr, drainErr, storeErr); err != nil {
-		return err
-	}
-
-	if !serverDone {
 		if err := <-serverErrors; err != nil && !errors.Is(err, http.ErrServerClosed) {
-			return fmt.Errorf("serve HTTP: %w", err)
+			return errors.Join(serveErr, fmt.Errorf("serve HTTP: %w", err))
 		}
 	}
 
-	return nil
-}
-
-func firstError(errs ...error) error {
-	for _, err := range errs {
-		if err != nil {
-			return err
-		}
-	}
-
-	return nil
-}
-
-// drainStoreUsers stops everything that reads or writes SQLite, after the
-// listeners and the Connect tunnel, so the store drains last.
-func drainStoreUsers(ctx context.Context, application *app.Application, backups *backupstream.Handler, closeStandby func() error, workers *integrationWorkers, closePhotographs func()) error {
-	var errs []error
-	if err := closeStandby(); err != nil {
-		errs = append(errs, fmt.Errorf("close maintenance socket: %w", err))
-	}
-
-	if err := application.Printing.Shutdown(ctx); err != nil {
-		errs = append(errs, err)
-	}
-
-	if backups != nil {
-		if err := backups.Shutdown(ctx); err != nil {
-			errs = append(errs, err)
-		}
-	}
-
-	workers.stop()
-
-	if application.ImportJobs != nil {
-		application.ImportJobs.Close()
-	}
-
-	closePhotographs()
-
-	return errors.Join(errs...)
+	return serveErr
 }
 
 func configureSQLiteMemory(limit int64) error {
@@ -410,104 +344,6 @@ func startDNSSD(ctx context.Context, deployment configuration.Deployment, store 
 	return advertiser
 }
 
-type integrationWorkers struct {
-	cancel      context.CancelFunc
-	done        chan error
-	count       int
-	application *app.Application
-}
-
-func startIntegrationWorkers(ctx context.Context, application *app.Application) *integrationWorkers {
-	ctx, cancel := context.WithCancel(ctx)
-
-	w := &integrationWorkers{cancel: cancel, done: make(chan error, 2), application: application}
-	if application.Automation != nil {
-		w.count++
-		go func() { w.done <- runIntegrationWorker(ctx, application.Automation.Run) }()
-	}
-
-	if application.Webhooks != nil {
-		w.count++
-		go func() { w.done <- runIntegrationWorker(ctx, application.Webhooks.Run) }()
-	}
-
-	return w
-}
-
-// Integration workers back off this long after exhausting storage capacity,
-// doubling up to the maximum while it stays exhausted.
-const (
-	capacityBackoff        = 5 * time.Second
-	maximumCapacityBackoff = 5 * time.Minute
-)
-
-func runIntegrationWorker(ctx context.Context, run func(context.Context) error) error {
-	backoff := capacityBackoff
-
-	for {
-		started := time.Now()
-		err := run(ctx)
-
-		capacity := sqlite.IsCapacity(err)
-		if !sqlite.IsBusy(err) && !capacity {
-			return err
-		}
-
-		// Cancellation can land while an attempt is still contending for the
-		// writer; that attempt's busy error is then a shutdown, not a failure.
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-
-		// Each worker resumes through its durable recovery contract.
-		delay := time.Second
-
-		if capacity {
-			if time.Since(started) >= backoff {
-				backoff = capacityBackoff
-			}
-
-			delay = backoff
-			backoff = min(2*backoff, maximumCapacityBackoff)
-
-			slog.Warn("integration worker paused: storage capacity exhausted", "retry_in", delay, "error", err)
-		} else {
-			backoff = capacityBackoff
-
-			slog.Warn("integration worker waiting for SQLite writer")
-		}
-
-		timer := time.NewTimer(delay)
-		select {
-		case <-ctx.Done():
-			timer.Stop()
-			return ctx.Err()
-		case <-timer.C:
-		}
-	}
-}
-
-func (w *integrationWorkers) stop() {
-	w.cancel()
-
-	for w.count > 0 {
-		<-w.done //nolint:errcheck // Workers stop because they were cancelled.
-		w.count--
-	}
-}
-
-func (w *integrationWorkers) close() {
-	w.stop()
-
-	if w.application.Automation != nil {
-		_ = w.application.Automation.Close()
-	}
-
-	if w.application.Webhooks != nil {
-		_ = w.application.Webhooks.Close()
-	}
-}
-
 // standbyMonitor returns a wrapper that counts requests as activity, so idle
 // standby never stops the process while one is in progress.
 func standbyMonitor(ctx context.Context, deployment configuration.Deployment, application *app.Application, store *sqlite.DB, backups *backupstream.Handler, stop context.CancelFunc) (func(http.Handler) http.Handler, func() error, error) {
@@ -537,8 +373,7 @@ func standbyMonitor(ctx context.Context, deployment configuration.Deployment, ap
 			defer close(idleDone)
 
 			idle.Run(idleContext, deployment.IdleTimeout, func(ctx context.Context) (bool, error) {
-				stats := application.Printing.WorkloadStats()
-				if stats.Active > 0 || stats.Queued > 0 || backups != nil && backups.Busy() || fetchingPhotographs(application.Exchange) {
+				if application.Busy() || backups != nil && backups.Busy() {
 					return true, nil
 				}
 
@@ -637,18 +472,6 @@ func bootstrapBeforeServing(ctx context.Context, store *sqlite.DB, deployment co
 	return nil
 }
 
-func closeOnce(closer func() error) func() error {
-	var (
-		once sync.Once
-		err  error
-	)
-
-	return func() error {
-		once.Do(func() { err = closer() })
-		return err
-	}
-}
-
 func connectOrigin(remote *connect.Service, fallback string) func() string {
 	return func() string {
 		if origin := remote.Origin(); origin != "" {
@@ -657,22 +480,4 @@ func connectOrigin(remote *connect.Service, fallback string) func() string {
 
 		return fallback
 	}
-}
-
-// fetchDeferredPhotographs fetches photographs earlier imports deferred and
-// returns a func that stops it.
-func fetchDeferredPhotographs(ctx context.Context, exchanger *exchange.Service) func() {
-	if exchanger == nil {
-		return func() {}
-	}
-
-	if err := exchanger.FetchPendingPhotographs(ctx); err != nil {
-		slog.Warn("could not look for deferred photographs", "error", err)
-	}
-
-	return exchanger.Close
-}
-
-func fetchingPhotographs(exchanger *exchange.Service) bool {
-	return exchanger != nil && exchanger.FetchingPhotographs()
 }

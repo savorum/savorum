@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"net/http"
@@ -55,7 +56,7 @@ func main() {
 	}
 }
 
-func run() error {
+func run() (runErr error) {
 	count := flag.Int("recipes", 100, "100, 1000 or 10000 recipes")
 	directory := flag.String("directory", "", "new, disposable fixture directory (required)")
 	fromBackup := flag.String("from-backup", "", "reuse an exact scale fixture backup instead of regenerating it")
@@ -154,8 +155,7 @@ func run() error {
 		return err
 	}
 
-	defer application.Renderer.Close()
-	defer application.ImportJobs.Close()
+	defer func() { runErr = errors.Join(runErr, application.Shutdown(context.Background())) }()
 
 	service, err := library.NewService(sqlite.NewLibraryStore(store), units.DefaultCatalog())
 	if err != nil {
