@@ -214,6 +214,27 @@ func TestCumulativeElementAttributes(t *testing.T) {
 	if _, err := Parse(t.Context(), []byte(body), limits); !errors.Is(err, ErrLimit) {
 		t.Fatalf("cumulative attributes: %v", err)
 	}
+
+	limits.AttributeBytes = 100
+	for _, attributes := range []string{`alt="Soup" src=" data:image/png,placeholder"`, `src=" data:image/png,placeholder" alt="Soup"`} {
+		doc, err := Parse(t.Context(), []byte("<img "+attributes+">"), limits, OmitOversizedInlineSources(512))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		var image *Node
+
+		for n := range doc.Descendants() {
+			if n.DataAtom == atom.Img {
+				image = n
+				break
+			}
+		}
+
+		if image == nil || len(image.Attr) != 1 || image.Attr[0].Key != "alt" || image.Attr[0].Val != "Soup" {
+			t.Errorf("expected image alternative for %s", attributes)
+		}
+	}
 }
 
 func TestTextAndTokenReservationsBeforeMutation(t *testing.T) {

@@ -64,6 +64,11 @@ func ObserveRawText(visit func(*Node, []byte)) ParseOption {
 	return func(p *parser) { p.rawText = visit }
 }
 
+// OmitOversizedInlineSources scans start tags up to maxTagBytes and drops oversized inline media.
+func OmitOversizedInlineSources(maxTagBytes int) ParseOption {
+	return func(p *parser) { p.maxTagBytes = maxTagBytes }
+}
+
 type stopped struct{ err error }
 
 //nolint:containedctx // one synchronous parse owns the guard
@@ -168,22 +173,7 @@ func (p *parser) readToken() Token {
 		tok.Data = string(p.tokenizer.Text())
 	case StartTagToken, SelfClosingTagToken, EndTagToken:
 		name, more := p.tokenizer.TagName()
-		size := 0
-
-		for more {
-			key, value, next := p.tokenizer.TagAttr()
-			cost := 48 + len(key) + len(value)
-
-			size += cost
-			if size > p.guard.limits.AttributeBytes {
-				panic(stopped{ErrAttributeLimit})
-			}
-
-			p.guard.spend(cost + 48)
-
-			tok.Attr = append(tok.Attr, Attribute{Key: a.String(key), Val: string(value)})
-			more = next
-		}
+		tok.Attr = p.readAttributes(name, more)
 
 		if atom := a.Lookup(name); atom != 0 {
 			tok.DataAtom, tok.Data = atom, atom.String()
@@ -193,6 +183,67 @@ func (p *parser) readToken() Token {
 	}
 
 	return tok
+}
+
+func (p *parser) readAttributes(tag []byte, more bool) []Attribute {
+	var attrs []Attribute
+
+	size := 0
+	omitInline := false
+
+	for more {
+		key, value, next := p.tokenizer.TagAttr()
+		more = next
+
+		cost := 48 + len(key) + len(value)
+		if !omitInline && p.maxTagBytes > 0 && size+cost > p.guard.limits.AttributeBytes {
+			omitInline = true
+
+			kept := attrs[:0]
+			for _, a := range attrs {
+				if isInlineSource(tag, []byte(a.Key), []byte(a.Val)) {
+					size -= 48 + len(a.Key) + len(a.Val)
+				} else {
+					kept = append(kept, a)
+				}
+			}
+
+			attrs = kept
+		}
+
+		if omitInline && isInlineSource(tag, key, value) {
+			continue
+		}
+
+		size += cost
+		if size > p.guard.limits.AttributeBytes {
+			panic(stopped{ErrAttributeLimit})
+		}
+
+		p.guard.spend(cost + 48)
+
+		attrs = append(attrs, Attribute{Key: a.String(key), Val: string(value)})
+	}
+
+	return attrs
+}
+
+func isInlineSource(tag, key, value []byte) bool {
+	value = bytes.TrimLeft(value, " \t\r\n\f")
+	if len(value) < 5 || !bytes.EqualFold(value[:5], []byte("data:")) {
+		return false
+	}
+
+	switch string(tag) {
+	case "img", "source":
+		return bytes.Equal(key, []byte("src")) || bytes.Equal(key, []byte("srcset"))
+	case "script":
+		return bytes.Equal(key, []byte("src"))
+	case "image":
+		return bytes.Equal(key, []byte("href")) || bytes.Equal(key, []byte("xlink:href"))
+	}
+
+	return false
 }
 
 func (p *parser) growAttributes(dst *Node, attr Attribute) {
