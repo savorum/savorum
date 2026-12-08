@@ -20,6 +20,7 @@ Notable changes to Savorum Core. Each release publishes
 
 ### Fixed
 
+- Recover recipe-card notes, ingredient groups, graph-referenced authors, and missing fields from structured and labelled recipe pages.
 - Import exact worded durations, duration ranges, and hyphenated mixed quantities such as `1-1/2 cups`, keeping unclear package sizes for review.
 - Require the library read scope to create and retrieve book PDFs with a personal token.
 - Reject RecipeKeeper archives that exceed HTML parsing limits.

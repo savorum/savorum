@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -106,12 +107,54 @@ func TestSimpleJSONLDRecipeImports(t *testing.T) {
 	}
 }
 
+func TestRecipeCardNotes(t *testing.T) {
+	for _, tt := range []struct {
+		fixture string
+		notes   []string
+	}{
+		{"wp-recipe-maker", []string{"Store in an airtight container.", "See the freezing guide for details.", "Freeze the dough.", "Thaw overnight.", "Bake the next day."}},
+		{"tasty-recipes", []string{"Rest the dough before baking.", "Brush with melted butter."}},
+		{"structured-notes", []string{"Keep at room temperature."}},
+	} {
+		t.Run(tt.fixture, func(t *testing.T) {
+			body, err := os.ReadFile("testdata/card-notes/" + tt.fixture + ".html")
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			recipe, err := ExtractContext(t.Context(), Load(body, "text/html; charset=utf-8", "https://example.test/rolls"))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if !slices.Equal(recipe.Notes, tt.notes) {
+				t.Errorf("notes = %q, want %q", recipe.Notes, tt.notes)
+			}
+		})
+	}
+}
+
+func TestCardGroupTitlesUseWholeLabels(t *testing.T) {
+	body := htmlWith(`{"@type":"Recipe","name":"Rolls","recipeIngredient":["1 cup flour"]}`) + `<section class="tasty-recipes">
+	<div class="tasty-recipes-instructions"><p>Measure by <strong>weight</strong> for best results.</p><ol><li>Mix the dough.</li></ol>
+	<p><strong>Baking</strong></p><ol><li>Bake until golden.</li></ol></div></section>`
+
+	r := mustExtract(t, body, "https://example.test/rolls")
+	if len(r.Sections) != 2 || r.Sections[0].Title != "" || r.Sections[1].Title != "Baking" {
+		t.Fatalf("method groups = %+v", r.Sections)
+	}
+}
+
 func TestRecipeInsideGraphImports(t *testing.T) {
 	body := htmlWith(`{"@context":"https://schema.org","@graph":[
-		{"@type":"WebSite","name":"A blog"},
-		{"@type":"Recipe","name":"Graph cake","recipeIngredient":["flour"],"recipeInstructions":["Bake."]}]}`)
-	if got := mustExtract(t, body, "https://example.test/x").Name; got != "Graph cake" {
-		t.Fatalf("name = %q", got)
+		{"@type":"WebSite","name":"A blog","creator":{"@id":"#cook"}},
+		{"@type":"Recipe","name":"Graph cake","author":{"@id":"#cook"},
+		 "recipeIngredient":["flour"],"recipeInstructions":["Bake."]},
+		{"@id":"#cook","@type":"Person","name":"Alex"}]}`)
+
+	result := mustExtract(t, body, "https://example.test/x")
+	if result.Name != "Graph cake" || len(result.Authors) != 1 || result.Authors[0].Name != "Alex" {
+		t.Fatalf("recipe = %q, authors = %+v", result.Name, result.Authors)
 	}
 }
 
@@ -289,9 +332,8 @@ func TestIngredientsAsItemList(t *testing.T) {
 }
 
 func TestIngredientHeadingsBecomeGroups(t *testing.T) {
-	// Group headings emitted inside recipeIngredient are read as headings.
 	body := `{"@type":"Recipe","name":"Layer cake","recipeInstructions":["Bake."],
-		"recipeIngredient":["For the cake","2 cups flour","1 cup sugar","For the frosting","200 g butter"]}`
+		"recipeIngredient":["For the cake","2 cups flour","1 cup sugar","For the frosting","200 g\nbutter"]}`
 
 	result := mustExtract(t, body, "")
 	if len(result.IngredientGroups) != 2 {
@@ -302,7 +344,7 @@ func TestIngredientHeadingsBecomeGroups(t *testing.T) {
 		t.Fatalf("first group = %#v", result.IngredientGroups[0])
 	}
 
-	if result.IngredientGroups[1].Title != "For the frosting" || len(result.IngredientGroups[1].Ingredients) != 1 {
+	if result.IngredientGroups[1].Title != "For the frosting" || !slices.Equal(allIngredients(result.IngredientGroups[1:]), []string{"200 g butter"}) {
 		t.Fatalf("second group = %#v", result.IngredientGroups[1])
 	}
 
@@ -351,8 +393,8 @@ func TestInstructionsAsNumberedStringSplit(t *testing.T) {
 
 func TestSingleHowToStepObject(t *testing.T) {
 	body := `{"@type":"Recipe","name":"One step","recipeIngredient":["flour"],
-		"recipeInstructions":{"@type":"HowToStep","text":"Do the thing."}}`
-	if got := allSteps(mustExtract(t, body, "").Sections); len(got) != 1 || got[0].Text != "Do the thing." {
+		"recipeInstructions":{"@type":"HowToStep","text":["Sift the <b>flour</b>","then fold it in."]}}`
+	if got := allSteps(mustExtract(t, body, "").Sections); len(got) != 1 || got[0].Text != "Sift the flour, then fold it in." {
 		t.Fatalf("steps = %#v", got)
 	}
 }
@@ -400,7 +442,7 @@ func TestHowToStepItemListElementRetainsDirectionsAndTips(t *testing.T) {
 
 func TestNestedHowToSectionsPreserveHierarchy(t *testing.T) {
 	body := `{"@type":"Recipe","name":"Nested","recipeIngredient":["flour"],
-		"recipeInstructions":[{"@type":"HowToSection","name":"Cake",
+		"recipeInstructions":[{"@type":"HowToSection","name":["Cake","Gâteau"],
 		"itemListElement":[{"@type":"HowToStep","text":"Bake the cake."},
 		{"@type":"HowToSection","name":"Filling",
 		 "itemListElement":[{"@type":"HowToStep","text":"Whip the cream."}]}]}]}`
@@ -507,7 +549,7 @@ func TestEveryBlockUnreadableIsMalformedRatherThanAbsent(t *testing.T) {
 }
 
 func TestMicrodataIsReadWhenThereIsNoJSONLD(t *testing.T) {
-	body := `<!doctype html><html><body><div itemscope itemtype="https://schema.org/Recipe">
+	body := `<!doctype html><html><head><meta name="description" content="A crusty rye loaf."></head><body><div itemscope itemtype="https://schema.org/Recipe">
 		<h1 itemprop="name">Microdata loaf</h1>
 		<li itemprop="recipeIngredient">500 g flour</li>
 		<li itemprop="recipeIngredient">10 g salt</li>
@@ -515,7 +557,7 @@ func TestMicrodataIsReadWhenThereIsNoJSONLD(t *testing.T) {
 		<meta itemprop="recipeYield" content="1 loaf"></div></body></html>`
 
 	result := mustExtract(t, body, "https://example.test/x")
-	if result.Name != "Microdata loaf" || len(allIngredients(result.IngredientGroups)) != 2 {
+	if result.Name != "Microdata loaf" || result.Description != "A crusty rye loaf." || len(allIngredients(result.IngredientGroups)) != 2 {
 		t.Fatalf("recipe = %#v", result)
 	}
 
@@ -524,8 +566,73 @@ func TestMicrodataIsReadWhenThereIsNoJSONLD(t *testing.T) {
 	}
 }
 
+func TestMicrodataMethodUsesVisibleStepsWhenItsArrayIsTruncated(t *testing.T) {
+	for _, tt := range []struct{ content, want string }{
+		{`[{"@type":"HowToStep","text":"Stir the sauce."}]`, "Stir the sauce."},
+		{`[{`, "Simmer until thick."},
+	} {
+		body := `<article itemscope itemtype="https://schema.org/Recipe"><h1 itemprop="name">Tomato sauce</h1>
+			<meta itemprop="recipeInstructions" content='` + tt.content + `'>
+			<ol class="recipe__method"><li>Simmer until thick.</li></ol></article>`
+
+		result := mustExtract(t, body, "https://example.test/sauce")
+		if steps := allSteps(result.Sections); len(steps) != 1 || steps[0].Text != tt.want {
+			t.Fatalf("steps for %q = %#v", tt.content, steps)
+		}
+	}
+}
+
+func TestArticleMicrodataKeepsSuccessiveMethodSections(t *testing.T) {
+	body := `<article itemscope itemtype="https://schema.org/Article"><h1>Oat bread</h1>
+	<p itemprop="recipeIngredient">50 g oats</p>
+	<div itemprop="recipeInstructions" itemscope itemtype="https://schema.org/HowToSection"><span itemprop="name">Dough</span><p itemprop="itemListElement">Mix the oats.</p></div>
+	<div itemprop="recipeInstructions" itemscope itemtype="https://schema.org/HowToSection"><span itemprop="name">Bake</span><p itemprop="itemListElement">Bake until golden.</p></div></article>`
+	r := mustExtract(t, body, "https://example.test/oats")
+
+	steps := allSteps(r.Sections)
+	if len(r.Sections) != 2 || r.Sections[0].Title != "Dough" || r.Sections[1].Title != "Bake" || len(steps) != 2 || steps[0].Text != "Mix the oats." || steps[1].Text != "Bake until golden." {
+		t.Fatalf("method = %+v", r.Sections)
+	}
+}
+
+func TestStructuredProseKeepsLiteralTextAndBlockBoundaries(t *testing.T) {
+	r := mustExtract(t, htmlWith(`{"@type":"Recipe","name":"Dressing","recipeIngredient":["oil &amp;amp; vinegar","<your favorite herb>"],"recipeInstructions":[{"@type":"HowToStep","text":"Mix oil &amp;amp; vinegar."},"<h2>Serve</h2><table><tr><td>Toss the greens.</td><th>Serve cold.</th></tr></table>"]}`), "https://example.test/dressing")
+	if got := allIngredients(r.IngredientGroups); !slices.Equal(got, []string{"oil &amp; vinegar", "<your favorite herb>"}) {
+		t.Fatalf("ingredients = %q", got)
+	}
+
+	steps := allSteps(r.Sections)
+	if len(steps) != 4 || steps[0].Text != "Mix oil &amp; vinegar." || steps[1].Text != "Serve" || steps[2].Text != "Toss the greens." || steps[3].Text != "Serve cold." {
+		t.Fatalf("steps = %+v", steps)
+	}
+}
+
+func TestLegacyMicrodataReadsAmountsAndMethod(t *testing.T) {
+	body := `<article itemscope itemtype="https://schema.org/Recipe">
+		<h1 itemprop="name">Bean soup</h1>
+		<div itemprop="ingredient" itemscope itemtype="https://schema.org/RecipeIngredient">
+			<span itemprop="amount">2 cups</span> <span itemprop="name">beans</span>
+		</div>
+		<div itemprop="instructions"><p>Soak overnight.</p><p>Simmer until tender.</p></div>
+		<meta itemprop="yield" content="4 bowls"></article>`
+
+	result := mustExtract(t, body, "https://example.test/soup")
+	if ingredients := allIngredients(result.IngredientGroups); !slices.Equal(ingredients, []string{"2 cups beans"}) {
+		t.Fatalf("ingredients = %q", ingredients)
+	}
+
+	if steps := allSteps(result.Sections); len(steps) != 2 || steps[1].Text != "Simmer until tender." {
+		t.Fatalf("steps = %#v", steps)
+	}
+
+	if len(result.Yields) != 1 || result.Yields[0].Text != "4 bowls" {
+		t.Fatalf("yield = %#v", result.Yields)
+	}
+}
+
 func TestHRecipeIsReadWhenThereIsNoJSONLD(t *testing.T) {
-	body := `<!doctype html><html><body><article class="h-recipe">
+	body := `<!doctype html><html><body><article class="hrecipe h-recipe">
+		<span class="p-yield">4 slices</span><span class="p-yield"></span><p class="p-summary">Lemon and olive oil.</p><p class="p-summary"></p>
 		<h1>Page heading</h1><span class="hidden p-name">Lemon cake</span>
 		<span class="hidden u-photo">https://example.test/cake.jpg</span>
 		<div class="row p-ingredient">4 eggs</div>
@@ -536,6 +643,10 @@ func TestHRecipeIsReadWhenThereIsNoJSONLD(t *testing.T) {
 	result := mustExtract(t, body, "https://example.test/x")
 	if result.Name != "Lemon cake" || len(allIngredients(result.IngredientGroups)) != 2 {
 		t.Fatalf("recipe = %#v", result)
+	}
+
+	if result.Description != "Lemon and olive oil." || len(result.Yields) != 1 || result.Yields[0].Text != "4 slices" {
+		t.Fatalf("summary and yield = %q, %v", result.Description, result.Yields)
 	}
 
 	if len(result.Sections) == 0 || len(result.Sections[0].Steps) != 2 {

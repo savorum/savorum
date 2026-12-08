@@ -104,7 +104,7 @@ func (d *document) selectCandidate(found []candidate) (candidate, bool) {
 
 	pageURL := normalizeURL(d.page.URL)
 	canonical := normalizeURL(d.canonicalURL())
-	heading := normalizeTitle(d.pageHeading())
+	heading := normalizeTitle(d.heading)
 
 	for index := range found {
 		scoreCandidate(&found[index], pageURL, canonical, heading)
@@ -115,6 +115,10 @@ func (d *document) selectCandidate(found []candidate) (candidate, bool) {
 	sort.SliceStable(ranked, func(first, second int) bool {
 		if ranked[first].score != ranked[second].score {
 			return ranked[first].score > ranked[second].score
+		}
+
+		if firstUsable, secondUsable := usableNode(ranked[first].node), usableNode(ranked[second].node); firstUsable != secondUsable {
+			return firstUsable
 		}
 
 		return ranked[first].position < ranked[second].position
@@ -251,14 +255,14 @@ func (d *document) canonicalURL() string {
 
 // pageLanguage reads the language the document itself declares, for a recipe
 // node that omits inLanguage.
-func (d *document) pageLanguage() string {
-	for _, node := range elementsByTag(d.root, "html") {
+func (d *document) readPageLanguage() string {
+	for _, node := range d.tags(d.root, "html") {
 		if value := strings.TrimSpace(attribute(node, "lang")); value != "" {
 			return value
 		}
 	}
 
-	for _, node := range elementsByTag(d.root, "meta") {
+	for _, node := range d.tags(d.root, "meta") {
 		name := strings.TrimSpace(attribute(node, "http-equiv"))
 		if strings.EqualFold(name, "content-language") {
 			if value := strings.TrimSpace(attribute(node, "content")); value != "" {
@@ -270,17 +274,15 @@ func (d *document) pageLanguage() string {
 	return ""
 }
 
-// pageHeading prefers the first h1, falling back to <title>. It is used only
-// to recognize a candidate, never to become recipe content.
-func (d *document) pageHeading() string {
-	if headings := elementsByTag(d.root, "h1"); len(headings) > 0 {
-		if value := textContent(headings[0]); value != "" {
+func (d *document) readPageHeading() string {
+	if headings := d.tags(d.root, "h1"); len(headings) > 0 {
+		if value := d.text(headings[0]); value != "" {
 			return value
 		}
 	}
 
-	if titles := elementsByTag(d.root, "title"); len(titles) > 0 {
-		return textContent(titles[0])
+	if titles := d.tags(d.root, "title"); len(titles) > 0 {
+		return d.text(titles[0])
 	}
 
 	return ""

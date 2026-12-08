@@ -11,12 +11,16 @@ import (
 
 func (d *document) structuredHTML(body []byte) (bool, error) {
 	tokens := html.NewTokenizer(bytes.NewReader(body))
-	tokens.SetMaxBuf(maximumHTMLTokenBytes)
+	tokens.SetMaxBuf(maximumHTMLStartTagBytes)
 
 	linkedData := false
 
 	for {
 		kind := tokens.Next()
+		if len(tokens.Raw()) > maximumHTMLTokenBytes && kind != html.StartTagToken && kind != html.SelfClosingTagToken {
+			return false, errExtractionLimited
+		}
+
 		if err := d.budget.spend(1 + 2*len(tokens.Raw())); err != nil {
 			return false, err
 		}
@@ -37,8 +41,7 @@ func (d *document) structuredHTML(body []byte) (bool, error) {
 
 			return true, nil
 		case html.StartTagToken:
-			token := tokens.Token()
-			linkedData = token.Data == "script" && isLinkedDataScript(&html.Node{Type: html.ElementNode, Data: "script", Attr: token.Attr})
+			linkedData = linkedDataTag(tokens)
 		case html.TextToken:
 			if !linkedData {
 				continue
@@ -54,4 +57,22 @@ func (d *document) structuredHTML(body []byte) (bool, error) {
 			linkedData = false
 		}
 	}
+}
+
+func linkedDataTag(tokens *html.Tokenizer) bool {
+	name, more := tokens.TagName()
+	if string(name) != "script" {
+		return false
+	}
+
+	for more {
+		key, value, next := tokens.TagAttr()
+		if string(key) == "type" {
+			return linkedDataType(string(value))
+		}
+
+		more = next
+	}
+
+	return false
 }

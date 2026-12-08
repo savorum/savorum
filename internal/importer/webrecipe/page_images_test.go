@@ -10,6 +10,7 @@ func TestRecipeFallsBackToPageImageWithoutReplacingAuthoredImage(t *testing.T) {
 		{"Open Graph", "", `<meta property="og:image" content="/photo.jpg?size=large">`, "https://example.com/photo.jpg?size=large"},
 		{"recipe priority", `,"image":"https://example.com/recipe.jpg"`, `<meta property="og:image" content="https://example.com/poster.jpg">`, "https://example.com/recipe.jpg"},
 		{"Open Graph before Twitter", "", `<meta name="twitter:image" content="https://example.com/card.jpg"><meta property="og:image" content="https://example.com/poster.jpg">`, "https://example.com/poster.jpg"},
+		{"article photo", "", `<article><h1>Rice</h1><aside><img alt="Rice" src="/advert.jpg"></aside><img alt="Rice" src="/dish.jpg"></article>`, "https://example.com/dish.jpg"},
 		{"Twitter fallback", "", `<meta name="twitter:image" content="//example.com/card.jpg">`, "https://example.com/card.jpg"},
 	} {
 		t.Run(test.name, func(t *testing.T) {

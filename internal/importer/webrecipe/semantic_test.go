@@ -191,6 +191,13 @@ func TestSemanticArticleCompletesARecipeThatNamesItself(t *testing.T) {
 		result.ExtractionMethod != "semantic-html" || len(result.Images) != 1 {
 		t.Fatalf("completed recipe = %+v", result)
 	}
+
+	body = strings.Replace(body, "<h2>Instructions</h2>", "<h2>Instructions</h2><p>50 g chocolate</p>", 1)
+
+	result = mustExtract(t, body, "https://example.test/rocky")
+	if !strings.Contains(result.ReviewText, "50 g chocolate") || len(allIngredients(result.IngredientGroups)) != 3 || len(allSteps(result.Sections)) != 2 {
+		t.Fatalf("recipe with an unplaced ingredient = %+v", result)
+	}
 }
 
 func TestSemanticArticleReadsAMethodItDoesNotLabel(t *testing.T) {

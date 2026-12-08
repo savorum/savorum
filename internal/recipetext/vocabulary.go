@@ -16,19 +16,23 @@ import (
 var vocabularyJSON []byte
 
 type vocabulary struct {
-	Locale       string              `json:"locale"`
-	Ingredients  []string            `json:"ingredients"`
-	Instructions []string            `json:"instructions"`
-	Actions      map[string][]string `json:"actions"`
-	Units        map[string][]string `json:"units"`
-	Facts        map[string][]string `json:"facts"`
-	References   []string            `json:"references"`
-	Cadence      []string            `json:"cadence"`
-	Exact        []string            `json:"exact"`
-	Other        []string            `json:"other"`
-	HeadingLast  bool                `json:"heading_last"`
-	Span         string              `json:"span"`
-	Compact      bool                `json:"compact"`
+	Locale         string              `json:"locale"`
+	MethodLabels   []string            `json:"method_labels"`
+	MethodPrefixes []string            `json:"method_prefixes"`
+	Equipment      []string            `json:"equipment"`
+	StepLabels     []string            `json:"step_labels"`
+	Ingredients    []string            `json:"ingredients"`
+	Instructions   []string            `json:"instructions"`
+	Actions        map[string][]string `json:"actions"`
+	Units          map[string][]string `json:"units"`
+	Facts          map[string][]string `json:"facts"`
+	References     []string            `json:"references"`
+	Cadence        []string            `json:"cadence"`
+	Exact          []string            `json:"exact"`
+	Other          []string            `json:"other"`
+	HeadingLast    bool                `json:"heading_last"`
+	Span           string              `json:"span"`
+	Compact        bool                `json:"compact"`
 }
 
 var vocabularies = readVocabulary()
@@ -71,7 +75,7 @@ func readVocabulary() []vocabulary {
 
 // Heading identifies a source section and its reading vocabulary, without assigning a recipe language.
 func Heading(text string) (section, locale string) {
-	text = headingText(text)
+	text = strings.TrimSuffix(headingText(text), ".")
 
 	var matches []string
 
@@ -163,6 +167,57 @@ func qualifies(text, form string, last bool) bool {
 	return false
 }
 
+// MethodTitle recognizes a method heading and returns any recipe title it names.
+func MethodTitle(text string) (string, bool) {
+	text = headingText(text)
+	for _, entry := range vocabularies {
+		if slices.Contains(entry.MethodLabels, text) {
+			return "", true
+		}
+
+		for _, prefix := range entry.MethodPrefixes {
+			if title, ok := strings.CutPrefix(text, prefix+" "); ok {
+				return title, true
+			}
+		}
+	}
+
+	return "", false
+}
+
+// EquipmentLine reads equipment with an explicit label.
+func EquipmentLine(line string) string {
+	label, value, ok := strings.Cut(line, ":")
+	if !ok {
+		return ""
+	}
+
+	label = headingText(label)
+	for _, entry := range vocabularies {
+		if slices.Contains(entry.Equipment, label) {
+			return strings.TrimSpace(value)
+		}
+	}
+
+	return ""
+}
+
+// StepCounter recognizes a step label followed only by its number.
+func StepCounter(text string) bool {
+	label, number, ok := strings.Cut(strings.TrimRight(headingText(text), "."), " ")
+	if !ok || number == "" || strings.IndexFunc(number, func(r rune) bool { return !unicode.IsDigit(r) }) >= 0 {
+		return false
+	}
+
+	for _, entry := range vocabularies {
+		if slices.Contains(entry.StepLabels, label) {
+			return true
+		}
+	}
+
+	return false
+}
+
 // OtherHeading recognizes sections outside ingredients and instructions.
 func OtherHeading(text string) bool {
 	text = headingText(text)
@@ -204,7 +259,7 @@ func headingText(text string) string {
 		})
 	}
 
-	text = trim(text)
+	text = strings.ReplaceAll(trim(text), "’", "'")
 	if note := strings.LastIndexAny(text, "(（"); note > 0 && (strings.HasSuffix(text, ")") || strings.HasSuffix(text, "）")) {
 		text = trim(text[:note])
 	}

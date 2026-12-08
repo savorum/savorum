@@ -49,6 +49,7 @@ func (b *workBudget) spend(amount int) error {
 	}
 
 	if amount < 0 || amount > b.remaining {
+		b.remaining = -1
 		return errExtractionLimited
 	}
 
@@ -70,12 +71,14 @@ func controlledExtractionError(err error) error {
 // by @id so that a reference to a Person or an Organization elsewhere in the
 // graph can be followed.
 type document struct {
-	budget  *workBudget
-	root    *html.Node
-	page    *Page
-	blocks  []block
-	scripts map[*html.Node][]byte
-	byID    map[string]map[string]any
+	budget            *workBudget
+	subtrees          map[*html.Node]subtreeSize
+	heading, language string
+	root              *html.Node
+	page              *Page
+	blocks            []block
+	scripts           map[*html.Node][]byte
+	byID              map[string]map[string]any
 	// warnings records what was survived rather than what stopped anything.
 	warnings []Warning
 }
@@ -132,18 +135,33 @@ func parse(ctx context.Context, page *Page) (*document, error) {
 		return result, nil
 	}
 
-	if err := validateDOM(ctx, budget, root); err != nil {
+	if err := result.indexDOM(root, 1); err != nil {
 		return nil, controlledExtractionError(err)
 	}
 
 	result.root = root
+	result.heading = result.readPageHeading()
+	result.language = result.readPageLanguage()
+
 	for _, script := range elementsByTag(root, "script") {
-		if !isLinkedDataScript(script) {
+		if !linkedDataType(attribute(script, "type")) {
 			continue
 		}
 
 		if err := result.readStructuredBlock(scriptData(script)); err != nil {
 			return nil, controlledExtractionError(err)
+		}
+	}
+
+	for _, meta := range elementsByTag(root, "meta") {
+		if !linkedDataType(attribute(meta, "name")) {
+			continue
+		}
+
+		if content := attribute(meta, "content"); content != "" {
+			if err := result.readStructuredBlock(content); err != nil {
+				return nil, controlledExtractionError(err)
+			}
 		}
 	}
 
@@ -173,7 +191,7 @@ func (d *document) readStructuredBlock(text string) error {
 }
 
 func (d *document) htmlTree(ctx context.Context, body []byte) (*html.Node, error) {
-	root, err := parseHTML(ctx, body, boundedhtml.ObserveRawText(d.retainScript))
+	root, err := parseHTML(ctx, body, boundedhtml.ObserveRawText(d.retainScript), boundedhtml.OmitOversizedInlineSources(maximumHTMLStartTagBytes))
 	if err != nil {
 		if errors.Is(err, boundedhtml.ErrAttributeLimit) {
 			d.scripts = nil
@@ -224,37 +242,6 @@ func (r *contextReader) Read(buffer []byte) (int, error) {
 	}
 }
 
-func validateDOM(ctx context.Context, budget *workBudget, root *html.Node) error {
-	type entry struct {
-		node  *html.Node
-		depth int
-	}
-
-	stack := []entry{{node: root, depth: 1}}
-	nodes := 0
-
-	for len(stack) > 0 {
-		last := len(stack) - 1
-		current := stack[last]
-		stack = stack[:last]
-
-		nodes++
-		if nodes > maximumDOMNodes || current.depth > maximumDOMNesting {
-			return errExtractionLimited
-		}
-
-		if err := budget.spend(1); err != nil {
-			return err
-		}
-
-		for child := current.node.FirstChild; child != nil; child = child.NextSibling {
-			stack = append(stack, entry{node: child, depth: current.depth + 1})
-		}
-	}
-
-	return ctx.Err()
-}
-
 func (d *document) warn(code, message string) {
 	d.warnings = append(d.warnings, Warning{Code: code, Message: message})
 }
@@ -265,7 +252,7 @@ func (d *document) index() {
 	for _, item := range d.blocks {
 		walkObjects(item.value, func(object map[string]any, _ string, _ []string) {
 			if id := strings.TrimSpace(firstString(object["@id"])); id != "" {
-				if _, seen := d.byID[id]; !seen {
+				if previous := d.byID[id]; previous == nil || referenceOnly(previous) && !referenceOnly(object) {
 					d.byID[id] = object
 				}
 			}
@@ -273,12 +260,16 @@ func (d *document) index() {
 	}
 }
 
+func referenceOnly(object map[string]any) bool {
+	return object["@id"] != nil && (len(object) == 1 || len(object) == 2 && object["@type"] != nil)
+}
+
 // resolve follows a bare {"@id": ...} reference to the node it names. A
 // reference that goes nowhere is returned unchanged rather than dropped: the
 // reference itself may still carry a usable name or url.
 func (d *document) resolve(value any) any {
 	object, ok := value.(map[string]any)
-	if !ok || len(object) > 2 {
+	if !ok || !referenceOnly(object) {
 		return value
 	}
 
@@ -317,11 +308,9 @@ func looksLikeJSONBytes(body []byte, contentType string) bool {
 	return bytes.HasPrefix(body, []byte("{")) || bytes.HasPrefix(body, []byte("["))
 }
 
-func isLinkedDataScript(node *html.Node) bool {
-	value := strings.ToLower(strings.TrimSpace(attribute(node, "type")))
-	value = strings.TrimSpace(strings.Split(value, ";")[0])
-
-	return value == "application/ld+json"
+func linkedDataType(value string) bool {
+	mediaType, _, _ := strings.Cut(value, ";")
+	return strings.EqualFold(strings.TrimSpace(mediaType), "application/ld+json")
 }
 
 // parseJSONValues reads whatever valid JSON a block contains. A well-formed
@@ -624,9 +613,18 @@ func hasType(value any, wanted string) bool {
 // reduced through the members that conventionally carry its display value, so
 // that an author given as a Person object still yields a name.
 func flatStrings(value any) []string {
+	values := rawStrings(value)
+	for i := range values {
+		values[i] = decodeEntities(values[i])
+	}
+
+	return values
+}
+
+func rawStrings(value any) []string {
 	switch typed := value.(type) {
 	case string:
-		return []string{decodeEntities(typed)}
+		return []string{typed}
 	case float64:
 		return []string{trimNumber(typed)}
 	case bool, nil:
@@ -634,13 +632,13 @@ func flatStrings(value any) []string {
 	case []any:
 		var result []string
 		for _, item := range typed {
-			result = append(result, flatStrings(item)...)
+			result = append(result, rawStrings(item)...)
 		}
 
 		return result
 	case map[string]any:
 		for _, key := range []string{"name", "text", "value", "url", "@value", "@id"} {
-			if found := flatStrings(typed[key]); len(found) > 0 {
+			if found := rawStrings(typed[key]); len(found) > 0 {
 				return found
 			}
 		}
@@ -723,9 +721,7 @@ func classList(node *html.Node) string {
 	return " " + strings.ToLower(strings.Join(strings.Fields(attribute(node, "class")), " ")) + " "
 }
 
-// textContent collapses an element's text the way a reader sees it. Block
-// boundaries become spaces rather than being run together, and <script> and
-// <style> contents are excluded because they are not prose.
+// textContent separates visible blocks with spaces.
 func textContent(node *html.Node) string {
 	var (
 		builder strings.Builder
@@ -737,7 +733,7 @@ func textContent(node *html.Node) string {
 			return
 		}
 
-		if current.Type == html.ElementNode && (current.Data == "style" || (current.Data == "script" && current != node)) {
+		if current.Type == html.ElementNode && (current.Data == "style" || current.Data == "template" || current.Data == "noscript" || current.Data == "script" && current != node) {
 			return
 		}
 
@@ -750,10 +746,7 @@ func textContent(node *html.Node) string {
 		}
 
 		if current.Type == html.ElementNode {
-			switch current.Data {
-			case "p", "div", "li", "br", "tr", "section", "h1", "h2", "h3", "h4", "h5", "h6":
-				builder.WriteString(" ")
-			}
+			appendBlockSpace(&builder, current)
 		}
 	}
 	walk(node)
@@ -789,4 +782,24 @@ func (d *document) retainScript(node *html.Node, body []byte) {
 	}
 
 	d.scripts[node] = body
+}
+
+func nextElement(n *html.Node) *html.Node {
+	for next := n.NextSibling; next != nil; next = next.NextSibling {
+		if next.Type == html.ElementNode {
+			return next
+		}
+	}
+
+	return nil
+}
+
+func firstElementChild(node *html.Node) *html.Node {
+	for child := node.FirstChild; child != nil; child = child.NextSibling {
+		if child.Type == html.ElementNode {
+			return child
+		}
+	}
+
+	return nil
 }

@@ -20,9 +20,10 @@ var (
 	semanticAmount         = regexp.MustCompile(`^[\p{N}¼½¾⅓⅔⅛⅜⅝⅞]+(?:[\s.,/–−-]|\p{L})`)
 	semanticTrailingAmount = regexp.MustCompile(`[\p{N}¼½¾⅓⅔⅛⅜⅝⅞][\p{N}.,/～〜~–−-]*\s*[\p{L}\p{M}]{0,12}\.?\)?$`)
 	// Exclude decimal amounts and quantity ranges from step numbering.
-	semanticNumber     = regexp.MustCompile(`^\s*(?:\d+\s*(?:[.)]-?|-)|[①-⑳]\s*)(?:\s+|(\p{L}))`)
+	semanticNumber = regexp.MustCompile(`^\s*(?:\d+\s*(?:[.)]-?|-)|[①-⑳❶-❿]\s*)(?:\s+|(\p{L}))`)
+
 	semanticStepNumber = regexp.MustCompile(`^\d{1,2}$`)
-	semanticStepLabel  = regexp.MustCompile(`^(?:\p{L}{1,10}\s*)?(?:\d{1,2}\s*[.:)：、]|[①-⑳])`)
+	semanticStepLabel  = regexp.MustCompile(`^(?:\p{L}{1,10}\s*)?(?:\d{1,2}\s*[.:)：、]|[①-⑳❶-❿])`)
 )
 
 type semanticBlock struct {
@@ -33,7 +34,10 @@ type semanticBlock struct {
 }
 
 type semanticCandidate struct {
+	root               *html.Node
+	measuredGrid       bool
 	title              string
+	yield              string
 	titleLevel         int
 	headings           []semanticBlock
 	blocks             []semanticBlock
@@ -47,28 +51,170 @@ type semanticCandidate struct {
 	listSteps          bool
 	implicitMethod     bool
 	uncertain          bool
+	unplacedMeasure    bool
+	unsupportedTable   bool
 	locale             string
 }
 
 // semanticRecipe assigns fields only when DOM section boundaries and repeated
 // entry evidence agree within one article. Metadata never supplies that evidence.
-func (d *document) semanticRecipe() (*Recipe, error) {
-	roots, err := d.semanticRoots()
+func (d *document) semanticRecipe(recipeName string) (*Recipe, error) {
+	candidates, err := d.semanticCandidates()
 	if err != nil {
-		return nil, controlledExtractionError(err)
+		return nil, err
 	}
 
-	if len(roots) == 0 {
+	if len(candidates) == 0 {
 		chosen, err := d.headingBoundedRecipe()
 		if err != nil {
 			return nil, controlledExtractionError(err)
 		}
 
 		if chosen == nil {
+			if result := d.labelledRecipe(); matchesArticle(result, recipeName) {
+				return result, nil
+			}
+
+			if result := d.headinglessRecipe(); matchesArticle(result, recipeName) {
+				return result, nil
+			}
+
 			return nil, nil
 		}
 
-		return d.semanticReading(chosen), nil
+		candidates = append(candidates, *chosen)
+	}
+
+	distinct := distinctArticles(candidates)
+	duplicate := len(distinct) < len(candidates)
+
+	candidates = distinct
+	if len(candidates) == 1 && (duplicate || !candidates[0].strong()) {
+		if result := d.articleFields(&candidates[0], recipeName); result != nil {
+			return result, nil
+		}
+	}
+
+	if recipeName != "" && (len(candidates) != 1 || !sameTitle(recipeName, candidates[0].title)) {
+		return nil, nil
+	}
+
+	var result *Recipe
+	if len(candidates) == 1 && candidates[0].strong() {
+		result = d.semanticReading(&candidates[0])
+		if !candidates[0].unplacedMeasure {
+			return result, nil
+		}
+	} else {
+		result = d.semanticMetadata(candidates[0].title)
+		if len(candidates) == 1 {
+			result.Yields = normalizeYields(candidates[0].yield)
+		}
+	}
+
+	result.ExtractionMethod = "semantic-html"
+
+	text, err := d.semanticReviewText(candidates)
+	if err != nil {
+		return nil, controlledExtractionError(err)
+	}
+
+	result.ReviewText = text
+	result.Notes = []string{text}
+	result.warn("semantic-html-review", "This page's recipe sections are incomplete or ambiguous. Edit the extracted text to choose ingredients and steps before saving.")
+
+	return result, nil
+}
+
+func (d *document) articleFields(c *semanticCandidate, name string) *Recipe {
+	result := d.pairedRecipe(c)
+	if !matchesArticle(result, name) {
+		if name != "" && !sameTitle(name, c.title) {
+			return nil
+		}
+
+		result = d.labelledRecipe()
+		if !matchesArticle(result, name) {
+			result = d.splitArticleRecipe(c)
+			if !matchesArticle(result, name) {
+				return nil
+			}
+		}
+	}
+
+	result.organizeArticleIngredients()
+
+	result.scopedFields = true
+	if len(result.Yields) == 0 {
+		result.Yields = normalizeYields(c.yield)
+	}
+
+	return result
+}
+
+func (r *Recipe) organizeArticleIngredients() {
+	var (
+		equipment []string
+		groups    []IngredientGroup
+	)
+
+	for _, group := range r.IngredientGroups {
+		var rows []Ingredient
+
+		for _, row := range group.Ingredients {
+			if tools := labelledEquipment(row); tools != "" {
+				equipment = append(equipment, tools)
+				continue
+			}
+
+			rows = append(rows, row)
+		}
+
+		parts, _ := groupIngredientLines(rows, group.Title)
+		groups = append(groups, parts...)
+	}
+
+	r.IngredientGroups = groups
+	if len(equipment) > 0 {
+		r.Equipment = mergeEquipment(r.Equipment, equipment)
+	}
+}
+
+func labelledEquipment(row Ingredient) string {
+	if row.hasParts() {
+		return ""
+	}
+
+	return recipetext.EquipmentLine(row.Text)
+}
+
+func matchesArticle(r *Recipe, name string) bool {
+	return r != nil && (name == "" || sameTitle(name, r.Name))
+}
+
+// A nested duplicate ingredient list belongs to the complete article around it.
+func distinctArticles(candidates []semanticCandidate) []semanticCandidate {
+	if len(candidates) == 2 {
+		for i := range candidates {
+			article, nested := &candidates[i], &candidates[1-i]
+			if article.strong() && withinNode(nested.root, article.root) && len(nested.sections) == 0 &&
+				nested.title == article.title && slices.EqualFunc(article.groups, nested.groups, equalIngredientGroup) {
+				return candidates[i : i+1]
+			}
+		}
+	}
+
+	return candidates
+}
+
+func equalIngredientGroup(a, b IngredientGroup) bool {
+	return (a.Title == b.Title || b.Title == "") && slices.EqualFunc(a.Ingredients, b.Ingredients, func(x, y Ingredient) bool { return x.Text == y.Text })
+}
+
+func (d *document) semanticCandidates() ([]semanticCandidate, error) {
+	roots, err := d.semanticRoots()
+	if err != nil {
+		return nil, controlledExtractionError(err)
 	}
 
 	var candidates []semanticCandidate
@@ -84,13 +230,13 @@ func (d *document) semanticRecipe() (*Recipe, error) {
 			return nil, controlledExtractionError(err)
 		}
 
-		candidate := semanticCandidate{blocks: blocks}
+		candidate := semanticCandidate{root: root, blocks: blocks}
 		if err := candidate.read(d); err != nil {
 			return nil, controlledExtractionError(err)
 		}
 
 		if candidate.title == "" {
-			candidate.title = semanticPlain(d.pageHeading())
+			candidate.title = semanticPlain(d.heading)
 		}
 
 		if candidate.recipeLike() {
@@ -101,32 +247,17 @@ func (d *document) semanticRecipe() (*Recipe, error) {
 		}
 	}
 
-	if len(candidates) == 0 {
-		return nil, nil
-	}
-
-	if len(candidates) == 1 && candidates[0].strong() {
-		return d.semanticReading(&candidates[0]), nil
-	}
-
-	result := d.semanticMetadata(candidates[0].title)
-	result.ExtractionMethod = "semantic-html"
-
-	text, err := d.semanticReviewText(candidates)
-	if err != nil {
-		return nil, controlledExtractionError(err)
-	}
-
-	result.ReviewText = text
-	result.Notes = []string{text}
-	result.warn("semantic-html-review", "This page's recipe sections are incomplete or ambiguous. Edit the extracted text to choose ingredients and steps before saving.")
-
-	return result, nil
+	return candidates, nil
 }
 
 func (d *document) semanticReading(chosen *semanticCandidate) *Recipe {
 	result := d.semanticMetadata(chosen.title)
+
 	result.ExtractionMethod = "semantic-html"
+	if len(result.Yields) == 0 {
+		result.Yields = normalizeYields(chosen.yield)
+	}
+
 	result.IngredientGroups = chosen.groups
 	result.Sections = chosen.sections
 	result.warn("semantic-html", "Ingredients and instructions were read from this page's article. Review the recipe before saving.")
@@ -140,27 +271,27 @@ func (c *semanticCandidate) recipeLike() bool {
 }
 
 func (c *semanticCandidate) strong() bool {
-	ingredients, steps := 0, 0
-	for _, group := range c.groups {
-		ingredients += len(group.Ingredients)
+	ingredients, steps := countIngredients(c.groups), countSteps(c.sections)
+	measured := ingredients >= 3 && c.amounts >= 3 && c.amounts*2 >= ingredients
+
+	method := steps >= 2 && c.procedures >= 2
+	if steps == 1 && c.instructionMarkers == 1 && c.procedures == 1 {
+		method = semanticLong(c.sections[0].Steps[0].Text)
 	}
 
-	for _, section := range c.sections {
-		steps += len(section.Steps)
-	}
-
-	return c.title != "" && !c.uncertain && (!c.paragraphSteps || !c.listSteps) && c.ingredientMarkers == 1 &&
-		(c.instructionMarkers == 1 || c.instructionMarkers == 0 && c.implicitMethod) &&
-		ingredients >= 3 && c.amounts >= 3 && c.amounts*2 >= ingredients && steps >= 2 && c.procedures >= 2 && c.procedures*2 >= steps
+	return c.title != "" && !c.uncertain && (!c.paragraphSteps || !c.listSteps) &&
+		c.ingredientMarkers == 1 && (c.instructionMarkers == 1 || c.instructionMarkers == 0 && c.implicitMethod) &&
+		(c.measuredGrid || measured) && method && c.procedures*2 >= steps
 }
 
 type semanticReading struct {
-	mode        string
-	group       string
-	section     string
-	marker      *html.Node
-	markerLevel int
-	markerText  string
+	mode          string
+	group         string
+	section       string
+	marker        *html.Node
+	stepParagraph *html.Node
+	markerLevel   int
+	markerText    string
 	// Count only headings followed by section content.
 	labelled     map[string]int
 	groupStart   int
@@ -203,10 +334,19 @@ func (r *semanticReading) part(c *semanticCandidate, title string) {
 }
 
 func (c *semanticCandidate) read(d *document) error {
-	c.locale = d.pageLanguage()
+	c.locale = d.language
 	reading := semanticReading{}
 
 	for index, block := range c.blocks {
+		if c.yield == "" && len(block.text) <= 256 {
+			line := semanticPlain(block.text)
+			if kind, value := recipetext.Fact(line); kind == recipetext.FactYield {
+				c.yield = value
+			} else if recipetext.ServingLine(line) {
+				c.yield = line
+			}
+		}
+
 		reading.following = c.blocks[index+1:]
 		if reading.boundary(c, block, reading.following) || reading.mode == "" {
 			continue
@@ -288,7 +428,18 @@ func (r *semanticReading) boundary(c *semanticCandidate, block semanticBlock, fo
 	}
 
 	if block.level > 0 && (r.markerLevel == 0 || block.level <= r.markerLevel) {
+		// Stay in ingredients mode when a same-level non-section heading directly
+		// precedes another ingredient list (such as "Crosses" or "Glaze").
+		if r.mode == "ingredients" && r.filled(c) && block.level == r.markerLevel && len(following) > 0 && following[0].node.Data == "ul" &&
+			len(text) <= 60 && !recipetext.OtherHeading(text) {
+			r.group = strings.TrimSuffix(text, ":")
+			r.listed, r.numbered = false, false
+
+			return true
+		}
+
 		r.mode = ""
+
 		return true
 	}
 
@@ -344,7 +495,8 @@ func (c *semanticCandidate) unmark(kind string) {
 }
 
 func (c *semanticCandidate) readTitle(block semanticBlock) {
-	if block.level == 0 || c.ingredientMarkers+c.instructionMarkers != 0 || strings.HasSuffix(semanticPlain(block.text), ":") {
+	plain := semanticPlain(block.text)
+	if block.level == 0 || c.ingredientMarkers+c.instructionMarkers != 0 || strings.HasSuffix(plain, ":") || recipetext.ServingLine(plain) {
 		return
 	}
 
@@ -407,6 +559,7 @@ func (r *semanticReading) content(c *semanticCandidate, d *document, block seman
 			r.listed = true
 		default:
 			c.uncertain = true
+			c.unsupportedTable = true
 		}
 
 		return nil
@@ -440,6 +593,14 @@ func (r *semanticReading) paragraphBlock(c *semanticCandidate, block semanticBlo
 		return nil
 	}
 
+	if r.mode == "instructions" && strings.HasSuffix(strings.TrimSpace(block.text), ":") && len(block.text) <= 60 &&
+		!semanticMostlyLinked(block.node) && semanticStepNext(r.following) {
+		r.section = strings.TrimSuffix(semanticPlain(block.text), ":")
+		r.listed, r.numbered = false, false
+
+		return nil
+	}
+
 	if r.mode == "instructions" && semanticStepTitle(block.text, r.following) &&
 		(semanticNumber.MatchString(block.text) || !r.numbered && (!r.filled(c) || c.sections[len(c.sections)-1].Title != "" ||
 			semanticEmphasized(block) || c.namesGroup(block.text))) {
@@ -469,7 +630,7 @@ func (r *semanticReading) paragraphBlock(c *semanticCandidate, block semanticBlo
 
 	if prose || r.listed && r.filled(c) || r.mode == "instructions" && r.filled(c) && !semanticNumber.MatchString(block.text) &&
 		(r.numbered && !semanticNumberedParagraphNext(r.following) || !semanticProcedure(semanticPlain(block.text)) ||
-			semanticMostlyLinked(block.node)) {
+			semanticMostlyLinked(block.node) || semanticLinkedLine(block)) {
 		r.mode = ""
 		return nil
 	}
@@ -478,15 +639,56 @@ func (r *semanticReading) paragraphBlock(c *semanticCandidate, block semanticBlo
 }
 
 func (r *semanticReading) paragraph(c *semanticCandidate, block semanticBlock) error {
-	if r.mode == "instructions" && semanticNumber.MatchString(block.text) {
-		r.numbered = true
-	}
+	text := block.text
+	plain := semanticPlain(text)
+	numbered := semanticNumber.MatchString(text)
 
-	if c.readParagraph(block.text, block.node, r.mode, r.group, r.section) {
-		r.mode = ""
+	switch {
+	case r.mode == "ingredients":
+		if c.readParagraphIngredients(text, block.node, r.group) {
+			r.mode = ""
+		}
+	case numbered || semanticProcedure(plain):
+		if numbered {
+			r.numbered = true
+		} else if r.section == "" {
+			c.paragraphSteps = true
+		}
+
+		if block.node.Data != "p" || block.node != r.stepParagraph || len(c.sections) <= r.sectionStart || c.sections[len(c.sections)-1].Title != r.section {
+			c.sections = append(c.sections, InstructionSection{Title: r.section})
+		}
+
+		text = semanticNumber.ReplaceAllString(text, "$1")
+		section := &c.sections[len(c.sections)-1]
+		section.Steps = append(section.Steps, Step{Text: text})
+		r.stepParagraph = block.node
+
+		if semanticProcedure(semanticPlain(text)) && !semanticLinkedOnly(block.node) {
+			c.procedures++
+		}
+	case c.statesAmount(plain):
+		c.unplacedMeasure = true
+	default:
+		c.uncertain = true
 	}
 
 	return nil
+}
+
+func semanticLinkedLine(block semanticBlock) bool {
+	if !semanticAddress.MatchString(block.text) {
+		return false
+	}
+
+	plain := semanticPlain(block.text)
+	for _, anchor := range elementsByTag(block.node, "a") {
+		if collapseSpace(textContent(anchor)) == plain {
+			return true
+		}
+	}
+
+	return false
 }
 
 func (c *semanticCandidate) semanticEntry(node *html.Node) bool {
@@ -500,32 +702,6 @@ func (c *semanticCandidate) semanticEntry(node *html.Node) bool {
 	}
 
 	return true
-}
-
-func (c *semanticCandidate) readParagraph(text string, node *html.Node, mode, group, section string) bool {
-	if strings.TrimSpace(text) == "" {
-		return false
-	}
-
-	switch {
-	case mode == "ingredients":
-		return c.readParagraphIngredients(text, node, group)
-	case semanticNumber.MatchString(text) || semanticProcedure(semanticPlain(text)):
-		if !semanticNumber.MatchString(text) && section == "" {
-			c.paragraphSteps = true
-		}
-
-		text = semanticNumber.ReplaceAllString(text, "$1")
-
-		c.sections = append(c.sections, InstructionSection{Title: section, Steps: []Step{{Text: text}}})
-		if semanticProcedure(semanticPlain(text)) && !semanticLinkedOnly(node) {
-			c.procedures++
-		}
-	default:
-		c.uncertain = true
-	}
-
-	return false
 }
 
 const semanticBullets = "-–—•*·・●▪"
