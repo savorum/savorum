@@ -15,6 +15,7 @@ import (
 	"github.com/savorum/savorum/internal/importer/webrecipe"
 	"github.com/savorum/savorum/internal/ingredientparser"
 	"github.com/savorum/savorum/internal/recipe"
+	"github.com/savorum/savorum/internal/recipetext"
 	"golang.org/x/text/language"
 )
 
@@ -316,8 +317,8 @@ func webTimes(value webrecipe.Times) (*recipe.Times, []Diagnostic) {
 	)
 
 	read := func(label, stated string) *recipe.DurationExpression {
-		expression, exact := importedDuration(stated)
-		if expression != nil && !exact {
+		expression, parsed := importedDuration(stated)
+		if expression != nil && !parsed {
 			wording = append(wording, fmt.Sprintf("%s (%q)", label, expression.Text))
 		}
 
@@ -355,8 +356,67 @@ func importedDuration(value string) (*recipe.DurationExpression, bool) {
 		return &recipe.DurationExpression{Value: stated}, true
 	}
 
+	clock := stated
+	if rest, ok := strings.CutPrefix(stated, "P"); ok {
+		clock = strings.TrimSpace(strings.TrimPrefix(rest, "T"))
+	}
+
+	if duration, ok := recipetext.Duration(clock); ok {
+		return &recipe.DurationExpression{Value: recipe.FormatDuration(duration), SourceText: stated}, true
+	}
+
+	if m := webDurationRange.FindStringSubmatch(stated); m != nil {
+		minimum, haveMinimum := recipetext.Duration(m[1] + " " + m[3])
+
+		maximum, haveMaximum := recipetext.Duration(m[2] + " " + m[3])
+		if haveMinimum && haveMaximum && minimum <= maximum {
+			return &recipe.DurationExpression{Min: recipe.FormatDuration(minimum), Max: recipe.FormatDuration(maximum), SourceText: stated}, true
+		}
+	}
+
+	if strings.HasPrefix(stated, "P") {
+		if fixed := repairWebClock(clock); fixed != "" {
+			return &recipe.DurationExpression{Value: fixed, SourceText: stated}, true
+		}
+	}
+
 	return &recipe.DurationExpression{Text: stated}, false
 }
+
+func repairWebClock(clock string) string {
+	parts := webClockParts.FindStringSubmatch(clock)
+	if parts == nil {
+		return ""
+	}
+
+	var value strings.Builder
+	value.WriteByte('P')
+
+	if parts[1] != "" {
+		value.WriteString(parts[1] + "D")
+	}
+
+	if parts[2] != "" || parts[3] != "" || parts[4] != "" {
+		value.WriteByte('T')
+	}
+
+	for index, unit := range []string{"H", "M", "S"} {
+		if part := parts[index+2]; part != "" {
+			value.WriteString(part + unit)
+		}
+	}
+
+	if duration, ok := recipe.ParseDuration(value.String()); ok {
+		return recipe.FormatDuration(duration)
+	}
+
+	return ""
+}
+
+var (
+	webDurationRange = regexp.MustCompile(`(?i)^([0-9]+)\s*(?:to|[-–])\s*([0-9]+)\s+([\pL.]+)$`)
+	webClockParts    = regexp.MustCompile(`^(?:([0-9]+)\s*D\s*)?(?:([0-9]+)\s*H\s*)?(?:([0-9]+)\s*M\s*)?(?:([0-9]+)\s*S)?$`)
+)
 
 // isoDuration is the same shape the recipe model validates against.
 var isoDuration = regexp.MustCompile(`^P(?:[0-9]+Y)?(?:[0-9]+M)?(?:[0-9]+W)?(?:[0-9]+D)?(?:T(?:[0-9]+H)?(?:[0-9]+M)?(?:[0-9]+S)?)?$`)

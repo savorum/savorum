@@ -782,3 +782,26 @@ func TestParseReadsNorwegianWithTheBokmalGrammar(t *testing.T) {
 		t.Fatalf("ingredient = %#v", ingredient)
 	}
 }
+
+func TestParseHandlesHyphenatedMixedNumbersAndInvalidRangesOrPackageSizes(t *testing.T) {
+	t.Parallel()
+
+	mixed := ingredientparser.Parse("1-1/2 cups flour", "i1", "en-US")
+	if mixed.Quantity == nil || mixed.Quantity.Amount == nil || mixed.Quantity.Amount.Value == nil || *mixed.Quantity.Amount.Value != "3/2" || mixed.Quantity.Unit != "volume.cup.us.customary" {
+		t.Fatalf("mixed = %#v", mixed)
+	}
+
+	reversed := ingredientparser.Parse("2-1 cups flour", "i2", "en-US")
+	if reversed.Quantity != nil || reversed.Name != "2-1 cups flour" {
+		t.Fatalf("reversed range = %#v", reversed)
+	}
+
+	unclearPackage := ingredientparser.Parse("4 or 5 sprigs mint", "i3", "en-US")
+	if unclearPackage.PackageSize != nil || unclearPackage.Normalization == nil || unclearPackage.Normalization.Method != recipe.NormalizationUnresolved {
+		t.Fatalf("unclear package = %#v", unclearPackage)
+	}
+
+	if !ingredientparser.MeasureOnly("200 g", "en-US") {
+		t.Fatal("MeasureOnly should normalize regional locales")
+	}
+}

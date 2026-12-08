@@ -42,7 +42,7 @@ func TestImportedIngredientKeepsItsSourceLineWhateverIsUnderstood(t *testing.T) 
 	// The line that does not fit quantity, unit, name, and note is exactly the
 	// line an importer must not lose. It arrives whole either way.
 	body := `{"@type":"Recipe","name":"Braise","inLanguage":"en-US","recipeInstructions":["Cook."],
-		"recipeIngredient":["1 (14-ounce) can tomatoes, drained, juices reserved","2 cups flour"]}`
+		"recipeIngredient":["1 (14-ounce) can tomatoes, drained, juices reserved","2 cups flour","1-1/2 tsp cumin","4 or 5 sprigs mint"]}`
 
 	document := decode(t, body)
 	if document.SourceLocale != "en-US" {
@@ -57,6 +57,19 @@ func TestImportedIngredientKeepsItsSourceLineWhateverIsUnderstood(t *testing.T) 
 	second := document.IngredientSections[0].Ingredients[1]
 	if second.Quantity == nil || second.Quantity.Unit != "volume.cup.us.customary" || second.SourceText != "2 cups flour" {
 		t.Fatalf("a readable line should keep both readings: %#v", second)
+	}
+
+	cumin, mint := document.IngredientSections[0].Ingredients[2], document.IngredientSections[0].Ingredients[3]
+	if cumin.Quantity == nil || cumin.Quantity.Amount == nil || cumin.Quantity.Amount.Value == nil || *cumin.Quantity.Amount.Value != "3/2" {
+		t.Fatalf("hyphenated mixed quantity = %#v", cumin)
+	}
+
+	if mint.PackageSize != nil || mint.SourceText != "4 or 5 sprigs mint" {
+		t.Fatalf("alternative count = %#v", mint)
+	}
+
+	if err := recipe.ValidateForWrite(document, units.DefaultCatalog()); err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -480,11 +493,9 @@ func TestRecipePhotographsPreserveSourceOrder(t *testing.T) {
 	}
 }
 
-// A page that states "20 minutes" instead of PT20M keeps it as an opaque
-// duration.
-func TestAuthoredDurationsAreKeptRatherThanRejected(t *testing.T) {
+func TestWebRecipePreservesAuthoredDurations(t *testing.T) {
 	batch, err := importer.DecodeWebRecipe([]byte(`{"@context":"https://schema.org","@type":"Recipe","name":"Slow braise",
-		"prepTime":"20 minutes","cookTime":"PT1H","totalTime":"about 3 hours",
+		"prepTime":"20 minutes","cookTime":"15 to 30 minutes","totalTime":"about 3 hours",
 		"recipeIngredient":["1 kg beef"],"recipeInstructions":["Braise."]}`), "text/html", "https://example.test/recipe")
 	if err != nil {
 		t.Fatalf("decode: %v", err)
@@ -495,28 +506,25 @@ func TestAuthoredDurationsAreKeptRatherThanRejected(t *testing.T) {
 		t.Fatalf("a page with an authored duration could not be imported: %v", err)
 	}
 
-	if document.Times.Cook == nil || document.Times.Cook.Value != "PT1H" {
-		t.Fatalf("an exact duration stopped being exact: %#v", document.Times.Cook)
+	if document.Times.Cook == nil || document.Times.Cook.Min != "PT15M" || document.Times.Cook.Max != "PT30M" || document.Times.Cook.SourceText != "15 to 30 minutes" {
+		t.Fatalf("cook = %#v", document.Times.Cook)
 	}
-	// The wording is kept as written. Reading "about 3 hours" as three hours
-	// would assert a precision the page did not offer.
-	if document.Times.Prep == nil || document.Times.Prep.Text != "20 minutes" || document.Times.Prep.Value != "" {
+
+	if document.Times.Prep == nil || document.Times.Prep.SourceText != "20 minutes" || document.Times.Prep.Value != "PT20M" {
 		t.Fatalf("prep = %#v", document.Times.Prep)
 	}
 
 	if document.Times.Total == nil || document.Times.Total.Text != "about 3 hours" {
 		t.Fatalf("total = %#v", document.Times.Total)
 	}
-	// And the reader is told, because a duration kept as text is a fidelity
-	// result rather than a silent downgrade.
+
 	var told bool
 
 	for _, diagnostic := range batch.Recipes[0].Diagnostics {
 		if diagnostic.Code == "duration-not-iso" {
 			told = true
 
-			if !strings.Contains(diagnostic.Message, "20 minutes") ||
-				!strings.Contains(diagnostic.Message, "about 3 hours") {
+			if !strings.Contains(diagnostic.Message, "about 3 hours") {
 				t.Fatalf("diagnostic did not name the wording: %q", diagnostic.Message)
 			}
 		}
@@ -524,6 +532,20 @@ func TestAuthoredDurationsAreKeptRatherThanRejected(t *testing.T) {
 
 	if !told {
 		t.Fatalf("diagnostics = %#v", batch.Recipes[0].Diagnostics)
+	}
+
+	item := decodeBatch(t, `{"@type":"Recipe","name":"Steamed rice","recipeIngredient":["rice"],"cookTime":"PT0D0H30M","prepTime":"PTNaNM"}`)
+
+	clock := item.Document.Times
+	if clock == nil || clock.Cook == nil || clock.Cook.SourceText != "PT0D0H30M" || clock.Cook.Value != "PT30M" || clock.Prep == nil || clock.Prep.Text != "PTNaNM" {
+		t.Fatalf("malformed times = %#v", clock)
+	}
+
+	for _, clock := range []string{"PT H 30M", "PTD30M", "PT0D0H0M"} {
+		item := decodeBatch(t, fmt.Sprintf(`{"@type":"Recipe","name":"Rice","recipeIngredient":["rice"],"cookTime":%q}`, clock))
+		if got := item.Document.Times.Cook; got == nil || got.Text != clock || got.Value != "" {
+			t.Errorf("cookTime %q = %#v", clock, got)
+		}
 	}
 }
 
