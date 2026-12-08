@@ -2,7 +2,6 @@ package sqlite
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/identity"
@@ -16,32 +15,17 @@ func (s *LibraryStore) ListPendingPhotographs(ctx context.Context, after library
 		return nil, access.ErrForbidden
 	}
 
-	rows, err := s.db.QueryContext(ctx, `
+	return queryList(ctx, s.db, "read recipes with pending photographs", `
 		SELECT r.library_id, r.id
 		FROM library_recipes r JOIN libraries l ON l.id = r.library_id
 		WHERE r.deleted_at IS NULL AND l.deleted_at IS NULL AND r.id > ?
 		  AND json_array_length(r.document_json, '$.extensions_raw."x-org.savorum.pending-images".deferred') > 0
 		ORDER BY r.id
-		LIMIT ?`, string(after), limit)
-	if err != nil {
-		return nil, fmt.Errorf("query recipes with pending photographs: %w", err)
-	}
-	defer rows.Close()
-
-	pending := []library.PendingPhotographs{}
-
-	for rows.Next() {
+		LIMIT ?`, func(row rowScanner) (library.PendingPhotographs, error) {
 		var entry library.PendingPhotographs
-		if err := rows.Scan(&entry.LibraryID, &entry.EntryID); err != nil {
-			return nil, fmt.Errorf("scan recipe with pending photographs: %w", err)
-		}
 
-		pending = append(pending, entry)
-	}
+		err := row.Scan(&entry.LibraryID, &entry.EntryID)
 
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("read recipes with pending photographs: %w", err)
-	}
-
-	return pending, nil
+		return entry, err
+	}, string(after), limit)
 }

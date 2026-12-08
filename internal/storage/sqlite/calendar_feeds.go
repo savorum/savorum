@@ -18,7 +18,7 @@ var calendarFeedColumns = `id, library_id, name, created_at, created_by, ` + act
 
 // CreateCalendarFeed stores a feed for the selected library.
 func (s *PlanningStore) CreateCalendarFeed(ctx context.Context, feed calendar.CalendarFeed, tokenHash string) error {
-	return s.inAuthorizedTx(ctx, access.Viewer, "commit creation", func(tx *sql.Tx) error {
+	return s.inAuthorizedTx(ctx, access.Viewer, "creation", func(tx *sql.Tx) error {
 		if err := recordCreation(ctx, tx, feed.ID); err != nil {
 			return err
 		}
@@ -41,13 +41,8 @@ func (s *PlanningStore) ListCalendarFeeds(ctx context.Context) ([]calendar.Calen
 	owner := s.authorizeScope(ctx, access.Owner) == nil
 	actor := attributionActor(ctx)
 
-	rows, err := s.db.QueryContext(ctx, `SELECT `+calendarFeedColumns+` FROM calendar_feeds WHERE library_id = ? AND (? OR created_by = ?) ORDER BY created_at, id`, scopeID(ctx), owner, actor)
-	if err != nil {
-		return nil, fmt.Errorf("list calendar feeds: %w", err)
-	}
-
-	return scanRowsNonNil(rows, "calendar feeds", func(rows *sql.Rows) (calendar.CalendarFeed, error) {
-		feed, err := scanCalendarFeed(rows)
+	return queryList(ctx, s.db, "calendar feeds", `SELECT `+calendarFeedColumns+` FROM calendar_feeds WHERE library_id = ? AND (? OR created_by = ?) ORDER BY created_at, id`, func(row rowScanner) (calendar.CalendarFeed, error) {
+		feed, err := scanCalendarFeed(row)
 		if err != nil {
 			return calendar.CalendarFeed{}, err
 		}
@@ -55,7 +50,7 @@ func (s *PlanningStore) ListCalendarFeeds(ctx context.Context) ([]calendar.Calen
 		feed.Mine = feed.CreatedBy == actor
 
 		return feed, nil
-	})
+	}, scopeID(ctx), owner, actor)
 }
 
 // RotateCalendarFeed replaces a feed's secret.
@@ -143,22 +138,9 @@ func scanCalendarFeed(row rowScanner) (calendar.CalendarFeed, error) {
 		return feed, fmt.Errorf("scan calendar feed: %w", err)
 	}
 
-	feed.CreatedAt, _ = time.Parse(time.RFC3339Nano, created)
-	feed.RotatedAt = parseOptionalTime(rotated)
-	feed.LastReadAt = parseOptionalTime(lastRead)
+	feed.CreatedAt, _ = parseTime(created, "calendar feed created_at")
+	feed.RotatedAt, _ = parseNullableTime(rotated, "calendar feed rotated")
+	feed.LastReadAt, _ = parseNullableTime(lastRead, "calendar feed lastRead")
 
 	return feed, nil
-}
-
-func parseOptionalTime(value sql.NullString) *time.Time {
-	if !value.Valid {
-		return nil
-	}
-
-	parsed, err := time.Parse(time.RFC3339Nano, value.String)
-	if err != nil {
-		return nil
-	}
-
-	return &parsed
 }

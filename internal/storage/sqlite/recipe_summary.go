@@ -91,39 +91,28 @@ func (s *LibraryStore) populateRecipeSummaryAssociations(ctx context.Context, en
 
 	placeholders := sqlPlaceholders(len(entries))
 
-	rows, err := s.db.QueryContext(ctx, `
-		SELECT recipe_tags.entry_id, tags.id, tags.name, COALESCE(tags.color, '')
-		FROM recipe_tags
-		JOIN tags ON tags.id = recipe_tags.tag_id
-		WHERE recipe_tags.entry_id IN (`+placeholders+`)
-		ORDER BY recipe_tags.entry_id, tags.name COLLATE NOCASE, tags.id`, args...)
-	if err != nil {
-		return fmt.Errorf("query batched recipe tags: %w", err)
-	}
-	defer rows.Close()
-
-	for rows.Next() {
+	err := visitQuery(ctx, s.db, "batched recipe tags", func(row rowScanner) error {
 		var (
 			entryID library.EntryID
 			tag     library.Tag
 		)
-		if err := rows.Scan(&entryID, &tag.ID, &tag.Name, &tag.Color); err != nil {
-			_ = rows.Close()
+		if err := row.Scan(&entryID, &tag.ID, &tag.Name, &tag.Color); err != nil {
 			return fmt.Errorf("scan batched recipe tag: %w", err)
 		}
 
 		if index, ok := indexes[entryID]; ok {
 			entries[index].Tags = append(entries[index].Tags, tag)
 		}
-	}
 
-	if err := rows.Err(); err != nil {
-		_ = rows.Close()
-		return fmt.Errorf("iterate batched recipe tags: %w", err)
-	}
-
-	if err := rows.Close(); err != nil {
-		return fmt.Errorf("close batched recipe tags: %w", err)
+		return nil
+	}, `
+		SELECT recipe_tags.entry_id, tags.id, tags.name, COALESCE(tags.color, '')
+		FROM recipe_tags
+		JOIN tags ON tags.id = recipe_tags.tag_id
+		WHERE recipe_tags.entry_id IN (`+placeholders+`)
+		ORDER BY recipe_tags.entry_id, tags.name COLLATE NOCASE, tags.id`, args...)
+	if err != nil {
+		return err
 	}
 
 	if err := s.appendSummaryFacets(ctx, entries, indexes, args, placeholders); err != nil {
@@ -159,36 +148,26 @@ func (s *LibraryStore) populateRecipeSummaryAssociations(ctx context.Context, en
 }
 
 func (s *LibraryStore) appendSummaryFacets(ctx context.Context, entries []library.Summary, indexes map[library.EntryID]int, args []any, placeholders string) error {
-	rows, err := s.db.QueryContext(ctx, `
-		SELECT recipe_facets.entry_id, facets.id, facets.kind, facets.name
-		FROM recipe_facets
-		JOIN facets ON facets.id = recipe_facets.facet_id
-		WHERE recipe_facets.entry_id IN (`+placeholders+`)
-		ORDER BY recipe_facets.entry_id, facets.kind, facets.name COLLATE NOCASE, facets.id`, args...)
-	if err != nil {
-		return fmt.Errorf("query batched recipe facets: %w", err)
-	}
-	defer rows.Close()
-
-	for rows.Next() {
+	return visitQuery(ctx, s.db, "batched recipe facets", func(row rowScanner) error {
 		var (
 			entryID library.EntryID
 			facet   library.Facet
 		)
-		if err := rows.Scan(&entryID, &facet.ID, &facet.Kind, &facet.Value); err != nil {
+		if err := row.Scan(&entryID, &facet.ID, &facet.Kind, &facet.Value); err != nil {
 			return fmt.Errorf("scan batched recipe facet: %w", err)
 		}
 
 		if index, ok := indexes[entryID]; ok {
 			entries[index].Facets = append(entries[index].Facets, facet)
 		}
-	}
 
-	if err := rows.Err(); err != nil {
-		return fmt.Errorf("iterate batched recipe facets: %w", err)
-	}
-
-	return nil
+		return nil
+	}, `
+		SELECT recipe_facets.entry_id, facets.id, facets.kind, facets.name
+		FROM recipe_facets
+		JOIN facets ON facets.id = recipe_facets.facet_id
+		WHERE recipe_facets.entry_id IN (`+placeholders+`)
+		ORDER BY recipe_facets.entry_id, facets.kind, facets.name COLLATE NOCASE, facets.id`, args...)
 }
 
 func (s *LibraryStore) appendSummaryBooks(
@@ -199,29 +178,19 @@ func (s *LibraryStore) appendSummaryBooks(
 	query string,
 	collect func(*library.Summary, library.BookSummary),
 ) error {
-	rows, err := s.db.QueryContext(ctx, query, args...)
-	if err != nil {
-		return fmt.Errorf("query summary books: %w", err)
-	}
-	defer rows.Close()
-
-	for rows.Next() {
+	return visitQuery(ctx, s.db, "summary books", func(row rowScanner) error {
 		var (
 			entryID library.EntryID
 			book    library.BookSummary
 		)
-		if err := rows.Scan(&entryID, &book.ID, &book.Kind, &book.Title); err != nil {
+		if err := row.Scan(&entryID, &book.ID, &book.Kind, &book.Title); err != nil {
 			return fmt.Errorf("scan summary book: %w", err)
 		}
 
 		if index, ok := indexes[entryID]; ok {
 			collect(&entries[index], book)
 		}
-	}
 
-	if err := rows.Err(); err != nil {
-		return fmt.Errorf("iterate summary books: %w", err)
-	}
-
-	return nil
+		return nil
+	}, query, args...)
 }

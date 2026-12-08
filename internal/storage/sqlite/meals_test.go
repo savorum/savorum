@@ -1,6 +1,7 @@
 package sqlite
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -171,5 +172,40 @@ func TestRecipeRenameRenamesDishesStillNamedAfterIt(t *testing.T) {
 
 	if gotSaved.Dishes[0].DisplayName != "Vegetable hand pies" || gotSaved.Revision != saved.Revision+1 {
 		t.Fatalf("saved meal = %#v", gotSaved)
+	}
+}
+
+func TestMealReadsKeepPlannedAndSavedDishItemsSeparate(t *testing.T) {
+	ctx := access.SystemContext(t.Context())
+	store := openStore(ctx, t)
+	plannedItem := meal.PlainItem{ID: "item", Name: "Rice", Quantity: "1 cup"}
+	savedItem := meal.PlainItem{ID: "item", Name: "Beans", Quantity: "2 cups"}
+	planned := meal.Meal{ID: "dinner", Revision: 1, Dishes: []meal.Dish{{ID: "side", MealID: "dinner", PlainItems: []meal.PlainItem{plannedItem}}}}
+	saved := meal.SavedMeal{ID: "dinner", Revision: 1, Dishes: []meal.SavedDish{{ID: "side", PlainItems: []meal.PlainItem{savedItem}}}}
+
+	if err := store.CreateMeal(ctx, "default", planned); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := store.CreateSavedMeal(ctx, "default", saved); err != nil {
+		t.Fatal(err)
+	}
+
+	plans, _, err := store.ListMeals(ctx, "default", meal.ListOptions{Unscheduled: true, Limit: 10})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(plans) != 1 || len(plans[0].Dishes) != 1 || !slices.Equal(plans[0].Dishes[0].PlainItems, planned.Dishes[0].PlainItems) {
+		t.Fatalf("planned meals = %#v", plans)
+	}
+
+	template, err := store.GetSavedMeal(ctx, "default", "dinner")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(template.Dishes) != 1 || !slices.Equal(template.Dishes[0].PlainItems, saved.Dishes[0].PlainItems) {
+		t.Fatalf("saved dishes = %#v", template.Dishes)
 	}
 }

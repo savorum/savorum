@@ -151,7 +151,7 @@ func (s *AccountStore) AssistantRequest(ctx context.Context, code string) (ident
 	return assistantRequest(ctx, s.db, strings.ToUpper(strings.ReplaceAll(code, "-", "")), false)
 }
 
-func assistantRequest(ctx context.Context, q accessQueryer, key string, exchange bool) (identity.AuthorizationRequest, error) {
+func assistantRequest(ctx context.Context, q rowQueryer, key string, exchange bool) (identity.AuthorizationRequest, error) {
 	var (
 		in   identity.AuthorizationRequest
 		data string
@@ -514,29 +514,19 @@ func (s *AccountStore) AssistantConnections(ctx context.Context) ([]identity.Con
 		return nil, access.ErrForbidden
 	}
 
-	rows, err := s.db.QueryContext(ctx, `SELECT t.id,t.name,t.created_at,c.expires_at,t.last_used_at,t.revoked_at,t.scopes,t.libraries,c.client_id FROM personal_tokens t JOIN assistant_connections c ON c.token_id=t.id WHERE t.user_id=? AND t.revoked_at=0 AND c.expires_at>unixepoch() ORDER BY t.created_at DESC`, p.UserID)
-	if err != nil {
-		return nil, operationError("assistant connection", err)
-	}
-	defer rows.Close()
-
-	out := []identity.Connection{}
-
-	for rows.Next() {
+	return queryPartialList(ctx, s.db, "list assistant connections", `SELECT t.id,t.name,t.created_at,c.expires_at,t.last_used_at,t.revoked_at,t.scopes,t.libraries,c.client_id FROM personal_tokens t JOIN assistant_connections c ON c.token_id=t.id WHERE t.user_id=? AND t.revoked_at=0 AND c.expires_at>unixepoch() ORDER BY t.created_at DESC`, func(row rowScanner) (identity.Connection, error) {
 		var (
 			c            identity.Connection
 			scopes, libs string
 		)
-		if err = rows.Scan(&c.ID, &c.Name, &c.CreatedAt, &c.ExpiresAt, &c.LastUsedAt, &c.RevokedAt, &scopes, &libs, &c.ClientID); err != nil {
-			return nil, operationError("assistant connection", err)
+		if err := row.Scan(&c.ID, &c.Name, &c.CreatedAt, &c.ExpiresAt, &c.LastUsedAt, &c.RevokedAt, &scopes, &libs, &c.ClientID); err != nil {
+			return identity.Connection{}, operationError("assistant connection", err)
 		}
 
-		if err = decodeTokenRestrictions(&c.PersonalToken, scopes, libs); err != nil {
-			return nil, operationError("assistant connection", err)
+		if err := decodeTokenRestrictions(&c.PersonalToken, scopes, libs); err != nil {
+			return identity.Connection{}, operationError("assistant connection", err)
 		}
 
-		out = append(out, c)
-	}
-
-	return out, operationError("list assistant connections", rows.Err())
+		return c, nil
+	}, p.UserID)
 }

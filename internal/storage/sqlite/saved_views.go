@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"time"
 
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/library"
@@ -13,7 +12,7 @@ import (
 
 // CreateSavedView stores a new saved view.
 func (s *LibraryStore) CreateSavedView(ctx context.Context, view library.SavedView) error {
-	return s.inAuthorizedTx(ctx, access.Viewer, "commit creation", func(tx *sql.Tx) error {
+	return s.inAuthorizedTx(ctx, access.Viewer, "creation", func(tx *sql.Tx) error {
 		if err := recordCreation(ctx, tx, view.ID); err != nil {
 			return err
 		}
@@ -50,19 +49,7 @@ func (s *LibraryStore) ListSavedViews(ctx context.Context) ([]library.SavedView,
 		return nil, err
 	}
 
-	rows, err := s.db.QueryContext(ctx, "SELECT id,title,query,sort,revision,created_at,updated_at FROM saved_views WHERE library_id=? AND user_id=? ORDER BY title COLLATE NOCASE,id", scopeID(ctx), currentUserID(ctx))
-	if err != nil {
-		return nil, fmt.Errorf("query saved views: %w", err)
-	}
-
-	return scanRowsNonNil(rows, "saved views", func(rows *sql.Rows) (library.SavedView, error) {
-		item, err := readSavedView(rows)
-		if err != nil {
-			return library.SavedView{}, fmt.Errorf("scan saved view: %w", err)
-		}
-
-		return item, nil
-	})
+	return queryList(ctx, s.db, "saved views", "SELECT id,title,query,sort,revision,created_at,updated_at FROM saved_views WHERE library_id=? AND user_id=? ORDER BY title COLLATE NOCASE,id", readSavedView, scopeID(ctx), currentUserID(ctx))
 }
 
 // ReplaceSavedView updates a view when its revision matches expected.
@@ -133,7 +120,7 @@ func (s *LibraryStore) DeleteSavedView(ctx context.Context, id string, expected 
 	return nil
 }
 
-func readSavedView(source scanner) (library.SavedView, error) {
+func readSavedView(source rowScanner) (library.SavedView, error) {
 	var (
 		view             library.SavedView
 		created, updated string
@@ -148,14 +135,14 @@ func readSavedView(source scanner) (library.SavedView, error) {
 
 	var err error
 
-	view.CreatedAt, err = time.Parse(time.RFC3339Nano, created)
+	view.CreatedAt, err = parseTime(created, "saved view creation time")
 	if err != nil {
-		return view, fmt.Errorf("parse saved view creation time: %w", err)
+		return view, err
 	}
 
-	view.UpdatedAt, err = time.Parse(time.RFC3339Nano, updated)
+	view.UpdatedAt, err = parseTime(updated, "saved view updated_at")
 	if err != nil {
-		return view, fmt.Errorf("parse saved view updated_at: %w", err)
+		return view, err
 	}
 
 	return view, nil

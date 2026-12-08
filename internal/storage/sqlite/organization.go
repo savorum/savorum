@@ -99,9 +99,9 @@ func (s *LibraryStore) ReplaceOrganization(ctx context.Context, recipeID, userID
 			preferred_yield = excluded.preferred_yield,
 			preferred_scale = excluded.preferred_scale,
 			preferred_yield_assertion = excluded.preferred_yield_assertion`,
-		recipeID, userID, replacement.State.Favorite, nullableRating(replacement.State.Rating), replacement.State.PersonalNote,
-		nullableRational(replacement.State.PreferredYield), nullableRational(replacement.State.PreferredScale),
-		nullableIndex(replacement.State.PreferredYieldAssertion)); err != nil {
+		recipeID, userID, replacement.State.Favorite, replacement.State.Rating, replacement.State.PersonalNote,
+		replacement.State.PreferredYield, replacement.State.PreferredScale,
+		replacement.State.PreferredYieldAssertion); err != nil {
 		return library.Organization{}, fmt.Errorf("replace recipe user state: %w", err)
 	}
 
@@ -244,12 +244,7 @@ func applyBookMembership(ctx context.Context, tx *sql.Tx, entryID library.EntryI
 	return insertBookRevision(ctx, tx, change.BookID, library.RevisionMetadata{Cause: library.RevisionCauseManualEdit}, timestamp)
 }
 
-type organizationQueryer interface {
-	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
-	QueryRowContext(context.Context, string, ...any) *sql.Row
-}
-
-func readOrganization(ctx context.Context, queryer organizationQueryer, recipeID, userID string) (library.Organization, error) {
+func readOrganization(ctx context.Context, queryer dbQueryer, recipeID, userID string) (library.Organization, error) {
 	var (
 		result    library.Organization
 		updatedAt string
@@ -273,68 +268,28 @@ func readOrganization(ctx context.Context, queryer organizationQueryer, recipeID
 		return library.Organization{}, library.ErrInvalidState
 	}
 
-	result.UpdatedAt, err = time.Parse(time.RFC3339Nano, updatedAt)
+	result.UpdatedAt, err = parseTime(updatedAt, "organization updated_at")
 	if err != nil {
-		return library.Organization{}, fmt.Errorf("parse organization updated_at: %w", err)
+		return library.Organization{}, err
 	}
 
-	result.FacetIDs = []string{}
-	result.TagIDs = []string{}
 	result.Sources = []library.RecipeSource{}
 
-	rows, err := queryer.QueryContext(ctx, `
+	result.FacetIDs, err = queryList(ctx, queryer, "recipe facets", `
 		SELECT facets.id
 		FROM recipe_facets JOIN facets ON facets.id = recipe_facets.facet_id
 		WHERE recipe_facets.entry_id = ?
-		ORDER BY facets.id`, recipeID)
+		ORDER BY facets.id`, scanColumn[string], recipeID)
 	if err != nil {
-		return library.Organization{}, fmt.Errorf("query recipe facets: %w", err)
-	}
-	defer rows.Close()
-
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			_ = rows.Close()
-			return library.Organization{}, fmt.Errorf("scan recipe facet: %w", err)
-		}
-
-		result.FacetIDs = append(result.FacetIDs, id)
+		return library.Organization{}, err
 	}
 
-	if err := rows.Err(); err != nil {
-		return library.Organization{}, fmt.Errorf("iterate recipe facets: %w", err)
-	}
-
-	if err := rows.Close(); err != nil {
-		return library.Organization{}, fmt.Errorf("close recipe facets: %w", err)
-	}
-
-	rows, err = queryer.QueryContext(ctx, `
+	result.TagIDs, err = queryList(ctx, queryer, "recipe tags", `
 		SELECT tags.id
 		FROM recipe_tags JOIN tags ON tags.id = recipe_tags.tag_id
-		WHERE recipe_tags.entry_id = ? ORDER BY tags.id`, recipeID)
+		WHERE recipe_tags.entry_id = ? ORDER BY tags.id`, scanColumn[string], recipeID)
 	if err != nil {
-		return library.Organization{}, fmt.Errorf("query recipe tags: %w", err)
-	}
-	defer rows.Close()
-
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			_ = rows.Close()
-			return library.Organization{}, fmt.Errorf("scan recipe tag: %w", err)
-		}
-
-		result.TagIDs = append(result.TagIDs, id)
-	}
-
-	if err := rows.Err(); err != nil {
-		return library.Organization{}, fmt.Errorf("iterate recipe tags: %w", err)
-	}
-
-	if err := rows.Close(); err != nil {
-		return library.Organization{}, fmt.Errorf("close recipe tags: %w", err)
+		return library.Organization{}, err
 	}
 
 	result.State, err = readRecipeUserState(ctx, queryer, recipeID, userID)
@@ -342,54 +297,38 @@ func readOrganization(ctx context.Context, queryer organizationQueryer, recipeID
 		return library.Organization{}, err
 	}
 
-	rows, err = queryer.QueryContext(ctx, `
-		SELECT id, kind, url, COALESCE(publication_book_id, ''), page_start, page_end, original_title, attribution, accessed_at
-		FROM recipe_sources WHERE entry_id = ? ORDER BY id`, recipeID)
-	if err != nil {
-		return library.Organization{}, fmt.Errorf("query recipe sources: %w", err)
-	}
-	defer rows.Close()
-
-	for rows.Next() {
+	err = visitQuery(ctx, queryer, "recipe sources", func(row rowScanner) error {
 		var (
 			item               library.RecipeSource
 			pageStart, pageEnd sql.NullInt64
 			accessed           sql.NullString
 		)
-		if err := rows.Scan(&item.ID, &item.Kind, &item.URL, &item.PublicationBookID, &pageStart, &pageEnd, &item.OriginalTitle, &item.Attribution, &accessed); err != nil {
-			_ = rows.Close()
-			return library.Organization{}, fmt.Errorf("scan recipe source: %w", err)
+		if err := row.Scan(&item.ID, &item.Kind, &item.URL, &item.PublicationBookID, &pageStart, &pageEnd, &item.OriginalTitle, &item.Attribution, &accessed); err != nil {
+			return fmt.Errorf("scan recipe source: %w", err)
 		}
 
 		item.PageStart = countOrNil(pageStart)
 
 		item.PageEnd = countOrNil(pageEnd)
 
-		if accessed.Valid {
-			v, parseErr := time.Parse(time.RFC3339Nano, accessed.String)
-			if parseErr != nil {
-				_ = rows.Close()
-				return library.Organization{}, fmt.Errorf("parse source accessed_at: %w", parseErr)
-			}
-
-			item.AccessedAt = &v
+		if item.AccessedAt, err = parseNullableTime(accessed, "source accessed_at"); err != nil {
+			return err
 		}
 
 		result.Sources = append(result.Sources, item)
-	}
 
-	if err := rows.Err(); err != nil {
-		return library.Organization{}, fmt.Errorf("iterate recipe sources: %w", err)
-	}
-
-	if err := rows.Close(); err != nil {
-		return library.Organization{}, fmt.Errorf("close recipe sources: %w", err)
+		return nil
+	}, `
+		SELECT id, kind, url, COALESCE(publication_book_id, ''), page_start, page_end, original_title, attribution, accessed_at
+		FROM recipe_sources WHERE entry_id = ? ORDER BY id`, recipeID)
+	if err != nil {
+		return library.Organization{}, err
 	}
 
 	return result, nil
 }
 
-func readRecipeUserState(ctx context.Context, queryer organizationQueryer, recipeID, userID string) (library.UserState, error) {
+func readRecipeUserState(ctx context.Context, queryer dbQueryer, recipeID, userID string) (library.UserState, error) {
 	var result library.UserState
 
 	var (
@@ -450,18 +389,10 @@ func insertOrganizationSources(ctx context.Context, tx *sql.Tx, recipeID string,
 				id, entry_id, kind, url, publication_book_id, page_start, page_end,
 				original_title, attribution, accessed_at
 			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			source.ID, recipeID, source.Kind, source.URL, nullableString(source.PublicationBookID), nullableUint64(source.PageStart), nullableUint64(source.PageEnd), source.OriginalTitle, source.Attribution, nullableTime(source.AccessedAt)); err != nil {
+			source.ID, recipeID, source.Kind, source.URL, nullableString(source.PublicationBookID), source.PageStart, source.PageEnd, source.OriginalTitle, source.Attribution, nullableTime(source.AccessedAt)); err != nil {
 			return fmt.Errorf("insert recipe source: %w", err)
 		}
 	}
 
 	return nil
-}
-
-func nullableIndex(value *int) sql.NullInt64 {
-	if value == nil {
-		return sql.NullInt64{}
-	}
-
-	return sql.NullInt64{Int64: int64(*value), Valid: true}
 }

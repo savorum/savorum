@@ -37,33 +37,21 @@ func (s *LibraryStore) Create(ctx context.Context, entry library.Entry, metadata
 		timestamp:     entry.UpdatedAt,
 	}
 
-	transaction, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin library recipe creation: %w", err)
-	}
-	defer transaction.Rollback()
+	return s.inTx(ctx, "library recipe creation", func(transaction *sql.Tx) error {
+		if err := s.authorizeScopeWith(ctx, transaction, access.Editor); err != nil {
+			return err
+		}
 
-	if err := s.authorizeScopeWith(ctx, transaction, access.Editor); err != nil {
-		return err
-	}
+		if err := recordCreation(ctx, transaction, string(entry.ID)); err != nil {
+			return err
+		}
 
-	if err := recordCreation(ctx, transaction, string(entry.ID)); err != nil {
-		return err
-	}
+		if err := write.insertHead(ctx, transaction, entry.CreatedAt); err != nil {
+			return err
+		}
 
-	if err := write.insertHead(ctx, transaction, entry.CreatedAt); err != nil {
-		return err
-	}
-
-	if err := write.record(ctx, transaction, entry.CreatedAt); err != nil {
-		return err
-	}
-
-	if err := transaction.Commit(); err != nil {
-		return fmt.Errorf("commit library recipe creation: %w", err)
-	}
-
-	return nil
+		return write.record(ctx, transaction, entry.CreatedAt)
+	})
 }
 
 // Get returns an entry in the requested lifecycle state.
@@ -138,19 +126,13 @@ func (s *LibraryStore) ListReferences(ctx context.Context, state library.State) 
 		return []library.RecipeReference{}, nil
 	}
 
-	rows, err := s.db.QueryContext(ctx, `SELECT id, title, revision FROM library_recipes WHERE `+stateCondition+` AND library_id = ? ORDER BY title COLLATE NOCASE, id`, scopeID(ctx))
-	if err != nil {
-		return nil, fmt.Errorf("query recipe references: %w", err)
-	}
-
-	return scanRowsNonNil(rows, "recipe references", func(rows *sql.Rows) (library.RecipeReference, error) {
+	return queryList(ctx, s.db, "recipe references", `SELECT id, title, revision FROM library_recipes WHERE `+stateCondition+` AND library_id = ? ORDER BY title COLLATE NOCASE, id`, func(row rowScanner) (library.RecipeReference, error) {
 		var reference library.RecipeReference
-		if err := rows.Scan(&reference.ID, &reference.Title, &reference.Revision); err != nil {
-			return reference, fmt.Errorf("scan recipe reference: %w", err)
-		}
 
-		return reference, nil
-	})
+		err := row.Scan(&reference.ID, &reference.Title, &reference.Revision)
+
+		return reference, err
+	}, scopeID(ctx))
 }
 
 // Revise applies a revision command and records its resulting entry revision.
@@ -179,28 +161,20 @@ func (s *LibraryStore) ReviseMany(ctx context.Context, commands []library.Revisi
 		return nil, err
 	}
 
-	transaction, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return nil, fmt.Errorf("begin recipe revision: %w", err)
-	}
-	defer transaction.Rollback()
+	return inTxResult(ctx, s.core, "recipe revision", func(transaction *sql.Tx) ([]library.Entry, error) {
+		entries := make([]library.Entry, 0, len(commands))
 
-	entries := make([]library.Entry, 0, len(commands))
+		for _, command := range commands {
+			entry, err := reviseIn(ctx, transaction, command)
+			if err != nil {
+				return nil, err
+			}
 
-	for _, command := range commands {
-		entry, err := reviseIn(ctx, transaction, command)
-		if err != nil {
-			return nil, err
+			entries = append(entries, entry)
 		}
 
-		entries = append(entries, entry)
-	}
-
-	if err := transaction.Commit(); err != nil {
-		return nil, fmt.Errorf("commit recipe revision: %w", err)
-	}
-
-	return entries, nil
+		return entries, nil
+	})
 }
 
 func reviseIn(ctx context.Context, transaction *sql.Tx, command library.RevisionCommand) (library.Entry, error) {
@@ -311,34 +285,14 @@ func (s *LibraryStore) ListRevisionDocuments(ctx context.Context, id library.Ent
 		return nil, err
 	}
 
-	rows, err := s.db.QueryContext(ctx, `
+	revisions, err := queryList(ctx, s.db, "recipe revision documents", `
 		SELECT entry_id, revision, document_json, document_schema_version, state, cause, source_revision, created_at, actor_id, `+actorDisplaySQL+`
 		FROM recipe_revisions
 		WHERE entry_id = ?
 		ORDER BY revision DESC
-		LIMIT ? OFFSET ?`, id, options.Limit, options.Offset)
+		LIMIT ? OFFSET ?`, scanRevision, id, options.Limit, options.Offset)
 	if err != nil {
-		return nil, fmt.Errorf("query recipe revision documents: %w", err)
-	}
-	defer rows.Close()
-
-	revisions := make([]library.Revision, 0, options.Limit)
-
-	for rows.Next() {
-		revision, err := scanRevision(rows)
-		if err != nil {
-			return nil, fmt.Errorf("scan recipe revision document: %w", err)
-		}
-
-		revisions = append(revisions, revision)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate recipe revision documents: %w", err)
-	}
-
-	if err := rows.Close(); err != nil {
-		return nil, fmt.Errorf("close recipe revision documents: %w", err)
+		return nil, err
 	}
 
 	if len(revisions) == 0 {
@@ -356,34 +310,14 @@ func (s *LibraryStore) ListRevisions(ctx context.Context, id library.EntryID, op
 		return nil, err
 	}
 
-	rows, err := s.db.QueryContext(ctx, `
+	revisions, err := queryList(ctx, s.db, "recipe revisions", `
 		SELECT entry_id, revision, state, cause, source_revision, created_at, actor_id, `+actorDisplaySQL+`
 		FROM recipe_revisions
 		WHERE entry_id = ?
 		ORDER BY revision DESC
-		LIMIT ? OFFSET ?`, id, options.Limit, options.Offset)
+		LIMIT ? OFFSET ?`, scanRevisionSummary, id, options.Limit, options.Offset)
 	if err != nil {
-		return nil, fmt.Errorf("query recipe revisions: %w", err)
-	}
-	defer rows.Close()
-
-	revisions := make([]library.RevisionSummary, 0)
-
-	for rows.Next() {
-		revision, err := scanRevisionSummary(rows)
-		if err != nil {
-			return nil, fmt.Errorf("scan recipe revision: %w", err)
-		}
-
-		revisions = append(revisions, revision)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate recipe revisions: %w", err)
-	}
-
-	if err := rows.Close(); err != nil {
-		return nil, fmt.Errorf("close recipe revisions: %w", err)
+		return nil, err
 	}
 
 	if len(revisions) == 0 {

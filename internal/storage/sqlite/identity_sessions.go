@@ -166,20 +166,12 @@ func (s *AccountStore) Sessions(ctx context.Context, userID string) ([]identity.
 		return nil, err
 	}
 
-	rows, err := s.db.QueryContext(ctx, `SELECT b.id,b.created_at,b.last_seen,b.idle_expires,b.absolute_expires,b.provider,b.browser_handoff FROM browser_sessions b WHERE b.user_id=? AND `+liveBrowserSession+` ORDER BY b.created_at DESC,b.id`, userID)
-	if err != nil {
-		return nil, fmt.Errorf("list sessions: %w", err)
-	}
-	defer rows.Close()
-
-	sessions := []identity.Session{}
-
-	for rows.Next() {
+	return queryList(ctx, s.db, "sessions", `SELECT b.id,b.created_at,b.last_seen,b.idle_expires,b.absolute_expires,b.provider,b.browser_handoff FROM browser_sessions b WHERE b.user_id=? AND `+liveBrowserSession+` ORDER BY b.created_at DESC,b.id`, func(row rowScanner) (identity.Session, error) {
 		var session identity.Session
 
 		var created, seen, idle, absolute int64
-		if err := rows.Scan(&session.ID, &created, &seen, &idle, &absolute, &session.Provider, &session.BrowserHandoff); err != nil {
-			return nil, fmt.Errorf("scan session: %w", err)
+		if err := row.Scan(&session.ID, &created, &seen, &idle, &absolute, &session.Provider, &session.BrowserHandoff); err != nil {
+			return identity.Session{}, fmt.Errorf("scan session: %w", err)
 		}
 
 		session.UserID = userID
@@ -187,14 +179,9 @@ func (s *AccountStore) Sessions(ctx context.Context, userID string) ([]identity.
 		session.LastSeen = time.Unix(seen, 0).UTC()
 		session.IdleExpires = time.Unix(idle, 0).UTC()
 		session.AbsoluteExpires = time.Unix(absolute, 0).UTC()
-		sessions = append(sessions, session)
-	}
 
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate sessions: %w", err)
-	}
-
-	return sessions, nil
+		return session, nil
+	}, userID)
 }
 
 // RevokeSession revokes only a session belonging to the supplied user.
@@ -212,38 +199,30 @@ func (s *AccountStore) RevokeOtherSessions(ctx context.Context, userID, keepID s
 }
 
 func (s *AccountStore) revokeSessions(ctx context.Context, userID, id string, others bool) error {
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin session revocation: %w", err)
-	}
-	defer tx.Rollback()
-
-	result, err := tx.ExecContext(ctx, `UPDATE browser_sessions SET revoked_at=unixepoch(),revocation_reason='user-revoked' WHERE user_id=? AND revoked_at IS NULL AND ((?=0 AND id=?) OR (?=1 AND id<>?))`, userID, others, id, others, id)
-	if err != nil {
-		return fmt.Errorf("revoke sessions: %w", err)
-	}
-
-	count, err := result.RowsAffected()
-	if err != nil {
-		return fmt.Errorf("count revocations: %w", err)
-	}
-
-	if count > 0 {
-		action := "auth.session.revoked"
-		if others {
-			action = "auth.sessions.revoked"
+	return s.inTx(ctx, "session revocation", func(tx *sql.Tx) error {
+		result, err := tx.ExecContext(ctx, `UPDATE browser_sessions SET revoked_at=unixepoch(),revocation_reason='user-revoked' WHERE user_id=? AND revoked_at IS NULL AND ((?=0 AND id=?) OR (?=1 AND id<>?))`, userID, others, id, others, id)
+		if err != nil {
+			return fmt.Errorf("revoke sessions: %w", err)
 		}
 
-		if err := appendAudit(ctx, tx, identity.AuditEvent{ActorID: userID, Action: action, TargetType: "user", TargetID: userID}); err != nil {
-			return err
+		count, err := result.RowsAffected()
+		if err != nil {
+			return fmt.Errorf("count revocations: %w", err)
 		}
-	}
 
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit session revocation: %w", err)
-	}
+		if count > 0 {
+			action := "auth.session.revoked"
+			if others {
+				action = "auth.sessions.revoked"
+			}
 
-	return nil
+			if err := appendAudit(ctx, tx, identity.AuditEvent{ActorID: userID, Action: action, TargetType: "user", TargetID: userID}); err != nil {
+				return err
+			}
+		}
+
+		return nil
+	})
 }
 
 func consumeBrowserSession(ctx context.Context, tx *sql.Tx, userID, provider string) error {

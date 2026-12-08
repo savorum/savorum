@@ -2,6 +2,7 @@ package sqlite
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"strings"
 
@@ -26,28 +27,13 @@ func (s *AccountStore) GroupMappings(ctx context.Context) ([]identity.GroupMappi
 		return nil, err
 	}
 
-	rows, err := tx.QueryContext(ctx, `SELECT id,provider_id,group_name,library_id,role FROM provider_group_mappings ORDER BY provider_id,group_name,library_id`)
-	if err != nil {
-		return nil, fmt.Errorf("group mappings: %w", err)
-	}
-	defer rows.Close()
-
-	result := []identity.GroupMapping{}
-
-	for rows.Next() {
+	return queryList(ctx, tx, "group mappings", `SELECT id,provider_id,group_name,library_id,role FROM provider_group_mappings ORDER BY provider_id,group_name,library_id`, func(row rowScanner) (identity.GroupMapping, error) {
 		var m identity.GroupMapping
-		if err = rows.Scan(&m.ID, &m.ProviderID, &m.Group, &m.LibraryID, &m.Role); err != nil {
-			return nil, fmt.Errorf("scan mapping: %w", err)
-		}
 
-		result = append(result, m)
-	}
+		err := row.Scan(&m.ID, &m.ProviderID, &m.Group, &m.LibraryID, &m.Role)
 
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("group mappings: %w", err)
-	}
-
-	return result, nil
+		return m, err
+	})
 }
 
 // SetGroupMapping adds or changes one independently managed access source.
@@ -114,33 +100,21 @@ func (s *AccountStore) DeleteGroupMapping(ctx context.Context, id string) error 
 		return access.ErrForbidden
 	}
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("delete group mapping: %w", err)
-	}
-	defer tx.Rollback()
+	return s.inTx(ctx, "mapping removal", func(tx *sql.Tx) error {
+		if err := requireAdmin(ctx, tx, p.UserID); err != nil {
+			return err
+		}
 
-	if err = requireAdmin(ctx, tx, p.UserID); err != nil {
-		return err
-	}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM library_memberships WHERE source=?`, "mapping:"+id); err != nil {
+			return fmt.Errorf("remove mapping grants: %w", err)
+		}
 
-	if _, err = tx.ExecContext(ctx, `DELETE FROM library_memberships WHERE source=?`, "mapping:"+id); err != nil {
-		return fmt.Errorf("remove mapping grants: %w", err)
-	}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM provider_group_mappings WHERE id=?`, id); err != nil {
+			return fmt.Errorf("delete group mapping: %w", err)
+		}
 
-	if _, err = tx.ExecContext(ctx, `DELETE FROM provider_group_mappings WHERE id=?`, id); err != nil {
-		return fmt.Errorf("delete group mapping: %w", err)
-	}
-
-	if err = appendAudit(ctx, tx, identity.AuditEvent{ActorID: p.UserID, Action: "provider.mapping.delete", TargetType: "mapping", TargetID: id, Outcome: "success"}); err != nil {
-		return err
-	}
-
-	if err = tx.Commit(); err != nil {
-		return fmt.Errorf("commit mapping removal: %w", err)
-	}
-
-	return nil
+		return appendAudit(ctx, tx, identity.AuditEvent{ActorID: p.UserID, Action: "provider.mapping.delete", TargetType: "mapping", TargetID: id, Outcome: "success"})
+	})
 }
 
 // ReconcileProviderGroups consumes only validated provider assertions at successful login.

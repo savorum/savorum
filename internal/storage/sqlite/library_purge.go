@@ -27,33 +27,14 @@ func bookIDsForRecipeEntries(ctx context.Context, transaction *sql.Tx, entryIDs 
 
 	placeholders := sqlPlaceholders(len(entryIDs))
 
-	args := make([]any, 0, len(entryIDs))
-	for _, entryID := range entryIDs {
-		args = append(args, entryID)
-	}
+	args := appendBindings(make([]any, 0, len(entryIDs)), entryIDs)
 
 	rows, err := transaction.QueryContext(ctx, `SELECT DISTINCT book_id FROM book_entries WHERE entry_id IN (`+placeholders+`) ORDER BY book_id`, args...) //nolint:gosec // the concatenated text is placeholders and column constants; every value is a bound argument
 	if err != nil {
 		return nil, fmt.Errorf("query books affected by recipe lifecycle: %w", err)
 	}
-	defer rows.Close()
 
-	result := []string{}
-
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, fmt.Errorf("scan book affected by recipe lifecycle: %w", err)
-		}
-
-		result = append(result, id)
-	}
-
-	if err := rows.Err(); err != nil {
-		return result, fmt.Errorf("iterate books affected by recipe lifecycle: %w", err)
-	}
-
-	return result, nil
+	return collectRows(rows, []string{}, "iterate books affected by recipe lifecycle", scanColumn[string])
 }
 
 func advanceBooksByID(ctx context.Context, transaction *sql.Tx, bookIDs []string, timestamp time.Time) error {

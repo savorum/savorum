@@ -22,9 +22,7 @@ const (
 	webhookAuthority = `EXISTS(SELECT 1 FROM users u WHERE u.id=webhook_subscriptions.authority_user AND u.status='active' AND ((webhook_subscriptions.library_id='' AND u.instance_admin=1) OR EXISTS(SELECT 1 FROM library_memberships m WHERE m.user_id=u.id AND m.library_id=webhook_subscriptions.library_id AND m.role='owner')))`
 )
 
-type webhookScanner interface{ Scan(...any) error }
-
-func scanWebhook(row webhookScanner) (webhook.Subscription, error) {
+func scanWebhook(row rowScanner) (webhook.Subscription, error) {
 	var (
 		v                         webhook.Subscription
 		types                     string
@@ -51,7 +49,7 @@ func scanWebhook(row webhookScanner) (webhook.Subscription, error) {
 	return v, nil
 }
 
-func scanDelivery(row webhookScanner) (webhook.Delivery, error) {
+func scanDelivery(row rowScanner) (webhook.Delivery, error) {
 	var (
 		v              webhook.Delivery
 		created, cycle int64
@@ -78,7 +76,7 @@ func scanDelivery(row webhookScanner) (webhook.Delivery, error) {
 	return v, nil
 }
 
-func (s *IntegrationStore) authorizeWebhook(ctx context.Context, q accessQueryer, scope string) error {
+func (s *IntegrationStore) authorizeWebhook(ctx context.Context, q rowQueryer, scope string) error {
 	p, ok := identity.FromContext(ctx)
 	if !ok || strings.HasPrefix(p.CredentialID, "pat:") {
 		return access.ErrForbidden
@@ -106,24 +104,7 @@ func (s *IntegrationStore) WebhookSubscriptions(ctx context.Context, scope strin
 		return nil, operationError("WebhookSubscriptions", err)
 	}
 
-	rows, err := s.db.QueryContext(ctx, `SELECT `+webhookColumns+` FROM webhook_subscriptions WHERE library_id=? AND deleted_at=0 ORDER BY created_at,id LIMIT 24`, scope)
-	if err != nil {
-		return nil, operationError("WebhookSubscriptions", err)
-	}
-	defer rows.Close()
-
-	values := []webhook.Subscription{}
-
-	for rows.Next() {
-		v, err := scanWebhook(rows)
-		if err != nil {
-			return nil, operationError("WebhookSubscriptions", err)
-		}
-
-		values = append(values, v)
-	}
-
-	return values, operationError("WebhookSubscriptions", rows.Err())
+	return queryPartialList(ctx, s.db, "WebhookSubscriptions", `SELECT `+webhookColumns+` FROM webhook_subscriptions WHERE library_id=? AND deleted_at=0 ORDER BY created_at,id LIMIT 24`, scanWebhook, scope)
 }
 
 // WebhookSubscription reads one subscription within its authorized scope.
@@ -233,38 +214,34 @@ func (s *IntegrationStore) SaveWebhook(ctx context.Context, scope string, v webh
 
 // DeleteWebhook checks the revision and cancels queued delivery in the deletion transaction.
 func (s *IntegrationStore) DeleteWebhook(ctx context.Context, scope, id string, revision uint64) error {
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return operationError("DeleteWebhook", err)
-	}
-	defer tx.Rollback()
+	return s.inTx(ctx, "DeleteWebhook", func(tx *sql.Tx) error {
+		if err := s.authorizeWebhook(ctx, tx, scope); err != nil {
+			return operationError("DeleteWebhook", err)
+		}
 
-	if err = s.authorizeWebhook(ctx, tx, scope); err != nil {
-		return operationError("DeleteWebhook", err)
-	}
+		old, err := scanWebhook(tx.QueryRowContext(ctx, `SELECT `+webhookColumns+` FROM webhook_subscriptions WHERE id=? AND library_id=? AND deleted_at=0`, id, scope))
+		if err != nil {
+			return operationError("DeleteWebhook", err)
+		}
 
-	old, err := scanWebhook(tx.QueryRowContext(ctx, `SELECT `+webhookColumns+` FROM webhook_subscriptions WHERE id=? AND library_id=? AND deleted_at=0`, id, scope))
-	if err != nil {
-		return operationError("DeleteWebhook", err)
-	}
+		if old.Revision != revision {
+			return &webhook.RevisionConflict{Expected: revision, Current: old.Revision}
+		}
 
-	if old.Revision != revision {
-		return &webhook.RevisionConflict{Expected: revision, Current: old.Revision}
-	}
+		if _, err := tx.ExecContext(ctx, `UPDATE webhook_subscriptions SET enabled=0,deleted_at=unixepoch(),revision=revision+1,secret_ref='' WHERE id=?`, id); err != nil {
+			return operationError("DeleteWebhook", err)
+		}
 
-	if _, err = tx.ExecContext(ctx, `UPDATE webhook_subscriptions SET enabled=0,deleted_at=unixepoch(),revision=revision+1,secret_ref='' WHERE id=?`, id); err != nil {
-		return operationError("DeleteWebhook", err)
-	}
+		if _, err := tx.ExecContext(ctx, `UPDATE webhook_deliveries SET state='cancelled',next_attempt_at=NULL,last_code='subscription-deleted' WHERE subscription_id=? AND state IN ('pending','retrying')`, id); err != nil {
+			return operationError("DeleteWebhook", err)
+		}
 
-	if _, err = tx.ExecContext(ctx, `UPDATE webhook_deliveries SET state='cancelled',next_attempt_at=NULL,last_code='subscription-deleted' WHERE subscription_id=? AND state IN ('pending','retrying')`, id); err != nil {
-		return operationError("DeleteWebhook", err)
-	}
+		if err := webhookAudit(ctx, tx, scope, id, "deleted"); err != nil {
+			return operationError("DeleteWebhook", err)
+		}
 
-	if err = webhookAudit(ctx, tx, scope, id, "deleted"); err != nil {
-		return operationError("DeleteWebhook", err)
-	}
-
-	return operationError("DeleteWebhook", tx.Commit())
+		return nil
+	})
 }
 
 // WebhookDeliveries returns a bounded page of authorized delivery history.
@@ -277,24 +254,7 @@ func (s *IntegrationStore) WebhookDeliveries(ctx context.Context, scope, id stri
 		return nil, webhook.ErrInvalid
 	}
 
-	rows, err := s.db.QueryContext(ctx, `SELECT `+deliveryColumns+` FROM webhook_deliveries WHERE subscription_id=? ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?`, id, limit, offset)
-	if err != nil {
-		return nil, operationError("WebhookDeliveries", err)
-	}
-	defer rows.Close()
-
-	values := []webhook.Delivery{}
-
-	for rows.Next() {
-		v, e := scanDelivery(rows)
-		if e != nil {
-			return nil, operationError("WebhookDeliveries", e)
-		}
-
-		values = append(values, v)
-	}
-
-	return values, operationError("WebhookDeliveries", rows.Err())
+	return queryPartialList(ctx, s.db, "WebhookDeliveries", `SELECT `+deliveryColumns+` FROM webhook_deliveries WHERE subscription_id=? ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?`, scanDelivery, id, limit, offset)
 }
 
 // WebhookDelivery returns one delivery and its bounded attempt records.
@@ -336,44 +296,40 @@ func (s *IntegrationStore) WebhookDelivery(ctx context.Context, scope, id, deliv
 
 // RetryWebhookDelivery preserves immutable IDs and body while starting a bounded retry cycle.
 func (s *IntegrationStore) RetryWebhookDelivery(ctx context.Context, scope, id, deliveryID string) error {
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return operationError("RetryWebhookDelivery", err)
-	}
-	defer tx.Rollback()
+	return s.inTx(ctx, "RetryWebhookDelivery", func(tx *sql.Tx) error {
+		if err := s.authorizeWebhook(ctx, tx, scope); err != nil {
+			return operationError("RetryWebhookDelivery", err)
+		}
 
-	if err = s.authorizeWebhook(ctx, tx, scope); err != nil {
-		return operationError("RetryWebhookDelivery", err)
-	}
+		v, err := scanWebhook(tx.QueryRowContext(ctx, `SELECT `+webhookColumns+` FROM webhook_subscriptions WHERE id=? AND library_id=? AND deleted_at=0`, id, scope))
+		if err != nil {
+			return operationError("RetryWebhookDelivery", err)
+		}
 
-	v, err := scanWebhook(tx.QueryRowContext(ctx, `SELECT `+webhookColumns+` FROM webhook_subscriptions WHERE id=? AND library_id=? AND deleted_at=0`, id, scope))
-	if err != nil {
-		return operationError("RetryWebhookDelivery", err)
-	}
+		if !v.Enabled {
+			return webhook.ErrState
+		}
 
-	if !v.Enabled {
-		return webhook.ErrState
-	}
+		result, err := tx.ExecContext(ctx, `UPDATE webhook_deliveries SET state='pending',cycle_attempts=0,cycle_at=unixepoch(),next_attempt_at=unixepoch(),last_code='' WHERE id=? AND subscription_id=? AND state IN ('failed','delivered') AND attempts<32`, deliveryID, id)
+		if err != nil {
+			return operationError("RetryWebhookDelivery", err)
+		}
 
-	result, err := tx.ExecContext(ctx, `UPDATE webhook_deliveries SET state='pending',cycle_attempts=0,cycle_at=unixepoch(),next_attempt_at=unixepoch(),last_code='' WHERE id=? AND subscription_id=? AND state IN ('failed','delivered') AND attempts<32`, deliveryID, id)
-	if err != nil {
-		return operationError("RetryWebhookDelivery", err)
-	}
+		n, err := result.RowsAffected()
+		if err != nil {
+			return operationError("RetryWebhookDelivery", err)
+		}
 
-	n, err := result.RowsAffected()
-	if err != nil {
-		return operationError("RetryWebhookDelivery", err)
-	}
+		if n != 1 {
+			return webhook.ErrState
+		}
 
-	if n != 1 {
-		return webhook.ErrState
-	}
+		if err := webhookAudit(ctx, tx, scope, id, "redelivery-requested"); err != nil {
+			return operationError("RetryWebhookDelivery", err)
+		}
 
-	if err = webhookAudit(ctx, tx, scope, id, "redelivery-requested"); err != nil {
-		return operationError("RetryWebhookDelivery", err)
-	}
-
-	return operationError("RetryWebhookDelivery", tx.Commit())
+		return nil
+	})
 }
 
 func insertDelivery(ctx context.Context, tx *sql.Tx, subscriptionID string, fact event.Envelope) (webhook.Delivery, error) {
@@ -535,24 +491,7 @@ func (s *IntegrationStore) DueWebhookDeliveries(ctx context.Context) ([]webhook.
 		return nil, err
 	}
 
-	rows, err := s.db.QueryContext(ctx, `SELECT `+deliveryColumns+` FROM webhook_deliveries WHERE state IN ('pending','retrying') AND next_attempt_at<=unixepoch() AND subscription_id IN(SELECT id FROM webhook_subscriptions WHERE enabled=1 AND deleted_at=0 AND `+webhookAuthority+` AND (library_id='' OR EXISTS(SELECT 1 FROM libraries WHERE libraries.id=webhook_subscriptions.library_id AND deleted_at IS NULL))) ORDER BY next_attempt_at,id LIMIT 8`)
-	if err != nil {
-		return nil, operationError("DueWebhookDeliveries", err)
-	}
-	defer rows.Close()
-
-	values := []webhook.Delivery{}
-
-	for rows.Next() {
-		v, err := scanDelivery(rows)
-		if err != nil {
-			return nil, operationError("DueWebhookDeliveries", err)
-		}
-
-		values = append(values, v)
-	}
-
-	return values, operationError("DueWebhookDeliveries", rows.Err())
+	return queryPartialList(ctx, s.db, "DueWebhookDeliveries", `SELECT `+deliveryColumns+` FROM webhook_deliveries WHERE state IN ('pending','retrying') AND next_attempt_at<=unixepoch() AND subscription_id IN(SELECT id FROM webhook_subscriptions WHERE enabled=1 AND deleted_at=0 AND `+webhookAuthority+` AND (library_id='' OR EXISTS(SELECT 1 FROM libraries WHERE libraries.id=webhook_subscriptions.library_id AND deleted_at IS NULL))) ORDER BY next_attempt_at,id LIMIT 8`, scanDelivery)
 }
 
 // DeliveryWebhook rechecks active subscription and library existence immediately before sending.

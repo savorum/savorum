@@ -34,13 +34,8 @@ func (s *AssetStore) RegisterStoredAsset(ctx context.Context, blob assets.Blob, 
 		phashArg = int64(*blob.PHash) //nolint:gosec // SQLite stores 64-bit integer values as signed int64, preserving bit pattern
 	}
 
-	transaction, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return assets.Blob{}, fmt.Errorf("begin stored asset registration: %w", err)
-	}
-	defer func() { _ = transaction.Rollback() }()
-
-	result, err := transaction.ExecContext(ctx, `
+	return inTxResult(ctx, s.core, "stored asset registration", func(transaction *sql.Tx) (assets.Blob, error) {
+		result, err := transaction.ExecContext(ctx, `
 		INSERT INTO assets (
 			id, content_hash, media_type, size, storage_key, created_at, orphaned_at, phash
 		) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -57,36 +52,33 @@ func (s *AssetStore) RegisterStoredAsset(ctx context.Context, blob assets.Blob, 
 		WHERE assets.media_type = excluded.media_type
 		  AND assets.size = excluded.size
 		  AND (assets.storage_key IS NULL OR assets.storage_key = excluded.storage_key)`,
-		blob.ID, blob.ContentHash, blob.MediaType, blob.Size, blob.StorageKey,
-		formatTime(blob.CreatedAt), formatTime(orphanedAt), phashArg,
-	)
-	if err != nil {
-		return assets.Blob{}, fmt.Errorf("upsert stored asset: %w", err)
-	}
+			blob.ID, blob.ContentHash, blob.MediaType, blob.Size, blob.StorageKey,
+			formatTime(blob.CreatedAt), formatTime(orphanedAt), phashArg,
+		)
+		if err != nil {
+			return assets.Blob{}, fmt.Errorf("upsert stored asset: %w", err)
+		}
 
-	affected, err := result.RowsAffected()
-	if err != nil {
-		return assets.Blob{}, fmt.Errorf("read stored asset upsert result: %w", err)
-	}
+		affected, err := result.RowsAffected()
+		if err != nil {
+			return assets.Blob{}, fmt.Errorf("read stored asset upsert result: %w", err)
+		}
 
-	if affected != 1 {
-		return assets.Blob{}, fmt.Errorf("asset metadata conflicts with its content hash: %w", assets.ErrInvalid)
-	}
+		if affected != 1 {
+			return assets.Blob{}, fmt.Errorf("asset metadata conflicts with its content hash: %w", assets.ErrInvalid)
+		}
 
-	if _, err := transaction.ExecContext(ctx, "INSERT INTO library_assets(library_id,asset_id) VALUES(?,?) ON CONFLICT DO NOTHING", scopeID(ctx), blob.ID); err != nil {
-		return assets.Blob{}, fmt.Errorf("register library asset: %w", err)
-	}
+		if _, err := transaction.ExecContext(ctx, "INSERT INTO library_assets(library_id,asset_id) VALUES(?,?) ON CONFLICT DO NOTHING", scopeID(ctx), blob.ID); err != nil {
+			return assets.Blob{}, fmt.Errorf("register library asset: %w", err)
+		}
 
-	registered, err := scanBlob(transaction.QueryRowContext(ctx, storedAssetQuery, blob.ID, scopeID(ctx)))
-	if err != nil {
-		return assets.Blob{}, fmt.Errorf("read registered asset: %w", err)
-	}
+		registered, err := scanBlob(transaction.QueryRowContext(ctx, storedAssetQuery, blob.ID, scopeID(ctx)))
+		if err != nil {
+			return assets.Blob{}, fmt.Errorf("read registered asset: %w", err)
+		}
 
-	if err := transaction.Commit(); err != nil {
-		return assets.Blob{}, fmt.Errorf("commit stored asset registration: %w", err)
-	}
-
-	return registered, nil
+		return registered, nil
+	})
 }
 
 // ReuseStoredAsset authorizes ingestion of bytes the current library already
@@ -96,34 +88,26 @@ func (s *AssetStore) ReuseStoredAsset(ctx context.Context, id assets.ID, orphane
 		return assets.Blob{}, err
 	}
 
-	transaction, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return assets.Blob{}, fmt.Errorf("begin stored asset reuse: %w", err)
-	}
-	defer func() { _ = transaction.Rollback() }()
-
-	if _, err := transaction.ExecContext(ctx, `
+	return inTxResult(ctx, s.core, "stored asset reuse", func(transaction *sql.Tx) (assets.Blob, error) {
+		if _, err := transaction.ExecContext(ctx, `
 		UPDATE assets SET orphaned_at = ?
 		WHERE id = ? AND orphaned_at IS NOT NULL
 		  AND EXISTS(SELECT 1 FROM library_assets WHERE asset_id = assets.id AND library_id = ?)`,
-		formatTime(orphanedAt), id, scopeID(ctx)); err != nil {
-		return assets.Blob{}, fmt.Errorf("refresh reused asset: %w", err)
-	}
+			formatTime(orphanedAt), id, scopeID(ctx)); err != nil {
+			return assets.Blob{}, fmt.Errorf("refresh reused asset: %w", err)
+		}
 
-	blob, err := scanBlob(transaction.QueryRowContext(ctx, storedAssetQuery, id, scopeID(ctx)))
-	if errors.Is(err, sql.ErrNoRows) {
-		return assets.Blob{}, assets.ErrNotFound
-	}
+		blob, err := scanBlob(transaction.QueryRowContext(ctx, storedAssetQuery, id, scopeID(ctx)))
+		if errors.Is(err, sql.ErrNoRows) {
+			return assets.Blob{}, assets.ErrNotFound
+		}
 
-	if err != nil {
-		return assets.Blob{}, fmt.Errorf("read reused asset: %w", err)
-	}
+		if err != nil {
+			return assets.Blob{}, fmt.Errorf("read reused asset: %w", err)
+		}
 
-	if err := transaction.Commit(); err != nil {
-		return assets.Blob{}, fmt.Errorf("commit stored asset reuse: %w", err)
-	}
-
-	return blob, nil
+		return blob, nil
+	})
 }
 
 const storedAssetQuery = `
@@ -172,30 +156,9 @@ func (s *AssetStore) ListStoredAssets(ctx context.Context) ([]assets.Blob, error
 		return nil, err
 	}
 
-	rows, err := s.db.QueryContext(ctx, `
+	return queryList(ctx, s.db, "stored assets", `
 		SELECT id, content_hash, media_type, size, storage_key, created_at, orphaned_at, phash
-		FROM assets WHERE storage_key IS NOT NULL ORDER BY id`)
-	if err != nil {
-		return nil, fmt.Errorf("query stored assets: %w", err)
-	}
-	defer rows.Close()
-
-	result := []assets.Blob{}
-
-	for rows.Next() {
-		blob, err := scanBlob(rows)
-		if err != nil {
-			return nil, fmt.Errorf("scan stored asset: %w", err)
-		}
-
-		result = append(result, blob)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate stored assets: %w", err)
-	}
-
-	return result, nil
+		FROM assets WHERE storage_key IS NOT NULL ORDER BY id`, scanBlob)
 }
 
 // ListOrphanedAssets returns unreferenced blobs orphaned no later than cutoff.
@@ -204,7 +167,7 @@ func (s *AssetStore) ListOrphanedAssets(ctx context.Context, cutoff time.Time, l
 		return nil, err
 	}
 
-	rows, err := s.db.QueryContext(ctx, `
+	return queryList(ctx, s.db, "orphaned assets", `
 		SELECT id, content_hash, media_type, size, storage_key, created_at, orphaned_at, phash
 		FROM assets
 		WHERE orphaned_at IS NOT NULL
@@ -214,28 +177,7 @@ func (s *AssetStore) ListOrphanedAssets(ctx context.Context, cutoff time.Time, l
 			WHERE retained_asset_references.asset_id = assets.id
 		  )
 		ORDER BY orphaned_at, id
-		LIMIT ?`, formatTime(cutoff), limit)
-	if err != nil {
-		return nil, fmt.Errorf("query orphaned assets: %w", err)
-	}
-	defer rows.Close()
-
-	result := []assets.Blob{}
-
-	for rows.Next() {
-		blob, err := scanBlob(rows)
-		if err != nil {
-			return nil, fmt.Errorf("scan orphaned asset: %w", err)
-		}
-
-		result = append(result, blob)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate orphaned assets: %w", err)
-	}
-
-	return result, nil
+		LIMIT ?`, scanBlob, formatTime(cutoff), limit)
 }
 
 // DeleteOrphanedAsset deletes eligible metadata after deleteBlob removes its bytes.
@@ -317,7 +259,7 @@ func (s *AssetStore) DeleteOrphanedAsset(ctx context.Context, id assets.ID, cuto
 	return true, nil
 }
 
-func scanBlob(source scanner) (assets.Blob, error) {
+func scanBlob(source rowScanner) (assets.Blob, error) {
 	var (
 		blob       assets.Blob
 		storageKey sql.NullString
@@ -343,18 +285,13 @@ func scanBlob(source scanner) (assets.Blob, error) {
 
 	var err error
 
-	blob.CreatedAt, err = time.Parse(time.RFC3339Nano, createdAt)
+	blob.CreatedAt, err = parseTime(createdAt, "asset created_at")
 	if err != nil {
-		return assets.Blob{}, fmt.Errorf("parse asset created_at: %w", err)
+		return assets.Blob{}, err
 	}
 
-	if orphanedAt.Valid {
-		value, parseErr := time.Parse(time.RFC3339Nano, orphanedAt.String)
-		if parseErr != nil {
-			return assets.Blob{}, fmt.Errorf("parse asset orphaned_at: %w", parseErr)
-		}
-
-		blob.OrphanedAt = &value
+	if blob.OrphanedAt, err = parseNullableTime(orphanedAt, "asset orphaned_at"); err != nil {
+		return assets.Blob{}, err
 	}
 
 	return blob, nil

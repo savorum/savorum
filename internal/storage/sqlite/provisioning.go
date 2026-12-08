@@ -108,28 +108,13 @@ func (s *AccountStore) Invitations(ctx context.Context, libraryID string) ([]ide
 		return nil, err
 	}
 
-	rows, err := tx.QueryContext(ctx, `SELECT id,library_id,role,hint,creator,created_at,expires_at,accepted_at,revoked_at FROM invitations WHERE library_id=? ORDER BY created_at DESC,id LIMIT 100`, libraryID)
-	if err != nil {
-		return nil, fmt.Errorf("list invitations: %w", err)
-	}
-	defer rows.Close()
-
-	result := []identity.Invitation{}
-
-	for rows.Next() {
+	return queryList(ctx, tx, "list invitations", `SELECT id,library_id,role,hint,creator,created_at,expires_at,accepted_at,revoked_at FROM invitations WHERE library_id=? ORDER BY created_at DESC,id LIMIT 100`, func(row rowScanner) (identity.Invitation, error) {
 		var v identity.Invitation
-		if err = rows.Scan(&v.ID, &v.LibraryID, &v.Role, &v.Hint, &v.Creator, &v.CreatedAt, &v.ExpiresAt, &v.AcceptedAt, &v.RevokedAt); err != nil {
-			return nil, fmt.Errorf("scan invitation: %w", err)
-		}
 
-		result = append(result, v)
-	}
+		err := row.Scan(&v.ID, &v.LibraryID, &v.Role, &v.Hint, &v.Creator, &v.CreatedAt, &v.ExpiresAt, &v.AcceptedAt, &v.RevokedAt)
 
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("list invitations: %w", err)
-	}
-
-	return result, nil
+		return v, err
+	}, libraryID)
 }
 
 // RevokeInvitation invalidates an unused invitation.
@@ -139,40 +124,28 @@ func (s *AccountStore) RevokeInvitation(ctx context.Context, id string) error {
 		return access.ErrForbidden
 	}
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("revoke invitation: %w", err)
-	}
-	defer tx.Rollback()
+	return s.inTx(ctx, "invitation revoke", func(tx *sql.Tx) error {
+		var libraryID string
+		if err := tx.QueryRowContext(ctx, `SELECT library_id FROM invitations WHERE id=?`, id).Scan(&libraryID); err != nil {
+			return identity.ErrConflict
+		}
 
-	var libraryID string
-	if err = tx.QueryRowContext(ctx, `SELECT library_id FROM invitations WHERE id=?`, id).Scan(&libraryID); err != nil {
-		return identity.ErrConflict
-	}
+		if err := requireInvitationOwner(ctx, tx, p.UserID, libraryID); err != nil {
+			return err
+		}
 
-	if err = requireInvitationOwner(ctx, tx, p.UserID, libraryID); err != nil {
-		return err
-	}
+		result, err := tx.ExecContext(ctx, `UPDATE invitations AS i SET revoked_at=unixepoch() WHERE i.id=? AND `+pendingInvitation, id)
+		if err != nil {
+			return fmt.Errorf("revoke invitation: %w", err)
+		}
 
-	result, err := tx.ExecContext(ctx, `UPDATE invitations AS i SET revoked_at=unixepoch() WHERE i.id=? AND `+pendingInvitation, id)
-	if err != nil {
-		return fmt.Errorf("revoke invitation: %w", err)
-	}
+		n, _ := result.RowsAffected()
+		if n != 1 {
+			return identity.ErrConflict
+		}
 
-	n, _ := result.RowsAffected()
-	if n != 1 {
-		return identity.ErrConflict
-	}
-
-	if err = appendAudit(ctx, tx, identity.AuditEvent{ActorID: p.UserID, Action: "invitation.revoke", TargetType: "invitation", TargetID: id, LibraryID: libraryID, Outcome: "success"}); err != nil {
-		return err
-	}
-
-	if err = tx.Commit(); err != nil {
-		return fmt.Errorf("commit invitation revoke: %w", err)
-	}
-
-	return nil
+		return appendAudit(ctx, tx, identity.AuditEvent{ActorID: p.UserID, Action: "invitation.revoke", TargetType: "invitation", TargetID: id, LibraryID: libraryID, Outcome: "success"})
+	})
 }
 
 func acceptInvitation(ctx context.Context, tx *sql.Tx, user, token string) error {
@@ -214,21 +187,9 @@ func (s *AccountStore) AcceptInvitation(ctx context.Context, token string) error
 		return access.ErrForbidden
 	}
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("accept invitation: %w", err)
-	}
-	defer tx.Rollback()
-
-	if err = acceptInvitation(ctx, tx, p.UserID, token); err != nil {
-		return err
-	}
-
-	if err = tx.Commit(); err != nil {
-		return fmt.Errorf("commit invitation: %w", err)
-	}
-
-	return nil
+	return s.inTx(ctx, "invitation", func(tx *sql.Tx) error {
+		return acceptInvitation(ctx, tx, p.UserID, token)
+	})
 }
 
 // RegisterInvitedLocalUser atomically creates an ordinary local account and consumes an invitation.

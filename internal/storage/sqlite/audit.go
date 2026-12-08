@@ -62,19 +62,13 @@ func (s *AccountStore) AuditEvents(ctx context.Context, f identity.AuditFilter) 
 		}
 	}
 
-	rows, err := s.db.QueryContext(ctx, `SELECT id,created_at,actor_id,credential_id,action,target_type,target_id,library_id,correlation_id,outcome FROM audit_events WHERE (?='' OR library_id=?) AND (?='' OR actor_id=?) AND (?='' OR action=? OR substr(action,1,length(?)+1)=?||'.') AND (?='' OR target_id=?) AND (?=0 OR created_at>=?) AND (?=0 OR created_at<=?) AND (?=0 OR id<?) ORDER BY id DESC LIMIT 100`, f.LibraryID, f.LibraryID, f.ActorID, f.ActorID, f.Category, f.Category, f.Category, f.Category, f.TargetID, f.TargetID, f.Since, f.Since, f.Until, f.Until, f.Before, f.Before)
-	if err != nil {
-		return nil, fmt.Errorf("query audit events: %w", err)
-	}
-
-	return scanRowsNonNil(rows, "audit events", func(rows *sql.Rows) (identity.AuditEvent, error) {
+	return queryList(ctx, s.db, "audit events", `SELECT id,created_at,actor_id,credential_id,action,target_type,target_id,library_id,correlation_id,outcome FROM audit_events WHERE (?='' OR library_id=?) AND (?='' OR actor_id=?) AND (?='' OR action=? OR substr(action,1,length(?)+1)=?||'.') AND (?='' OR target_id=?) AND (?=0 OR created_at>=?) AND (?=0 OR created_at<=?) AND (?=0 OR id<?) ORDER BY id DESC LIMIT 100`, func(row rowScanner) (identity.AuditEvent, error) {
 		var e identity.AuditEvent
-		if err := rows.Scan(&e.ID, &e.CreatedAt, &e.ActorID, &e.CredentialID, &e.Action, &e.TargetType, &e.TargetID, &e.LibraryID, &e.CorrelationID, &e.Outcome); err != nil {
-			return e, fmt.Errorf("scan audit event: %w", err)
-		}
 
-		return e, nil
-	})
+		err := row.Scan(&e.ID, &e.CreatedAt, &e.ActorID, &e.CredentialID, &e.Action, &e.TargetType, &e.TargetID, &e.LibraryID, &e.CorrelationID, &e.Outcome)
+
+		return e, err
+	}, f.LibraryID, f.LibraryID, f.ActorID, f.ActorID, f.Category, f.Category, f.Category, f.Category, f.TargetID, f.TargetID, f.Since, f.Since, f.Until, f.Until, f.Before, f.Before)
 }
 
 func identityAuditEvent(actor, target, action string) identity.AuditEvent {
@@ -124,33 +118,25 @@ func identityAuditEvent(actor, target, action string) identity.AuditEvent {
 
 // One global persisted bucket bounds audit amplification even when attackers rotate addresses/accounts.
 func (s *core) auditLoginFailure(ctx context.Context) error {
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin failed login audit: %w", err)
-	}
-	defer tx.Rollback()
-
-	result, err := tx.ExecContext(ctx, `INSERT INTO authentication_backoff(key_hash,failures,retry_at) VALUES('audit:login',1,unixepoch()+60) ON CONFLICT(key_hash) DO UPDATE SET retry_at=unixepoch()+60 WHERE retry_at<=unixepoch()`)
-	if err != nil {
-		return fmt.Errorf("limit failed login audit: %w", err)
-	}
-
-	count, err := result.RowsAffected()
-	if err != nil {
-		return fmt.Errorf("count audit allowance: %w", err)
-	}
-
-	if count > 0 {
-		if err := appendAudit(ctx, tx, identity.AuditEvent{ActorID: "system", Action: "auth.login.failed", TargetType: "authentication", Outcome: "failed"}); err != nil {
-			return err
+	return s.inTx(ctx, "failed login audit", func(tx *sql.Tx) error {
+		result, err := tx.ExecContext(ctx, `INSERT INTO authentication_backoff(key_hash,failures,retry_at) VALUES('audit:login',1,unixepoch()+60) ON CONFLICT(key_hash) DO UPDATE SET retry_at=unixepoch()+60 WHERE retry_at<=unixepoch()`)
+		if err != nil {
+			return fmt.Errorf("limit failed login audit: %w", err)
 		}
-	}
 
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit failed login audit: %w", err)
-	}
+		count, err := result.RowsAffected()
+		if err != nil {
+			return fmt.Errorf("count audit allowance: %w", err)
+		}
 
-	return nil
+		if count > 0 {
+			if err := appendAudit(ctx, tx, identity.AuditEvent{ActorID: "system", Action: "auth.login.failed", TargetType: "authentication", Outcome: "failed"}); err != nil {
+				return err
+			}
+		}
+
+		return nil
+	})
 }
 
 // RecordAuthenticationFailure applies the same global audit bound to every provider.

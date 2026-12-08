@@ -2,7 +2,6 @@ package sqlite
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 	"strings"
 
@@ -120,17 +119,5 @@ func (s *LibraryStore) matchingRecipeIDs(ctx context.Context, options library.Li
 
 	query := plan.Ordered("recipes.id")
 
-	rows, err := s.db.QueryContext(ctx, query.SQL, query.Args...)
-	if err != nil {
-		return nil, fmt.Errorf("query matching recipes: %w", err)
-	}
-
-	return scanRowsNonNil(rows, "matching recipes", func(rows *sql.Rows) (library.EntryID, error) {
-		var id library.EntryID
-		if err := rows.Scan(&id); err != nil {
-			return id, fmt.Errorf("scan matching recipe: %w", err)
-		}
-
-		return id, nil
-	})
+	return queryList(ctx, s.db, "matching recipes", query.SQL, scanColumn[library.EntryID], query.Args...)
 }

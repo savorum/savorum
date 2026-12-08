@@ -612,11 +612,7 @@ func preflightDatabase(ctx context.Context, path, dsn string, migrations []migra
 	return validateAppliedMigrations(applied, migrations)
 }
 
-type migrationQueryer interface {
-	QueryRowContext(context.Context, string, ...any) *sql.Row
-}
-
-func migrationLedgerExists(ctx context.Context, queryer migrationQueryer) (bool, error) {
+func migrationLedgerExists(ctx context.Context, queryer rowQueryer) (bool, error) {
 	var exists bool
 	if err := queryer.QueryRowContext(ctx, `
 		SELECT EXISTS (
@@ -629,7 +625,7 @@ func migrationLedgerExists(ctx context.Context, queryer migrationQueryer) (bool,
 	return exists, nil
 }
 
-func databaseHasNoSchema(ctx context.Context, queryer migrationQueryer) (bool, error) {
+func databaseHasNoSchema(ctx context.Context, queryer rowQueryer) (bool, error) {
 	var count int
 	if err := queryer.QueryRowContext(ctx, `
 		SELECT COUNT(*) FROM sqlite_schema

@@ -29,7 +29,7 @@ func (s *LibraryStore) CreateBook(ctx context.Context, book library.Book) error 
 		}
 	}
 
-	return s.inAuthorizedTx(ctx, access.Editor, "commit book creation", func(tx *sql.Tx) error {
+	return s.inAuthorizedTx(ctx, access.Editor, "book creation", func(tx *sql.Tx) error {
 		if err := recordCreation(ctx, tx, book.ID); err != nil {
 			return err
 		}
@@ -93,7 +93,7 @@ func (s *LibraryStore) ListBooks(ctx context.Context, options library.BookListOp
 	state := options.State
 
 	// CROSS JOIN keeps this book's candidates ahead of recipe lookups.
-	rows, err := s.db.QueryContext(ctx, `
+	return queryList(ctx, s.db, "books", `
 		SELECT books.id, books.kind, books.title, COALESCE(books.cover_asset_id, ''),
 		       books.author, COUNT(book_entries.id),
 		       MAX(CASE WHEN book_entries.entry_id = ? THEN 1 ELSE 0 END),
@@ -127,46 +127,29 @@ func (s *LibraryStore) ListBooks(ctx context.Context, options library.BookListOp
 		WHERE books.library_id=? AND ((?='active' AND books.deleted_at IS NULL) OR (?='trash' AND books.deleted_at IS NOT NULL))
 		GROUP BY books.id
 		ORDER BY books.title COLLATE NOCASE, books.id
-		LIMIT ? OFFSET ?`, options.EntryID, scopeID(ctx), state, state, options.Limit, options.Offset)
-	if err != nil {
-		return nil, fmt.Errorf("query books: %w", err)
-	}
-	defer rows.Close()
-
-	books := []library.BookListItem{}
-
-	for rows.Next() {
+		LIMIT ? OFFSET ?`, func(row rowScanner) (library.BookListItem, error) {
 		var (
 			book      library.BookListItem
 			updated   string
 			deletedAt sql.NullString
 		)
-		if err := rows.Scan(&book.ID, &book.Kind, &book.Title, &book.CoverAssetID, &book.Author, &book.EntryCount, &book.ContainsEntry, &book.Revision, &updated, &deletedAt, &book.PreviewAssetID, &book.PreviewEntryID); err != nil {
-			return nil, fmt.Errorf("scan book summary: %w", err)
+		if err := row.Scan(&book.ID, &book.Kind, &book.Title, &book.CoverAssetID, &book.Author, &book.EntryCount, &book.ContainsEntry, &book.Revision, &updated, &deletedAt, &book.PreviewAssetID, &book.PreviewEntryID); err != nil {
+			return library.BookListItem{}, fmt.Errorf("scan book summary: %w", err)
 		}
 
-		book.UpdatedAt, err = time.Parse(time.RFC3339Nano, updated)
+		var err error
+
+		book.UpdatedAt, err = parseTime(updated, "book summary updated_at")
 		if err != nil {
-			return nil, fmt.Errorf("parse book summary updated_at: %w", err)
+			return library.BookListItem{}, err
 		}
 
-		if deletedAt.Valid {
-			value, parseErr := time.Parse(time.RFC3339Nano, deletedAt.String)
-			if parseErr != nil {
-				return nil, fmt.Errorf("parse book summary deleted_at: %w", parseErr)
-			}
-
-			book.DeletedAt = &value
+		if book.DeletedAt, err = parseNullableTime(deletedAt, "book summary deleted_at"); err != nil {
+			return library.BookListItem{}, err
 		}
 
-		books = append(books, book)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate books: %w", err)
-	}
-
-	return books, nil
+		return book, nil
+	}, options.EntryID, scopeID(ctx), state, state, options.Limit, options.Offset)
 }
 
 // CountBooks returns the number of books in state.
@@ -224,32 +207,6 @@ func (s *LibraryStore) ReplaceBook(ctx context.Context, expectedRevision uint64,
 		return library.Book{}, library.ErrInvalidState
 	}
 
-	retainedEntries := map[library.EntryID]struct{}{}
-
-	rows, err := tx.QueryContext(ctx, "SELECT entry_id FROM book_entries WHERE book_id = ?", book.ID)
-	if err != nil {
-		return library.Book{}, fmt.Errorf("query retained book entries: %w", err)
-	}
-	defer rows.Close()
-
-	for rows.Next() {
-		var entryID library.EntryID
-		if err := rows.Scan(&entryID); err != nil {
-			_ = rows.Close()
-			return library.Book{}, fmt.Errorf("scan retained book entry: %w", err)
-		}
-
-		retainedEntries[entryID] = struct{}{}
-	}
-
-	if err := rows.Err(); err != nil {
-		return library.Book{}, fmt.Errorf("iterate retained book entries: %w", err)
-	}
-
-	if err := rows.Close(); err != nil {
-		return library.Book{}, fmt.Errorf("close retained book entries: %w", err)
-	}
-
 	if book.Kind != library.BookPublication {
 		var sourceCount int
 		if err := tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM recipe_sources WHERE publication_book_id = ?", book.ID).Scan(&sourceCount); err != nil {
@@ -265,23 +222,15 @@ func (s *LibraryStore) ReplaceBook(ctx context.Context, expectedRevision uint64,
 		return library.Book{}, fmt.Errorf("replace book metadata: %w", err)
 	}
 
-	if _, err := tx.ExecContext(ctx, "DELETE FROM book_entries WHERE book_id = ?", book.ID); err != nil {
-		return library.Book{}, fmt.Errorf("clear book entries: %w", err)
-	}
-
-	if _, err := tx.ExecContext(ctx, "DELETE FROM book_sections WHERE book_id = ?", book.ID); err != nil {
-		return library.Book{}, fmt.Errorf("clear book sections: %w", err)
-	}
-
-	if err := writeBookContents(ctx, tx, book, retainedEntries); err != nil {
-		return library.Book{}, fmt.Errorf("replace book contents: %w", err)
+	if err := replaceBookContents(ctx, tx, book); err != nil {
+		return library.Book{}, err
 	}
 
 	book.Revision = current + 1
 
-	book.CreatedAt, err = time.Parse(time.RFC3339Nano, created)
+	book.CreatedAt, err = parseTime(created, "book created_at")
 	if err != nil {
-		return library.Book{}, fmt.Errorf("parse book created_at: %w", err)
+		return library.Book{}, err
 	}
 
 	if err := insertBookRevision(ctx, tx, book.ID, library.RevisionMetadata{Cause: library.RevisionCauseManualEdit}, book.UpdatedAt); err != nil {
@@ -301,59 +250,51 @@ func (s *LibraryStore) ReviseBookState(ctx context.Context, id string, expectedR
 		return library.Book{}, operationError("ReviseBookState", err)
 	}
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return library.Book{}, fmt.Errorf("begin book lifecycle change: %w", err)
-	}
-	defer tx.Rollback()
+	return inTxResult(ctx, s.core, "book lifecycle change", func(tx *sql.Tx) (library.Book, error) {
+		book, err := readBook(ctx, tx, id, currentState)
+		if err != nil {
+			return library.Book{}, fmt.Errorf("read book for state transition: %w", err)
+		}
 
-	book, err := readBook(ctx, tx, id, currentState)
-	if err != nil {
-		return library.Book{}, fmt.Errorf("read book for state transition: %w", err)
-	}
+		if book.Revision != expectedRevision {
+			return library.Book{}, &library.PreconditionError{Expected: expectedRevision, Current: book.Revision}
+		}
 
-	if book.Revision != expectedRevision {
-		return library.Book{}, &library.PreconditionError{Expected: expectedRevision, Current: book.Revision}
-	}
+		if currentState == targetState {
+			return library.Book{}, library.ErrInvalidState
+		}
 
-	if currentState == targetState {
-		return library.Book{}, library.ErrInvalidState
-	}
+		var deletedAt any
+		if targetState == library.StateTrash {
+			deletedAt = formatTime(timestamp)
+		}
 
-	var deletedAt any
-	if targetState == library.StateTrash {
-		deletedAt = formatTime(timestamp)
-	}
-
-	result, err := tx.ExecContext(ctx, `
+		result, err := tx.ExecContext(ctx, `
 		UPDATE books SET revision=revision+1, updated_at=?, deleted_at=?
 		WHERE id=? AND revision=?`, formatTime(timestamp), deletedAt, id, expectedRevision)
-	if err != nil {
-		return library.Book{}, fmt.Errorf("update book lifecycle state: %w", err)
-	}
+		if err != nil {
+			return library.Book{}, fmt.Errorf("update book lifecycle state: %w", err)
+		}
 
-	if affected, _ := result.RowsAffected(); affected != 1 {
-		return library.Book{}, &library.PreconditionError{Expected: expectedRevision, Current: book.Revision}
-	}
+		if affected, _ := result.RowsAffected(); affected != 1 {
+			return library.Book{}, &library.PreconditionError{Expected: expectedRevision, Current: book.Revision}
+		}
 
-	book.Revision++
-	book.UpdatedAt = timestamp
-	book.DeletedAt = nil
+		book.Revision++
+		book.UpdatedAt = timestamp
+		book.DeletedAt = nil
 
-	if targetState == library.StateTrash {
-		value := timestamp
-		book.DeletedAt = &value
-	}
+		if targetState == library.StateTrash {
+			value := timestamp
+			book.DeletedAt = &value
+		}
 
-	if err := insertBookRevision(ctx, tx, id, metadata, timestamp); err != nil {
-		return library.Book{}, fmt.Errorf("record book state transition: %w", err)
-	}
+		if err := insertBookRevision(ctx, tx, id, metadata, timestamp); err != nil {
+			return library.Book{}, fmt.Errorf("record book state transition: %w", err)
+		}
 
-	if err := tx.Commit(); err != nil {
-		return library.Book{}, fmt.Errorf("commit book lifecycle change: %w", err)
-	}
-
-	return book, nil
+		return book, nil
+	})
 }
 
 // RestoreBookRevision restores a retained revision as a new current revision.
@@ -362,94 +303,52 @@ func (s *LibraryStore) RestoreBookRevision(ctx context.Context, id string, sourc
 		return library.Book{}, operationError("RestoreBookRevision", err)
 	}
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return library.Book{}, fmt.Errorf("begin book revision restore: %w", err)
-	}
-	defer tx.Rollback()
-
-	source, err := readBookRevision(ctx, tx, id, sourceRevision)
-	if err != nil {
-		return library.Book{}, fmt.Errorf("read source revision for book restore: %w", err)
-	}
-
-	var (
-		currentRevision uint64
-		createdAt       string
-	)
-	if err := tx.QueryRowContext(ctx, "SELECT revision, created_at FROM books WHERE id=?", id).Scan(&currentRevision, &createdAt); errors.Is(err, sql.ErrNoRows) {
-		return library.Book{}, library.ErrNotFound
-	} else if err != nil {
-		return library.Book{}, fmt.Errorf("read current book for restore: %w", err)
-	}
-
-	if currentRevision != expectedRevision {
-		return library.Book{}, &library.PreconditionError{Expected: expectedRevision, Current: currentRevision}
-	}
-
-	if err := refuseFutureBookSchema(ctx, tx, id); err != nil {
-		return library.Book{}, fmt.Errorf("check book schema before restore: %w", err)
-	}
-
-	book := source.Book
-	book.Revision, book.UpdatedAt, book.DeletedAt = currentRevision+1, timestamp, nil
-
-	book.CreatedAt, err = time.Parse(time.RFC3339Nano, createdAt)
-	if err != nil {
-		return library.Book{}, fmt.Errorf("parse restored book created_at: %w", err)
-	}
-
-	if err := writeBookHead(ctx, tx, book, expectedRevision, timestamp); err != nil {
-		return library.Book{}, fmt.Errorf("restore book metadata: %w", err)
-	}
-
-	retained := map[library.EntryID]struct{}{}
-
-	rows, err := tx.QueryContext(ctx, "SELECT entry_id FROM book_entries WHERE book_id=?", id)
-	if err != nil {
-		return library.Book{}, fmt.Errorf("read retained book members: %w", err)
-	}
-	defer rows.Close()
-
-	for rows.Next() {
-		var entryID library.EntryID
-		if err := rows.Scan(&entryID); err != nil {
-			_ = rows.Close()
-			return library.Book{}, fmt.Errorf("scan retained book entry: %w", err)
+	return inTxResult(ctx, s.core, "book revision restore", func(tx *sql.Tx) (library.Book, error) {
+		source, err := readBookRevision(ctx, tx, id, sourceRevision)
+		if err != nil {
+			return library.Book{}, fmt.Errorf("read source revision for book restore: %w", err)
 		}
 
-		retained[entryID] = struct{}{}
-	}
+		var (
+			currentRevision uint64
+			createdAt       string
+		)
+		if err := tx.QueryRowContext(ctx, "SELECT revision, created_at FROM books WHERE id=?", id).Scan(&currentRevision, &createdAt); errors.Is(err, sql.ErrNoRows) {
+			return library.Book{}, library.ErrNotFound
+		} else if err != nil {
+			return library.Book{}, fmt.Errorf("read current book for restore: %w", err)
+		}
 
-	if err := rows.Err(); err != nil {
-		return library.Book{}, fmt.Errorf("iterate retained book members: %w", err)
-	}
+		if currentRevision != expectedRevision {
+			return library.Book{}, &library.PreconditionError{Expected: expectedRevision, Current: currentRevision}
+		}
 
-	if err := rows.Close(); err != nil {
-		return library.Book{}, fmt.Errorf("close retained book entries: %w", err)
-	}
+		if err := refuseFutureBookSchema(ctx, tx, id); err != nil {
+			return library.Book{}, fmt.Errorf("check book schema before restore: %w", err)
+		}
 
-	if _, err := tx.ExecContext(ctx, "DELETE FROM book_entries WHERE book_id=?", id); err != nil {
-		return library.Book{}, fmt.Errorf("clear book entries for restore: %w", err)
-	}
+		book := source.Book
+		book.Revision, book.UpdatedAt, book.DeletedAt = currentRevision+1, timestamp, nil
 
-	if _, err := tx.ExecContext(ctx, "DELETE FROM book_sections WHERE book_id=?", id); err != nil {
-		return library.Book{}, fmt.Errorf("clear book sections for restore: %w", err)
-	}
+		book.CreatedAt, err = parseTime(createdAt, "restored book created_at")
+		if err != nil {
+			return library.Book{}, err
+		}
 
-	if err := writeBookContents(ctx, tx, book, retained); err != nil {
-		return library.Book{}, fmt.Errorf("restore book contents: %w", err)
-	}
+		if err := writeBookHead(ctx, tx, book, expectedRevision, timestamp); err != nil {
+			return library.Book{}, fmt.Errorf("restore book metadata: %w", err)
+		}
 
-	if err := insertBookRevision(ctx, tx, id, metadata, timestamp); err != nil {
-		return library.Book{}, fmt.Errorf("record restored book revision: %w", err)
-	}
+		if err := replaceBookContents(ctx, tx, book); err != nil {
+			return library.Book{}, err
+		}
 
-	if err := tx.Commit(); err != nil {
-		return library.Book{}, fmt.Errorf("commit book revision restore: %w", err)
-	}
+		if err := insertBookRevision(ctx, tx, id, metadata, timestamp); err != nil {
+			return library.Book{}, fmt.Errorf("record restored book revision: %w", err)
+		}
 
-	return book, nil
+		return book, nil
+	})
 }
 
 // GetBookRevision returns one retained book revision.
@@ -467,37 +366,30 @@ func (s *LibraryStore) ListBookRevisions(ctx context.Context, id string, options
 		return nil, operationError("ListBookRevisions", err)
 	}
 
-	rows, err := s.db.QueryContext(ctx, `SELECT book_id,revision,state,cause,source_revision,created_at,actor_id,`+actorDisplaySQL+`
-		FROM book_revisions WHERE book_id=? ORDER BY revision DESC LIMIT ? OFFSET ?`, id, options.Limit, options.Offset)
-	if err != nil {
-		return nil, fmt.Errorf("query book revisions: %w", err)
-	}
-	defer rows.Close()
-
-	result := []library.BookRevisionSummary{}
-
-	for rows.Next() {
+	result, err := queryList(ctx, s.db, "book revisions", `SELECT book_id,revision,state,cause,source_revision,created_at,actor_id,`+actorDisplaySQL+`
+		FROM book_revisions WHERE book_id=? ORDER BY revision DESC LIMIT ? OFFSET ?`, func(row rowScanner) (library.BookRevisionSummary, error) {
 		var (
 			item    library.BookRevisionSummary
 			source  sql.NullInt64
 			created string
 		)
-		if err := rows.Scan(&item.BookID, &item.Revision, &item.State, &item.Cause, &source, &created, &item.ActorID, &item.ActorName); err != nil {
-			return nil, fmt.Errorf("scan book revision: %w", err)
+		if err := row.Scan(&item.BookID, &item.Revision, &item.State, &item.Cause, &source, &created, &item.ActorID, &item.ActorName); err != nil {
+			return library.BookRevisionSummary{}, fmt.Errorf("scan book revision: %w", err)
 		}
 
 		item.SourceRevision = countOrNil(source)
 
-		item.CreatedAt, err = time.Parse(time.RFC3339Nano, created)
+		var err error
+
+		item.CreatedAt, err = parseTime(created, "book revision created_at")
 		if err != nil {
-			return nil, fmt.Errorf("parse book revision created_at: %w", err)
+			return library.BookRevisionSummary{}, err
 		}
 
-		result = append(result, item)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate book revisions: %w", err)
+		return item, nil
+	}, id, options.Limit, options.Offset)
+	if err != nil {
+		return nil, err
 	}
 
 	if len(result) == 0 {
@@ -521,21 +413,13 @@ func (s *LibraryStore) PurgeBook(ctx context.Context, id string, expectedRevisio
 		return operationError("PurgeBook", err)
 	}
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin book purge: %w", err)
-	}
-	defer tx.Rollback()
+	return s.inTx(ctx, "book purge", func(tx *sql.Tx) error {
+		if err := purgeBookInTx(ctx, tx, id, expectedRevision, orphanedAt); err != nil {
+			return fmt.Errorf("purge reviewed book: %w", err)
+		}
 
-	if err := purgeBookInTx(ctx, tx, id, expectedRevision, orphanedAt); err != nil {
-		return fmt.Errorf("purge reviewed book: %w", err)
-	}
-
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit book purge: %w", err)
-	}
-
-	return nil
+		return nil
+	})
 }
 
 // purgeBookInTx removes one reviewed trashed book inside the caller's
@@ -633,7 +517,7 @@ func insertBookRevision(ctx context.Context, tx *sql.Tx, bookID string, metadata
 		       CASE WHEN deleted_at IS NULL THEN 'active' ELSE 'trash' END,
 		       ?, ?, ?, ?
 		FROM books WHERE id = ?`,
-		metadata.Cause, nullableUint64(metadata.SourceRevision), formatTime(timestamp), attributionActor(ctx), bookID)
+		metadata.Cause, metadata.SourceRevision, formatTime(timestamp), attributionActor(ctx), bookID)
 	if err != nil {
 		return fmt.Errorf("insert book revision: %w", err)
 	}
@@ -701,7 +585,7 @@ func writeBookHead(ctx context.Context, tx *sql.Tx, book library.Book, expectedR
 
 // refuseFutureBookSchema stops this build from overwriting a book written by a
 // later one, which it can neither read nor faithfully rewrite.
-func refuseFutureBookSchema(ctx context.Context, q organizationQueryer, id string) error {
+func refuseFutureBookSchema(ctx context.Context, q dbQueryer, id string) error {
 	var version int
 	if err := q.QueryRowContext(ctx, "SELECT book_schema_version FROM books WHERE id = ?", id).Scan(&version); errors.Is(err, sql.ErrNoRows) {
 		return library.ErrNotFound
@@ -720,7 +604,7 @@ func refuseFutureBookSchema(ctx context.Context, q organizationQueryer, id strin
 // decoded by the schema version it was written under, so bytes written by an
 // earlier build remain readable and bytes written by a later one fail rather
 // than being misread.
-func readBookRevision(ctx context.Context, q organizationQueryer, id string, revision uint64) (library.BookRevision, error) {
+func readBookRevision(ctx context.Context, q dbQueryer, id string, revision uint64) (library.BookRevision, error) {
 	var (
 		result        library.BookRevision
 		bookJSON      string
@@ -757,8 +641,8 @@ func readBookRevision(ctx context.Context, q organizationQueryer, id string, rev
 
 	result.SourceRevision = countOrNil(source)
 
-	if result.CreatedAt, err = time.Parse(time.RFC3339Nano, created); err != nil {
-		return library.BookRevision{}, fmt.Errorf("read book revision: %w", err)
+	if result.CreatedAt, err = parseTime(created, "book revision created_at"); err != nil {
+		return library.BookRevision{}, err
 	}
 
 	if err := annotateBookEntryStates(ctx, q, book.Entries); err != nil {
@@ -778,6 +662,34 @@ func bookIdentityError(err error, noun, id string) error {
 	}
 
 	return fmt.Errorf("%w: %s %q", library.ErrBookIdentityInUse, noun, id)
+}
+
+func replaceBookContents(ctx context.Context, tx *sql.Tx, book library.Book) error {
+	retained := make(map[library.EntryID]struct{})
+
+	err := visitQuery(ctx, tx, "retained book entries", func(row rowScanner) error {
+		var id library.EntryID
+		if err := row.Scan(&id); err != nil {
+			return err
+		}
+
+		retained[id] = struct{}{}
+
+		return nil
+	}, "SELECT entry_id FROM book_entries WHERE book_id=?", book.ID)
+	if err != nil {
+		return err
+	}
+
+	if _, err := tx.ExecContext(ctx, "DELETE FROM book_entries WHERE book_id=?", book.ID); err != nil {
+		return fmt.Errorf("clear book entries: %w", err)
+	}
+
+	if _, err := tx.ExecContext(ctx, "DELETE FROM book_sections WHERE book_id=?", book.ID); err != nil {
+		return fmt.Errorf("clear book sections: %w", err)
+	}
+
+	return writeBookContents(ctx, tx, book, retained)
 }
 
 func writeBookContents(ctx context.Context, tx *sql.Tx, book library.Book, retainedEntries map[library.EntryID]struct{}) error {
@@ -823,7 +735,7 @@ func writeBookContents(ctx context.Context, tx *sql.Tx, book library.Book, retai
 // readBook returns the book its head document describes. The document is the
 // book's content; book_sections and book_entries are the projection used for
 // querying it, and readBookProjection reads those.
-func readBook(ctx context.Context, q organizationQueryer, id string, state library.State) (library.Book, error) {
+func readBook(ctx context.Context, q dbQueryer, id string, state library.State) (library.Book, error) {
 	var (
 		bookJSON         string
 		schemaVersion    int
@@ -858,21 +770,19 @@ func readBook(ctx context.Context, q organizationQueryer, id string, state libra
 		book.Entries = []library.BookEntry{}
 	}
 
-	if book.CreatedAt, err = time.Parse(time.RFC3339Nano, created); err != nil {
-		return library.Book{}, fmt.Errorf("parse book created_at: %w", err)
+	if book.CreatedAt, err = parseTime(created, "book created_at"); err != nil {
+		return library.Book{}, err
 	}
 
-	if book.UpdatedAt, err = time.Parse(time.RFC3339Nano, updated); err != nil {
-		return library.Book{}, fmt.Errorf("parse book updated_at: %w", err)
+	if book.UpdatedAt, err = parseTime(updated, "book updated_at"); err != nil {
+		return library.Book{}, err
 	}
 
 	if deletedAt.Valid {
-		value, parseErr := time.Parse(time.RFC3339Nano, deletedAt.String)
-		if parseErr != nil {
-			return library.Book{}, fmt.Errorf("parse book deleted_at: %w", parseErr)
+		book.DeletedAt, err = parseNullableTime(deletedAt, "book deleted_at")
+		if err != nil {
+			return library.Book{}, err
 		}
-
-		book.DeletedAt = &value
 	}
 
 	if err := annotateBookEntryStates(ctx, q, book.Entries); err != nil {
@@ -885,7 +795,7 @@ func readBook(ctx context.Context, q organizationQueryer, id string, state libra
 // annotateBookEntryStates reports, for each member, whether the recipe it names
 // is active, in trash, or gone. That is a fact about the recipe rather than
 // about the book, so it is never part of a retained snapshot.
-func annotateBookEntryStates(ctx context.Context, q organizationQueryer, entries []library.BookEntry) error {
+func annotateBookEntryStates(ctx context.Context, q dbQueryer, entries []library.BookEntry) error {
 	for index := range entries {
 		var deletedAt sql.NullString
 
@@ -907,7 +817,7 @@ func annotateBookEntryStates(ctx context.Context, q organizationQueryer, entries
 
 // readBookProjection reads the book from the queryable membership tables. It is
 // how a new head document is built after curation or after a member is purged.
-func readBookProjection(ctx context.Context, q organizationQueryer, id string, state library.State) (library.Book, error) {
+func readBookProjection(ctx context.Context, q dbQueryer, id string, state library.State) (library.Book, error) {
 	book, err := scanBook(q.QueryRowContext(ctx, `SELECT id,kind,title,subtitle,description,COALESCE(cover_asset_id,''),author,editor,edition,isbn,publisher,publication_date,revision,created_at,updated_at,deleted_at FROM books WHERE id=? AND ((?='active' AND deleted_at IS NULL) OR (?='trash' AND deleted_at IS NOT NULL))`, id, state, state))
 	if errors.Is(err, sql.ErrNoRows) {
 		return library.Book{}, library.ErrNotFound
@@ -920,31 +830,30 @@ func readBookProjection(ctx context.Context, q organizationQueryer, id string, s
 	book.Sections = []library.BookSection{}
 	book.Entries = []library.BookEntry{}
 
-	rows, err := q.QueryContext(ctx, "SELECT id,title,position FROM book_sections WHERE book_id=? ORDER BY position,id", id)
-	if err != nil {
-		return library.Book{}, fmt.Errorf("query book sections: %w", err)
-	}
-	defer rows.Close()
-
-	for rows.Next() {
+	err = visitQuery(ctx, q, "book sections", func(row rowScanner) error {
 		var item library.BookSection
-		if err := rows.Scan(&item.ID, &item.Title, &item.Position); err != nil {
-			_ = rows.Close()
-			return library.Book{}, fmt.Errorf("scan book section: %w", err)
+		if err := row.Scan(&item.ID, &item.Title, &item.Position); err != nil {
+			return fmt.Errorf("scan book section: %w", err)
 		}
 
 		book.Sections = append(book.Sections, item)
+
+		return nil
+	}, "SELECT id,title,position FROM book_sections WHERE book_id=? ORDER BY position,id", id)
+	if err != nil {
+		return library.Book{}, err
 	}
 
-	if err := rows.Err(); err != nil {
-		return library.Book{}, fmt.Errorf("iterate book sections: %w", err)
-	}
+	err = visitQuery(ctx, q, "book entries", func(row rowScanner) error {
+		var item library.BookEntry
+		if err := row.Scan(&item.ID, &item.SectionID, &item.EntryID, &item.Position, &item.Note, &item.State); err != nil {
+			return fmt.Errorf("scan book entry: %w", err)
+		}
 
-	if err := rows.Close(); err != nil {
-		return library.Book{}, fmt.Errorf("close book sections: %w", err)
-	}
+		book.Entries = append(book.Entries, item)
 
-	rows, err = q.QueryContext(ctx, `
+		return nil
+	}, `
 		SELECT entries.id, COALESCE(entries.section_id, ''), entries.entry_id,
 		       entries.position, entries.note,
 		       CASE WHEN recipes.deleted_at IS NULL THEN 'active' ELSE 'trash' END
@@ -953,32 +862,13 @@ func readBookProjection(ctx context.Context, q organizationQueryer, id string, s
 		WHERE entries.book_id = ?
 		ORDER BY COALESCE(entries.section_id, ''), entries.position, entries.id`, id)
 	if err != nil {
-		return library.Book{}, fmt.Errorf("query book entries: %w", err)
-	}
-	defer rows.Close()
-
-	for rows.Next() {
-		var item library.BookEntry
-		if err := rows.Scan(&item.ID, &item.SectionID, &item.EntryID, &item.Position, &item.Note, &item.State); err != nil {
-			_ = rows.Close()
-			return library.Book{}, fmt.Errorf("scan book entry: %w", err)
-		}
-
-		book.Entries = append(book.Entries, item)
-	}
-
-	if err := rows.Err(); err != nil {
-		return library.Book{}, fmt.Errorf("iterate book entries: %w", err)
-	}
-
-	if err := rows.Close(); err != nil {
-		return library.Book{}, fmt.Errorf("close book entries: %w", err)
+		return library.Book{}, err
 	}
 
 	return book, nil
 }
 
-func scanBook(source scanner) (library.Book, error) {
+func scanBook(source rowScanner) (library.Book, error) {
 	var (
 		book             library.Book
 		created, updated string
@@ -995,23 +885,18 @@ func scanBook(source scanner) (library.Book, error) {
 
 	var err error
 
-	book.CreatedAt, err = time.Parse(time.RFC3339Nano, created)
+	book.CreatedAt, err = parseTime(created, "book created_at")
 	if err != nil {
-		return library.Book{}, fmt.Errorf("parse book created_at: %w", err)
+		return library.Book{}, err
 	}
 
-	book.UpdatedAt, err = time.Parse(time.RFC3339Nano, updated)
+	book.UpdatedAt, err = parseTime(updated, "book updated_at")
 	if err != nil {
-		return library.Book{}, fmt.Errorf("parse book updated_at: %w", err)
+		return library.Book{}, err
 	}
 
-	if deletedAt.Valid {
-		value, parseErr := time.Parse(time.RFC3339Nano, deletedAt.String)
-		if parseErr != nil {
-			return library.Book{}, fmt.Errorf("parse book deleted_at: %w", parseErr)
-		}
-
-		book.DeletedAt = &value
+	if book.DeletedAt, err = parseNullableTime(deletedAt, "book deleted_at"); err != nil {
+		return library.Book{}, err
 	}
 
 	return book, nil

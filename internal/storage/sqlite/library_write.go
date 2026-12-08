@@ -226,11 +226,6 @@ func insertRevision(
 	metadata library.RevisionMetadata,
 	createdAt time.Time,
 ) error {
-	var sourceRevision any
-	if metadata.SourceRevision != nil {
-		sourceRevision = *metadata.SourceRevision
-	}
-
 	if _, err := transaction.ExecContext(ctx, `
 		INSERT INTO recipe_revisions (
 			entry_id, revision, document_json, document_schema_version, state, cause, source_revision, created_at, actor_id
@@ -241,7 +236,7 @@ func insertRevision(
 		documentSchemaVersion,
 		state,
 		metadata.Cause,
-		sourceRevision,
+		metadata.SourceRevision,
 		formatTime(createdAt),
 		attributionActor(ctx),
 	); err != nil {

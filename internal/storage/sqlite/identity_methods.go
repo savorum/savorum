@@ -89,28 +89,13 @@ func (s *AccountStore) SignInMethods(ctx context.Context, user string) ([]identi
 		}
 	}
 
-	rows, err := s.db.QueryContext(ctx, `SELECT i.id,i.provider,CASE WHEN i.provider='local' THEN 'Local password' ELSE COALESCE(p.display_name,'Unavailable provider') END,i.enabled AND (i.provider='local' OR COALESCE(p.enabled,0)) FROM identities i LEFT JOIN auth_providers p ON p.id=i.provider WHERE i.user_id=? ORDER BY i.id`, user)
-	if err != nil {
-		return nil, fmt.Errorf("list sign-in methods: %w", err)
-	}
-	defer rows.Close()
-
-	result := []identity.SignInMethod{}
-
-	for rows.Next() {
+	return queryList(ctx, s.db, "list sign-in methods", `SELECT i.id,i.provider,CASE WHEN i.provider='local' THEN 'Local password' ELSE COALESCE(p.display_name,'Unavailable provider') END,i.enabled AND (i.provider='local' OR COALESCE(p.enabled,0)) FROM identities i LEFT JOIN auth_providers p ON p.id=i.provider WHERE i.user_id=? ORDER BY i.id`, func(row rowScanner) (identity.SignInMethod, error) {
 		var m identity.SignInMethod
-		if err = rows.Scan(&m.ID, &m.Provider, &m.Name, &m.Enabled); err != nil {
-			return nil, fmt.Errorf("scan sign-in method: %w", err)
-		}
 
-		result = append(result, m)
-	}
+		err := row.Scan(&m.ID, &m.Provider, &m.Name, &m.Enabled)
 
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("list sign-in methods: %w", err)
-	}
-
-	return result, nil
+		return m, err
+	}, user)
 }
 
 // requireRemainingAuthPath must run inside the same transaction as removal.
@@ -148,71 +133,59 @@ func (s *AccountStore) UnlinkIdentity(ctx context.Context, actor, user, id strin
 		return err
 	}
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("unlink identity: %w", err)
-	}
-	defer tx.Rollback()
+	return s.inTx(ctx, "unlink", func(tx *sql.Tx) error {
+		if force {
+			if err := requireAdmin(ctx, tx, actor); err != nil {
+				return err
+			}
+		} else {
+			if actor != user {
+				return access.ErrForbidden
+			}
+		}
 
-	if force {
-		if err = requireAdmin(ctx, tx, actor); err != nil {
+		var provider string
+		if err := tx.QueryRowContext(ctx, `SELECT provider FROM identities WHERE user_id=? AND id=?`, user, id).Scan(&provider); errors.Is(err, sql.ErrNoRows) {
+			return identity.ErrConflict
+		} else if err != nil {
+			return fmt.Errorf("unlink identity: %w", err)
+		}
+
+		result, err := tx.ExecContext(ctx, `DELETE FROM identities WHERE user_id=? AND id=?`, user, id)
+		if err != nil {
+			return fmt.Errorf("unlink identity: %w", err)
+		}
+
+		n, _ := result.RowsAffected()
+		if n != 1 {
+			return identity.ErrConflict
+		}
+
+		if !force {
+			if err := requireRemainingAuthPath(ctx, tx, user, "", ""); err != nil {
+				return err
+			}
+		}
+
+		if _, err := tx.ExecContext(ctx, `UPDATE browser_sessions SET revoked_at=unixepoch(),revocation_reason='identity-unlink' WHERE user_id=? AND revoked_at IS NULL`, user); err != nil {
+			return fmt.Errorf("revoke identity sessions: %w", err)
+		}
+
+		if _, err := tx.ExecContext(ctx, `DELETE FROM native_sign_in_grants WHERE user_id=?`, user); err != nil {
+			return fmt.Errorf("revoke native identity grants: %w", err)
+		}
+
+		if err := revokeProviderAuthority(ctx, tx, user, provider); err != nil {
 			return err
 		}
-	} else {
-		if actor != user {
-			return access.ErrForbidden
+
+		action := "identity.unlink"
+		if force {
+			action = "identity.force-unlink"
 		}
-	}
 
-	var provider string
-	if err = tx.QueryRowContext(ctx, `SELECT provider FROM identities WHERE user_id=? AND id=?`, user, id).Scan(&provider); errors.Is(err, sql.ErrNoRows) {
-		return identity.ErrConflict
-	} else if err != nil {
-		return fmt.Errorf("unlink identity: %w", err)
-	}
-
-	result, err := tx.ExecContext(ctx, `DELETE FROM identities WHERE user_id=? AND id=?`, user, id)
-	if err != nil {
-		return fmt.Errorf("unlink identity: %w", err)
-	}
-
-	n, _ := result.RowsAffected()
-	if n != 1 {
-		return identity.ErrConflict
-	}
-
-	if !force {
-		if err = requireRemainingAuthPath(ctx, tx, user, "", ""); err != nil {
-			return err
-		}
-	}
-
-	if _, err = tx.ExecContext(ctx, `UPDATE browser_sessions SET revoked_at=unixepoch(),revocation_reason='identity-unlink' WHERE user_id=? AND revoked_at IS NULL`, user); err != nil {
-		return fmt.Errorf("revoke identity sessions: %w", err)
-	}
-
-	if _, err = tx.ExecContext(ctx, `DELETE FROM native_sign_in_grants WHERE user_id=?`, user); err != nil {
-		return fmt.Errorf("revoke native identity grants: %w", err)
-	}
-
-	if err = revokeProviderAuthority(ctx, tx, user, provider); err != nil {
-		return err
-	}
-
-	action := "identity.unlink"
-	if force {
-		action = "identity.force-unlink"
-	}
-
-	if err = auditIdentity(ctx, tx, actor, user, action); err != nil {
-		return err
-	}
-
-	if err = tx.Commit(); err != nil {
-		return fmt.Errorf("commit unlink: %w", err)
-	}
-
-	return nil
+		return auditIdentity(ctx, tx, actor, user, action)
+	})
 }
 
 // revokeProviderAuthority removes what a provider's trust granted a user once no
@@ -257,31 +230,17 @@ func (s *AccountStore) ProviderDependentUsers(ctx context.Context, provider stri
 		return nil, err
 	}
 
-	rows, err := tx.QueryContext(ctx, `SELECT DISTINCT u.id,u.display_name,u.instance_admin,u.status,u.created_at FROM users u JOIN identities i ON i.user_id=u.id WHERE u.status='active' AND i.provider=? AND i.enabled=1 AND NOT EXISTS(SELECT 1 FROM identities other LEFT JOIN auth_providers p ON p.id=other.provider WHERE other.user_id=u.id AND other.enabled=1 AND other.provider<>? AND (other.provider='local' OR p.enabled=1)) AND NOT EXISTS(SELECT 1 FROM passkeys WHERE user_id=u.id)`, provider, provider)
-	if err != nil {
-		return nil, fmt.Errorf("provider dependencies: %w", err)
-	}
-	defer rows.Close()
-
-	result := []identity.User{}
-
-	for rows.Next() {
+	return queryList(ctx, tx, "provider dependencies", `SELECT DISTINCT u.id,u.display_name,u.instance_admin,u.status,u.created_at FROM users u JOIN identities i ON i.user_id=u.id WHERE u.status='active' AND i.provider=? AND i.enabled=1 AND NOT EXISTS(SELECT 1 FROM identities other LEFT JOIN auth_providers p ON p.id=other.provider WHERE other.user_id=u.id AND other.enabled=1 AND other.provider<>? AND (other.provider='local' OR p.enabled=1)) AND NOT EXISTS(SELECT 1 FROM passkeys WHERE user_id=u.id)`, func(row rowScanner) (identity.User, error) {
 		var (
 			u       identity.User
 			created int64
 		)
-		if err = rows.Scan(&u.UserID, &u.DisplayName, &u.InstanceAdmin, &u.Status, &created); err != nil {
-			return nil, fmt.Errorf("scan provider dependency: %w", err)
+		if err := row.Scan(&u.UserID, &u.DisplayName, &u.InstanceAdmin, &u.Status, &created); err != nil {
+			return identity.User{}, fmt.Errorf("scan provider dependency: %w", err)
 		}
 
-		result = append(result, u)
-	}
-
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("provider dependencies: %w", err)
-	}
-
-	return result, nil
+		return u, nil
+	}, provider, provider)
 }
 
 func provisionExternalUser(ctx context.Context, tx *sql.Tx, providerID, display, linkUserID string, autoProvision bool, defaultLibrary string, defaultRole access.Role) (identity.Principal, error) {

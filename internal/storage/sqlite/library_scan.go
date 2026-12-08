@@ -4,17 +4,12 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"time"
 
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipecodec"
 )
 
-type scanner interface {
-	Scan(dest ...any) error
-}
-
-func scanSummaryTotal(source scanner, withTotal bool) (library.Summary, int, error) {
+func scanSummaryTotal(source rowScanner, withTotal bool) (library.Summary, int, error) {
 	var (
 		summary     library.Summary
 		authorsJSON string
@@ -89,7 +84,7 @@ func scanSummaryTotal(source scanner, withTotal bool) (library.Summary, int, err
 	return summary, total, nil
 }
 
-func scanRevisionSummary(source scanner) (library.RevisionSummary, error) {
+func scanRevisionSummary(source rowScanner) (library.RevisionSummary, error) {
 	var (
 		revision       library.RevisionSummary
 		sourceRevision sql.NullInt64
@@ -114,7 +109,7 @@ func scanRevisionSummary(source scanner) (library.RevisionSummary, error) {
 	return revision, nil
 }
 
-func scanEntry(source scanner) (library.Entry, error) {
+func scanEntry(source rowScanner) (library.Entry, error) {
 	var (
 		entry                 library.Entry
 		documentJSON          []byte
@@ -152,7 +147,7 @@ func scanEntry(source scanner) (library.Entry, error) {
 	return entry, nil
 }
 
-func scanRevision(source scanner) (library.Revision, error) {
+func scanRevision(source rowScanner) (library.Revision, error) {
 	var (
 		revision              library.Revision
 		documentJSON          []byte
@@ -183,9 +178,9 @@ func scanRevision(source scanner) (library.Revision, error) {
 
 	revision.SourceRevision = countOrNil(sourceRevision)
 
-	revision.CreatedAt, err = time.Parse(time.RFC3339Nano, createdAt)
+	revision.CreatedAt, err = parseTime(createdAt, "revision created_at")
 	if err != nil {
-		return library.Revision{}, fmt.Errorf("parse revision created_at: %w", err)
+		return library.Revision{}, err
 	}
 
 	return revision, nil

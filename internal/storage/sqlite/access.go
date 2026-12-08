@@ -20,16 +20,12 @@ type Library = access.Library
 // Member is an application user with library authority.
 type Member = access.Member
 
-type accessQueryer interface {
-	QueryRowContext(context.Context, string, ...any) *sql.Row
-}
-
 // AuthorizeLibrary re-reads current authority; a session never caches roles.
 func (s *AccountStore) AuthorizeLibrary(ctx context.Context, id string, required access.Role) error {
 	return s.authorizeLibrary(ctx, s.db, id, required)
 }
 
-func (s *core) authorizeLibrary(ctx context.Context, queryer accessQueryer, id string, required access.Role) error {
+func (s *core) authorizeLibrary(ctx context.Context, queryer rowQueryer, id string, required access.Role) error {
 	p, ok := identity.FromContext(ctx)
 	if !ok {
 		return access.ErrForbidden
@@ -62,7 +58,7 @@ func (s *core) authorizeScope(ctx context.Context, required access.Role) error {
 
 // authorizeScopeWith authorizes the selected library for the request's
 // principal. Work without a principal needs access.SystemContext.
-func (s *core) authorizeScopeWith(ctx context.Context, queryer accessQueryer, required access.Role) error {
+func (s *core) authorizeScopeWith(ctx context.Context, queryer rowQueryer, required access.Role) error {
 	if _, ok := identity.FromContext(ctx); ok {
 		return s.authorizeLibrary(ctx, queryer, access.LibraryID(ctx), required)
 	}
@@ -102,7 +98,7 @@ func requireSystem(ctx context.Context) error {
 }
 
 // requireAdministrator allows an active instance administrator or system work.
-func requireAdministrator(ctx context.Context, queryer accessQueryer) error {
+func requireAdministrator(ctx context.Context, queryer rowQueryer) error {
 	p, ok := identity.FromContext(ctx)
 	if !ok {
 		return requireSystem(ctx)
@@ -131,7 +127,7 @@ func (s *core) scopedObject(ctx context.Context, table, id string, role access.R
 	return s.scopedObjectWith(ctx, s.db, table, id, role)
 }
 
-func (s *core) scopedObjectWith(ctx context.Context, queryer accessQueryer, table, id string, role access.Role) error {
+func (s *core) scopedObjectWith(ctx context.Context, queryer rowQueryer, table, id string, role access.Role) error {
 	if err := s.authorizeScopeWith(ctx, queryer, role); err != nil {
 		return fmt.Errorf("library access: %w", err)
 	}
@@ -151,7 +147,7 @@ func (s *core) scopedObjectWith(ctx context.Context, queryer accessQueryer, tabl
 
 // scopedObjectsWith checks presence without authorizing; callers authorize
 // once before batching.
-func (*core) scopedObjectsWith(ctx context.Context, queryer accessQueryer, table string, ids []string) error {
+func (*core) scopedObjectsWith(ctx context.Context, queryer rowQueryer, table string, ids []string) error {
 	if len(ids) == 0 {
 		return nil
 	}
@@ -190,20 +186,14 @@ func (s *AccountStore) Libraries(ctx context.Context) ([]Library, error) {
 		return nil, access.ErrForbidden
 	}
 
-	rows, err := s.db.QueryContext(ctx, `SELECT l.id,l.name,CASE MAX(CASE m.role WHEN 'owner' THEN 3 WHEN 'editor' THEN 2 ELSE 1 END) WHEN 3 THEN 'owner' WHEN 2 THEN 'editor' ELSE 'viewer' END
- FROM libraries l JOIN library_memberships m ON m.library_id=l.id WHERE m.user_id=? AND l.deleted_at IS NULL GROUP BY l.id ORDER BY l.name,l.id`, p.UserID)
-	if err != nil {
-		return nil, fmt.Errorf("read library access: %w", err)
-	}
-
-	return scanRowsNonNil(rows, "library access", func(rows *sql.Rows) (Library, error) {
+	return queryList(ctx, s.db, "library access", `SELECT l.id,l.name,CASE MAX(CASE m.role WHEN 'owner' THEN 3 WHEN 'editor' THEN 2 ELSE 1 END) WHEN 3 THEN 'owner' WHEN 2 THEN 'editor' ELSE 'viewer' END
+ FROM libraries l JOIN library_memberships m ON m.library_id=l.id WHERE m.user_id=? AND l.deleted_at IS NULL GROUP BY l.id ORDER BY l.name,l.id`, func(row rowScanner) (Library, error) {
 		var v Library
-		if err := rows.Scan(&v.ID, &v.Name, &v.Role); err != nil {
-			return v, fmt.Errorf("read library access: %w", err)
-		}
 
-		return v, nil
-	})
+		err := row.Scan(&v.ID, &v.Name, &v.Role)
+
+		return v, err
+	}, p.UserID)
 }
 
 // LibraryMembers lists effective membership roles for an owner.
@@ -212,19 +202,13 @@ func (s *AccountStore) LibraryMembers(ctx context.Context, id string) ([]Member,
 		return nil, fmt.Errorf("read library access: %w", err)
 	}
 
-	rows, err := s.db.QueryContext(ctx, `SELECT u.id,u.display_name,CASE MAX(CASE m.role WHEN 'owner' THEN 3 WHEN 'editor' THEN 2 ELSE 1 END) WHEN 3 THEN 'owner' WHEN 2 THEN 'editor' ELSE 'viewer' END FROM library_memberships m JOIN users u ON u.id=m.user_id WHERE m.library_id=? GROUP BY u.id ORDER BY u.display_name,u.id`, id)
-	if err != nil {
-		return nil, fmt.Errorf("read library access: %w", err)
-	}
-
-	return scanRowsNonNil(rows, "library access", func(rows *sql.Rows) (Member, error) {
+	return queryList(ctx, s.db, "library access", `SELECT u.id,u.display_name,CASE MAX(CASE m.role WHEN 'owner' THEN 3 WHEN 'editor' THEN 2 ELSE 1 END) WHEN 3 THEN 'owner' WHEN 2 THEN 'editor' ELSE 'viewer' END FROM library_memberships m JOIN users u ON u.id=m.user_id WHERE m.library_id=? GROUP BY u.id ORDER BY u.display_name,u.id`, func(row rowScanner) (Member, error) {
 		var v Member
-		if err := rows.Scan(&v.UserID, &v.DisplayName, &v.Role); err != nil {
-			return v, fmt.Errorf("read library access: %w", err)
-		}
 
-		return v, nil
-	})
+		err := row.Scan(&v.UserID, &v.DisplayName, &v.Role)
+
+		return v, err
+	}, id)
 }
 
 // CreateLibrary explicitly grants the creating administrator ownership.
@@ -244,34 +228,26 @@ func (s *AccountStore) CreateLibrary(ctx context.Context, name string) (Library,
 		return Library{}, fmt.Errorf("create library: %w", err)
 	}
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return Library{}, fmt.Errorf("create library: %w", err)
-	}
-	defer tx.Rollback()
+	return inTxResult(ctx, s.core, "create library", func(tx *sql.Tx) (Library, error) {
+		if err := requireLibraryAdministrator(ctx, tx, p.UserID); err != nil {
+			return Library{}, err
+		}
 
-	if err := requireLibraryAdministrator(ctx, tx, p.UserID); err != nil {
-		return Library{}, err
-	}
+		if _, err := tx.ExecContext(ctx, "INSERT INTO libraries(id,name,created_at) VALUES(?,?,?)", id, name, formatTime(time.Now())); err != nil {
+			return Library{}, fmt.Errorf("create library: %w", err)
+		}
+		// Creating a library explicitly accepts its ownership; administration alone
+		// never makes an existing library readable.
+		if _, err := tx.ExecContext(ctx, "INSERT INTO library_memberships VALUES(?,?,'owner','manual')", id, p.UserID); err != nil {
+			return Library{}, fmt.Errorf("create library: %w", err)
+		}
 
-	if _, err = tx.ExecContext(ctx, "INSERT INTO libraries(id,name,created_at) VALUES(?,?,?)", id, name, formatTime(time.Now())); err != nil {
-		return Library{}, fmt.Errorf("create library: %w", err)
-	}
-	// Creating a library explicitly accepts its ownership; administration alone
-	// never makes an existing library readable.
-	if _, err = tx.ExecContext(ctx, "INSERT INTO library_memberships VALUES(?,?,'owner','manual')", id, p.UserID); err != nil {
-		return Library{}, fmt.Errorf("create library: %w", err)
-	}
+		if err := auditIdentity(ctx, tx, p.UserID, id, "library.create"); err != nil {
+			return Library{}, err
+		}
 
-	if err := auditIdentity(ctx, tx, p.UserID, id, "library.create"); err != nil {
-		return Library{}, err
-	}
-
-	if err = tx.Commit(); err != nil {
-		return Library{}, fmt.Errorf("create library: %w", err)
-	}
-
-	return Library{ID: id, Name: name, Role: access.Owner}, nil
+		return Library{ID: id, Name: name, Role: access.Owner}, nil
+	})
 }
 
 // SetLibraryMember manages manual grants independently of provider-managed membership.
@@ -374,7 +350,7 @@ func (s *core) requireSavedViewOwner(ctx context.Context, id string) error {
 	return nil
 }
 
-func (s *core) checkOrganizationWrite(ctx context.Context, queryer organizationQueryer, id, user string, replacement library.Organization, changes []library.BookMembershipChange) error {
+func (s *core) checkOrganizationWrite(ctx context.Context, queryer dbQueryer, id, user string, replacement library.Organization, changes []library.BookMembershipChange) error {
 	if err := requireUser(ctx, user); err != nil {
 		return err
 	}
@@ -484,52 +460,44 @@ func (s *AccountStore) DeleteLibrary(ctx context.Context, id, confirmation strin
 		return fmt.Errorf("library access: %w", err)
 	}
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("library access: %w", err)
-	}
-	defer tx.Rollback()
+	return s.inTx(ctx, "library access", func(tx *sql.Tx) error {
+		actor, _ := identity.FromContext(ctx)
+		if err := requireLibraryOwner(ctx, tx, actor.UserID, id); err != nil {
+			return err
+		}
 
-	actor, _ := identity.FromContext(ctx)
-	if err := requireLibraryOwner(ctx, tx, actor.UserID, id); err != nil {
-		return err
-	}
+		var name string
+		if err := tx.QueryRowContext(ctx, "SELECT name FROM libraries WHERE id=? AND deleted_at IS NULL", id).Scan(&name); err != nil {
+			return fmt.Errorf("library access: %w", err)
+		}
 
-	var name string
-	if err = tx.QueryRowContext(ctx, "SELECT name FROM libraries WHERE id=? AND deleted_at IS NULL", id).Scan(&name); err != nil {
-		return fmt.Errorf("library access: %w", err)
-	}
+		if confirmation != name {
+			return errors.New("confirm the library name")
+		}
 
-	if confirmation != name {
-		return errors.New("confirm the library name")
-	}
+		var remaining int
+		if err := tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM libraries WHERE deleted_at IS NULL AND id<>?", id).Scan(&remaining); err != nil {
+			return fmt.Errorf("library access: %w", err)
+		}
 
-	var remaining int
-	if err = tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM libraries WHERE deleted_at IS NULL AND id<>?", id).Scan(&remaining); err != nil {
-		return fmt.Errorf("library access: %w", err)
-	}
+		if remaining == 0 {
+			return errors.New("create a replacement library before deleting the last library")
+		}
 
-	if remaining == 0 {
-		return errors.New("create a replacement library before deleting the last library")
-	}
+		if _, err := tx.ExecContext(ctx, "UPDATE libraries SET deleted_at=? WHERE id=?", formatTime(time.Now()), id); err != nil {
+			return fmt.Errorf("library access: %w", err)
+		}
 
-	if _, err = tx.ExecContext(ctx, "UPDATE libraries SET deleted_at=? WHERE id=?", formatTime(time.Now()), id); err != nil {
-		return fmt.Errorf("library access: %w", err)
-	}
+		p, _ := identity.FromContext(ctx)
+		if err := auditIdentity(ctx, tx, p.UserID, id, "library.delete"); err != nil {
+			return fmt.Errorf("library access: %w", err)
+		}
 
-	p, _ := identity.FromContext(ctx)
-	if err = auditIdentity(ctx, tx, p.UserID, id, "library.delete"); err != nil {
-		return fmt.Errorf("library access: %w", err)
-	}
-
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit library access: %w", err)
-	}
-
-	return nil
+		return nil
+	})
 }
 
-func requireAssetScope(ctx context.Context, q migrationQueryer, id string) error {
+func requireAssetScope(ctx context.Context, q rowQueryer, id string) error {
 	var inaccessible bool
 
 	err := q.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM assets WHERE id=? AND storage_key IS NOT NULL AND NOT EXISTS(SELECT 1 FROM library_assets WHERE asset_id=assets.id AND library_id=?))`, id, scopeID(ctx)).Scan(&inaccessible)
@@ -544,7 +512,7 @@ func requireAssetScope(ctx context.Context, q migrationQueryer, id string) error
 	return nil
 }
 
-func requireLibraryAdministrator(ctx context.Context, queryer accessQueryer, user string) error {
+func requireLibraryAdministrator(ctx context.Context, queryer rowQueryer, user string) error {
 	if err := requireAdmin(ctx, queryer, user); err != nil {
 		if errors.Is(err, identity.ErrCredentials) {
 			return access.ErrForbidden

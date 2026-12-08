@@ -82,49 +82,41 @@ func (s *AccountStore) GenerateRecoveryCodes(ctx context.Context, userID string)
 		hashes[i] = recoveryHash(codes[i])
 	}
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return nil, fmt.Errorf("GenerateRecoveryCodes: %w", err)
-	}
-	defer tx.Rollback()
-
-	allowed, err := localRecoveryAllowed(ctx, tx, userID)
-	if err != nil {
-		return nil, fmt.Errorf("GenerateRecoveryCodes: %w", err)
-	}
-
-	if !allowed {
-		return nil, identity.ErrConflict
-	}
-
-	var active int
-	if err = tx.QueryRowContext(ctx, `SELECT count(*) FROM users WHERE id=? AND status='active'`, userID).Scan(&active); err != nil {
-		return nil, fmt.Errorf("GenerateRecoveryCodes: %w", err)
-	}
-
-	if active != 1 {
-		return nil, identity.ErrCredentials
-	}
-
-	if _, err = tx.ExecContext(ctx, `DELETE FROM recovery_codes WHERE user_id=?`, userID); err != nil {
-		return nil, fmt.Errorf("GenerateRecoveryCodes: %w", err)
-	}
-
-	for _, hash := range hashes {
-		if _, err = tx.ExecContext(ctx, `INSERT INTO recovery_codes(code_hash,user_id) VALUES(?,?)`, hash, userID); err != nil {
+	return inTxResult(ctx, s.core, "GenerateRecoveryCodes", func(tx *sql.Tx) ([]string, error) {
+		allowed, err := localRecoveryAllowed(ctx, tx, userID)
+		if err != nil {
 			return nil, fmt.Errorf("GenerateRecoveryCodes: %w", err)
 		}
-	}
 
-	if err = appendAudit(ctx, tx, identity.AuditEvent{ActorID: userID, Action: "auth.recovery.regenerated", TargetType: "user", TargetID: userID}); err != nil {
-		return nil, fmt.Errorf("GenerateRecoveryCodes: %w", err)
-	}
+		if !allowed {
+			return nil, identity.ErrConflict
+		}
 
-	if err = tx.Commit(); err != nil {
-		return nil, fmt.Errorf("GenerateRecoveryCodes: %w", err)
-	}
+		var active int
+		if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM users WHERE id=? AND status='active'`, userID).Scan(&active); err != nil {
+			return nil, fmt.Errorf("GenerateRecoveryCodes: %w", err)
+		}
 
-	return codes, nil
+		if active != 1 {
+			return nil, identity.ErrCredentials
+		}
+
+		if _, err := tx.ExecContext(ctx, `DELETE FROM recovery_codes WHERE user_id=?`, userID); err != nil {
+			return nil, fmt.Errorf("GenerateRecoveryCodes: %w", err)
+		}
+
+		for _, hash := range hashes {
+			if _, err := tx.ExecContext(ctx, `INSERT INTO recovery_codes(code_hash,user_id) VALUES(?,?)`, hash, userID); err != nil {
+				return nil, fmt.Errorf("GenerateRecoveryCodes: %w", err)
+			}
+		}
+
+		if err := appendAudit(ctx, tx, identity.AuditEvent{ActorID: userID, Action: "auth.recovery.regenerated", TargetType: "user", TargetID: userID}); err != nil {
+			return nil, fmt.Errorf("GenerateRecoveryCodes: %w", err)
+		}
+
+		return codes, nil
+	})
 }
 
 func recoveryHash(code string) string {

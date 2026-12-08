@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"time"
 
 	"github.com/savorum/savorum/internal/configuration"
 )
@@ -47,9 +46,9 @@ func (s *InstanceStore) LoadInstanceSettings(ctx context.Context) (configuration
 	settings.ImportPolicy.AllowExternalFetch = allowExternalFetch
 	settings.ImportPolicy.AllowFileUploads = allowUploads
 
-	settings.UpdatedAt, err = time.Parse(time.RFC3339Nano, updatedAt)
+	settings.UpdatedAt, err = parseTime(updatedAt, "instance settings timestamp")
 	if err != nil {
-		return configuration.InstanceSettings{}, fmt.Errorf("read instance settings timestamp: %w", err)
+		return configuration.InstanceSettings{}, err
 	}
 
 	return settings, nil
@@ -68,7 +67,7 @@ func (s *InstanceStore) ReplaceInstanceSettings(ctx context.Context, expectedRev
 	}
 	defer tx.Rollback()
 
-	updatedAt := settings.UpdatedAt.UTC().Format(time.RFC3339Nano)
+	updatedAt := formatTime(settings.UpdatedAt)
 	if expectedRevision == 0 {
 		_, err := tx.ExecContext(ctx, `
 			INSERT INTO instance_settings (

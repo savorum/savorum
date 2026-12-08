@@ -29,54 +29,41 @@ func (s *LibraryStore) ImportMany(ctx context.Context, mutations []library.Impor
 		return nil, err
 	}
 
-	transaction, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return nil, fmt.Errorf("begin recipe import: %w", err)
-	}
-	defer transaction.Rollback()
+	return inTxResult(ctx, s.core, "recipe import", func(transaction *sql.Tx) ([]library.Entry, error) {
+		if err := s.checkImportScope(ctx, transaction, mutations); err != nil {
+			return nil, err
+		}
 
-	if err := s.checkImportScope(ctx, transaction, mutations); err != nil {
-		return nil, err
-	}
+		entries := make([]library.Entry, len(prepared))
+		for index, item := range prepared {
+			var entry library.Entry
+			if item.command.ExpectedRevision == 0 {
+				entry, err = importCreate(ctx, transaction, item.command, item.documentJSON, item.schemaVersion, item.projection)
+			} else {
+				entry, err = importReplace(ctx, transaction, item.command, item.documentJSON, item.expectedJSON, item.schemaVersion, item.projection)
+			}
 
-	entries := make([]library.Entry, len(prepared))
-	for index, item := range prepared {
-		if item.command.ExpectedRevision == 0 {
-			entry, err := importCreate(ctx, transaction, item.command, item.documentJSON, item.schemaVersion, item.projection)
 			if err != nil {
 				return nil, err
 			}
 
 			entries[index] = entry
-			if err := insertImportSources(ctx, transaction, item.command, entry); err != nil {
+			for _, attachment := range item.command.SourceAttachments {
+				attachment.EntryID, attachment.Revision = entry.ID, entry.Revision
+				if err := attachSource(ctx, transaction, attachment); err != nil {
+					return nil, err
+				}
+			}
+		}
+
+		for index, entry := range entries {
+			if err := insertImportEvent(ctx, transaction, prepared[index].command, entry, prepared[index].documentJSON); err != nil {
 				return nil, err
 			}
-
-			continue
 		}
 
-		entry, err := importReplace(ctx, transaction, item.command, item.documentJSON, item.expectedJSON, item.schemaVersion, item.projection)
-		if err != nil {
-			return nil, err
-		}
-
-		entries[index] = entry
-		if err := insertImportSources(ctx, transaction, item.command, entry); err != nil {
-			return nil, err
-		}
-	}
-
-	for index, entry := range entries {
-		if err := insertImportEvent(ctx, transaction, prepared[index].command, entry, prepared[index].documentJSON); err != nil {
-			return nil, err
-		}
-	}
-
-	if err := transaction.Commit(); err != nil {
-		return nil, fmt.Errorf("commit recipe import: %w", err)
-	}
-
-	return entries, nil
+		return entries, nil
+	})
 }
 
 type preparedImportMutation struct {
@@ -181,7 +168,7 @@ func importReplace(ctx context.Context, transaction *sql.Tx, command library.Imp
 	return library.Entry{ID: command.ID, Recipe: command.Recipe, Revision: write.revision, CreatedAt: created, UpdatedAt: command.Timestamp}, nil
 }
 
-func (s *LibraryStore) checkImportScope(ctx context.Context, queryer accessQueryer, mutations []library.ImportMutation) error {
+func (s *LibraryStore) checkImportScope(ctx context.Context, queryer rowQueryer, mutations []library.ImportMutation) error {
 	if err := s.authorizeScopeWith(ctx, queryer, access.Editor); err != nil {
 		return fmt.Errorf("library access: %w", err)
 	}

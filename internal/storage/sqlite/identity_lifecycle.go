@@ -35,47 +35,35 @@ func (s *AccountStore) DisableUser(ctx context.Context, actor, userID string, di
 		return err
 	}
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin user disable: %w", err)
-	}
-	defer tx.Rollback()
-
-	if err := requireAdmin(ctx, tx, actor); err != nil {
-		return err
-	}
-
-	status := "active"
-	action := "enable-user"
-
-	if disabled {
-		status = "disabled"
-		action = "disable-user"
-
-		if err := preserveAdministrator(ctx, tx, userID); err != nil {
+	return s.inTx(ctx, "user status", func(tx *sql.Tx) error {
+		if err := requireAdmin(ctx, tx, actor); err != nil {
 			return err
 		}
-	}
 
-	if _, err := tx.ExecContext(ctx, `UPDATE users SET status=?,updated_at=unixepoch() WHERE id=? AND status<>'deleted'`, status, userID); err != nil {
-		return fmt.Errorf("update user status: %w", err)
-	}
+		status := "active"
+		action := "enable-user"
 
-	if disabled {
-		if _, err := tx.ExecContext(ctx, `UPDATE browser_sessions SET revoked_at=unixepoch(),revocation_reason='user-disabled' WHERE user_id=? AND revoked_at IS NULL`, userID); err != nil {
-			return fmt.Errorf("revoke disabled user sessions: %w", err)
+		if disabled {
+			status = "disabled"
+			action = "disable-user"
+
+			if err := preserveAdministrator(ctx, tx, userID); err != nil {
+				return err
+			}
 		}
-	}
 
-	if err := auditIdentity(ctx, tx, actor, userID, action); err != nil {
-		return err
-	}
+		if _, err := tx.ExecContext(ctx, `UPDATE users SET status=?,updated_at=unixepoch() WHERE id=? AND status<>'deleted'`, status, userID); err != nil {
+			return fmt.Errorf("update user status: %w", err)
+		}
 
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit user status: %w", err)
-	}
+		if disabled {
+			if _, err := tx.ExecContext(ctx, `UPDATE browser_sessions SET revoked_at=unixepoch(),revocation_reason='user-disabled' WHERE user_id=? AND revoked_at IS NULL`, userID); err != nil {
+				return fmt.Errorf("revoke disabled user sessions: %w", err)
+			}
+		}
 
-	return nil
+		return auditIdentity(ctx, tx, actor, userID, action)
+	})
 }
 
 // DeleteUser leaves a tombstoned actor and shared history after ownership is resolved.
@@ -85,40 +73,28 @@ func (s *AccountStore) DeleteUser(ctx context.Context, actor, userID string) err
 		return err
 	}
 
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin user deletion: %w", err)
-	}
-	defer tx.Rollback()
+	return s.inTx(ctx, "user deletion", func(tx *sql.Tx) error {
+		if actor != userID {
+			if err := requireAdmin(ctx, tx, actor); err != nil {
+				return err
+			}
+		}
 
-	if actor != userID {
-		if err := requireAdmin(ctx, tx, actor); err != nil {
+		if err := preserveAdministrator(ctx, tx, userID); err != nil {
 			return err
 		}
-	}
 
-	if err := preserveAdministrator(ctx, tx, userID); err != nil {
-		return err
-	}
+		var sole int
+		if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM library_memberships m JOIN libraries l ON l.id=m.library_id WHERE m.user_id=? AND m.role='owner' AND l.deleted_at IS NULL AND NOT EXISTS(SELECT 1 FROM library_memberships other JOIN users u ON u.id=other.user_id WHERE other.library_id=m.library_id AND other.role='owner' AND other.user_id<>? AND u.status='active')`, userID, userID).Scan(&sole); err != nil {
+			return fmt.Errorf("check library ownership: %w", err)
+		}
 
-	var sole int
-	if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM library_memberships m JOIN libraries l ON l.id=m.library_id WHERE m.user_id=? AND m.role='owner' AND l.deleted_at IS NULL AND NOT EXISTS(SELECT 1 FROM library_memberships other JOIN users u ON u.id=other.user_id WHERE other.library_id=m.library_id AND other.role='owner' AND other.user_id<>? AND u.status='active')`, userID, userID).Scan(&sole); err != nil {
-		return fmt.Errorf("check library ownership: %w", err)
-	}
+		if sole > 0 {
+			return identity.ErrConflict
+		}
 
-	if sole > 0 {
-		return identity.ErrConflict
-	}
-
-	if err := eraseUserState(ctx, tx, actor, userID); err != nil {
-		return err
-	}
-
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit user deletion: %w", err)
-	}
-
-	return nil
+		return eraseUserState(ctx, tx, actor, userID)
+	})
 }
 
 func eraseUserState(ctx context.Context, tx *sql.Tx, actor, userID string) error {
