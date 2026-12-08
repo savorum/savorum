@@ -22,11 +22,11 @@ func (schemaMealService) ListMeals(context.Context, meal.ListOptions) ([]meal.Me
 	return nil, 0, errors.New("schema-only service")
 }
 
-func (schemaMealService) UpdateMeal(context.Context, string, uint64, meal.Meal) (meal.Meal, error) {
+func (schemaMealService) UpdateMeal(context.Context, string, meal.Precondition[meal.Meal], meal.Meal) (meal.Meal, error) {
 	return meal.Meal{}, errors.New("schema-only service")
 }
 
-func (schemaMealService) DeleteMeal(context.Context, string, uint64) error {
+func (schemaMealService) DeleteMeal(context.Context, string, meal.Precondition[meal.Meal]) error {
 	return errors.New("schema-only service")
 }
 
@@ -46,11 +46,11 @@ func (schemaMealService) ListSavedMeals(context.Context, int, int) ([]meal.Saved
 	return nil, 0, errors.New("schema-only service")
 }
 
-func (schemaMealService) UpdateSavedMeal(context.Context, string, uint64, meal.SavedMeal) (meal.SavedMeal, error) {
+func (schemaMealService) UpdateSavedMeal(context.Context, string, meal.Precondition[meal.SavedMeal], meal.SavedMeal) (meal.SavedMeal, error) {
 	return meal.SavedMeal{}, errors.New("schema-only service")
 }
 
-func (schemaMealService) DeleteSavedMeal(context.Context, string, uint64) error {
+func (schemaMealService) DeleteSavedMeal(context.Context, string, meal.Precondition[meal.SavedMeal]) error {
 	return errors.New("schema-only service")
 }
 

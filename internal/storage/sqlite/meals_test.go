@@ -87,7 +87,7 @@ func TestMealAttributionAndPlannedRecipeLifecycle(t *testing.T) {
 	got.Notes = "Edited after the purge"
 	got.UpdatedAt = timestamp.Add(3 * time.Minute)
 
-	if err := store.UpdateMeal(ctx, "default", got, got.Revision); err != nil {
+	if err := store.UpdateMeal(ctx, "default", got, meal.Precondition[meal.Meal]{Revision: got.Revision}); err != nil {
 		t.Fatal(err)
 	}
 

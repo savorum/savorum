@@ -155,18 +155,18 @@ func New(store Repository, c federation.Config, o Options, next http.Handler) (*
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/api/v1/health" && !h.strictProxyAllows(r) {
-		httpsecurity.WriteProblem(w, http.StatusForbidden, "trusted_proxy_required", "trusted_proxy_required")
+		httpsecurity.WriteProblem(w, http.StatusForbidden, "trusted-proxy-required", "trusted-proxy-required")
 		return
 	}
 
 	if strings.HasPrefix(r.URL.Path, "/api/v1/auth/") {
 		if r.URL.Path != "/api/v1/auth/providers" && !federation.SecureURL(h.authenticationOrigin(r.Context())) {
-			httpsecurity.WriteProblem(w, http.StatusServiceUnavailable, "secure_origin_required", "External sign-in requires HTTPS")
+			httpsecurity.WriteProblem(w, http.StatusServiceUnavailable, "secure-origin-required", "External sign-in requires HTTPS")
 			return
 		}
 
 		if _, present := r.Header["Authorization"]; present {
-			httpsecurity.WriteProblem(w, http.StatusForbidden, "token_scope_required", "token_scope_required")
+			httpsecurity.WriteProblem(w, http.StatusForbidden, "token-scope-required", "token-scope-required")
 			return
 		}
 
@@ -179,7 +179,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 		correlation, err := randomToken()
 		if err != nil {
-			httpsecurity.WriteProblem(w, http.StatusInternalServerError, "authentication_unavailable", "authentication_unavailable")
+			httpsecurity.WriteProblem(w, http.StatusInternalServerError, "authentication-unavailable", "authentication-unavailable")
 			return
 		}
 
@@ -218,7 +218,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 
 func writeJSON(w http.ResponseWriter, v any) {
 	if err := httpsecurity.WriteJSON(w, http.StatusOK, v); err != nil {
-		httpsecurity.WriteProblem(w, http.StatusInternalServerError, "response_unavailable", "response_unavailable")
+		httpsecurity.WriteProblem(w, http.StatusInternalServerError, "response-unavailable", "response-unavailable")
 	}
 }
 
@@ -232,11 +232,11 @@ func (h *Handler) recordFailure(r *http.Request) error {
 
 func (h *Handler) fail(w http.ResponseWriter, r *http.Request) {
 	if err := h.recordFailure(r); err != nil {
-		httpsecurity.WriteProblem(w, http.StatusInternalServerError, "authentication_unavailable", "authentication_unavailable")
+		httpsecurity.WriteProblem(w, http.StatusInternalServerError, "authentication-unavailable", "authentication-unavailable")
 		return
 	}
 
-	httpsecurity.WriteProblem(w, http.StatusUnauthorized, "authentication_failed", "authentication_failed")
+	httpsecurity.WriteProblem(w, http.StatusUnauthorized, "authentication-failed", "authentication-failed")
 }
 
 func randomToken() (string, error) {
@@ -258,7 +258,7 @@ func (h *Handler) originOK(r *http.Request) bool {
 func (h *Handler) begin(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.providers[r.PathValue("provider")]
 	if !ok {
-		httpsecurity.WriteProblem(w, http.StatusNotFound, "not_found", "not_found")
+		httpsecurity.WriteProblem(w, http.StatusNotFound, "not-found", "not-found")
 		return
 	}
 
@@ -268,13 +268,13 @@ func (h *Handler) begin(w http.ResponseWriter, r *http.Request) {
 
 	var in loginInput
 	if !httpsecurity.DecodeJSON(w, r, 16384, &in) {
-		httpsecurity.WriteProblem(w, http.StatusBadRequest, "invalid_request", "invalid_request")
+		httpsecurity.WriteProblem(w, http.StatusBadRequest, "invalid-request", "invalid-request")
 		return
 	}
 
 	if p.Kind == "ldap" {
 		if err := h.store.CredentialRateLimit(r.Context(), "federation-login:"+p.ID, in.Login, 10); err != nil {
-			httpsecurity.WriteProblem(w, http.StatusTooManyRequests, "rate_limited", "rate_limited")
+			httpsecurity.WriteProblem(w, http.StatusTooManyRequests, "rate-limited", "rate-limited")
 			return
 		}
 	}

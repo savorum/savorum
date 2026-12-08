@@ -78,7 +78,7 @@ func (h *Handler) oidcAuthorization(w http.ResponseWriter, r *http.Request, p fe
 func (h *Handler) oidcCallback(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.providers[r.PathValue("provider")]
 	if !ok || p.Kind != "oidc" {
-		httpsecurity.WriteProblem(w, http.StatusNotFound, "not_found", "not_found")
+		httpsecurity.WriteProblem(w, http.StatusNotFound, "not-found", "not-found")
 		return
 	}
 

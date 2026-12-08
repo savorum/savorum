@@ -10858,7 +10858,7 @@
     "url": "http://127.0.0.1:8080/llms.txt"
   },
   "info": {
-    "description": "The /api/v1 namespace is the compatibility boundary for browser, native, and external clients. Optional response fields and new operations may be added. Removing or renaming fields, changing meaning, tightening accepted inputs, or changing behavior through defaults requires a new API major. Clients must ignore unknown response fields.\n\nEach instance serves a guide for agents and integrations at `/llms.txt`, and serves this document at `/openapi.json` with its own address in `servers`.\n\n### Credentials and local mode\n\nAn instance started without `--auth-enabled` runs in local mode: it authenticates nobody and acts as one persisted local user, so keep it on loopback or behind an access-controlled network or proxy.\n\nWith authentication enabled, a browser session or a personal API token is required. Create a token in the web app under Account, API tokens (`/account/tokens`). Send it as `Authorization: Bearer \u003ctoken\u003e`, and name a library with `X-Savorum-Library: \u003clibrary-id\u003e` when the token reaches more than one. A token's authority is the intersection of its scopes, its optional library restriction, and the current membership of the account that owns it.\n\nA request using any method other than `GET`, `HEAD`, or `OPTIONS` passes an origin check first. A cookie-authenticated one additionally requires the session-bound `X-CSRF-Token` header. Bearer requests set no cookie and need no CSRF header.\n\nThe `bearerToken` and `browserSession` security schemes name these credentials. Operations that answer without credentials declare that explicitly.\n\n### Extension boundary\n\nExternal integrations use the authenticated HTTP API, versioned events, signed webhooks, SREF, and iCalendar. Internal import, export, authentication, and extraction adapters are compiled, typed components over canonical models and services. They receive no database handle. Adapter metadata is registered by the capability implementation, not a frontend list. There is no Go native plugin, shared-library loader, server-script runtime, plugin SQL migration, or plugin package manager. Any future richer extension protocol must be out of process with explicit capabilities and API authorization.\n\n### Conventions\n\nOperation IDs are `verb-resource`. Responses that carry a revision use a strong `ETag`, and a conditional write echoes it in `If-Match`. Meals and saved meals differ: their `ETag` validates the representation as returned, and `If-Match` takes their `revision` field as a strong ETag. Problem responses use `application/problem+json` with stable machine-readable codes, field locations, and revision context. Missing write preconditions return 428, stale revisions return 412. Shopping field-edit conflicts retain their documented 409 outcome and explicit resolution flow.",
+    "description": "The /api/v1 namespace is the compatibility boundary for browser, native, and external clients. Optional response fields and new operations may be added. Removing or renaming fields, changing meaning, tightening accepted inputs, or changing behavior through defaults requires a new API major. Clients must ignore unknown response fields.\n\nEach instance serves a guide for agents and integrations at `/llms.txt`, and serves this document at `/openapi.json` with its own address in `servers`.\n\n### Credentials and local mode\n\nAn instance started without `--auth-enabled` runs in local mode: it authenticates nobody and acts as one persisted local user, so keep it on loopback or behind an access-controlled network or proxy.\n\nWith authentication enabled, a browser session or a personal API token is required. Create a token in the web app under Account, API tokens (`/account/tokens`). Send it as `Authorization: Bearer \u003ctoken\u003e`, and name a library with `X-Savorum-Library: \u003clibrary-id\u003e` when the token reaches more than one. A token's authority is the intersection of its scopes, its optional library restriction, and the current membership of the account that owns it.\n\nA request using any method other than `GET`, `HEAD`, or `OPTIONS` passes an origin check first. A cookie-authenticated one additionally requires the session-bound `X-CSRF-Token` header. Bearer requests set no cookie and need no CSRF header.\n\nThe `bearerToken` and `browserSession` security schemes name these credentials. Operations that answer without credentials declare that explicitly.\n\n### Extension boundary\n\nExternal integrations use the authenticated HTTP API, versioned events, signed webhooks, SREF, and iCalendar. Internal import, export, authentication, and extraction adapters are compiled, typed components over canonical models and services. They receive no database handle. Adapter metadata is registered by the capability implementation, not a frontend list. There is no Go native plugin, shared-library loader, server-script runtime, plugin SQL migration, or plugin package manager. Any future richer extension protocol must be out of process with explicit capabilities and API authorization.\n\n### Conventions\n\nOperation IDs are `verb-resource`. Responses that carry a revision use a strong `ETag`, and a conditional write echoes it in `If-Match`. Meals and saved meals also accept the quoted body revision for writes conditional only on the meal itself. Problem responses use `application/problem+json` with stable machine-readable codes, field locations, and revision context. Missing write preconditions return 428, stale revisions return 412. Shopping field-edit conflicts retain their documented 409 outcome and explicit resolution flow.",
     "license": {
       "identifier": "AGPL-3.0-only",
       "name": "AGPL-3.0-only"
@@ -13589,7 +13589,7 @@
                 }
               }
             },
-            "description": "`invalid_grant`: the code is unknown, expired, already used, issued to another session, or does not match the verifier. Nothing is linked and the current session remains."
+            "description": "`invalid-grant`: the code is unknown, expired, already used, issued to another session, or does not match the verifier. Nothing is linked and the current session remains."
           },
           "401": {
             "content": {
@@ -13629,7 +13629,7 @@
                 }
               }
             },
-            "description": "`identity_conflict`: the provider identity belongs to another account. Nothing is linked and the current session remains."
+            "description": "`identity-conflict`: the provider identity belongs to another account. Nothing is linked and the current session remains."
           },
           "429": {
             "content": {
@@ -21685,7 +21685,7 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "description": "Validates this representation, including the recipe and shopping details it reads. If-Match takes the revision instead.",
+                  "description": "Validates this representation, including the recipe and shopping details it reads. Pass this ETag in If-Match to guard the full representation.",
                   "type": "string"
                 }
               },
@@ -21884,11 +21884,11 @@
             }
           },
           {
-            "description": "The current response body revision in double quotes, such as \"4\". Do not use the GET response ETag or put revision in the body.",
+            "description": "The current response ETag or the response body revision in double quotes, such as \"4\".",
             "in": "header",
             "name": "If-Match",
             "schema": {
-              "description": "The current response body revision in double quotes, such as \"4\". Do not use the GET response ETag or put revision in the body.",
+              "description": "The current response ETag or the response body revision in double quotes, such as \"4\".",
               "type": "string"
             }
           }
@@ -21998,7 +21998,7 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "description": "Validates this representation, including the recipe and shopping details it reads. If-Match takes the revision instead.",
+                  "description": "Validates this representation, including the recipe and shopping details it reads. Pass this ETag in If-Match to guard the full representation.",
                   "type": "string"
                 }
               },
@@ -22067,11 +22067,11 @@
             }
           },
           {
-            "description": "The current response body revision in double quotes, such as \"4\". Do not use the GET response ETag or put revision in the body.",
+            "description": "The current response ETag or the response body revision in double quotes, such as \"4\".",
             "in": "header",
             "name": "If-Match",
             "schema": {
-              "description": "The current response body revision in double quotes, such as \"4\". Do not use the GET response ETag or put revision in the body.",
+              "description": "The current response ETag or the response body revision in double quotes, such as \"4\".",
               "type": "string"
             }
           }
@@ -22099,7 +22099,7 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "description": "Validates this representation, including the recipe and shopping details it reads. If-Match takes the revision instead.",
+                  "description": "Validates this representation, including the recipe and shopping details it reads. Pass this ETag in If-Match to guard the full representation.",
                   "type": "string"
                 }
               },
@@ -22233,7 +22233,7 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "description": "Validates this representation, including the recipe and shopping details it reads. If-Match takes the revision instead.",
+                  "description": "Validates this representation, including the recipe and shopping details it reads. Pass this ETag in If-Match to guard the full representation.",
                   "type": "string"
                 }
               },
@@ -29303,7 +29303,7 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "description": "Validates this representation, including the recipe details it reads. If-Match takes the revision instead.",
+                  "description": "Validates this representation, including the recipe details it reads. Pass this ETag in If-Match to guard the full representation.",
                   "type": "string"
                 }
               },
@@ -29488,11 +29488,11 @@
             }
           },
           {
-            "description": "The current response body revision in double quotes, such as \"4\". Do not use the GET response ETag or put revision in the body.",
+            "description": "The current response ETag or the response body revision in double quotes, such as \"4\".",
             "in": "header",
             "name": "If-Match",
             "schema": {
-              "description": "The current response body revision in double quotes, such as \"4\". Do not use the GET response ETag or put revision in the body.",
+              "description": "The current response ETag or the response body revision in double quotes, such as \"4\".",
               "type": "string"
             }
           }
@@ -29602,7 +29602,7 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "description": "Validates this representation, including the recipe details it reads. If-Match takes the revision instead.",
+                  "description": "Validates this representation, including the recipe details it reads. Pass this ETag in If-Match to guard the full representation.",
                   "type": "string"
                 }
               },
@@ -29671,11 +29671,11 @@
             }
           },
           {
-            "description": "The current response body revision in double quotes, such as \"4\". Do not use the GET response ETag or put revision in the body.",
+            "description": "The current response ETag or the response body revision in double quotes, such as \"4\".",
             "in": "header",
             "name": "If-Match",
             "schema": {
-              "description": "The current response body revision in double quotes, such as \"4\". Do not use the GET response ETag or put revision in the body.",
+              "description": "The current response ETag or the response body revision in double quotes, such as \"4\".",
               "type": "string"
             }
           }
@@ -29703,7 +29703,7 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "description": "Validates this representation, including the recipe details it reads. If-Match takes the revision instead.",
+                  "description": "Validates this representation, including the recipe details it reads. Pass this ETag in If-Match to guard the full representation.",
                   "type": "string"
                 }
               },
@@ -29837,7 +29837,7 @@
             "headers": {
               "ETag": {
                 "schema": {
-                  "description": "Validates this representation, including the recipe and shopping details it reads. If-Match takes the revision instead.",
+                  "description": "Validates this representation, including the recipe and shopping details it reads. Pass this ETag in If-Match to guard the full representation.",
                   "type": "string"
                 }
               },

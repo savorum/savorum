@@ -67,7 +67,11 @@ func (s *PlanningStore) GetSavedMeal(ctx context.Context, libraryID, id string) 
 		return meal.SavedMeal{}, err
 	}
 
-	sm, err := scanSavedMeal(s.db.QueryRowContext(ctx, `
+	return readSavedMeal(ctx, s.db, id)
+}
+
+func readSavedMeal(ctx context.Context, db dbQueryer, id string) (meal.SavedMeal, error) {
+	sm, err := scanSavedMeal(db.QueryRowContext(ctx, `
   SELECT id, library_id, name, notes, revision, created_at, updated_at
   FROM saved_meals WHERE id = ? AND library_id = ?`, id, scopeID(ctx)))
 	if errors.Is(err, sql.ErrNoRows) {
@@ -78,7 +82,7 @@ func (s *PlanningStore) GetSavedMeal(ctx context.Context, libraryID, id string) 
 		return meal.SavedMeal{}, fmt.Errorf("get saved meal: %w", err)
 	}
 
-	dishes, err := querySavedDishesForMeals(ctx, s.db, []string{sm.ID})
+	dishes, err := querySavedDishesForMeals(ctx, db, []string{sm.ID})
 	if err != nil {
 		return meal.SavedMeal{}, err
 	}
@@ -145,12 +149,17 @@ func (s *PlanningStore) ListSavedMeals(ctx context.Context, libraryID string, li
 }
 
 // UpdateSavedMeal updates a saved meal and its dishes.
-func (s *PlanningStore) UpdateSavedMeal(ctx context.Context, libraryID string, sm meal.SavedMeal, expectedRevision uint64) error {
+func (s *PlanningStore) UpdateSavedMeal(ctx context.Context, libraryID string, sm meal.SavedMeal, condition meal.Precondition[meal.SavedMeal]) error {
 	if err := s.scopedObject(ctx, "saved_meals", sm.ID, access.Editor); err != nil {
 		return err
 	}
 
 	return s.inTx(ctx, "update saved meal", func(tx *sql.Tx) error {
+		expectedRevision, err := checkMealCondition(ctx, tx, sm.ID, condition, readSavedMeal, func(value meal.SavedMeal) uint64 { return value.Revision })
+		if err != nil {
+			return err
+		}
+
 		result, err := tx.ExecContext(ctx, `
 		UPDATE saved_meals SET name = ?, notes = ?, revision = revision + 1, updated_at = ?
 		WHERE id = ? AND library_id = ? AND revision = ?`,
@@ -173,22 +182,29 @@ func (s *PlanningStore) UpdateSavedMeal(ctx context.Context, libraryID string, s
 }
 
 // DeleteSavedMeal deletes a saved meal and its dishes.
-func (s *PlanningStore) DeleteSavedMeal(ctx context.Context, libraryID, id string, expectedRevision uint64) error {
+func (s *PlanningStore) DeleteSavedMeal(ctx context.Context, libraryID, id string, condition meal.Precondition[meal.SavedMeal]) error {
 	if err := s.scopedObject(ctx, "saved_meals", id, access.Editor); err != nil {
 		return err
 	}
 
-	result, err := s.db.ExecContext(ctx, "DELETE FROM saved_meals WHERE id = ? AND library_id = ? AND revision = ?", id, scopeID(ctx), expectedRevision)
-	if err != nil {
-		return fmt.Errorf("delete saved meal: %w", err)
-	}
+	return s.inTx(ctx, "delete saved meal", func(tx *sql.Tx) error {
+		expectedRevision, err := checkMealCondition(ctx, tx, id, condition, readSavedMeal, func(value meal.SavedMeal) uint64 { return value.Revision })
+		if err != nil {
+			return err
+		}
 
-	n, _ := result.RowsAffected()
-	if n == 0 {
-		return mealRevisionError(ctx, s.db, "saved_meals", id, expectedRevision)
-	}
+		result, err := tx.ExecContext(ctx, "DELETE FROM saved_meals WHERE id = ? AND library_id = ? AND revision = ?", id, scopeID(ctx), expectedRevision)
+		if err != nil {
+			return fmt.Errorf("delete saved meal: %w", err)
+		}
 
-	return nil
+		n, _ := result.RowsAffected()
+		if n == 0 {
+			return mealRevisionError(ctx, tx, "saved_meals", id, expectedRevision)
+		}
+
+		return nil
+	})
 }
 
 func querySavedDishesForMeals(ctx context.Context, db dbQueryer, mealIDs []string) (map[string][]meal.SavedDish, error) {

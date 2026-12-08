@@ -2,17 +2,33 @@ import { expect, test } from "@playwright/test"
 
 import { seedRecipe } from "./library"
 
+declare global {
+  interface Window {
+    recordViolation(uri: string): Promise<void>
+  }
+}
+
 test("reader Recipes returns through editor history to the exact library view", async ({
   page,
   request,
 }) => {
+  const blockedResources: string[] = []
+  await page.exposeFunction("recordViolation", (uri: string) => blockedResources.push(uri))
+  await page.addInitScript(() => {
+    document.addEventListener("securitypolicyviolation", (event) => {
+      void window.recordViolation(event.effectiveDirective + " " + event.blockedURI)
+    })
+  })
   const recipes = await Promise.all(
     Array.from({ length: 50 }, (_, index) =>
       seedRecipe(request, `Return path recipe ${String(index + 1).padStart(2, "0")}`),
     ),
   )
   const target = recipes[40]!
-  await page.goto("/?q=Return%20path&sort=title-asc")
+  const response = await page.goto("/?q=Return%20path&sort=title-asc")
+  const policy = response?.headers()["content-security-policy"]
+  expect(policy).toContain("default-src 'none'")
+  expect(policy).not.toContain("'unsafe-inline'")
   const targetCard = page.getByRole("link", { name: new RegExp(target.title) })
   await expect(page.locator("#library-results > ul > li")).toHaveCount(36)
   await page.locator("#library-continuation").scrollIntoViewIfNeeded()
@@ -31,6 +47,7 @@ test("reader Recipes returns through editor history to the exact library view", 
   await expect(page).toHaveURL(/\/?q=Return(?:%20|\+)path&sort=title-asc&shown=72$/)
   await expect(page.getByRole("link", { name: new RegExp(target.title) })).toBeVisible()
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(libraryScroll)
+  expect(blockedResources).toEqual([])
 })
 
 test("a failed continuation preserves the library address and retries from the footer", async ({

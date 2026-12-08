@@ -68,6 +68,8 @@ func (f *nativeFixture) confirmLink(code, verifier string, session redemption) r
 
 	status, value, cookies := f.appPost("/api/v1/auth/native-links", map[string]string{"code": code, "code_verifier": verifier, "redirect_uri": nativeReturnTarget}, session)
 	out := redemption{status: status}
+	out.problemCode, _ = value["code"].(string)
+	out.problemType, _ = value["type"].(string)
 
 	for _, cookie := range cookies {
 		if cookie.Name == "savorum_session" && cookie.MaxAge > 0 {
@@ -188,7 +190,7 @@ func TestNativeProviderLinkCompletesInTheBrowserAndConfirmsNatively(t *testing.T
 		t.Fatal("replacement session does not belong to Alice")
 	}
 
-	if replay := f.confirmLink(back.Get("code"), c.verifier, linked); replay.status != http.StatusBadRequest || replay.session != "" {
+	if replay := f.confirmLink(back.Get("code"), c.verifier, linked); replay.status != http.StatusBadRequest || replay.problemCode != "invalid-grant" || replay.problemType != "urn:savorum:problem:invalid-grant" || replay.session != "" {
 		t.Fatalf("replayed code accepted: %+v", replay)
 	}
 
@@ -258,7 +260,7 @@ func TestNativeProviderLinkRefusesAnIdentityOfAnotherAccount(t *testing.T) {
 	f.signIn("bob")
 
 	c, back := f.startLink(alice, "bob")
-	if got := f.confirmLink(back.Get("code"), c.verifier, alice); got.status != http.StatusConflict || got.session != "" || f.account(alice.session) != "Alice" {
+	if got := f.confirmLink(back.Get("code"), c.verifier, alice); got.status != http.StatusConflict || got.problemCode != "identity-conflict" || got.problemType != "urn:savorum:problem:identity-conflict" || got.session != "" || f.account(alice.session) != "Alice" {
 		t.Fatalf("linked another account's identity: %+v", got)
 	}
 }

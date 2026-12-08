@@ -64,20 +64,24 @@ func (s *PlanningStore) GetMeal(ctx context.Context, libraryID, id string) (meal
 		return meal.Meal{}, operationError("GetMeal", err)
 	}
 
-	m, err := scanMeal(s.db.QueryRowContext(ctx, `
+	return readMeal(ctx, s.db, id)
+}
+
+func readMeal(ctx context.Context, db dbQueryer, id string) (meal.Meal, error) {
+	m, err := scanMeal(db.QueryRowContext(ctx, `
 		SELECT `+mealColumns+`
 		FROM meals WHERE id = ? AND library_id = ?`, id, scopeID(ctx)))
 	if err != nil {
 		return meal.Meal{}, fmt.Errorf("get meal: %w", err)
 	}
 
-	dishes, err := queryDishesForMeals(ctx, s.db, []string{m.ID})
+	dishes, err := queryDishesForMeals(ctx, db, []string{m.ID})
 	if err != nil {
 		return meal.Meal{}, operationError("GetMeal", err)
 	}
 
 	m.Dishes = dishes[m.ID]
-	if err := s.annotateMealShopping(ctx, &m); err != nil {
+	if err := annotateMealShopping(ctx, db, &m); err != nil {
 		return meal.Meal{}, operationError("GetMeal", err)
 	}
 
@@ -173,12 +177,17 @@ func (s *PlanningStore) ListMeals(ctx context.Context, libraryID string, options
 }
 
 // UpdateMeal atomically replaces a meal aggregate with optimistic concurrency.
-func (s *PlanningStore) UpdateMeal(ctx context.Context, libraryID string, m meal.Meal, expectedRevision uint64) error {
+func (s *PlanningStore) UpdateMeal(ctx context.Context, libraryID string, m meal.Meal, condition meal.Precondition[meal.Meal]) error {
 	if err := s.scopedObject(ctx, "meals", m.ID, access.Editor); err != nil {
 		return operationError("UpdateMeal", err)
 	}
 
 	return s.inTx(ctx, "update meal", func(tx *sql.Tx) error {
+		expectedRevision, err := checkMealCondition(ctx, tx, m.ID, condition, readMeal, func(value meal.Meal) uint64 { return value.Revision })
+		if err != nil {
+			return err
+		}
+
 		result, err := tx.ExecContext(ctx, `
 		UPDATE meals SET name = ?, date = ?, meal_type = ?, notes = ?, revision = revision + 1, updated_at = ?, skipped = ?, updated_by = ?
 		WHERE id = ? AND library_id = ? AND revision = ?`,
@@ -207,12 +216,17 @@ func (s *PlanningStore) UpdateMeal(ctx context.Context, libraryID string, m meal
 }
 
 // DeleteMeal removes a meal and its dishes (cascaded by FK).
-func (s *PlanningStore) DeleteMeal(ctx context.Context, libraryID, id string, expectedRevision uint64) error {
+func (s *PlanningStore) DeleteMeal(ctx context.Context, libraryID, id string, condition meal.Precondition[meal.Meal]) error {
 	if err := s.scopedObject(ctx, "meals", id, access.Editor); err != nil {
 		return operationError("DeleteMeal", err)
 	}
 
 	return s.inTx(ctx, "DeleteMeal", func(tx *sql.Tx) error {
+		expectedRevision, err := checkMealCondition(ctx, tx, id, condition, readMeal, func(value meal.Meal) uint64 { return value.Revision })
+		if err != nil {
+			return err
+		}
+
 		result, err := tx.ExecContext(ctx, "DELETE FROM meals WHERE id = ? AND library_id = ? AND revision = ?", id, scopeID(ctx), expectedRevision)
 		if err != nil {
 			return fmt.Errorf("delete meal: %w", err)
@@ -586,4 +600,25 @@ func mealRevisionError(ctx context.Context, db rowQueryer, table, id string, exp
 	}
 
 	return &meal.PreconditionError{MealID: id, Expected: expected, Current: current}
+}
+
+func checkMealCondition[T any](ctx context.Context, tx *sql.Tx, id string, condition meal.Precondition[T], read func(context.Context, dbQueryer, string) (T, error), revision func(T) uint64) (uint64, error) {
+	if condition.Matches == nil {
+		return condition.Revision, nil
+	}
+
+	value, err := read(ctx, tx, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, meal.ErrNotFound
+	}
+
+	if err != nil {
+		return 0, err
+	}
+
+	if !condition.Matches(value) {
+		return 0, meal.ErrPreconditionFailed
+	}
+
+	return revision(value), nil
 }

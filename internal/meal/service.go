@@ -104,7 +104,7 @@ func (s *Service) CreateMeal(ctx context.Context, input Meal) (Meal, error) {
 		return Meal{}, fmt.Errorf("create meal: %w", err)
 	}
 
-	return input, nil
+	return s.GetMeal(ctx, id)
 }
 
 // GetMeal retrieves a meal by ID.
@@ -135,7 +135,7 @@ func (s *Service) ListMeals(ctx context.Context, options ListOptions) ([]Meal, i
 }
 
 // UpdateMeal validates and replaces a meal's metadata.
-func (s *Service) UpdateMeal(ctx context.Context, id string, expectedRevision uint64, input Meal) (Meal, error) {
+func (s *Service) UpdateMeal(ctx context.Context, id string, expectedRevision Precondition[Meal], input Meal) (Meal, error) {
 	id = strings.TrimSpace(id)
 	if id == "" {
 		return Meal{}, ErrNotFound
@@ -226,7 +226,7 @@ func (s *Service) prepareDishIDs(id *string, items []PlainItem, preserveIDs, sav
 }
 
 // DeleteMeal removes a meal and its dishes.
-func (s *Service) DeleteMeal(ctx context.Context, id string, expectedRevision uint64) error {
+func (s *Service) DeleteMeal(ctx context.Context, id string, expectedRevision Precondition[Meal]) error {
 	id = strings.TrimSpace(id)
 	if id == "" {
 		return ErrNotFound
@@ -311,7 +311,7 @@ func (s *Service) MoveMeal(ctx context.Context, id string, expectedRevision uint
 		meal.MealType = mealType
 	}
 
-	return s.UpdateMeal(ctx, id, expectedRevision, meal)
+	return s.UpdateMeal(ctx, id, Precondition[Meal]{Revision: expectedRevision}, meal)
 }
 
 // CopyMeal creates a fresh meal occurrence with the same dishes but a new date.
@@ -373,7 +373,7 @@ func (s *Service) CreateSavedMeal(ctx context.Context, input SavedMeal) (SavedMe
 		return SavedMeal{}, fmt.Errorf("create saved meal: %w", err)
 	}
 
-	return input, nil
+	return s.GetSavedMeal(ctx, id)
 }
 
 // GetSavedMeal retrieves a saved meal by ID.
@@ -412,7 +412,7 @@ func pageBounds(limit, offset int) (int, int) {
 }
 
 // UpdateSavedMeal replaces a saved meal's content.
-func (s *Service) UpdateSavedMeal(ctx context.Context, id string, expectedRevision uint64, input SavedMeal) (SavedMeal, error) {
+func (s *Service) UpdateSavedMeal(ctx context.Context, id string, expectedRevision Precondition[SavedMeal], input SavedMeal) (SavedMeal, error) {
 	id = strings.TrimSpace(id)
 	if id == "" {
 		return SavedMeal{}, ErrNotFound
@@ -438,7 +438,7 @@ func (s *Service) UpdateSavedMeal(ctx context.Context, id string, expectedRevisi
 }
 
 // DeleteSavedMeal removes a saved meal.
-func (s *Service) DeleteSavedMeal(ctx context.Context, id string, expectedRevision uint64) error {
+func (s *Service) DeleteSavedMeal(ctx context.Context, id string, expectedRevision Precondition[SavedMeal]) error {
 	id = strings.TrimSpace(id)
 	if id == "" {
 		return ErrNotFound

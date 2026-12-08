@@ -24,14 +24,14 @@ type MealService interface {
 	CreateMeal(context.Context, meal.Meal) (meal.Meal, error)
 	GetMeal(context.Context, string) (meal.Meal, error)
 	ListMeals(context.Context, meal.ListOptions) ([]meal.Meal, int, error)
-	UpdateMeal(context.Context, string, uint64, meal.Meal) (meal.Meal, error)
-	DeleteMeal(context.Context, string, uint64) error
+	UpdateMeal(context.Context, string, meal.Precondition[meal.Meal], meal.Meal) (meal.Meal, error)
+	DeleteMeal(context.Context, string, meal.Precondition[meal.Meal]) error
 	CopyMeal(context.Context, string, *library.Date, meal.MealType) (meal.Meal, error)
 	CreateSavedMeal(context.Context, meal.SavedMeal) (meal.SavedMeal, error)
 	GetSavedMeal(context.Context, string) (meal.SavedMeal, error)
 	ListSavedMeals(context.Context, int, int) ([]meal.SavedMeal, int, error)
-	UpdateSavedMeal(context.Context, string, uint64, meal.SavedMeal) (meal.SavedMeal, error)
-	DeleteSavedMeal(context.Context, string, uint64) error
+	UpdateSavedMeal(context.Context, string, meal.Precondition[meal.SavedMeal], meal.SavedMeal) (meal.SavedMeal, error)
+	DeleteSavedMeal(context.Context, string, meal.Precondition[meal.SavedMeal]) error
 	InstantiateSavedMeal(context.Context, string, *library.Date, meal.MealType) (meal.Meal, error)
 }
 
@@ -99,7 +99,7 @@ type SavedMealInput struct {
 
 type mealOutput struct {
 	Location string `header:"Location"`
-	ETag     string `header:"ETag" doc:"Validates this representation, including the recipe and shopping details it reads. If-Match takes the revision instead."`
+	ETag     string `header:"ETag" doc:"Validates this representation, including the recipe and shopping details it reads. Pass this ETag in If-Match to guard the full representation."`
 	Body     Meal
 }
 
@@ -107,7 +107,7 @@ type mealsOutput pageEnvelope[Meal]
 
 type savedMealOutput struct {
 	Location string `header:"Location"`
-	ETag     string `header:"ETag" doc:"Validates this representation, including the recipe details it reads. If-Match takes the revision instead."`
+	ETag     string `header:"ETag" doc:"Validates this representation, including the recipe details it reads. Pass this ETag in If-Match to guard the full representation."`
 	Body     SavedMeal
 }
 
@@ -115,13 +115,13 @@ type savedMealsOutput pageEnvelope[SavedMeal]
 
 type mealWriteInput[T any] struct {
 	ID      string `path:"id"`
-	IfMatch string `header:"If-Match" doc:"The current response body revision in double quotes, such as \"4\". Do not use the GET response ETag or put revision in the body."`
+	IfMatch string `header:"If-Match" doc:"The current response ETag or the response body revision in double quotes, such as \"4\"."`
 	Body    T
 }
 
 type mealDeleteInput struct {
 	ID      string `path:"id"`
-	IfMatch string `header:"If-Match" doc:"The current response body revision in double quotes, such as \"4\". Do not use the GET response ETag or put revision in the body."`
+	IfMatch string `header:"If-Match" doc:"The current response ETag or the response body revision in double quotes, such as \"4\"."`
 }
 type mealPlacementInput struct {
 	Date     *string `json:"date,omitempty" format:"date" pattern:"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"`
@@ -186,7 +186,7 @@ func registerMeals(api huma.API, service MealService) {
 		return mealResponse(value, "", err)
 	})
 	huma.Register(api, huma.Operation{OperationID: "replace-meal", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPut, Path: "/api/v1/meals/{id}", Summary: "Replace a meal", Tags: []string{"Plan"}, Errors: []int{400, 404, 412, 422, 428}}, func(ctx context.Context, input *mealWriteInput[MealInput]) (*mealOutput, error) {
-		expected, err := parseRevisionPrecondition(input.IfMatch, "meal")
+		expected, err := mealPrecondition(input.IfMatch, "meal", mealToAPI)
 		if err != nil {
 			return nil, err
 		}
@@ -201,7 +201,7 @@ func registerMeals(api huma.API, service MealService) {
 		return mealResponse(value, "", err)
 	})
 	huma.Register(api, huma.Operation{OperationID: "delete-meal", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodDelete, Path: "/api/v1/meals/{id}", Summary: "Delete a meal", Tags: []string{"Plan"}, DefaultStatus: 204, Errors: []int{400, 404, 412, 428}}, func(ctx context.Context, input *mealDeleteInput) (*noContentOutput, error) {
-		expected, err := parseRevisionPrecondition(input.IfMatch, "meal")
+		expected, err := mealPrecondition(input.IfMatch, "meal", mealToAPI)
 		if err != nil {
 			return nil, err
 		}
@@ -258,7 +258,7 @@ func registerSavedMeals(api huma.API, service MealService) {
 		return savedMealResponse(value, "", err)
 	})
 	huma.Register(api, huma.Operation{OperationID: "replace-saved-meal", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPut, Path: "/api/v1/saved-meals/{id}", Summary: "Replace a reusable meal", Tags: []string{"Plan"}, Errors: []int{400, 404, 412, 422, 428}}, func(ctx context.Context, input *mealWriteInput[SavedMealInput]) (*savedMealOutput, error) {
-		expected, err := parseRevisionPrecondition(input.IfMatch, "saved meal")
+		expected, err := mealPrecondition(input.IfMatch, "saved meal", savedMealToAPI)
 		if err != nil {
 			return nil, err
 		}
@@ -268,7 +268,7 @@ func registerSavedMeals(api huma.API, service MealService) {
 		return savedMealResponse(value, "", err)
 	})
 	huma.Register(api, huma.Operation{OperationID: "delete-saved-meal", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodDelete, Path: "/api/v1/saved-meals/{id}", Summary: "Delete a reusable meal", Tags: []string{"Plan"}, DefaultStatus: 204, Errors: []int{400, 404, 412, 428}}, func(ctx context.Context, input *mealDeleteInput) (*noContentOutput, error) {
-		expected, err := parseRevisionPrecondition(input.IfMatch, "saved meal")
+		expected, err := mealPrecondition(input.IfMatch, "saved meal", savedMealToAPI)
 		if err != nil {
 			return nil, err
 		}
@@ -291,6 +291,19 @@ func registerSavedMeals(api huma.API, service MealService) {
 
 		return mealResponse(value, "/api/v1/meals/"+value.ID, err)
 	})
+}
+
+func mealPrecondition[T, R any](value, noun string, representation func(T) R) (meal.Precondition[T], error) {
+	value = strings.TrimSpace(value)
+	if len(value) == 36 && strings.HasPrefix(value, `"r-`) && strings.HasSuffix(value, `"`) {
+		if _, err := hex.DecodeString(value[3:35]); err == nil {
+			return meal.Precondition[T]{Matches: func(current T) bool { return representationETag(representation(current)) == value }}, nil
+		}
+	}
+
+	revision, err := parseRevisionPrecondition(value, noun)
+
+	return meal.Precondition[T]{Revision: revision}, err
 }
 
 // representationETag validates a meal or saved meal as returned. Its dishes

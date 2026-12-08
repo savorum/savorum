@@ -83,12 +83,12 @@ func (h *Handler) managedBegin(w http.ResponseWriter, r *http.Request, p federat
 func (h *Handler) managedStart(w http.ResponseWriter, r *http.Request) {
 	p, ok := h.providers[r.PathValue("provider")]
 	if !ok || p.Kind != "managed" {
-		httpsecurity.WriteProblem(w, http.StatusNotFound, "not_found", "not_found")
+		httpsecurity.WriteProblem(w, http.StatusNotFound, "not-found", "not-found")
 		return
 	}
 
 	if err := h.store.CredentialRateLimit(r.Context(), "federation-client:"+p.ID, httpsecurity.CredentialClientKey(r), 30); err != nil {
-		httpsecurity.WriteProblem(w, http.StatusTooManyRequests, "rate_limited", "rate_limited")
+		httpsecurity.WriteProblem(w, http.StatusTooManyRequests, "rate-limited", "rate-limited")
 		return
 	}
 

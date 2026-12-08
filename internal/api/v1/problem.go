@@ -230,13 +230,27 @@ func problem(status int, kind, detail string, causes ...error) *Problem {
 }
 
 // contractErrors adds codes to framework validation and decoding failures too.
-func contractErrors(_ huma.Context, status string, value any) (any, error) {
+func contractErrors(ctx huma.Context, status string, value any) (any, error) {
 	model, ok := value.(*huma.ErrorModel)
 	if !ok {
 		return value, nil
 	}
 
 	code := "request-invalid"
+
+	if model.Status == http.StatusBadRequest && ctx != nil {
+		switch ctx.Operation().OperationID {
+		case "commit-import-preview", "update-import-preview-text":
+			code = "import-preview-invalid"
+		case "create-measurement-resolution-plan", "apply-measurement-resolution-plan", "delete-measurement-resolution-plan":
+			code = "measurement-resolution-invalid"
+		}
+
+		if code != "request-invalid" {
+			model.Type = "urn:savorum:problem:" + code
+		}
+	}
+
 	if model.Status >= 500 {
 		code = "internal-error"
 	}
