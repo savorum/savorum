@@ -51,8 +51,9 @@ permissions and the typesetter cache.
 
 Every mode can fetch outbound through URL import and remote image retrieval.
 Configured OIDC and SAML providers, webhook destinations, and other network
-services add more paths. A LAN-only listener
-doesn't make those destinations trusted.
+services add more paths. OIDC and SAML requests check the resolved address of
+each HTTPS destination. Private destinations require
+[provider configuration](https://docs.savorum.app/admin/single-sign-on/).
 
 ## Data flows
 

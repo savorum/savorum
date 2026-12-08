@@ -309,7 +309,7 @@ func (h *Handler) loadSAMLMetadata(r *http.Request, p federation.Provider) (*sam
 			return nil, fmt.Errorf("load SAML metadata: %w", err)
 		}
 
-		res, err := h.client.Do(req)
+		res, err := h.providerClient(p.ID).Do(req)
 		if err != nil {
 			return nil, fmt.Errorf("load SAML metadata: %w", err)
 		}

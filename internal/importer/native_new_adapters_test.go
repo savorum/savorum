@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"encoding/base64"
+	"errors"
 	"image"
 	"image/color"
 	"image/png"
@@ -12,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/savorum/savorum/internal/importer"
+	"github.com/savorum/savorum/internal/importer/webrecipe/boundedhtml"
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/units"
 )
@@ -401,5 +403,19 @@ func TestRecipeKeeperArchiveImport(t *testing.T) {
 
 	if batch.Recipes[0].Document.Times != nil || batch.Recipes[1].Document.ID != rec.Document.ID {
 		t.Fatalf("later export = %+v, %s", batch.Recipes[0].Document.Times, batch.Recipes[1].Document.ID)
+	}
+}
+
+func TestRecipeKeeperImportRejectsHTMLBeyondTheNestingLimit(t *testing.T) {
+	t.Parallel()
+
+	htmlDoc := strings.Repeat("<section>", 256) +
+		`<div class="recipe-details"><h2 itemprop="name">Roasted Carrots</h2></div>` +
+		strings.Repeat("</section>", 256)
+	archive := makeZip(t, map[string][]byte{"recipes.html": []byte(htmlDoc)})
+
+	_, err := importer.DefaultRegistry().Decode(archive, "recipekeeper-export.zip")
+	if !errors.Is(err, boundedhtml.ErrLimit) {
+		t.Fatalf("RecipeKeeper import error = %v, want HTML resource limit", err)
 	}
 }

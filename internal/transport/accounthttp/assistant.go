@@ -3,6 +3,7 @@ package accounthttp
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/netip"
 	"net/url"
@@ -16,7 +17,7 @@ import (
 )
 
 type assistantRepository interface {
-	RegisterAssistantClient(context.Context, identity.OAuthClient) (identity.OAuthClient, error)
+	RegisterAssistantClient(context.Context, identity.OAuthClient, string) (identity.OAuthClient, error)
 	AssistantClient(context.Context, string) (identity.OAuthClient, error)
 	CreateAssistantRequest(context.Context, identity.AuthorizationRequest) (identity.AuthorizationRequest, string, error)
 	AssistantRequest(context.Context, string) (identity.AuthorizationRequest, error)
@@ -88,14 +89,14 @@ func (h *Handler) assistantPublic(w http.ResponseWriter, r *http.Request) bool {
 		return true
 	}
 
-	clientIP := httpsecurity.ClientAddress(r).String()
+	clientKey := httpsecurity.CredentialClientKey(r)
 
 	limit := 30
 	if path == "/oauth/token" {
 		limit = 300
 	}
 
-	if err := store.CredentialRateLimit(r.Context(), "assistant:"+path, clientIP, limit); err != nil {
+	if err := store.CredentialRateLimit(r.Context(), "assistant:"+path, clientKey, limit); err != nil {
 		w.Header().Set("Retry-After", "60")
 		oauthError(w, 429, "slow_down")
 
@@ -104,7 +105,7 @@ func (h *Handler) assistantPublic(w http.ResponseWriter, r *http.Request) bool {
 
 	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
 	if path == "/oauth/register" {
-		registerOAuthClient(w, r, store)
+		registerOAuthClient(w, r, store, clientKey)
 		return true
 	}
 
@@ -209,7 +210,7 @@ func validChallenge(value string) bool {
 	return true
 }
 
-func registerOAuthClient(w http.ResponseWriter, r *http.Request, store assistantRepository) {
+func registerOAuthClient(w http.ResponseWriter, r *http.Request, store assistantRepository, clientKey string) {
 	var in struct {
 		ClientName              string   `json:"client_name"`
 		RedirectURIs            []string `json:"redirect_uris"`
@@ -233,9 +234,17 @@ func registerOAuthClient(w http.ResponseWriter, r *http.Request, store assistant
 		name = "Assistant"
 	}
 
-	c, err := store.RegisterAssistantClient(r.Context(), identity.OAuthClient{ClientName: name, RedirectURIs: in.RedirectURIs})
+	c, err := store.RegisterAssistantClient(r.Context(), identity.OAuthClient{ClientName: name, RedirectURIs: in.RedirectURIs}, clientKey)
 	if err != nil {
+		if errors.Is(err, identity.ErrAssistantRegistrationLimit) {
+			w.Header().Set("Retry-After", "3600")
+			oauthError(w, http.StatusTooManyRequests, "slow_down")
+
+			return
+		}
+
 		oauthError(w, 500, "server_error")
+
 		return
 	}
 

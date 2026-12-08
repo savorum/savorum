@@ -22652,7 +22652,7 @@
     },
     "/api/v1/print/documents": {
       "post": {
-        "description": "Freezes the revision of every named recipe, book, shopping list, or meal plan window, resolves the batch and measures asked for, and typesets the result. The document is generated on demand and is not stored as part of any recipe.",
+        "description": "Freezes the revision of every named recipe, book, shopping list, or meal plan window, resolves the batch and measures asked for, and typesets the result. The document is generated on demand and is not stored as part of any recipe. Personal tokens also need library:read to print a book, shopping list, or meal plan.",
         "operationId": "create-print-document",
         "requestBody": {
           "content": {
@@ -22771,7 +22771,7 @@
     },
     "/api/v1/print/documents/{id}": {
       "get": {
-        "description": "Returns the exact bytes the preview showed when the generated document is still held for the same authorization scope. Downloading and printing read the same document rather than generating it a second time. The identifier signs the renderer, effective title, source identity and revision, authorization scope, recipe revisions, preferences, and print options, so it can only ever name these bytes.",
+        "description": "Returns the exact bytes the preview showed when the generated document is still held for the same authorization scope. Downloading and printing read the same document rather than generating it a second time. The identifier signs the renderer, effective title, source identity and revision, authorization scope, recipe revisions, preferences, and print options, so it can only ever name these bytes. Personal tokens also need library:read to read a book, shopping list, or meal plan PDF.",
         "operationId": "get-print-document",
         "parameters": [
           {
@@ -22856,6 +22856,7 @@
         ]
       },
       "head": {
+        "description": "Returns headers under the same authorization rules as reading the PDF.",
         "operationId": "head-print-document",
         "parameters": [
           {

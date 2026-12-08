@@ -504,6 +504,16 @@ func ClientAddress(request *http.Request) netip.Addr {
 	return address
 }
 
+// CredentialClientKey groups IPv6 clients by subnet for credential throttling.
+func CredentialClientKey(request *http.Request) string {
+	address := ClientAddress(request).Unmap()
+	if address.Is6() {
+		return netip.PrefixFrom(address.WithZone(""), 64).Masked().String()
+	}
+
+	return address.String()
+}
+
 func setSecurityHeaders(header http.Header) {
 	header.Set("Content-Security-Policy", "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: blob:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; worker-src 'self' blob:")
 	header.Set("Permissions-Policy", "camera=(), geolocation=(), microphone=()")

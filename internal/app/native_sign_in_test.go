@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
+	"net/netip"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -171,7 +172,7 @@ func newNativeFixture(t *testing.T) *nativeFixture {
 
 	idp := newFakeIdentityProvider(t)
 
-	// The provider client uses the default transport; trust the test certificate.
+	// Supply the test CA through the transport's configured roots.
 	original := http.DefaultTransport
 	http.DefaultTransport = idp.server.Client().Transport
 
@@ -205,7 +206,11 @@ func newNativeFixture(t *testing.T) *nativeFixture {
 		t.Fatal(err)
 	}
 
-	providers := federation.Config{Providers: []federation.Provider{{ID: "work", Kind: "oidc", DisplayName: "Work", AutoProvision: true, OIDC: &federation.OIDCConfig{Issuer: idp.server.URL, ClientID: "client", ClientSecretFile: secret}}}}
+	providers := federation.Config{Providers: []federation.Provider{{
+		ID: "work", Kind: "oidc", DisplayName: "Work", AutoProvision: true,
+		PrivateNetworks: []netip.Prefix{netip.MustParsePrefix("127.0.0.1/32")},
+		OIDC:            &federation.OIDCConfig{Issuer: idp.server.URL, ClientID: "client", ClientSecretFile: secret},
+	}}}
 
 	application, err := app.New(app.SQLite(store.DB), units.DefaultCatalog(), app.Options{AuthEnabled: true, Providers: providers, Configuration: settings})
 	if err != nil {

@@ -16,7 +16,7 @@ import (
 )
 
 func (h *Handler) oidcClient(ctx context.Context, p federation.Provider) (*oidc.Provider, *oauth2.Config, error) {
-	ctx = oidc.ClientContext(ctx, h.client)
+	ctx = oidc.ClientContext(ctx, h.providerClient(p.ID))
 
 	provider, e := oidc.NewProvider(ctx, p.OIDC.Issuer)
 	if e != nil {
@@ -105,7 +105,7 @@ func (h *Handler) oidcCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ctx := oidc.ClientContext(r.Context(), h.client)
+	ctx := oidc.ClientContext(r.Context(), h.providerClient(p.ID))
 
 	token, e := client.Exchange(ctx, r.URL.Query().Get("code"), oauth2.VerifierOption(t.Verifier))
 	if e != nil {

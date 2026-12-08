@@ -35,6 +35,8 @@ type Artifact struct {
 	// Recipes is what the document actually contains, at the revisions that
 	// were frozen for it.
 	Recipes []ArtifactRecipe
+	// LibraryDocument identifies artifacts that contain library resources.
+	LibraryDocument bool
 
 	// authorizationScope is deliberately not serialized. It binds a held
 	// artifact to the service boundary that generated it.
@@ -283,6 +285,7 @@ func (s *Service) run(job *renderJob) {
 		Title:              document.Title,
 		Format:             document.Format,
 		Warnings:           document.Warnings,
+		LibraryDocument:    document.Book != nil || document.ShoppingList != nil || document.MealPlan != nil,
 		authorizationScope: job.request.scope,
 	}
 	for _, snapshot := range job.request.snapshots {

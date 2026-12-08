@@ -19,7 +19,7 @@ func (h *Handler) nativeBrowserBegin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.store.CredentialRateLimit(r.Context(), "native-browser", httpsecurity.ClientAddress(r).String(), 30); err != nil {
+	if err := h.store.CredentialRateLimit(r.Context(), "native-browser", httpsecurity.CredentialClientKey(r), 30); err != nil {
 		httpsecurity.WriteProblem(w, http.StatusTooManyRequests, "rate_limited", "rate_limited")
 		return
 	}

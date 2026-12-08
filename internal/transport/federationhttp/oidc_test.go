@@ -5,12 +5,18 @@ import (
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -200,5 +206,109 @@ func TestOIDCRejectsPlaintextDiscoveryEndpoints(t *testing.T) {
 	h.client = server.Client()
 	if _, _, err := h.oidcClient(t.Context(), p); err == nil {
 		t.Fatal("plaintext token endpoint accepted")
+	}
+}
+
+func TestOIDCDiscoveryRedirectRequiresApprovalForEachPrivateNetwork(t *testing.T) {
+	listener, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp6", "[::1]:0")
+	if err != nil {
+		t.Skipf("IPv6 loopback unavailable: %v", err)
+	}
+
+	var requests atomic.Int32
+
+	destination := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+		w.Header().Set("Content-Type", "application/json")
+
+		issuerURL := r.URL.Query().Get("issuer")
+		_ = json.NewEncoder(w).Encode(map[string]string{
+			"issuer": issuerURL, "authorization_endpoint": issuerURL + "/authorize",
+			"token_endpoint": issuerURL + "/token", "jwks_uri": issuerURL + "/keys",
+		})
+	}))
+	_ = destination.Listener.Close()
+	destination.Listener = listener
+
+	destination.StartTLS()
+	defer destination.Close()
+
+	issuer := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, destination.URL+"/discovery?issuer="+url.QueryEscape("https://"+r.Host), http.StatusFound)
+	}))
+	defer issuer.Close()
+
+	rootCAs := x509.NewCertPool()
+	rootCAs.AddCert(issuer.Certificate())
+	rootCAs.AddCert(destination.Certificate())
+
+	for _, tc := range []struct {
+		name     string
+		networks []netip.Prefix
+		want     int32
+	}{
+		{name: "default denies private issuer"},
+		{name: "issuer cannot redirect outside its network", networks: []netip.Prefix{netip.MustParsePrefix("127.0.0.1/32")}},
+		{name: "explicitly approved redirect", networks: []netip.Prefix{netip.MustParsePrefix("127.0.0.1/32"), netip.MustParsePrefix("::1/128")}, want: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := federation.Provider{
+				ID: "oidc", Kind: "oidc", DisplayName: "SSO", PrivateNetworks: tc.networks,
+				OIDC: &federation.OIDCConfig{Issuer: issuer.URL, ClientID: "client"},
+			}
+			h, _ := testHandler(t, p)
+
+			transport, ok := h.providerClient(p.ID).Transport.(*http.Transport)
+			if !ok {
+				t.Fatal("provider does not use an HTTP transport")
+			}
+
+			transport.TLSClientConfig = &tls.Config{RootCAs: rootCAs, MinVersion: tls.VersionTLS12}
+			defer transport.CloseIdleConnections()
+
+			before := requests.Load()
+
+			_, _, err := h.oidcClient(t.Context(), p)
+			if tc.want == 0 && !errors.Is(err, errProviderDestination) || tc.want == 1 && err != nil {
+				t.Fatalf("discovery returned %v", err)
+			}
+
+			if reached := requests.Load() - before; reached != tc.want {
+				t.Fatalf("redirect destination received %d requests, want %d", reached, tc.want)
+			}
+		})
+	}
+}
+
+func TestPrivateNetworkConfigRejectsOversizedOrNonPrivateCIDRs(t *testing.T) {
+	t.Parallel()
+
+	provider := func(networks ...string) federation.Config {
+		prefixes := make([]netip.Prefix, 0, len(networks))
+		for _, raw := range networks {
+			prefixes = append(prefixes, netip.MustParsePrefix(raw))
+		}
+
+		return federation.Config{Providers: []federation.Provider{{
+			ID: "oidc", Kind: "oidc", DisplayName: "SSO", PrivateNetworks: prefixes,
+			OIDC: &federation.OIDCConfig{Issuer: "https://idp.internal", ClientID: "client"},
+		}}}
+	}
+
+	if err := provider("10.0.0.0/8", "172.16.0.0/12", "192.168.1.0/24", "100.64.0.0/10", "127.0.0.1/32", "fd00::/8", "::1/128").Validate(); err != nil {
+		t.Fatalf("valid private_networks rejected: %v", err)
+	}
+
+	for _, bad := range []string{
+		"10.0.0.0/7",
+		"192.168.0.0/15",
+		"fc00::/6",
+		"169.254.0.0/16",
+		"10.0.0.1/8",
+		"::ffff:10.0.0.0/104",
+	} {
+		if err := provider(bad).Validate(); err == nil {
+			t.Errorf("private_networks accepted invalid CIDR %s", bad)
+		}
 	}
 }
