@@ -106,6 +106,7 @@ var packages = map[string]layer{
 	"importer":                       service,
 	"importer/webrecipe":             service,
 	"importer/webrecipe/boundedhtml": service,
+	"jobruntime":                     service,
 	"importjob":                      service,
 	"meal":                           service,
 	"meal/calendar":                  service,

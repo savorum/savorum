@@ -367,7 +367,7 @@ func TestAutomationRetryReceiptRecoveryAndPrivateArtifact(t *testing.T) {
 		t.Fatalf("uncertain item replayed: %+v %v", resumed, err)
 	}
 
-	results, err := jobs.Results(ctx, bulk.Job.ID, 0, 200)
+	results, _, err := jobs.Results(ctx, bulk.Job.ID, 0, 200)
 	if err != nil || len(results) != 1 || results[0].Code != "outcome-unknown" {
 		t.Fatalf("uncertain item result: %+v %v", results, err)
 	}
@@ -506,7 +506,7 @@ func TestBulkReadSnapshotsAreSeparateFromProgress(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	results, err := jobs.Results(ctx, job.Job.ID, 0, 1)
+	results, _, err := jobs.Results(ctx, job.Job.ID, 0, 1)
 	if err != nil || len(results) != 1 || results[0].Entry == nil || results[0].Entry.Recipe.Title != entry.Recipe.Title {
 		t.Fatalf("immutable paged result: %+v %v", results, err)
 	}
@@ -729,5 +729,45 @@ func TestAutomationWorkerRechecksTheJobRoleAfterDemotion(t *testing.T) {
 				t.Fatalf("demoted creator could not cancel %s: %v", record.Job.Kind, err)
 			}
 		}
+	}
+}
+
+func TestAutomationWorkerCannotRunWithoutAnActor(t *testing.T) {
+	store, ctx, recipes := integrationFixture(t)
+
+	jobs, err := automation.New(store, recipes, nil, nil, nil, nil, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() { _ = jobs.Close() })
+
+	entry := checkpointRecipes(ctx, t, recipes, 1)[0]
+
+	job, err := jobs.StartBulk(ctx, automation.BulkRequest{Action: "trash", Items: []automation.Target{{ID: string(entry.ID), Revision: entry.Revision}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := store.db.ExecContext(ctx, "UPDATE automation_jobs SET record_json=json_remove(record_json,'$.actor') WHERE id=?", job.Job.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := jobs.ProcessPending(access.SystemContext(t.Context())); err != nil {
+		t.Fatal(err)
+	}
+
+	final, err := jobs.Get(ctx, job.Job.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if final.Job.State != "failed" || final.Job.Code != "forbidden" || final.Job.Finished != 0 {
+		t.Fatalf("job without actor = %+v", final.Job)
+	}
+
+	got, err := recipes.Get(ctx, entry.ID)
+	if err != nil || got.DeletedAt != nil {
+		t.Fatalf("target deleted_at = %v, err = %v", got.DeletedAt, err)
 	}
 }

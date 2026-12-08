@@ -119,6 +119,7 @@ const (
 
 // Job is a bulk import whose progress is derived from its items.
 type Job struct {
+	Revision        uint64
 	Actor           identity.Principal
 	LibraryID       string
 	ID              string

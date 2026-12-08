@@ -15,6 +15,7 @@ import (
 	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/identity"
 	"github.com/savorum/savorum/internal/importer"
+	"github.com/savorum/savorum/internal/jobruntime"
 	"github.com/savorum/savorum/internal/library"
 )
 
@@ -120,7 +121,7 @@ type Service struct {
 	repository Repository
 	importer   Importer
 	limits     Limits
-	slots      chan struct{}
+	runtime    *jobruntime.Runtime
 	now        func() time.Time
 	logger     *slog.Logger
 
@@ -200,18 +201,24 @@ func NewService(repository Repository, importer Importer, options ...Option) (*S
 	}
 
 	service.limits = service.limits.normalized()
-	service.slots = make(chan struct{}, service.limits.ConcurrentJobs)
+	service.runtime = jobruntime.New(service.limits.ConcurrentJobs)
+	service.runtime.OnStartup(func(ctx context.Context) error { _, err := service.Recover(ctx); return err })
 	service.lifetime, service.stop = context.WithCancel(access.SystemContext(context.Background()))
 
 	return service, nil
 }
 
+// Runtime schedules work for this instance.
+func (s *Service) Runtime() *jobruntime.Runtime { return s.runtime }
+
 // StartRequest is a reviewed selection handed over as durable work.
 type StartRequest struct {
-	Importer string
-	Source   string
-	Policy   library.DuplicatePolicy
-	Items    []exchange.PlannedImport
+	TransferID       string
+	TransferRevision uint64
+	Importer         string
+	Source           string
+	Policy           library.DuplicatePolicy
+	Items            []exchange.PlannedImport
 }
 
 // Start records the job and its items, then runs it. The returned job is the
@@ -237,7 +244,17 @@ func (s *Service) Start(ctx context.Context, request StartRequest) (Job, error) 
 		policy = library.DuplicateSkip
 	}
 
-	id, err := randomJobID()
+	if (request.TransferID == "") != (request.TransferRevision == 0) {
+		return Job{}, fmt.Errorf("%w: transfer ID and revision must be supplied together", ErrJobState)
+	}
+
+	id := request.TransferID
+
+	var err error
+	if id == "" {
+		id, err = randomJobID()
+	}
+
 	if err != nil {
 		return Job{}, err
 	}
@@ -259,7 +276,7 @@ func (s *Service) Start(ctx context.Context, request StartRequest) (Job, error) 
 
 	job := Job{
 		Actor: actor, LibraryID: libraryID,
-		ID: id, Importer: request.Importer, Source: request.Source, State: StatePending,
+		ID: id, Revision: request.TransferRevision + 1, Importer: request.Importer, Source: request.Source, State: StatePending,
 		DuplicatePolicy: policy, TotalItems: len(request.Items), BatchSize: s.limits.BatchSize, CreatedAt: now,
 	}
 	seenDecisions := map[string]bool{}
@@ -306,8 +323,6 @@ func (s *Service) Start(ctx context.Context, request StartRequest) (Job, error) 
 
 	submitted = true
 
-	go s.execute(job, request.Items, positions, run)
-
 	resumable := 0
 
 	for _, item := range items {
@@ -317,6 +332,8 @@ func (s *Service) Start(ctx context.Context, request StartRequest) (Job, error) 
 	}
 
 	job.Progress = Progress{Total: len(items), Pending: len(items), Resumable: resumable}
+
+	s.runtime.Submit(func() { s.execute(job, request.Items, positions, run) })
 
 	return job, nil
 }
@@ -399,14 +416,10 @@ func (s *Service) release(id string, run *activeRun) {
 func (s *Service) execute(job Job, planned []exchange.PlannedImport, positions []int, run *activeRun) {
 	defer s.release(job.ID, run)
 
-	select {
-	case s.slots <- struct{}{}:
-	case <-s.lifetime.Done():
+	if s.lifetime.Err() != nil {
 		s.finish(job, StateInterrupted, "Savorum stopped before this import started.")
 		return
 	}
-
-	defer func() { <-s.slots }()
 
 	if run.cancelled.Load() {
 		_ = s.markRange(job, planned, positions, ItemCancelled, "This import was cancelled before it started.")
@@ -827,6 +840,11 @@ func (s *Service) cancelUnattended(ctx context.Context, job Job) error {
 // reported as needing that file again rather than quietly retried against
 // nothing.
 func (s *Service) Resume(ctx context.Context, id string) (Job, error) {
+	return s.ResumeAtRevision(ctx, id, 0)
+}
+
+// ResumeAtRevision accepts an unconditional resume when revision is zero.
+func (s *Service) ResumeAtRevision(ctx context.Context, id string, revision uint64) (Job, error) {
 	job, err := s.repository.GetImportJob(ctx, id)
 	if err != nil {
 		return Job{}, err
@@ -847,6 +865,17 @@ func (s *Service) Resume(ctx context.Context, id string) (Job, error) {
 			s.release(job.ID, run)
 		}
 	}()
+
+	if revision != 0 {
+		current, err := s.repository.GetImportJob(ctx, id)
+		if err != nil {
+			return Job{}, err
+		}
+
+		if current.Revision != revision {
+			return Job{}, &jobruntime.RevisionConflict{Expected: revision, Current: current.Revision}
+		}
+	}
 
 	items, err := s.repository.LoadImportJobItems(ctx, id, []ItemState{
 		ItemPending, ItemRunning, ItemCancelled, ItemFailed,
@@ -924,7 +953,7 @@ func (s *Service) Resume(ctx context.Context, id string) (Job, error) {
 	// history of the same recipes.
 	submitted = true
 
-	go s.execute(job, planned, positions, run)
+	s.runtime.Submit(func() { s.execute(job, planned, positions, run) })
 
 	return s.repository.GetImportJob(ctx, id)
 }
@@ -994,10 +1023,5 @@ func randomJobID() (string, error) {
 }
 
 func (s *Service) actorContext(job Job) context.Context {
-	ctx := access.WithLibrary(identity.WithCorrelation(s.lifetime, job.ID), job.LibraryID)
-	if job.Actor.UserID != "" {
-		ctx = identity.WithPrincipal(ctx, job.Actor)
-	}
-
-	return ctx
+	return jobruntime.ActorContext(s.lifetime, job.ID, job.LibraryID, job.Actor)
 }

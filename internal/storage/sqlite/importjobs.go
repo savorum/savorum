@@ -52,11 +52,11 @@ func (s *IntegrationStore) CreateImportJob(ctx context.Context, job importjob.Jo
 		}
 
 		if _, err := transaction.ExecContext(ctx, `
-		INSERT INTO import_jobs (`+importJobColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		INSERT INTO import_jobs (`+importJobColumns+`, job_revision)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			job.ID, job.Importer, job.Source, string(job.State), string(job.DuplicatePolicy), job.TotalItems,
 			job.BatchSize, nullIfEmpty(job.Error), formatTime(job.CreatedAt), nullableTime(job.StartedAt),
-			nullableTime(job.FinishedAt), nullableTime(job.CancellationRequestedAt), string(decisions), scopeID(ctx), job.Actor.UserID, job.Actor.CredentialID,
+			nullableTime(job.FinishedAt), nullableTime(job.CancellationRequestedAt), string(decisions), scopeID(ctx), job.Actor.UserID, job.Actor.CredentialID, max(job.Revision, 1),
 		); err != nil {
 			return fmt.Errorf("record import job: %w", err)
 		}
@@ -80,6 +80,15 @@ func (s *IntegrationStore) CreateImportJob(ctx context.Context, job importjob.Jo
 			}
 		}
 
+		// A transfer hands its revision to the commit phase in this transaction.
+		if job.Revision > 1 {
+			if err := updateAutomationRow(ctx, transaction, `UPDATE automation_jobs SET state='committing', revision=revision+1,
+				record_json=json_set(record_json,'$.job.state','committing','$.job.import_job_id',id,'$.job.revision',revision+1,'$.job.code','','$.payloads',NULL)
+				WHERE id=? AND revision=? AND kind='import' AND state='awaiting-review' AND actor_id=? AND library_id=? AND expires_at>unixepoch()`, job.ID, job.Revision-1, job.Actor.UserID, scopeID(ctx)); err != nil {
+				return err
+			}
+		}
+
 		if err := recordIdempotency(ctx, transaction, job.ID); err != nil {
 			return operationError("CreateImportJob", err)
 		}
@@ -98,7 +107,13 @@ func (s *IntegrationStore) GetImportJob(ctx context.Context, id string) (importj
 		return importjob.Job{}, operationError("GetImportJob", err)
 	}
 
-	row := s.db.QueryRowContext(ctx, `SELECT `+importJobColumns+` FROM import_jobs WHERE id = ?`, id)
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return importjob.Job{}, operationError("read import job", err)
+	}
+	defer tx.Rollback()
+
+	row := tx.QueryRowContext(ctx, `SELECT `+importJobColumns+`, job_revision FROM import_jobs WHERE id = ?`, id)
 
 	job, err := scanImportJob(row)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -109,7 +124,7 @@ func (s *IntegrationStore) GetImportJob(ctx context.Context, id string) (importj
 		return importjob.Job{}, operationError("GetImportJob", err)
 	}
 
-	summaries, err := s.importJobSummaries(ctx, []string{id})
+	summaries, err := importJobSummaries(ctx, tx, []string{id})
 	if err != nil {
 		return importjob.Job{}, operationError("GetImportJob", err)
 	}
@@ -139,7 +154,7 @@ func (s *IntegrationStore) ListImportJobs(ctx context.Context, options importjob
 	}
 
 	jobs, err := queryList(ctx, s.db, "import jobs", `
-  SELECT `+importJobColumns+` FROM import_jobs`+where+`
+  SELECT `+importJobColumns+`, job_revision FROM import_jobs`+where+`
   ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`, scanImportJob, append(arguments, options.Limit, options.Offset)...)
 	if err != nil {
 		return nil, 0, err
@@ -150,7 +165,7 @@ func (s *IntegrationStore) ListImportJobs(ctx context.Context, options importjob
 		identifiers[i] = jobs[i].ID
 	}
 
-	summaries, err := s.importJobSummaries(ctx, identifiers)
+	summaries, err := importJobSummaries(ctx, s.db, identifiers)
 	if err != nil {
 		return nil, 0, operationError("ListImportJobs", err)
 	}
@@ -171,7 +186,7 @@ type importJobSummary struct {
 }
 
 // importJobSummaries reads every listed job's items in one pass.
-func (s *IntegrationStore) importJobSummaries(ctx context.Context, identifiers []string) (map[string]importJobSummary, error) {
+func importJobSummaries(ctx context.Context, db dbQueryer, identifiers []string) (map[string]importJobSummary, error) {
 	details := map[string]importJobSummary{}
 	progress := map[string]importjob.Progress{}
 	summaries := map[string]map[string]importjob.DiagnosticSummary{}
@@ -184,7 +199,7 @@ func (s *IntegrationStore) importJobSummaries(ctx context.Context, identifiers [
 
 	arguments := appendBindings(make([]any, 0, len(identifiers)), identifiers)
 
-	rows, err := s.db.QueryContext(ctx, `
+	rows, err := db.QueryContext(ctx, `
 		SELECT job_id, state, review_required, diagnostics_json,
 		       payload_json IS NOT NULL AND payload_json <> '', title, position, COALESCE(error, '')
 		FROM import_job_items
@@ -525,6 +540,10 @@ func (s *IntegrationStore) SaveImportJobItems(ctx context.Context, jobID string,
 			}
 		}
 
+		if _, err := transaction.ExecContext(ctx, `UPDATE import_jobs SET job_revision=job_revision+1 WHERE id=?`, jobID); err != nil {
+			return operationError("advance import progress revision", err)
+		}
+
 		if err := appendImportJobEvent(ctx, transaction, jobID, "import.updated", ""); err != nil {
 			return operationError("SaveImportJobItems", err)
 		}
@@ -604,7 +623,7 @@ func scanImportJob(row rowScanner) (importjob.Job, error) {
 		resolutionDecisions                string
 	)
 	if err := row.Scan(&job.ID, &job.Importer, &job.Source, &state, &policy, &job.TotalItems, &job.BatchSize,
-		&failure, &createdAt, &startedAt, &finishedAt, &cancelledAt, &resolutionDecisions, &job.LibraryID, &job.Actor.UserID, &job.Actor.CredentialID); err != nil {
+		&failure, &createdAt, &startedAt, &finishedAt, &cancelledAt, &resolutionDecisions, &job.LibraryID, &job.Actor.UserID, &job.Actor.CredentialID, &job.Revision); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return importjob.Job{}, operationError("scanImportJob", err)
 		}

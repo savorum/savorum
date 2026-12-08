@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/automation"
@@ -102,7 +103,7 @@ func checkpointRecipes(ctx context.Context, t *testing.T, recipes *library.Servi
 func jobResults(ctx context.Context, t *testing.T, jobs *automation.Service, id string) []string {
 	t.Helper()
 
-	results, err := jobs.Results(ctx, id, 0, 200)
+	results, _, err := jobs.Results(ctx, id, 0, 200)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -682,5 +683,50 @@ func TestAutomationTargetsUpgradeMovesBulkInput(t *testing.T) {
 	remaining, err := s.AutomationTargets(actorCtx, "legacy", 1)
 	if err != nil || len(remaining) != 1 || remaining[0] != (automation.Target{ID: "b", Revision: 2}) {
 		t.Fatalf("remaining targets: %+v %v", remaining, err)
+	}
+}
+
+func TestLinkedImportCheckpointAdvancesCommonRevision(t *testing.T) {
+	store, ctx, recipes := integrationFixture(t)
+	exchanger := exchange.NewService(recipes, nil)
+
+	imports, err := importjob.NewService(store, exchanger)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(imports.Close)
+
+	jobs, err := automation.New(store, recipes, exchanger, imports, nil, idempotency.New(store), t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() { _ = jobs.Close() })
+
+	const child = "existing-import"
+	seedImportJob(ctx, t, store, child, []importjob.Item{pending("Soup", nil)})
+
+	record := automation.Record{Job: automation.Job{ID: "job_existing", Kind: "import", State: "committing", Revision: 4, ImportJobID: child, ExpiresAt: time.Now().Add(time.Hour)}}
+	if err := store.CreateAutomationJob(ctx, record); err != nil {
+		t.Fatal(err)
+	}
+
+	before, err := jobs.Get(ctx, record.Job.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := store.SaveImportJobItems(ctx, child, []importjob.Item{{Position: 0, State: importjob.ItemSkipped}}); err != nil {
+		t.Fatal(err)
+	}
+
+	after, err := jobs.Get(ctx, record.Job.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if after.Job.ImportJobID != child || after.Job.State != before.Job.State || after.Job.Finished != 1 || after.Job.Revision <= before.Job.Revision {
+		t.Fatalf("linked import before = %+v, after = %+v", before.Job, after.Job)
 	}
 }

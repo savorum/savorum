@@ -290,7 +290,7 @@ func (s *IntegrationStore) RecoverAutomationJobs(ctx context.Context) error {
 		return err
 	}
 
-	_, err := s.db.ExecContext(ctx, `UPDATE automation_jobs SET state='interrupted',revision=revision+1,record_json=json_set(record_json,'$.job.state','interrupted','$.job.code','process-interrupted','$.job.revision',revision+1) WHERE state IN ('running','committing')`)
+	_, err := s.db.ExecContext(ctx, `UPDATE automation_jobs SET state='interrupted',revision=revision+1,record_json=json_set(record_json,'$.job.state','interrupted','$.job.code','process-interrupted','$.job.revision',revision+1) WHERE state='running' OR (state='committing' AND json_extract(record_json,'$.job.import_job_id') IS NULL)`)
 
 	return operationError("RecoverAutomationJobs", err)
 }
