@@ -58,6 +58,33 @@ func TestImportJobsAreReviewedCommittedAndCancelled(t *testing.T) {
 	current := h.send(http.MethodGet, reviewed, nil, http.StatusOK)
 	h.send(http.MethodPost, reviewed+"/commit", map[string]any{"policy": "allow-warnings"}, http.StatusOK, "If-Match", current.Header().Get("ETag"))
 
+	settled := h.waitFor(reviewed)
+	if settled["state"] != "completed" || settled["finished"] != float64(1) || settled["id"] != settled["import_job_id"] {
+		t.Fatalf("committed import = %v", settled)
+	}
+
+	replayed := decode[map[string]any](t, h.send(http.MethodPost, reviewed+"/commit", map[string]any{"policy": "allow-warnings"}, http.StatusOK))
+	if replayed["id"] != settled["id"] || replayed["revision"] != settled["revision"] {
+		t.Fatalf("replayed commit = %v", replayed)
+	}
+
+	items := decode[struct {
+		Items []struct {
+			Status string
+			Import *struct{ Title string }
+		}
+	}](t, h.send(http.MethodGet, reviewed+"/items", nil, http.StatusOK))
+	if len(items.Items) != 1 || items.Items[0].Status != "succeeded" || items.Items[0].Import == nil || items.Items[0].Import.Title == "" {
+		t.Fatalf("committed items = %+v", items.Items)
+	}
+
+	final := h.send(http.MethodGet, reviewed, nil, http.StatusOK)
+	if final.Header().Get("ETag") == current.Header().Get("ETag") {
+		t.Fatal("completed import retained review ETag")
+	}
+
+	h.send(http.MethodPost, reviewed+"/resume", nil, http.StatusPreconditionFailed, "If-Match", current.Header().Get("ETag"))
+
 	cancelled := queue("cancel")
 	h.waitFor(cancelled)
 	current = h.send(http.MethodGet, cancelled, nil, http.StatusOK)

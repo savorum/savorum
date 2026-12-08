@@ -20185,7 +20185,7 @@
     },
     "/api/v1/jobs/{id}": {
       "get": {
-        "description": "Creator-scoped and authorized at every read. Transfer jobs and temporary artifacts expire after 24 hours. Existing import job IDs use the same lifecycle projection here, for reads, cancel, and resume; /import-jobs keeps its detailed compatible representation. An import job has no revision: its revision is 0 and the response carries no ETag.",
+        "description": "Bulk and transfer jobs require current creator access and expire after 24 hours. Direct import jobs use library-scoped import access. The ETag tracks state and progress. Read /import-jobs/{id} for detailed import history.",
         "operationId": "get-job",
         "parameters": [
           {
@@ -20765,7 +20765,7 @@
     },
     "/api/v1/jobs/{id}/resume": {
       "post": {
-        "description": "Send the job revision in If-Match. An import job has no revision and needs none. Completed item results remain; an in-flight mutation whose result could not be checkpointed reports outcome-unknown and is not repeated. Refetch that resource before deciding a new action. Original per-item resource revisions continue to apply.",
+        "description": "Send the job revision in If-Match. Direct import jobs also accept resume without If-Match. Completed item results remain; an in-flight mutation whose result could not be checkpointed reports outcome-unknown and is not repeated. Refetch that resource before deciding a new action. Original per-item resource revisions continue to apply.",
         "operationId": "resume-job",
         "parameters": [
           {

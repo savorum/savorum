@@ -18,12 +18,14 @@ import (
 	"github.com/savorum/savorum/internal/idempotency"
 	"github.com/savorum/savorum/internal/identity"
 	"github.com/savorum/savorum/internal/importjob"
+	"github.com/savorum/savorum/internal/jobruntime"
 	"github.com/savorum/savorum/internal/library"
 )
 
 // Service has one bounded worker for these explicitly supported workflows.
 // Parsing/compression never runs inside a SQLite transaction.
 type Service struct {
+	runtime    *jobruntime.Runtime
 	repository Repository
 	library    Library
 	exchange   Exchange
@@ -49,7 +51,17 @@ func New(repository Repository, libraryService Library, exchanger Exchange, impo
 		return nil, operationError("New", err)
 	}
 
-	return &Service{repository: repository, library: libraryService, exchange: exchanger, imports: imports, exporter: exporter, receipts: receipts, artifacts: root}, nil
+	runtime := jobruntime.New(1)
+	if imports != nil {
+		runtime = imports.Runtime()
+	}
+
+	s := &Service{runtime: runtime, repository: repository, library: libraryService, exchange: exchanger, imports: imports, exporter: exporter, receipts: receipts, artifacts: root}
+	if repository != nil {
+		runtime.RegisterQueue(repository.RecoverAutomationJobs, s.ProcessPending)
+	}
+
+	return s, nil
 }
 
 // Close releases the private artifact root after workers have stopped.
@@ -138,49 +150,70 @@ func (s *Service) StartExport(ctx context.Context, input ExportInput) (Record, e
 	return s.create(ctx, "export", input, nil)
 }
 
-// Get rechecks the caller and projects linked import progress into the common lifecycle.
-func (s *Service) Get(ctx context.Context, id string) (Record, error) {
+// lookup selects the workflow without reading its item history.
+func (s *Service) lookup(ctx context.Context, id string) (Record, error) {
 	record, err := s.repository.AutomationJob(ctx, id)
-	if err != nil {
-		return record, operationError("Get", err)
+	if errors.Is(err, ErrNotFound) && s.imports != nil && !strings.HasPrefix(id, "job_") {
+		// The import repository authorizes direct IDs. Transfer IDs retain creator scope after expiry.
+		return Record{DirectImport: true, Job: Job{ID: id, Kind: "import"}}, nil
 	}
 
-	if record.Job.ImportJobID != "" {
-		job, err := s.imports.Get(ctx, record.Job.ImportJobID)
+	return record, operationError("lookup", err)
+}
+
+// Get reads the job and its current progress under the workflow's access rules.
+func (s *Service) Get(ctx context.Context, id string) (Record, error) {
+	record, err := s.lookup(ctx, id)
+	if err != nil {
+		return record, err
+	}
+
+	if importID := record.importID(); importID != "" {
+		job, err := s.imports.Get(ctx, importID)
 		if err != nil {
-			return record, operationError("Get", err)
+			return Record{}, operationError("Get", err)
 		}
 
-		record.Job.State = string(job.State)
-		record.Job.Total = job.TotalItems
-		record.Job.Finished = job.Progress.Imported + job.Progress.Skipped + job.Progress.Failed + job.Progress.Cancelled
+		if record.DirectImport {
+			record.Job.CreatedAt = job.CreatedAt
+		}
+
+		projectImport(&record, job)
 	}
 
 	return record, nil
 }
 
-// Run recovers conservatively, cleans expired data and processes two queued
-// records at a time. The owner cancels and joins it before closing the database.
-func (s *Service) Run(ctx context.Context) error {
-	if err := s.repository.RecoverAutomationJobs(ctx); err != nil {
-		return operationError("Run", err)
+// Preview reads the frozen input under the transfer's access and retention rules.
+func (s *Service) Preview(ctx context.Context, id string) (exchange.ImportPreview, error) {
+	record, err := s.repository.AutomationJob(ctx, id)
+	if err != nil {
+		return exchange.ImportPreview{}, operationError("Preview", err)
 	}
 
-	ticker := time.NewTicker(time.Second)
-	defer ticker.Stop()
-
-	for {
-		if err := s.ProcessPending(ctx); err != nil && ctx.Err() == nil {
-			return operationError("Run", err)
-		}
-
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-ticker.C:
-		}
+	if record.Preview == nil {
+		return exchange.ImportPreview{}, ErrState
 	}
+
+	return *record.Preview, nil
 }
+
+func projectImport(record *Record, job importjob.Job) {
+	record.importRevision = job.Revision
+	if record.Job.ID == job.ID {
+		record.Job.Revision = job.Revision
+	} else {
+		// Existing linked imports have independent revision sequences.
+		record.Job.Revision += job.Revision
+	}
+
+	record.Job.State = string(job.State)
+	record.Job.Total = job.TotalItems
+	record.Job.Finished = job.Progress.Finished()
+}
+
+// Runtime schedules this service’s durable work.
+func (s *Service) Runtime() *jobruntime.Runtime { return s.runtime }
 
 // ProcessPending advances a bounded set of jobs and expires private retained artifacts.
 func (s *Service) ProcessPending(ctx context.Context) error {
@@ -209,8 +242,13 @@ func (s *Service) ProcessPending(ctx context.Context) error {
 			return ctx.Err()
 		}
 
-		work := identity.WithPrincipal(access.WithLibrary(ctx, record.LibraryID), record.Actor)
-		if err := s.process(work, &record); err != nil {
+		work := jobruntime.ActorContext(ctx, record.Job.ID, record.LibraryID, record.Actor)
+		done := make(chan error, 1)
+
+		s.runtime.Submit(func() { done <- s.process(work, &record) })
+
+		err := <-done
+		if err != nil {
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}
@@ -497,6 +535,8 @@ func (s *Service) commitPrepared(ctx context.Context, record *Record, policy str
 	if existing != "" {
 		record.Job.ImportJobID = existing
 		record.Job.State = "committing"
+		record.Job.Code = ""
+		record.Payloads = nil
 
 		return nil
 	}
@@ -525,7 +565,7 @@ func (s *Service) commitPrepared(ctx context.Context, record *Record, policy str
 		source = "batch-urls"
 	}
 
-	job, err := s.imports.Start(work, importjob.StartRequest{Importer: "automation", Source: source, Policy: library.DuplicatePolicy(input.OnDuplicate), Items: items})
+	job, err := s.imports.Start(work, importjob.StartRequest{TransferID: record.Job.ID, TransferRevision: record.Job.Revision, Importer: "automation", Source: source, Policy: library.DuplicatePolicy(input.OnDuplicate), Items: items})
 	if err != nil {
 		return operationError("commitPrepared", err)
 	}
@@ -560,8 +600,14 @@ func (s *Service) Commit(ctx context.Context, id, policy string) (Record, error)
 		return record, operationError("Commit", err)
 	}
 
-	if err := s.repository.SaveAutomationJob(ctx, &record); err != nil {
-		return record, operationError("Commit", err)
+	if record.Job.ImportJobID != id {
+		if err := s.repository.SaveAutomationJob(ctx, &record); err != nil {
+			return record, operationError("Commit", err)
+		}
+	}
+
+	if record.Job.ImportJobID != "" {
+		return s.Get(ctx, id)
 	}
 
 	return record, nil
@@ -573,13 +619,13 @@ func (s *Service) Cancel(ctx context.Context, id string) (Record, error) {
 	defer s.mu.Unlock()
 
 	for {
-		record, err := s.repository.AutomationJob(ctx, id)
+		record, err := s.Get(ctx, id)
 		if err != nil {
 			return record, operationError("Cancel", err)
 		}
 
-		if record.Job.ImportJobID != "" {
-			if _, err := s.imports.Cancel(ctx, record.Job.ImportJobID); err != nil {
+		if importID := record.importID(); importID != "" {
+			if _, err := s.imports.Cancel(ctx, importID); err != nil {
 				return record, operationError("Cancel", err)
 			}
 
@@ -645,17 +691,26 @@ func (s *Service) Resume(ctx context.Context, id string, revision uint64) (Recor
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	record, err := s.repository.AutomationJob(ctx, id)
+	record, err := s.Get(ctx, id)
 	if err != nil {
 		return record, operationError("Resume", err)
 	}
 
-	if record.Job.Revision != revision {
-		return record, &RevisionConflict{Expected: revision, Current: record.Job.Revision}
+	if record.Job.Revision != revision && (!record.DirectImport || revision != 0) {
+		return record, &jobruntime.RevisionConflict{Expected: revision, Current: record.Job.Revision}
 	}
 
-	if record.Job.ImportJobID != "" {
-		if _, err = s.imports.Resume(ctx, record.Job.ImportJobID); err != nil {
+	if importID := record.importID(); importID != "" {
+		expected := record.importRevision
+		if revision == 0 {
+			expected = 0
+		}
+
+		if _, err = s.imports.ResumeAtRevision(ctx, importID, expected); err != nil {
+			if conflict, ok := errors.AsType[*jobruntime.RevisionConflict](err); ok {
+				return record, &jobruntime.RevisionConflict{Expected: revision, Current: record.Job.Revision - record.importRevision + conflict.Current}
+			}
+
 			return record, operationError("Resume", err)
 		}
 
@@ -693,6 +748,36 @@ func (s *Service) Resume(ctx context.Context, id string, revision uint64) (Recor
 }
 
 // Results reads an authorized bounded page without loading other recipe snapshots.
-func (s *Service) Results(ctx context.Context, id string, offset, limit int) ([]Result, error) {
-	return s.repository.AutomationResults(ctx, id, offset, limit)
+func (s *Service) Results(ctx context.Context, id string, offset, limit int) ([]Result, int, error) {
+	record, err := s.lookup(ctx, id)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	if importID := record.importID(); importID != "" {
+		items, total, err := s.imports.Items(ctx, importID, importjob.ItemListOptions{Offset: offset, Limit: limit})
+		if err != nil {
+			return nil, 0, operationError("Results", err)
+		}
+
+		results := make([]Result, 0, len(items))
+		for _, item := range items {
+			result := Result{ID: item.SourceItemID, Revision: item.Revision, Status: string(item.State), Import: &item}
+			if item.State == importjob.ItemImported {
+				result.Status = "succeeded"
+			}
+
+			if item.State == importjob.ItemFailed {
+				result.Code = "import-item-failed"
+			}
+
+			results = append(results, result)
+		}
+
+		return results, total, nil
+	}
+
+	results, err := s.repository.AutomationResults(ctx, id, offset, limit)
+
+	return results, record.Job.Total, operationError("Results", err)
 }

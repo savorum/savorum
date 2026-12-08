@@ -14,6 +14,7 @@ Notable changes to Savorum Core. Each release publishes
 
 ### Changed
 
+- Keep one job ID through automated import review and commit, advancing the job ETag as progress updates.
 - Speed up first PDF generation after a cold start.
 - Lead an empty recipe library with app imports before manual entry and URL import.
 - Refine the recipe scaling bar, cooking options, step timers, and print metadata line.

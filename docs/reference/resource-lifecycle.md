@@ -28,6 +28,15 @@ permanently**. Single-resource and bulk operations follow the same rules.
 New operations record the closest existing revision cause and describe
 themselves in import history or the audit log.
 
+## Background jobs
+
+Imports, bulk mutations, and exports share a bounded worker pool. Each workflow
+restores the initiating actor and library and applies its own recovery rules.
+An automated import keeps the same job ID through preview, review, and commit.
+The commit transaction records the selected items and the request receipt
+together. The common job ETag tracks state and item progress. Import history
+retains its detailed results after the transfer preview expires.
+
 ## Import jobs
 
 | State | Can become |

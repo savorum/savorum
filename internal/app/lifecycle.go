@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/savorum/savorum/internal/access"
+	"github.com/savorum/savorum/internal/jobruntime"
 	"github.com/savorum/savorum/internal/storage/sqlite"
 )
 
@@ -21,10 +22,18 @@ func (a *Application) Start(ctx context.Context) error {
 	}
 
 	ctx, a.cancel = context.WithCancel(access.SystemContext(ctx))
-	if a.importJobs != nil {
-		if _, err := a.importJobs.Recover(ctx); err != nil {
+
+	var runtime *jobruntime.Runtime
+	if a.automation != nil {
+		runtime = a.automation.Runtime()
+	} else if a.importJobs != nil {
+		runtime = a.importJobs.Runtime()
+	}
+
+	if runtime != nil {
+		if err := runtime.Recover(ctx); err != nil {
 			a.cancel()
-			return fmt.Errorf("recover interrupted import jobs: %w", err)
+			return fmt.Errorf("recover durable jobs: %w", err)
 		}
 	}
 
@@ -50,7 +59,7 @@ func (a *Application) Start(ctx context.Context) error {
 		})
 	}
 	if a.automation != nil {
-		start(a.automation.Run)
+		start(runtime.Run)
 	}
 
 	if a.webhooks != nil {
@@ -83,11 +92,11 @@ func (a *Application) Shutdown(ctx context.Context) error {
 		a.cancel()
 	}
 
-	a.workers.Wait()
-
 	if a.importJobs != nil {
 		a.importJobs.Close()
 	}
+
+	a.workers.Wait()
 
 	if a.exchange != nil {
 		a.exchange.Close()

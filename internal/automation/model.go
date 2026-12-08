@@ -12,6 +12,7 @@ import (
 	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/identity"
 	"github.com/savorum/savorum/internal/importjob"
+	"github.com/savorum/savorum/internal/jobruntime"
 	"github.com/savorum/savorum/internal/library"
 )
 
@@ -48,13 +49,14 @@ type BulkRequest struct {
 // Result describes one independent item. Recipe snapshots are stored separately
 // from progress checkpoints and mapped explicitly at the API boundary.
 type Result struct {
-	ID              string         `json:"id"`
-	Status          string         `json:"status"`
-	Code            string         `json:"code,omitempty"`
-	Revision        uint64         `json:"revision,omitempty"`
-	BookRevision    uint64         `json:"book_revision,omitempty"`
-	CurrentRevision uint64         `json:"current_revision,omitempty"`
-	Entry           *library.Entry `json:"-"`
+	Import          *importjob.Item `json:"-"`
+	ID              string          `json:"id"`
+	Status          string          `json:"status"`
+	Code            string          `json:"code,omitempty"`
+	Revision        uint64          `json:"revision,omitempty"`
+	BookRevision    uint64          `json:"book_revision,omitempty"`
+	CurrentRevision uint64          `json:"current_revision,omitempty"`
+	Entry           *library.Entry  `json:"-"`
 }
 
 // ImportInput admits remote URLs, held file bytes, or supported text, never a
@@ -96,15 +98,25 @@ type Job struct {
 
 // Record is private persistence, including recoverable plans and input.
 type Record struct {
-	Job        Job                     `json:"job"`
-	LibraryID  string                  `json:"library_id"`
-	Actor      identity.Principal      `json:"actor"`
-	Input      json.RawMessage         `json:"input"`
-	Targets    []Target                `json:"-"`
-	InFlightID string                  `json:"in_flight_id"`
-	Failed     int                     `json:"failed"`
-	Preview    *exchange.ImportPreview `json:"preview"`
-	Payloads   [][]byte                `json:"payloads"`
+	importRevision uint64
+	DirectImport   bool                    `json:"-"`
+	Job            Job                     `json:"job"`
+	LibraryID      string                  `json:"library_id"`
+	Actor          identity.Principal      `json:"actor"`
+	Input          json.RawMessage         `json:"input"`
+	Targets        []Target                `json:"-"`
+	InFlightID     string                  `json:"in_flight_id"`
+	Failed         int                     `json:"failed"`
+	Preview        *exchange.ImportPreview `json:"preview"`
+	Payloads       [][]byte                `json:"payloads"`
+}
+
+func (r Record) importID() string {
+	if r.DirectImport {
+		return r.Job.ID
+	}
+
+	return r.Job.ImportJobID
 }
 
 // Repository owns authorization, atomic creation/receipt, and bounded retention.
@@ -144,13 +156,10 @@ type Exchange interface {
 
 // ImportJobs owns resumable commits after the shared import plan has been accepted.
 type ImportJobs interface {
+	Items(context.Context, string, importjob.ItemListOptions) ([]importjob.Item, int, error)
+	Runtime() *jobruntime.Runtime
 	Start(context.Context, importjob.StartRequest) (importjob.Job, error)
 	Get(context.Context, string) (importjob.Job, error)
 	Cancel(context.Context, string) (importjob.Job, error)
-	Resume(context.Context, string) (importjob.Job, error)
+	ResumeAtRevision(context.Context, string, uint64) (importjob.Job, error)
 }
-
-// RevisionConflict preserves the observed job revision for explicit recovery.
-type RevisionConflict struct{ Expected, Current uint64 }
-
-func (*RevisionConflict) Error() string { return "job revision changed" }
