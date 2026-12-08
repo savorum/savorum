@@ -184,6 +184,8 @@ var assetChangeLog = []string{
 	END`,
 }
 
+func (c *capacityConnector) fenced() bool { return c.budget != nil || c.headroom }
+
 func (c *capacityConnector) Driver() driver.Driver { return c.base }
 func (c *capacityConnector) Connect(ctx context.Context) (driver.Conn, error) {
 	raw, err := c.Driver().Open(c.dsn)
@@ -277,18 +279,35 @@ func (c *capacityConn) start(ctx context.Context) error {
 	c.release = release
 	fail := func(err error) error { c.finish(); return c.translate(err) }
 
-	c.baseline, err = c.number(held, "PRAGMA page_count")
+	if c.policy.fenced() {
+		if err := c.startFenced(ctx, held, release); err != nil {
+			return fail(err)
+		}
+	}
+
+	c.changes, err = c.number(held, "SELECT total_changes()")
 	if err != nil {
 		return fail(err)
+	}
+
+	return nil
+}
+
+func (c *capacityConn) startFenced(ctx, held context.Context, release func()) error {
+	var err error
+
+	c.baseline, err = c.number(held, "PRAGMA page_count")
+	if err != nil {
+		return err
 	}
 
 	c.pageSize, err = c.number(held, "PRAGMA page_size")
 	if err != nil {
-		return fail(err)
+		return err
 	}
 
 	if c.pageSize <= 0 || c.baseline < 0 {
-		return fail(errors.New("invalid SQLite page size"))
+		return errors.New("invalid SQLite page size")
 	}
 
 	cleanupRequested, _ := ctx.Value(cleanupKey{}).(bool)
@@ -297,7 +316,7 @@ func (c *capacityConn) start(ctx context.Context) error {
 	c.maxPages = 2147483646
 	if c.policy.budget != nil {
 		if err := c.applyDurableLimit(held, cleanupRequested); err != nil {
-			return fail(err)
+			return err
 		}
 	}
 
@@ -307,39 +326,32 @@ func (c *capacityConn) start(ctx context.Context) error {
 
 	if c.policy.budget != nil {
 		if err := c.prepareAssetLog(held); err != nil {
-			return fail(err)
+			return err
 		}
 	}
 
 	if c.policy.headroom {
 		if err := c.configureHeadroom(held, cleanupRequested, release); err != nil {
-			return fail(err)
+			return err
 		}
 	}
 
 	if c.cleanup {
 		c.freeBaseline, err = c.number(held, "PRAGMA freelist_count")
 		if err != nil {
-			return fail(err)
+			return err
 		}
 
 		if c.policy.budget != nil {
 			c.usedBaseline, err = c.number(held, "SELECT COALESCE(sum(pgsize-unused),0) FROM dbstat")
 			if err != nil {
-				return fail(err)
+				return err
 			}
 		}
 	}
 
-	if c.policy.budget != nil || c.policy.headroom {
-		if _, err = c.exec(held, "PRAGMA max_page_count="+strconv.FormatInt(c.maxPages, 10), nil); err != nil {
-			return fail(err)
-		}
-	}
-
-	c.changes, err = c.number(held, "SELECT total_changes()")
-	if err != nil {
-		return fail(err)
+	if _, err = c.exec(held, "PRAGMA max_page_count="+strconv.FormatInt(c.maxPages, 10), nil); err != nil {
+		return err
 	}
 
 	return nil
@@ -396,6 +408,10 @@ func (c *capacityConn) finish() {
 func (c *capacityConn) check(ctx context.Context) error {
 	if err := c.markChange(ctx); err != nil {
 		return err
+	}
+
+	if !c.policy.fenced() {
+		return nil
 	}
 
 	pages, err := c.number(ctx, "PRAGMA page_count")
@@ -723,7 +739,7 @@ func (c *capacityConn) ExecContext(ctx context.Context, q string, args []driver.
 		return nil, c.failure
 	}
 
-	if policyPragma(command) {
+	if c.policy.fenced() && policyPragma(command) {
 		return nil, errors.New("SQLite capacity pragmas are managed by the writer fence")
 	}
 
@@ -848,7 +864,7 @@ func (c *capacityConn) maintenanceExec(ctx context.Context, command, q string, a
 	}
 	defer c.finish()
 
-	if strings.HasPrefix(command, "VACUUM") && command != "VACUUM" {
+	if c.policy.fenced() && strings.HasPrefix(command, "VACUUM") && command != "VACUUM" {
 		return nil, errors.New("only plain VACUUM is supported by capacity admission")
 	}
 
@@ -876,7 +892,7 @@ func (c *capacityConn) QueryContext(ctx context.Context, q string, args []driver
 	}
 
 	command := controlSQL(q)
-	if policyPragma(command) {
+	if c.policy.fenced() && policyPragma(command) {
 		return nil, errors.New("SQLite capacity pragmas are managed by the writer fence")
 	}
 

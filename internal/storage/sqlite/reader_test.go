@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"testing"
 	"time"
@@ -237,5 +238,38 @@ func TestOrphanDeletionWaitsForSnapshot(t *testing.T) {
 	case <-removed:
 	default:
 		t.Fatal("orphan deletion did not run after the snapshot")
+	}
+}
+
+func TestDefaultReadersIsBounded(t *testing.T) {
+	previous := runtime.GOMAXPROCS(0)
+
+	t.Cleanup(func() { runtime.GOMAXPROCS(previous) })
+
+	for _, tc := range []struct {
+		procs int
+		want  int
+	}{
+		{1, 2},
+		{4, 4},
+		{64, maxDefaultReaders},
+	} {
+		runtime.GOMAXPROCS(tc.procs)
+
+		if got := DefaultReaders(); got != tc.want {
+			t.Fatalf("DefaultReaders() with GOMAXPROCS=%d = %d, want %d", tc.procs, got, tc.want)
+		}
+	}
+
+	runtime.GOMAXPROCS(64)
+
+	store, err := OpenStores(t.Context(), filepath.Join(t.TempDir(), "savorum.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+
+	if got := store.db.read.Stats().MaxOpenConnections; got != maxDefaultReaders {
+		t.Fatalf("reader pool MaxOpenConnections = %d, want %d", got, maxDefaultReaders)
 	}
 }

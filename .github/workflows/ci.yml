@@ -87,9 +87,10 @@ jobs:
             e2e=true
           elif [[ "$EVENT" == pull_request || "$EVENT" == merge_group ]]; then
             changed="$(git diff --name-only "$BASE" HEAD)"
-            e2e_paths='^(\.github/|go\.mod$|go\.sum$|justfile$|web/|api/|cmd/savorum/|cmd/scalecheck/|scripts/(corepack/|scale-check\.sh$)|internal/(devtools/scalefixture|administration/capacity|recovery|access|account|api|app|assets|configuration|export|exchange|federation|httpsecurity|identity|importjob|importer|library|print|recipe|render|storage|webui)/)'
-            container_paths='^(\.github/|\.dockerignore$|Dockerfile$|compose\.yaml$|scripts/((container-smoke-test|publish-container|prepare-containers|bootstrap-pnpm|fetch-ocr-models)\.sh|ocr-models\.sha256)$|cmd/savorum/(healthcheck|healthcheck_test|main)\.go$|cmd/savorum-ocr/|internal/buildinfo/)'
-            if grep -qE "$e2e_paths" <<< "$changed"; then e2e=true; fi
+            e2e_paths='^(\.github/|go\.mod$|go\.sum$|justfile$|web/|api/|scripts/(corepack/|scale-check\.sh$)|cmd/|internal/)'
+            e2e_exclude='^(cmd/(corpusrepin|openapi|printfixtures|savorum-ocr|searchgrammar|srefadapter|unitaliases|units)/|internal/devtools/(architecture|codegen|contracttest|corpuscheck|interop|srefcheckout|testfixture)/)'
+            container_paths='^(\.github/|\.dockerignore$|Dockerfile$|compose\.yaml$|scripts/((container-smoke-test|publish-container|prepare-containers|bootstrap-pnpm|fetch-ocr-models)\.sh|ocr-models\.sha256)$|cmd/savorum/(healthcheck|main)\.go$|cmd/savorum-ocr/|internal/buildinfo/)'
+            if grep -Ev "$e2e_exclude" <<< "$changed" | grep -qE "$e2e_paths"; then e2e=true; fi
             if grep -qE "$container_paths" <<< "$changed"; then container=true; fi
           fi
           echo "e2e=$e2e" >> "$GITHUB_OUTPUT"

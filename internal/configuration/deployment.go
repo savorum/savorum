@@ -207,7 +207,7 @@ func BindServeFlags(flags *pflag.FlagSet) *ServeFlags {
 
 	flags.Int64Var(&options.durableByteLimit, "durable-byte-limit", 0, "Maximum expanded native backup bytes; zero disables durable admission")
 	flags.Int64Var(&options.sqliteMemoryLimit, "sqlite-memory-limit", 0, "Process SQLite allocation budget in bytes; zero derives it from available memory")
-	flags.IntVar(&options.sqliteReaders, "sqlite-readers", 0, "Read-only SQLite connections serving reads beside the writer; zero uses the CPU count, at least 2")
+	flags.IntVar(&options.sqliteReaders, "sqlite-readers", 0, "Read-only SQLite connections serving reads beside the writer; zero uses the CPU count, clamped between 2 and 8")
 	flags.StringVar(&options.backupKeysFile, "backup-keys-file", "", "Ed25519 JWKS trusted to sign hosting backup requests (requires hosting-bootstrap-file)")
 	flags.StringVar(&options.backupIssuer, "backup-issuer", "", "issuer required in hosting backup requests")
 

@@ -13,8 +13,10 @@ import (
 	sqliteDriver "modernc.org/sqlite"
 )
 
+const maxDefaultReaders = 8
+
 // DefaultReaders is the read-only pool size when no explicit size is set.
-func DefaultReaders() int { return max(2, runtime.GOMAXPROCS(0)) }
+func DefaultReaders() int { return min(max(2, runtime.GOMAXPROCS(0)), maxDefaultReaders) }
 
 // WithReaders sets how many read-only connections serve reads alongside the
 // single writer. Zero selects DefaultReaders.

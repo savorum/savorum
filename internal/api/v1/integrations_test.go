@@ -322,6 +322,20 @@ func TestCancellingAFinishedJobKeepsItsOutcome(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	var rawJob struct {
+		Job struct {
+			CreatedAt string `json:"created_at"`
+			ExpiresAt string `json:"expires_at"`
+		} `json:"job"`
+	}
+	if err := json.Unmarshal(queued.Body.Bytes(), &rawJob); err != nil {
+		t.Fatal(err)
+	}
+
+	if strings.Contains(rawJob.Job.CreatedAt, ".") || strings.Contains(rawJob.Job.ExpiresAt, ".") {
+		t.Fatalf("job timestamps contain fractional seconds: created_at=%q expires_at=%q", rawJob.Job.CreatedAt, rawJob.Job.ExpiresAt)
+	}
+
 	job := accepted.Job
 
 	if err := jobs.ProcessPending(access.SystemContext(t.Context())); err != nil {

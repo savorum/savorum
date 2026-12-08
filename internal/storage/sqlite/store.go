@@ -171,15 +171,6 @@ func Open(ctx context.Context, path string, options ...OpenOption) (*DB, error) 
 		return nil, err
 	}
 
-	// Only the capacity fence records changes, so an unfenced writer replaces
-	// the marker up front.
-	if settings.budget == nil && !settings.headroom {
-		if _, err := store.db.ExecContext(ctx, "UPDATE change_marker SET token=lower(hex(randomblob(16)))"); err != nil {
-			_ = store.db.Close()
-			return nil, fmt.Errorf("replace change marker: %w", err)
-		}
-	}
-
 	readers, err := openReaders(ctx, database.Driver(), dsn, settings.readers)
 	if err != nil {
 		_ = store.db.Close()
@@ -192,30 +183,28 @@ func Open(ctx context.Context, path string, options ...OpenOption) (*DB, error) 
 }
 
 func (s *core) installCapacityFence(settings openOptions) error {
-	if settings.budget != nil || settings.headroom {
-		if err := s.db.raw.Close(); err != nil {
-			return operationError("install SQLite capacity fence", err)
-		}
+	if err := s.db.raw.Close(); err != nil {
+		return operationError("install SQLite capacity fence", err)
+	}
 
-		guarded := sql.OpenDB(&capacityConnector{dsn: s.dsn, path: s.path, base: s.db.raw.Driver(), budget: settings.budget, headroom: settings.headroom, reserve: settings.reserve})
-		guarded.SetMaxOpenConns(1)
-		guarded.SetMaxIdleConns(1)
+	guarded := sql.OpenDB(&capacityConnector{dsn: s.dsn, path: s.path, base: s.db.raw.Driver(), budget: settings.budget, headroom: settings.headroom, reserve: settings.reserve})
+	guarded.SetMaxOpenConns(1)
+	guarded.SetMaxIdleConns(1)
 
-		s.db = &writerDB{raw: guarded, budget: settings.budget}
-		if settings.budget != nil {
-			settings.budget.SetDatabaseUsage(func(ctx context.Context) (int64, error) {
-				var pages, size int64
-				if err := s.db.QueryRowContext(ctx, "PRAGMA page_count").Scan(&pages); err != nil {
-					return 0, operationError("read SQLite allocated bytes", err)
-				}
+	s.db = &writerDB{raw: guarded, budget: settings.budget}
+	if settings.budget != nil {
+		settings.budget.SetDatabaseUsage(func(ctx context.Context) (int64, error) {
+			var pages, size int64
+			if err := s.db.QueryRowContext(ctx, "PRAGMA page_count").Scan(&pages); err != nil {
+				return 0, operationError("read SQLite allocated bytes", err)
+			}
 
-				if err := s.db.QueryRowContext(ctx, "PRAGMA page_size").Scan(&size); err != nil {
-					return 0, operationError("read SQLite allocated bytes", err)
-				}
+			if err := s.db.QueryRowContext(ctx, "PRAGMA page_size").Scan(&size); err != nil {
+				return 0, operationError("read SQLite allocated bytes", err)
+			}
 
-				return pages * size, nil
-			})
-		}
+			return pages * size, nil
+		})
 	}
 
 	return nil

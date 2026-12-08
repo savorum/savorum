@@ -16,10 +16,12 @@ import (
 
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/app"
+	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/configuration"
 	"github.com/savorum/savorum/internal/connect"
 	"github.com/savorum/savorum/internal/devtools/contracttest"
 	"github.com/savorum/savorum/internal/identity"
+	"github.com/savorum/savorum/internal/storage/files"
 	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 	"github.com/savorum/savorum/internal/units"
 )
@@ -37,6 +39,7 @@ const (
 type accounts struct {
 	t       *testing.T
 	handler http.Handler
+	raw     http.Handler
 }
 
 func newAccounts(t *testing.T) *accounts {
@@ -81,7 +84,9 @@ func newAccountsWith(t *testing.T, adjust func(*app.Options)) *accounts {
 		t.Fatal(err)
 	}
 
-	return &accounts{t: t, handler: contracttest.Handler(t, application.Handler)}
+	closeServices(t, application)
+
+	return &accounts{t: t, handler: contracttest.Handler(t, application.Handler), raw: application.Handler}
 }
 
 // session is one signed-in browser.
@@ -470,5 +475,105 @@ func TestRemoteAccessIsConfiguredReadAndDisconnected(t *testing.T) {
 
 	if body := admin.send(http.MethodGet, "/api/v1/instance/connect", nil).Body.String(); strings.Contains(body, "acorn-apple-basil-basket") {
 		t.Fatalf("disconnected remote access is still reported: %s", body)
+	}
+}
+
+func TestPersonalTokenScopesEnforcedOnRoutes(t *testing.T) {
+	t.Parallel()
+
+	a := newAccountsWith(t, func(options *app.Options) {
+		blobs, err := files.NewAssetStore(filepath.Join(t.TempDir(), "assets"), files.DefaultMaximumAssetSize)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		store, err := sqlitetest.Open(context.Background(), filepath.Join(t.TempDir(), "assets.db"))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		t.Cleanup(func() { _ = store.Close() })
+
+		assetService, err := assets.NewService(store, blobs)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		options.Assets = assetService
+		options.AutomationDirectory = t.TempDir()
+	})
+	admin := a.signIn("admin", adminPassword)
+
+	allScopes := []string{"recipes:read", "recipes:write", "library:read", "library:write", "imports:write"}
+	tokens := make(map[string]string, len(allScopes))
+
+	for _, scope := range allScopes {
+		resp := admin.send(http.MethodPost, "/api/v1/account/tokens", map[string]any{
+			"name":        "Token " + scope,
+			"days":        30,
+			"nonexpiring": false,
+			"scopes":      []string{scope},
+			"libraries":   []string{},
+		})
+		tokens[scope] = field[string](t, resp.Body.Bytes(), "secret")
+	}
+
+	call := func(secret, method, path, body string) *httptest.ResponseRecorder {
+		t.Helper()
+
+		var reader *strings.Reader
+		if body != "" {
+			reader = strings.NewReader(body)
+		} else {
+			reader = strings.NewReader("")
+		}
+
+		req := httptest.NewRequestWithContext(t.Context(), method, publicURL+path, reader)
+		req.Host = "savorum.test"
+		req.Header.Set("Authorization", "Bearer "+secret)
+
+		if body != "" {
+			req.Header.Set("Content-Type", "application/json")
+		}
+
+		rec := httptest.NewRecorder()
+		a.raw.ServeHTTP(rec, req)
+
+		return rec
+	}
+
+	// required == "" means personal tokens are never admitted; required == "*" means any scope is admitted.
+	for _, tc := range []struct {
+		method   string
+		path     string
+		body     string
+		required string
+	}{
+		{http.MethodGet, "/api/v1/recipes", "", "recipes:read"},
+		{http.MethodPost, "/api/v1/recipes", `{}`, "recipes:write"},
+		{http.MethodGet, "/api/v1/books", "", "library:read"},
+		{http.MethodPost, "/api/v1/books", `{}`, "library:write"},
+		{http.MethodGet, "/api/v1/shopping/lists", "", "library:read"},
+		{http.MethodGet, "/api/v1/meals", "", "library:read"},
+		{http.MethodPost, "/api/v1/recipes/import-url/preview", `{"url":""}`, "imports:write"},
+		{http.MethodPost, "/api/v1/recipes/import-url", `{"url":""}`, "imports:write"},
+		{http.MethodPost, "/api/v1/recipes/import", `{}`, "imports:write"},
+		{http.MethodPost, "/api/v1/import-jobs", `{}`, "imports:write"},
+		{http.MethodGet, "/api/v1/capabilities", "", "*"},
+		{http.MethodGet, "/api/v1/account/tokens", "", ""},
+		{http.MethodGet, "/api/v1/does-not-exist", "", ""},
+	} {
+		for _, scope := range allScopes {
+			rec := call(tokens[scope], tc.method, tc.path, tc.body)
+			allowed := tc.required == "*" || (tc.required != "" && scope == tc.required)
+
+			if allowed {
+				if rec.Code == http.StatusForbidden {
+					t.Errorf("%s %s with scope %q returned 403, want admission: %s", tc.method, tc.path, scope, rec.Body.String())
+				}
+			} else if rec.Code != http.StatusForbidden {
+				t.Errorf("%s %s with scope %q returned %d, want 403: %s", tc.method, tc.path, scope, rec.Code, rec.Body.String())
+			}
+		}
 	}
 }
