@@ -23,10 +23,15 @@ in `internal/storage/sqlite/migration_checksums.txt`.
 ## Recipe document versions
 
 The recipe document is the JSON in `document_json`, with its version in
-`document_schema_version`. Savorum reads and writes version 1, modeled in
-`internal/recipecodec/v1`, which imports no domain packages.
+`document_schema_version`. Savorum reads and writes version 1. Its
+[storage model](../../internal/recipecodec/v1/model.go) owns the document's
+field order and accepts the singular `yield` on read. The
+[v1 schema](../../internal/recipecodec/v1/testdata/schema.json) pins the
+JSON shape of the nested types shared with the domain.
+Import replacement compares the encoded document with the stored bytes.
 
 Decoding rejects unknown members, so an older binary refuses a newer row
 instead of dropping what it can't read. To add a member, add a `vN` package and
-an upgrade from the previous version into the domain model. An upgrade never
+an upgrade from the previous version into the domain model. If a shared type
+changes shape, keep its v1 representation in the v1 codec. An upgrade never
 invents data the older version didn't store.

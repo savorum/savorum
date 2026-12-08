@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/savorum/savorum/internal/devtools/testfixture"
+	"github.com/savorum/savorum/internal/library"
 )
 
 func TestCookingCountsAreCountedFromCookingRecords(t *testing.T) {
@@ -100,7 +101,7 @@ func TestCookingSessionRetriesAreIdempotent(t *testing.T) {
 			t.Fatalf("retry status=%d body=%s", response.Code, response.Body.String())
 		}
 
-		var record CookingRecord
+		var record library.CookingRecord
 		if err := json.Unmarshal(response.Body.Bytes(), &record); err != nil {
 			t.Fatal(err)
 		}

@@ -48,10 +48,7 @@ func registerResolution(api huma.API, service ExchangeService) {
 		Errors:    withImportFailures(400), MaxBodyBytes: 1 << 20,
 	}, func(ctx context.Context, input *previewRequest[MeasurementResolutionPlanInput]) (*bodyEnvelope[MeasurementResolutionPlanResponse], error) {
 		plan, err := service.CreateMeasurementResolutionPlan(ctx, input.PreviewID, exchange.MeasurementResolutionPlanRequest{
-			GroupIDs: input.Body.ResolutionGroupIDs,
-			Interpretation: exchange.MeasurementResolutionInterpretation{
-				Kind: input.Body.Interpretation.Kind, UnitID: input.Body.Interpretation.UnitID, Convention: input.Body.Interpretation.Convention,
-			},
+			GroupIDs: input.Body.ResolutionGroupIDs, Interpretation: input.Body.Interpretation,
 			ExcludedOccurrenceIDs: input.Body.ExcludedOccurrenceIDs, ExcludedItemIDs: input.Body.ExcludedItemIDs,
 			ExpectedRevision: input.Body.ExpectedPreviewRevision,
 		})
@@ -91,26 +88,6 @@ func registerResolution(api huma.API, service ExchangeService) {
 	})
 }
 
-// AssumedMeasurementConvention records a convention inferred from the source domain.
-type AssumedMeasurementConvention struct {
-	Convention string `json:"convention" enum:"us,au,imperial,metric"`
-	Label      string `json:"label"`
-	Host       string `json:"host"`
-	PlanID     string `json:"plan_id"`
-	Revertible bool   `json:"revertible"`
-}
-
-// MeasurementResolutionProfile describes a measurement convention in an import.
-type MeasurementResolutionProfile struct {
-	ID    string `json:"id"`
-	Label string `json:"label"`
-	// Selects is the exact identities this convention chooses, and Unanswered
-	// the measure families it does not answer for.
-	Selects             []string `json:"selects"`
-	Unanswered          []string `json:"unanswered"`
-	UnitRegistryVersion string   `json:"unit_registry_version"`
-}
-
 // MeasurementResolutionChoice is one selectable interpretation of a measurement.
 type MeasurementResolutionChoice struct {
 	UnitID     string `json:"unit_id"`
@@ -123,13 +100,6 @@ type MeasurementResolutionChoice struct {
 	Magnitude string `json:"magnitude,omitempty"`
 }
 
-// MeasurementResolutionSubgroup groups related measurement-resolution choices.
-type MeasurementResolutionSubgroup struct {
-	SourceText  string `json:"source_text"`
-	Occurrences int    `json:"occurrences" minimum:"1"`
-	Recipes     int    `json:"recipes" minimum:"1"`
-}
-
 // MeasurementResolutionExample provides an authored example for a resolution.
 type MeasurementResolutionExample struct {
 	RecipeTitle string `json:"recipe_title"`
@@ -140,17 +110,17 @@ type MeasurementResolutionExample struct {
 
 // MeasurementResolutionGroup contains related unresolved measurements.
 type MeasurementResolutionGroup struct {
-	ID               string                          `json:"id"`
-	Kind             string                          `json:"kind" enum:"unit_alias"`
-	AuthoredForm     string                          `json:"authored_form"`
-	Occurrences      int                             `json:"occurrences" minimum:"1"`
-	Ingredients      int                             `json:"ingredients" minimum:"0"`
-	Recipes          int                             `json:"recipes" minimum:"1"`
-	SourceLabel      string                          `json:"source_label,omitempty"`
-	CandidateUnitIDs []string                        `json:"candidate_unit_ids"`
-	Choices          []MeasurementResolutionChoice   `json:"choices"`
-	Subgroups        []MeasurementResolutionSubgroup `json:"subgroups"`
-	Examples         []MeasurementResolutionExample  `json:"examples"`
+	ID               string                                   `json:"id"`
+	Kind             string                                   `json:"kind" enum:"unit_alias"`
+	AuthoredForm     string                                   `json:"authored_form"`
+	Occurrences      int                                      `json:"occurrences" minimum:"1"`
+	Ingredients      int                                      `json:"ingredients" minimum:"0"`
+	Recipes          int                                      `json:"recipes" minimum:"1"`
+	SourceLabel      string                                   `json:"source_label,omitempty"`
+	CandidateUnitIDs []string                                 `json:"candidate_unit_ids"`
+	Choices          []MeasurementResolutionChoice            `json:"choices"`
+	Subgroups        []exchange.MeasurementResolutionSubgroup `json:"subgroups"`
+	Examples         []MeasurementResolutionExample           `json:"examples"`
 }
 
 // MeasurementResolutionDecision is one question about one measure within one
@@ -191,20 +161,13 @@ type MeasurementResolutionGroupDetail struct {
 	Occurrences []MeasurementResolutionOccurrence `json:"occurrences"`
 }
 
-// MeasurementResolutionInterpretationInput supplies a chosen unit interpretation.
-type MeasurementResolutionInterpretationInput struct {
-	Kind       string `json:"kind" enum:"canonical-unit,convention,keep-written"`
-	UnitID     string `json:"unit_id,omitempty"`
-	Convention string `json:"convention,omitempty" enum:"us,au,imperial,metric"`
-}
-
-// MeasurementResolutionPlanInput supplies choices for a resolution plan.
+// MeasurementResolutionPlanInput selects an interpretation for a preview revision.
 type MeasurementResolutionPlanInput struct {
-	ResolutionGroupIDs      []string                                 `json:"resolution_group_ids,omitempty"`
-	Interpretation          MeasurementResolutionInterpretationInput `json:"interpretation"`
-	ExcludedOccurrenceIDs   []string                                 `json:"excluded_occurrence_ids,omitempty"`
-	ExcludedItemIDs         []string                                 `json:"excluded_item_ids,omitempty"`
-	ExpectedPreviewRevision uint64                                   `json:"expected_preview_revision" minimum:"1"`
+	ResolutionGroupIDs      []string                                     `json:"resolution_group_ids,omitempty"`
+	Interpretation          exchange.MeasurementResolutionInterpretation `json:"interpretation"`
+	ExcludedOccurrenceIDs   []string                                     `json:"excluded_occurrence_ids,omitempty"`
+	ExcludedItemIDs         []string                                     `json:"excluded_item_ids,omitempty"`
+	ExpectedPreviewRevision uint64                                       `json:"expected_preview_revision" minimum:"1"`
 }
 
 // MeasurementResolutionPlanApplyInput identifies a plan revision to apply.
@@ -243,22 +206,15 @@ func measurementResolutionGroup(group exchange.MeasurementResolutionGroup) Measu
 		Ingredients: group.Ingredients, Recipes: group.Recipes, SourceLabel: group.SourceLabel,
 		CandidateUnitIDs: append(make([]string, 0, len(group.CandidateUnitIDs)), group.CandidateUnitIDs...),
 		Choices:          mapItems(group.Choices, measurementResolutionChoice),
-		Subgroups:        make([]MeasurementResolutionSubgroup, 0, len(group.Subgroups)),
+		Subgroups:        listItems(group.Subgroups),
 		Examples:         mapItems(group.Examples, measurementResolutionExample),
-	}
-
-	for _, subgroup := range group.Subgroups {
-		result.Subgroups = append(result.Subgroups, MeasurementResolutionSubgroup{SourceText: subgroup.SourceText, Occurrences: subgroup.Occurrences, Recipes: subgroup.Recipes})
 	}
 
 	return result
 }
 
 func measurementResolutionChoice(choice exchange.MeasurementResolutionChoice) MeasurementResolutionChoice {
-	return MeasurementResolutionChoice{
-		UnitID: choice.UnitID, Label: choice.Label, Convention: choice.Convention,
-		ConventionLabel: choice.ConventionLabel, Magnitude: choice.Magnitude,
-	}
+	return MeasurementResolutionChoice(choice)
 }
 
 func measurementResolutionDecision(decision exchange.MeasurementResolutionDecision) MeasurementResolutionDecision {
@@ -276,7 +232,7 @@ func measurementResolutionDecision(decision exchange.MeasurementResolutionDecisi
 }
 
 func measurementResolutionExample(example exchange.MeasurementResolutionExample) MeasurementResolutionExample {
-	return MeasurementResolutionExample{RecipeTitle: example.RecipeTitle, SourceText: example.SourceText, Before: example.Before, After: example.After}
+	return MeasurementResolutionExample(example)
 }
 
 func measurementResolutionOccurrence(occurrence exchange.MeasurementResolutionOccurrence) MeasurementResolutionOccurrence {

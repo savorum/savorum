@@ -4,32 +4,21 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"time"
-
-	"github.com/savorum/savorum/internal/routecatalog"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/savorum/savorum/internal/library"
-)
 
-// CookingRecord is one remembered occasion on which a recipe was cooked.
-type CookingRecord struct {
-	CookedTime string    `json:"cooked_time,omitempty"`
-	ID         string    `json:"id"`
-	SessionID  *string   `json:"session_id,omitempty"`
-	CookedOn   string    `json:"cooked_on" format:"date"`
-	Note       string    `json:"note,omitempty" maxLength:"10000"`
-	Scale      *string   `json:"scale,omitempty" pattern:"^([1-9][0-9]*|[1-9][0-9]*/[1-9][0-9]*)$" maxLength:"128" doc:"Batch actually made, as a factor of the recipe as written"`
-	CreatedAt  time.Time `json:"created_at"`
-}
+	"github.com/savorum/savorum/internal/library"
+	"github.com/savorum/savorum/internal/recipe"
+	"github.com/savorum/savorum/internal/routecatalog"
+)
 
 // CookingInput supplies a recorded cooking event.
 type CookingInput struct {
-	CookedTime string  `json:"cooked_time,omitempty" pattern:"^([01][0-9]|2[0-3]):[0-5][0-9]$" doc:"Optional local clock time; omitted for day-only history"`
-	CookedOn   string  `json:"cooked_on,omitempty" format:"date" doc:"Defaults to today"`
-	Note       string  `json:"note,omitempty" maxLength:"10000"`
-	Scale      *string `json:"scale,omitempty" pattern:"^([1-9][0-9]*|[1-9][0-9]*/[1-9][0-9]*)$" maxLength:"128"`
-	SessionID  *string `json:"session_id,omitempty" pattern:"^[A-Za-z0-9._:-]{1,128}$" maxLength:"128" doc:"Cooking session key used to make retries idempotent"`
+	CookedTime string           `json:"cooked_time,omitempty" pattern:"^([01][0-9]|2[0-3]):[0-5][0-9]$" doc:"Optional local clock time; omitted for day-only history"`
+	CookedOn   string           `json:"cooked_on,omitempty" format:"date" doc:"Defaults to today"`
+	Note       string           `json:"note,omitempty" maxLength:"10000"`
+	Scale      *recipe.Rational `json:"scale,omitempty" pattern:"^([1-9][0-9]*|[1-9][0-9]*/[1-9][0-9]*)$" maxLength:"128"`
+	SessionID  *string          `json:"session_id,omitempty" pattern:"^[A-Za-z0-9._:-]{1,128}$" maxLength:"128" doc:"Cooking session key used to make retries idempotent"`
 }
 
 // CookingHistory reports actual records plus any provenance-bearing imported
@@ -39,7 +28,7 @@ type CookingHistory struct {
 	TimesCooked       uint64                              `json:"times_cooked" minimum:"0"`
 	ImportedBaselines []library.ImportedCookCountBaseline `json:"imported_baselines,omitempty"`
 	LastCooked        *string                             `json:"last_cooked,omitempty" format:"date"`
-	Items             []CookingRecord                     `json:"items"`
+	Items             []library.CookingRecord             `json:"items"`
 }
 
 type listCookingsInput struct {
@@ -60,10 +49,6 @@ type replaceCookingInput struct {
 	CookingID string `path:"cooking_id"`
 	Body      CookingInput
 }
-type cookingOutput struct {
-	Location string `header:"Location"`
-	Body     CookingRecord
-}
 
 // Cookings carry no revision ETag; entries are added, replaced, or deleted individually.
 func registerCookings(api huma.API, service OrganizationService) {
@@ -75,7 +60,7 @@ func registerCookings(api huma.API, service OrganizationService) {
 
 		return &bodyEnvelope[CookingHistory]{Body: fromCookingHistory(history)}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "create-recipe-cooking", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite, viewerWrite()), Method: http.MethodPost, Path: "/api/v1/recipes/{id}/cookings", Summary: "Record a cooking", Tags: []string{"Cooking history"}, DefaultStatus: 201, Errors: []int{404, 409, 422}}, func(ctx context.Context, input *recordCookingInput) (*cookingOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "create-recipe-cooking", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite, viewerWrite()), Method: http.MethodPost, Path: "/api/v1/recipes/{id}/cookings", Summary: "Record a cooking", Tags: []string{"Cooking history"}, DefaultStatus: 201, Errors: []int{404, 409, 422}}, func(ctx context.Context, input *recordCookingInput) (*createdOutput[library.CookingRecord], error) {
 		record, err := retryCreate(ctx, api, "create-recipe-cooking", input, func(work context.Context) (library.CookingRecord, error) {
 			return service.RecordCooking(work, input.ID, toCooking(input.Body))
 		}, func(work context.Context, id string) (library.CookingRecord, error) {
@@ -94,15 +79,15 @@ func registerCookings(api huma.API, service OrganizationService) {
 			return nil, mapCookingError(err, "recipe")
 		}
 
-		return &cookingOutput{Location: "/api/v1/recipes/" + input.ID + "/cookings/" + record.ID, Body: fromCooking(record)}, nil
+		return &createdOutput[library.CookingRecord]{Location: "/api/v1/recipes/" + input.ID + "/cookings/" + record.ID, Body: record}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "replace-recipe-cooking", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite, viewerWrite()), Method: http.MethodPut, Path: "/api/v1/recipes/{id}/cookings/{cooking_id}", Summary: "Replace a cooking", Tags: []string{"Cooking history"}, Errors: []int{404, 422}}, func(ctx context.Context, input *replaceCookingInput) (*cookingOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "replace-recipe-cooking", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite, viewerWrite()), Method: http.MethodPut, Path: "/api/v1/recipes/{id}/cookings/{cooking_id}", Summary: "Replace a cooking", Tags: []string{"Cooking history"}, Errors: []int{404, 422}}, func(ctx context.Context, input *replaceCookingInput) (*createdOutput[library.CookingRecord], error) {
 		record, err := service.ReplaceCooking(ctx, input.ID, input.CookingID, toCooking(input.Body))
 		if err != nil {
 			return nil, mapCookingError(err, "cooking")
 		}
 
-		return &cookingOutput{Location: "/api/v1/recipes/" + input.ID + "/cookings/" + record.ID, Body: fromCooking(record)}, nil
+		return &createdOutput[library.CookingRecord]{Location: "/api/v1/recipes/" + input.ID + "/cookings/" + record.ID, Body: record}, nil
 	})
 	huma.Register(api, huma.Operation{OperationID: "delete-recipe-cooking", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite, viewerWrite()), Method: http.MethodDelete, Path: "/api/v1/recipes/{id}/cookings/{cooking_id}", Summary: "Delete a cooking", Tags: []string{"Cooking history"}, DefaultStatus: 204, Errors: []int{404}}, func(ctx context.Context, input *cookingPathInput) (*noContentOutput, error) {
 		if err := service.DeleteCooking(ctx, input.ID, input.CookingID); err != nil {
@@ -126,22 +111,14 @@ func mapCookingError(err error, entity string) error {
 }
 
 func toCooking(v CookingInput) library.CookingRecord {
-	return library.CookingRecord{CookedOn: library.Date(v.CookedOn), CookedTime: v.CookedTime, Note: v.Note, Scale: toDomainRational(v.Scale), SessionID: v.SessionID}
-}
-
-func fromCooking(v library.CookingRecord) CookingRecord {
-	return CookingRecord{ID: v.ID, SessionID: v.SessionID, CookedOn: v.CookedOn.String(), CookedTime: v.CookedTime, Note: v.Note, Scale: fromDomainRational(v.Scale), CreatedAt: v.CreatedAt}
+	return library.CookingRecord{CookedOn: library.Date(v.CookedOn), CookedTime: v.CookedTime, Note: v.Note, Scale: v.Scale, SessionID: v.SessionID}
 }
 
 func fromCookingHistory(v library.CookingHistory) CookingHistory {
-	result := CookingHistory{LibraryEntryID: string(v.EntryID), TimesCooked: v.TimesCooked, ImportedBaselines: v.ImportedBaselines, Items: []CookingRecord{}}
+	result := CookingHistory{LibraryEntryID: string(v.EntryID), TimesCooked: v.TimesCooked, ImportedBaselines: v.ImportedBaselines, Items: listItems(v.Records)}
 	if v.LastCooked != nil {
 		value := v.LastCooked.String()
 		result.LastCooked = &value
-	}
-
-	for _, record := range v.Records {
-		result.Items = append(result.Items, fromCooking(record))
 	}
 
 	return result

@@ -125,9 +125,7 @@ func describeRetry(api huma.API) {
 
 func creationOperation(operation string, input any) string {
 	switch value := input.(type) {
-	case *copyMealInput:
-		return operation + ":" + value.ID
-	case *instantiateSavedMealInput:
+	case *placeMealInput:
 		return operation + ":" + value.ID
 	case *createTranslationInput:
 		return operation + ":" + value.ID

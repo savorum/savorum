@@ -49,13 +49,9 @@ func Encode(book library.Book) ([]byte, int, error) {
 		ISBN:            book.ISBN,
 		Publisher:       book.Publisher,
 		PublicationDate: book.PublicationDate,
-		Sections:        make([]codecV1.Section, len(book.Sections)),
+		Sections:        append([]library.BookSection{}, book.Sections...),
 		Entries:         make([]codecV1.Entry, len(book.Entries)),
 	}
-	for index, section := range book.Sections {
-		document.Sections[index] = codecV1.Section{ID: section.ID, Title: section.Title, Position: section.Position}
-	}
-
 	for index, entry := range book.Entries {
 		document.Entries[index] = codecV1.Entry{
 			ID: entry.ID, SectionID: entry.SectionID, EntryID: string(entry.EntryID),
@@ -104,13 +100,9 @@ func toDomainV1(document codecV1.Document) library.Book {
 		ISBN:            document.ISBN,
 		Publisher:       document.Publisher,
 		PublicationDate: document.PublicationDate,
-		Sections:        make([]library.BookSection, len(document.Sections)),
+		Sections:        append([]library.BookSection{}, document.Sections...),
 		Entries:         make([]library.BookEntry, len(document.Entries)),
 	}
-	for index, section := range document.Sections {
-		book.Sections[index] = library.BookSection{ID: section.ID, Title: section.Title, Position: section.Position}
-	}
-
 	for index, entry := range document.Entries {
 		book.Entries[index] = library.BookEntry{
 			ID: entry.ID, SectionID: entry.SectionID, EntryID: library.EntryID(entry.EntryID),

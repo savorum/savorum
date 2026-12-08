@@ -49,16 +49,16 @@ type Tag struct {
 // dates are derived from CookingRecord and reported by CookingHistory instead.
 type UserState struct {
 	Favorite     bool   `json:"favorite"`
-	Rating       *uint8 `json:"rating,omitempty"`
-	PersonalNote string `json:"personal_note,omitempty"`
+	Rating       *uint8 `json:"rating,omitempty" minimum:"1" maximum:"5"`
+	PersonalNote string `json:"personal_note,omitempty" maxLength:"1000000"`
 	// PreferredYield is the amount this reader normally makes, expressed in the
 	// recipe's own yield. Storing the wanted yield rather than a factor means a
 	// correction to the recipe's yield still produces the amount they wanted.
-	PreferredYield *recipe.Rational `json:"preferred_yield,omitempty"`
+	PreferredYield *recipe.Rational `json:"preferred_yield,omitempty" pattern:"^([1-9][0-9]*|[1-9][0-9]*/[1-9][0-9]*)$" maxLength:"128" doc:"Preferred yield as an exact amount of the recipe's own yield"`
 	// PreferredScale is the fallback for a recipe whose yield cannot be read as
 	// a number. At most one of the two is set.
-	PreferredScale          *recipe.Rational `json:"preferred_scale,omitempty"`
-	PreferredYieldAssertion *int             `json:"preferred_yield_assertion,omitempty"`
+	PreferredScale          *recipe.Rational `json:"preferred_scale,omitempty" pattern:"^([1-9][0-9]*|[1-9][0-9]*/[1-9][0-9]*)$" maxLength:"128" doc:"Preferred batch as an exact factor, for a yield that is not a number"`
+	PreferredYieldAssertion *int             `json:"preferred_yield_assertion,omitempty" minimum:"0" maximum:"99" doc:"Position in the recipe's yields of the yield this reader shows first and scales by. It does not reorder the recipe's yields."`
 }
 
 // Date is a calendar date in YYYY-MM-DD form. A cooking is remembered by the
@@ -91,12 +91,12 @@ type CookingRecord struct {
 	// SessionID makes finishing the same active cooking session idempotent.
 	// It is absent for records created outside cooking mode.
 	SessionID  *string `json:"session_id,omitempty"`
-	CookedOn   Date    `json:"cooked_on"`
+	CookedOn   Date    `json:"cooked_on" format:"date"`
 	CookedTime string  `json:"cooked_time,omitempty"`
-	Note       string  `json:"note,omitempty"`
+	Note       string  `json:"note,omitempty" maxLength:"10000"`
 	// Scale is the batch actually made, as a factor of the recipe as written.
 	// It is absent when the recipe was made as written.
-	Scale     *recipe.Rational `json:"scale,omitempty"`
+	Scale     *recipe.Rational `json:"scale,omitempty" pattern:"^([1-9][0-9]*|[1-9][0-9]*/[1-9][0-9]*)$" maxLength:"128" doc:"Batch actually made, as a factor of the recipe as written"`
 	CreatedAt time.Time        `json:"created_at"`
 }
 
@@ -165,9 +165,9 @@ type RecipeSource struct {
 // revision it expects, so curating a recipe never half-succeeds and never
 // silently overwrites a book that changed in the meantime.
 type BookMembershipChange struct {
-	BookID   string `json:"book_id"`
-	Revision uint64 `json:"revision"`
-	Member   bool   `json:"member"`
+	BookID   string `json:"book_id" minLength:"1"`
+	Revision uint64 `json:"revision" minimum:"1" doc:"Book revision this change expects"`
+	Member   bool   `json:"member" doc:"True to place the recipe in the book, false to take it out"`
 	// EntryID is the book entry identifier used when membership is added. The
 	// service generates it so identifier policy stays out of persistence.
 	EntryID string `json:"-"`
@@ -234,26 +234,26 @@ type BookSelectionSummary struct {
 // BookListItem is the bounded collection representation. Complete ordered
 // sections and entries belong only to the individual book resource.
 type BookListItem struct {
-	ID             string
-	Kind           BookKind
-	Title          string
-	CoverAssetID   string
-	PreviewAssetID string
-	PreviewEntryID string
-	Author         string
-	EntryCount     int
-	ContainsEntry  bool
-	Revision       uint64
-	UpdatedAt      time.Time
-	DeletedAt      *time.Time
+	ID             string     `json:"id"`
+	Kind           BookKind   `json:"kind" enum:"personal,publication"`
+	Title          string     `json:"title"`
+	CoverAssetID   string     `json:"cover_asset_id,omitempty"`
+	PreviewAssetID string     `json:"preview_asset_id,omitempty" doc:"A recipe photograph for a book without a cover"`
+	PreviewEntryID string     `json:"preview_entry_id,omitempty" doc:"The accessible recipe that scopes the preview photograph"`
+	Author         string     `json:"author,omitempty"`
+	EntryCount     int        `json:"entry_count" minimum:"0"`
+	ContainsEntry  bool       `json:"contains_entry,omitempty"`
+	Revision       uint64     `json:"revision" minimum:"1"`
+	UpdatedAt      time.Time  `json:"updated_at"`
+	DeletedAt      *time.Time `json:"deleted_at,omitempty"`
 }
 
 // BookListOptions selects a page of active or trashed books and optional membership annotations.
 type BookListOptions struct {
-	Limit   int
-	Offset  int
-	EntryID EntryID
-	State   State
+	Limit   int     `query:"limit" default:"50" minimum:"1" maximum:"200" doc:"Maximum number of books to return"`
+	Offset  int     `query:"offset" default:"0" minimum:"0" doc:"Number of books to skip"`
+	EntryID EntryID `query:"entry_id" doc:"Report whether each book contains this library recipe entry"`
+	State   State   `query:"state" default:"active" enum:"active,trash" doc:"Book lifecycle state to list"`
 }
 
 // BookRevision contains an immutable book snapshot and the cause of its creation.
@@ -269,14 +269,14 @@ type BookRevision struct {
 
 // BookRevisionSummary identifies a historical book state without loading its contents.
 type BookRevisionSummary struct {
-	ActorID        string
-	ActorName      string
-	BookID         string
-	Revision       uint64
-	State          State
-	Cause          RevisionCause
-	SourceRevision *uint64
-	CreatedAt      time.Time
+	ActorID        string        `json:"actor_id,omitempty"`
+	ActorName      string        `json:"actor_name,omitempty"`
+	BookID         string        `json:"book_id"`
+	Revision       uint64        `json:"revision" minimum:"1"`
+	State          State         `json:"state" enum:"active,trash"`
+	Cause          RevisionCause `json:"cause" enum:"api,manual_edit,restore,trash,recipe_lifecycle"`
+	SourceRevision *uint64       `json:"source_revision,omitempty" minimum:"1"`
+	CreatedAt      time.Time     `json:"created_at"`
 }
 
 // BookSection names and orders a group within a book.
@@ -299,7 +299,7 @@ type BookEntry struct {
 // BookSourceRecipe is derived from recipe provenance. It is not manual book
 // membership and therefore has no book position or entry note.
 type BookSourceRecipe struct {
-	EntryID       EntryID `json:"library_entry_id"`
+	EntryID       EntryID `json:"library_entry_id" doc:"Identifier of the sourced entry in the local Savorum library"`
 	Title         string  `json:"title"`
 	PageStart     *uint64 `json:"page_start,omitempty"`
 	PageEnd       *uint64 `json:"page_end,omitempty"`
@@ -311,7 +311,7 @@ type SavedView struct {
 	ID        string    `json:"id"`
 	Title     string    `json:"title"`
 	Query     string    `json:"query"`
-	Sort      ListSort  `json:"sort,omitempty"`
+	Sort      ListSort  `json:"sort,omitempty" enum:"relevance,updated-desc,title-asc,rating-desc,total-time-asc,cooked-desc,created-desc,cooked-asc,active-time-asc,times-cooked-desc,random"`
 	Revision  uint64    `json:"revision"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`

@@ -57,15 +57,15 @@ const (
 
 // ImportPolicy holds mutable, non-secret instance-level import capabilities.
 type ImportPolicy struct {
-	AllowExternalFetch bool
-	AllowFileUploads   bool
+	AllowExternalFetch bool `json:"allow_external_fetch"`
+	AllowFileUploads   bool `json:"allow_file_uploads"`
 }
 
 // PrintDefaults are instance fallbacks, not personal choices. Browser- or
 // account-level preferences take precedence without rewriting this record.
 type PrintDefaults struct {
-	PageSize PageSize
-	Image    ImageMode
+	PageSize PageSize  `json:"page_size" enum:"automatic,letter,a4"`
+	Image    ImageMode `json:"image" enum:"automatic,include,omit"`
 }
 
 // InstanceSettings is the complete ordinary persisted configuration record.

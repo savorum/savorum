@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/savorum/savorum/internal/devtools/testfixture"
+	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
 )
 
@@ -188,13 +189,13 @@ func TestOrganizationBooksProvenanceAndSavedViewsEndToEnd(t *testing.T) {
 	}
 
 	var sourced struct {
-		Items []BookSourceRecipe `json:"items"`
+		Items []library.BookSourceRecipe `json:"items"`
 	}
 	if err := json.Unmarshal(sourcesRead.Body.Bytes(), &sourced); err != nil {
 		t.Fatal(err)
 	}
 
-	if len(sourced.Items) != 1 || sourced.Items[0].LibraryEntryID != created.ID || sourced.Items[0].PageStart == nil || *sourced.Items[0].PageStart != 312 {
+	if len(sourced.Items) != 1 || string(sourced.Items[0].EntryID) != created.ID || sourced.Items[0].PageStart == nil || *sourced.Items[0].PageStart != 312 {
 		t.Fatalf("publication provenance not exposed by its collection: %s", sourcesRead.Body.String())
 	}
 
@@ -208,7 +209,7 @@ func TestOrganizationBooksProvenanceAndSavedViewsEndToEnd(t *testing.T) {
 		t.Fatalf("create saved view status=%d body=%s", viewResponse.Code, viewResponse.Body.String())
 	}
 
-	var view SavedView
+	var view library.SavedView
 	if err := json.Unmarshal(viewResponse.Body.Bytes(), &view); err != nil {
 		t.Fatal(err)
 	}
@@ -503,7 +504,7 @@ func TestRecipeListSortsAndSavedViewExecution(t *testing.T) {
 			t.Fatalf("create %s view status=%d body=%s", sort, response.Code, response.Body.String())
 		}
 
-		var view SavedView
+		var view library.SavedView
 		if err := json.Unmarshal(response.Body.Bytes(), &view); err != nil {
 			t.Fatal(err)
 		}
@@ -520,7 +521,7 @@ func TestSavedViewListReplaceAndDeleteLifecycle(t *testing.T) {
 	t.Parallel()
 	handler, _, _ := testAPI(t)
 
-	create := func(title, query, sort string) SavedView {
+	create := func(title, query, sort string) library.SavedView {
 		t.Helper()
 
 		body, err := json.Marshal(map[string]any{"title": title, "query": query, "sort": sort})
@@ -533,12 +534,12 @@ func TestSavedViewListReplaceAndDeleteLifecycle(t *testing.T) {
 			t.Fatalf("create %q view status=%d ETag=%q body=%s", title, response.Code, response.Header().Get("ETag"), response.Body.String())
 		}
 
-		var view SavedView
+		var view library.SavedView
 		if err := json.Unmarshal(response.Body.Bytes(), &view); err != nil {
 			t.Fatal(err)
 		}
 
-		if view.Title != title || view.Query != query || view.Sort != sort || view.Revision != 1 || view.ID == "" {
+		if view.Title != title || view.Query != query || string(view.Sort) != sort || view.Revision != 1 || view.ID == "" {
 			t.Fatalf("created view = %s", response.Body.String())
 		}
 
@@ -554,7 +555,7 @@ func TestSavedViewListReplaceAndDeleteLifecycle(t *testing.T) {
 	}
 
 	var views struct {
-		Items []SavedView `json:"items"`
+		Items []library.SavedView `json:"items"`
 	}
 	if err := json.Unmarshal(list.Body.Bytes(), &views); err != nil {
 		t.Fatal(err)
@@ -574,7 +575,7 @@ func TestSavedViewListReplaceAndDeleteLifecycle(t *testing.T) {
 		t.Fatalf("replace view status=%d ETag=%q body=%s", replaced.Code, replaced.Header().Get("ETag"), replaced.Body.String())
 	}
 
-	var updated SavedView
+	var updated library.SavedView
 	if err := json.Unmarshal(replaced.Body.Bytes(), &updated); err != nil {
 		t.Fatal(err)
 	}
@@ -592,7 +593,7 @@ func TestSavedViewListReplaceAndDeleteLifecycle(t *testing.T) {
 		t.Fatalf("read replaced view status=%d body=%s", reread.Code, reread.Body.String())
 	}
 
-	var confirmed SavedView
+	var confirmed library.SavedView
 	if err := json.Unmarshal(reread.Body.Bytes(), &confirmed); err != nil {
 		t.Fatal(err)
 	}

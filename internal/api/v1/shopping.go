@@ -39,10 +39,6 @@ type ShoppingListHeaders struct {
 	ListID string `path:"list_id" minLength:"1" maxLength:"100" pattern:"^[a-zA-Z0-9_-]+$"`
 }
 
-type shoppingListsOutput struct {
-	Body []shopping.ShoppingListSummary
-}
-
 type createShoppingListInput struct {
 	ShoppingScopeHeaders
 	IdempotencyKey string `header:"Idempotency-Key" maxLength:"200"`
@@ -50,11 +46,6 @@ type createShoppingListInput struct {
 }
 
 type shoppingOutput bodyEnvelope[shopping.ShoppingList]
-
-type createdShoppingListOutput struct {
-	Location string `header:"Location"`
-	Body     shopping.ShoppingList
-}
 
 type shoppingActivityInput struct {
 	ShoppingListHeaders
@@ -65,7 +56,7 @@ type shoppingActivityInput struct {
 type shoppingActivityOutput itemsEnvelope[shopping.ShoppingActivity]
 
 func registerShopping(api huma.API, service ShoppingService) {
-	huma.Register(api, huma.Operation{OperationID: "list-shopping-lists", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/shopping/lists", Summary: "List household shopping lists", Tags: []string{"Shopping"}}, func(ctx context.Context, input *ShoppingScopeHeaders) (*shoppingListsOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "list-shopping-lists", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/shopping/lists", Summary: "List household shopping lists", Tags: []string{"Shopping"}}, func(ctx context.Context, input *ShoppingScopeHeaders) (*bodyEnvelope[[]shopping.ShoppingListSummary], error) {
 		if err := input.validate(ctx); err != nil {
 			return nil, err
 		}
@@ -75,9 +66,9 @@ func registerShopping(api huma.API, service ShoppingService) {
 			return nil, mapShoppingError(err)
 		}
 
-		return &shoppingListsOutput{Body: lists}, nil
+		return &bodyEnvelope[[]shopping.ShoppingListSummary]{Body: lists}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "create-shopping-list", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPost, Path: "/api/v1/shopping/lists", Summary: "Create a named shopping list", Description: "The client chooses the list ID, so a retry with the same ID and name returns the same list.", Tags: []string{"Shopping"}, DefaultStatus: http.StatusCreated}, func(ctx context.Context, input *createShoppingListInput) (*createdShoppingListOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "create-shopping-list", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPost, Path: "/api/v1/shopping/lists", Summary: "Create a named shopping list", Description: "The client chooses the list ID, so a retry with the same ID and name returns the same list.", Tags: []string{"Shopping"}, DefaultStatus: http.StatusCreated}, func(ctx context.Context, input *createShoppingListInput) (*createdOutput[shopping.ShoppingList], error) {
 		if err := input.validate(ctx); err != nil {
 			return nil, err
 		}
@@ -89,7 +80,7 @@ func registerShopping(api huma.API, service ShoppingService) {
 			return nil, mapShoppingError(err)
 		}
 
-		return &createdShoppingListOutput{Location: "/api/v1/shopping/lists/" + url.PathEscape(list.ID), Body: list}, nil
+		return &createdOutput[shopping.ShoppingList]{Location: "/api/v1/shopping/lists/" + url.PathEscape(list.ID), Body: list}, nil
 	})
 	huma.Register(api, huma.Operation{OperationID: "get-groceries", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/shopping/lists/{list_id}", Summary: "Read the shared grocery list", Tags: []string{"Shopping"}}, func(ctx context.Context, input *ShoppingListHeaders) (*shoppingOutput, error) {
 		if err := input.validate(ctx); err != nil {

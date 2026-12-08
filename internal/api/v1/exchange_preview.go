@@ -101,17 +101,10 @@ func streamImportPreview(service ExchangeService) http.HandlerFunc {
 
 // ImportPreviewCommitInput supplies selections for committing an import preview.
 type ImportPreviewCommitInput struct {
-	ItemIDs             []string                       `json:"item_ids,omitempty"`
-	Resolutions         []ImportPreviewResolutionInput `json:"resolutions,omitempty"`
-	OnDuplicate         string                         `json:"on_duplicate,omitempty" enum:"reject,skip,replace"`
-	RetainSourceItemIDs []string                       `json:"retain_source_item_ids,omitempty" maxItems:"500" doc:"Uploaded preview item IDs whose original files should be retained with the imported revision"`
-}
-
-// ImportPreviewResolutionInput supplies a resolution selected during import review.
-type ImportPreviewResolutionInput struct {
-	ItemID        string `json:"item_id"`
-	Action        string `json:"action" enum:"separate,update,skip"`
-	TargetEntryID string `json:"target_entry_id,omitempty"`
+	ItemIDs             []string                     `json:"item_ids,omitempty"`
+	Resolutions         []exchange.PreviewResolution `json:"resolutions,omitempty"`
+	OnDuplicate         string                       `json:"on_duplicate,omitempty" enum:"reject,skip,replace"`
+	RetainSourceItemIDs []string                     `json:"retain_source_item_ids,omitempty" maxItems:"500" doc:"Uploaded preview item IDs whose original files should be retained with the imported revision"`
 }
 
 func streamImportPreviewImage(service ExchangeService) http.HandlerFunc {
@@ -192,13 +185,7 @@ func registerPreview(api huma.API, service ExchangeService) {
 		)
 
 		if len(input.Body.Resolutions) > 0 {
-			resolutions := make([]exchange.PreviewResolution, len(input.Body.Resolutions))
-			for index, resolution := range input.Body.Resolutions {
-				resolutions[index] = exchange.PreviewResolution{
-					ItemID: resolution.ItemID, Action: library.ImportResolutionAction(resolution.Action),
-					TargetEntryID: library.EntryID(resolution.TargetEntryID),
-				}
-			}
+			resolutions := input.Body.Resolutions
 
 			if retained, ok := service.(interface {
 				ReconcilePreviewWithOptions(context.Context, string, []exchange.PreviewResolution, exchange.PreviewCommitOptions) (exchange.ImportCommitResult, error)
@@ -386,14 +373,14 @@ type ImportPreviewItem struct {
 
 // ImportPreviewResponse is the API response for an import preview.
 type ImportPreviewResponse struct {
-	ID                  string                          `json:"id"`
-	ExpiresAt           string                          `json:"expires_at" format:"date-time"`
-	PreviewRevision     uint64                          `json:"preview_revision" minimum:"1"`
-	Items               []ImportPreviewItem             `json:"items"`
-	ResolutionDecisions []MeasurementResolutionDecision `json:"resolution_decisions"`
-	ResolutionGroups    []MeasurementResolutionGroup    `json:"resolution_groups"`
-	ResolutionProfiles  []MeasurementResolutionProfile  `json:"resolution_profiles"`
-	AssumedConvention   *AssumedMeasurementConvention   `json:"assumed_convention,omitempty"`
+	ID                  string                                  `json:"id"`
+	ExpiresAt           string                                  `json:"expires_at" format:"date-time"`
+	PreviewRevision     uint64                                  `json:"preview_revision" minimum:"1"`
+	Items               []ImportPreviewItem                     `json:"items"`
+	ResolutionDecisions []MeasurementResolutionDecision         `json:"resolution_decisions"`
+	ResolutionGroups    []MeasurementResolutionGroup            `json:"resolution_groups"`
+	ResolutionProfiles  []exchange.MeasurementConventionProfile `json:"resolution_profiles"`
+	AssumedConvention   *exchange.AssumedConvention             `json:"assumed_convention,omitempty"`
 }
 
 // ImportPreviewCommitResponse is the API response for a committed preview.
@@ -406,22 +393,10 @@ func importPreviewResponse(preview exchange.ImportPreview) ImportPreviewResponse
 	response := ImportPreviewResponse{
 		ID: preview.ID, ExpiresAt: preview.ExpiresAt.UTC().Format(time.RFC3339), PreviewRevision: preview.Revision,
 		Items:               make([]ImportPreviewItem, 0, len(preview.Items)),
-		ResolutionProfiles:  make([]MeasurementResolutionProfile, 0, len(preview.ResolutionProfiles)),
+		ResolutionProfiles:  listItems(preview.ResolutionProfiles),
+		AssumedConvention:   preview.AssumedConvention,
 		ResolutionGroups:    mapItems(preview.ResolutionGroups, measurementResolutionGroup),
 		ResolutionDecisions: mapItems(preview.ResolutionDecisions, measurementResolutionDecision),
-	}
-	if assumed := preview.AssumedConvention; assumed != nil {
-		response.AssumedConvention = &AssumedMeasurementConvention{
-			Convention: assumed.Convention, Label: assumed.Label, Host: assumed.Host,
-			PlanID: assumed.PlanID, Revertible: assumed.Revertible,
-		}
-	}
-
-	for _, profile := range preview.ResolutionProfiles {
-		response.ResolutionProfiles = append(response.ResolutionProfiles, MeasurementResolutionProfile{
-			ID: profile.ID, Label: profile.Label, Selects: profile.Selects,
-			Unanswered: profile.Unanswered, UnitRegistryVersion: profile.UnitRegistryVersion,
-		})
 	}
 
 	for _, item := range preview.Items {

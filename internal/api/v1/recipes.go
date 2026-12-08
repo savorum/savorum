@@ -9,18 +9,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/savorum/savorum/internal/routecatalog"
-
 	"github.com/danielgtaylor/huma/v2"
+
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
+	"github.com/savorum/savorum/internal/routecatalog"
 )
-
-type createRecipeOutput struct {
-	Location string       `header:"Location"`
-	ETag     string       `header:"ETag"`
-	Body     LibraryEntry `json:"body"`
-}
 
 type getRecipeInput struct {
 	ID string `path:"id" doc:"Library entry identifier"`
@@ -71,7 +65,7 @@ func registerRecipes(api huma.API, service RecipeService) {
 		DefaultStatus:   http.StatusCreated,
 		MaxBodyBytes:    16 * 1024 * 1024,
 		BodyReadTimeout: 15 * time.Second,
-	}, func(ctx context.Context, input *bodyEnvelope[RecipeDocument]) (*createRecipeOutput, error) {
+	}, func(ctx context.Context, input *bodyEnvelope[RecipeDocument]) (*locatedOutput[LibraryEntry], error) {
 		entry, err := retryCreate(ctx, api, "create-recipe", input, func(work context.Context) (library.Entry, error) { return service.Create(work, toDomain(input.Body)) }, func(work context.Context, id string) (library.Entry, error) {
 			return service.Get(work, library.EntryID(id))
 		})
@@ -79,7 +73,7 @@ func registerRecipes(api huma.API, service RecipeService) {
 			return nil, mapError(err)
 		}
 
-		return &createRecipeOutput{
+		return &locatedOutput[LibraryEntry]{
 			Location: "/api/v1/recipes/" + string(entry.ID),
 			ETag:     revisionETag(entry.Revision),
 			Body:     fromLibrary(entry),
@@ -154,14 +148,7 @@ func registerRecipes(api huma.API, service RecipeService) {
 
 		output := &listRecipeReferencesOutput{}
 
-		output.Body.Items = make([]RecipeReference, len(references))
-		for index, reference := range references {
-			output.Body.Items[index] = RecipeReference{
-				ID:       string(reference.ID),
-				Title:    reference.Title,
-				Revision: reference.Revision,
-			}
-		}
+		output.Body.Items = listItems(references)
 
 		return output, nil
 	})
@@ -177,7 +164,7 @@ type listRecipeReferencesInput struct {
 	State string `query:"state" default:"active" enum:"active,trash" doc:"Library state to list"`
 }
 
-type listRecipeReferencesOutput itemsEnvelope[RecipeReference]
+type listRecipeReferencesOutput itemsEnvelope[library.RecipeReference]
 
 func readRecipePage(ctx context.Context, service RecipeService, options library.ListOptions) (*listRecipesOutput, error) {
 	entries, total, err := service.ListPage(ctx, options)
@@ -226,23 +213,18 @@ type listRevisionsInput struct {
 
 type listRevisionsOutput struct {
 	Body struct {
-		Items  []RecipeRevisionSummary `json:"items"`
-		Limit  int                     `json:"limit"`
-		Offset int                     `json:"offset"`
+		Items  []library.RevisionSummary `json:"items"`
+		Limit  int                       `json:"limit"`
+		Offset int                       `json:"offset"`
 	}
 }
 
 type purgeRecipeOutput struct{}
 
-type emptyTrashTarget struct {
-	ID       string `json:"id" minLength:"1"`
-	Revision uint64 `json:"revision" minimum:"1"`
-}
-
 type emptyTrashInput struct {
 	Body struct {
-		Recipes []emptyTrashTarget `json:"recipes,omitempty" maxItems:"1000" doc:"Trashed recipes reviewed for permanent removal"`
-		Books   []emptyTrashTarget `json:"books,omitempty" maxItems:"1000" doc:"Trashed books reviewed for permanent removal"`
+		Recipes []library.PurgeTarget     `json:"recipes,omitempty" maxItems:"1000" doc:"Trashed recipes reviewed for permanent removal"`
+		Books   []library.BookPurgeTarget `json:"books,omitempty" maxItems:"1000" doc:"Trashed books reviewed for permanent removal"`
 	}
 }
 
@@ -355,7 +337,7 @@ func registerRecipeHistory(api huma.API, service RecipeService) {
 
 		output := &listRevisionsOutput{}
 
-		output.Body.Items = mapItems(revisions, fromRevisionSummary)
+		output.Body.Items = listItems(revisions)
 
 		output.Body.Limit = input.Limit
 		output.Body.Offset = input.Offset
@@ -439,17 +421,7 @@ func registerTrash(api huma.API, service RecipeService) {
 		Errors:        []int{http.StatusNotFound, http.StatusConflict, http.StatusPreconditionFailed, http.StatusUnprocessableEntity},
 		DefaultStatus: http.StatusNoContent,
 	}, func(ctx context.Context, input *emptyTrashInput) (*purgeRecipeOutput, error) {
-		targets := make([]library.PurgeTarget, len(input.Body.Recipes))
-		for index, target := range input.Body.Recipes {
-			targets[index] = library.PurgeTarget{ID: library.EntryID(target.ID), Revision: target.Revision}
-		}
-
-		books := make([]library.BookPurgeTarget, len(input.Body.Books))
-		for index, target := range input.Body.Books {
-			books[index] = library.BookPurgeTarget{ID: target.ID, Revision: target.Revision}
-		}
-
-		if err := service.EmptyTrash(ctx, targets, books); err != nil {
+		if err := service.EmptyTrash(ctx, input.Body.Recipes, input.Body.Books); err != nil {
 			return nil, mapTrashError(err)
 		}
 
@@ -494,7 +466,7 @@ func mapTrashError(err error) error {
 }
 
 func linkRecipeDependencies(ctx context.Context, service RecipeService, document *RecipeDocument) error {
-	entries := map[string]string{}
+	entries := map[recipe.RecipeID]string{}
 	link := func(dependency *RecipeDependency) error {
 		if dependency == nil || dependency.RecipeID == "" {
 			return nil
@@ -502,7 +474,7 @@ func linkRecipeDependencies(ctx context.Context, service RecipeService, document
 
 		entryID, seen := entries[dependency.RecipeID]
 		if !seen {
-			id, err := service.FindActiveByDocumentID(ctx, recipe.RecipeID(dependency.RecipeID))
+			id, err := service.FindActiveByDocumentID(ctx, dependency.RecipeID)
 			if err != nil && !errors.Is(err, library.ErrNotFound) {
 				return err
 			}

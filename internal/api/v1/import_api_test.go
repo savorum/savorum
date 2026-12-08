@@ -263,13 +263,13 @@ func TestImportDecidesWhatToDoAboutARecipeAlreadyHere(t *testing.T) {
 	history := request(t, handler, http.MethodGet, "/api/v1/recipes/"+created.ID+"/revisions", nil)
 
 	var page struct {
-		Items []RecipeRevisionSummary `json:"items"`
+		Items []library.RevisionSummary `json:"items"`
 	}
 	if err := json.Unmarshal(history.Body.Bytes(), &page); err != nil {
 		t.Fatal(err)
 	}
 
-	if len(page.Items) != 2 || page.Items[0].Cause != string(library.RevisionCauseImport) {
+	if len(page.Items) != 2 || page.Items[0].Cause != library.RevisionCauseImport {
 		t.Fatalf("replacement revision cause = %#v", page.Items)
 	}
 }

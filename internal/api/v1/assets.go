@@ -115,15 +115,6 @@ type ingestAssetInput struct {
 	RawBody   []byte `contentType:"application/octet-stream"`
 }
 
-type ingestAssetOutput struct {
-	Body assetBlob `json:"body"`
-}
-
-type getAssetInput struct {
-	RecipeID string `path:"recipe_id"`
-	ID       string `path:"id" pattern:"^sha256:[a-f0-9]{64}$"`
-}
-
 type getBookAssetInput struct {
 	BookID string `path:"book_id"`
 	ID     string `path:"id" pattern:"^sha256:[a-f0-9]{64}$"`
@@ -136,7 +127,7 @@ type getAssetDerivativeInput struct {
 	Preset      string `path:"preset" pattern:"^(card|reader|thumb)$"`
 }
 
-type sourceAttachmentPathInput struct {
+type getAssetInput struct {
 	RecipeID string `path:"recipe_id"`
 	ID       string `path:"id" pattern:"^sha256:[a-f0-9]{64}$"`
 }
@@ -165,10 +156,6 @@ type sourceAttachmentResource struct {
 	URL       string `json:"url"`
 }
 
-type sourceAttachmentListOutput struct {
-	Body sourceAttachmentListOutputBody `json:"body"`
-}
-
 type assetDownloadHeaders struct {
 	ContentSecurityPolicy     string `header:"Content-Security-Policy"`
 	CrossOriginResourcePolicy string `header:"Cross-Origin-Resource-Policy"`
@@ -195,7 +182,7 @@ func registerAssets(api huma.API, references AssetReferenceService, service Asse
 		},
 		DefaultStatus: http.StatusCreated, MaxBodyBytes: httpsecurity.AssetRequestBodyBytes,
 		BodyReadTimeout: 30 * time.Second,
-	}, func(ctx context.Context, input *ingestAssetInput) (*ingestAssetOutput, error) {
+	}, func(ctx context.Context, input *ingestAssetInput) (*bodyEnvelope[assetBlob], error) {
 		var expectedSize *int64
 
 		if input.Size != "" {
@@ -219,7 +206,7 @@ func registerAssets(api huma.API, references AssetReferenceService, service Asse
 			Size: blob.Size, CreatedAt: blob.CreatedAt,
 		}
 
-		return &ingestAssetOutput{Body: resource}, nil
+		return &bodyEnvelope[assetBlob]{Body: resource}, nil
 	})
 
 	registerRecipeAssetDerivatives(api, references, service)
@@ -277,23 +264,23 @@ func registerAssets(api huma.API, references AssetReferenceService, service Asse
 }
 
 func registerRecipeSources(api huma.API, sources SourceAttachmentService, service AssetService) {
-	huma.Register(api, huma.Operation{OperationID: "list-recipe-sources", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead), Method: http.MethodGet, Path: "/api/v1/recipes/{recipe_id}/sources", Summary: "List retained recipe sources", Tags: []string{"Assets"}, Errors: []int{http.StatusNotFound}}, func(ctx context.Context, input *sourceAttachmentListInput) (*sourceAttachmentListOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "list-recipe-sources", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead), Method: http.MethodGet, Path: "/api/v1/recipes/{recipe_id}/sources", Summary: "List retained recipe sources", Tags: []string{"Assets"}, Errors: []int{http.StatusNotFound}}, func(ctx context.Context, input *sourceAttachmentListInput) (*bodyEnvelope[sourceAttachmentListOutputBody], error) {
 		attachments, err := sources.ListSourceAttachments(ctx, library.EntryID(input.RecipeID), 0)
 		if err != nil {
 			return nil, problem(http.StatusNotFound, "source-not-found", "The requested recipe source does not exist")
 		}
 
-		return &sourceAttachmentListOutput{Body: sourceAttachmentResources(attachments, input.RecipeID)}, nil
+		return &bodyEnvelope[sourceAttachmentListOutputBody]{Body: sourceAttachmentResources(attachments, input.RecipeID)}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "list-recipe-revision-sources", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead), Method: http.MethodGet, Path: "/api/v1/recipes/{recipe_id}/revisions/{revision}/sources", Summary: "List retained revision sources", Tags: []string{"Assets"}, Errors: []int{http.StatusNotFound}}, func(ctx context.Context, input *sourceAttachmentRevisionListInput) (*sourceAttachmentListOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "list-recipe-revision-sources", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead), Method: http.MethodGet, Path: "/api/v1/recipes/{recipe_id}/revisions/{revision}/sources", Summary: "List retained revision sources", Tags: []string{"Assets"}, Errors: []int{http.StatusNotFound}}, func(ctx context.Context, input *sourceAttachmentRevisionListInput) (*bodyEnvelope[sourceAttachmentListOutputBody], error) {
 		attachments, err := sources.ListSourceAttachments(ctx, library.EntryID(input.RecipeID), input.Revision)
 		if err != nil {
 			return nil, problem(http.StatusNotFound, "source-not-found", "The requested recipe revision source does not exist")
 		}
 
-		return &sourceAttachmentListOutput{Body: sourceAttachmentResources(attachments, input.RecipeID)}, nil
+		return &bodyEnvelope[sourceAttachmentListOutputBody]{Body: sourceAttachmentResources(attachments, input.RecipeID)}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "get-recipe-source", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead), Method: http.MethodGet, Path: "/api/v1/recipes/{recipe_id}/sources/{id}", Summary: "Download a recipe source", Tags: []string{"Assets"}, Errors: []int{http.StatusNotFound}, Responses: binaryResponse("The retained original bytes as an attachment with the source filename.", "*/*")}, func(ctx context.Context, input *sourceAttachmentPathInput) (*huma.StreamResponse, error) {
+	huma.Register(api, huma.Operation{OperationID: "get-recipe-source", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead), Method: http.MethodGet, Path: "/api/v1/recipes/{recipe_id}/sources/{id}", Summary: "Download a recipe source", Tags: []string{"Assets"}, Errors: []int{http.StatusNotFound}, Responses: binaryResponse("The retained original bytes as an attachment with the source filename.", "*/*")}, func(ctx context.Context, input *getAssetInput) (*huma.StreamResponse, error) {
 		return streamRecipeSource(ctx, sources, service, input.RecipeID, 0, input.ID)
 	})
 	huma.Register(api, huma.Operation{OperationID: "get-recipe-revision-source", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead), Method: http.MethodGet, Path: "/api/v1/recipes/{recipe_id}/revisions/{revision}/sources/{id}", Summary: "Download a revision source", Tags: []string{"Assets"}, Errors: []int{http.StatusNotFound}, Responses: binaryResponse("The retained original bytes as an attachment with the source filename.", "*/*")}, func(ctx context.Context, input *sourceAttachmentRevisionPathInput) (*huma.StreamResponse, error) {

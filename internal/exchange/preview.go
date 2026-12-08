@@ -138,9 +138,9 @@ type ImportCommitResult struct {
 
 // PreviewResolution chooses how one duplicate candidate should be committed.
 type PreviewResolution struct {
-	ItemID        string
-	Action        library.ImportResolutionAction
-	TargetEntryID library.EntryID
+	ItemID        string                         `json:"item_id"`
+	Action        library.ImportResolutionAction `json:"action" enum:"separate,update,skip"`
+	TargetEntryID library.EntryID                `json:"target_entry_id,omitempty"`
 }
 
 type previewCandidate struct {

@@ -1,8 +1,9 @@
 package bookcodec
 
 import (
-	"encoding/json"
+	"bytes"
 	"errors"
+	"os"
 	"reflect"
 	"strings"
 	"testing"
@@ -45,18 +46,16 @@ func TestCurrentVersionRoundTripsPersistedBookFields(t *testing.T) {
 		t.Fatalf("encoded version = %d, want %d", version, CurrentVersion)
 	}
 
-	var discriminator struct {
-		SchemaVersion int `json:"schema_version"`
-	}
-	if err := json.Unmarshal(encoded, &discriminator); err != nil {
+	stored, err := os.ReadFile("v1/testdata/book.json")
+	if err != nil {
 		t.Fatal(err)
 	}
 
-	if discriminator.SchemaVersion != CurrentVersion {
-		t.Fatalf("inline schema version = %d, want %d", discriminator.SchemaVersion, CurrentVersion)
+	if !bytes.Equal(encoded, bytes.TrimSpace(stored)) {
+		t.Fatalf("stored v1 book changed:\n%s", encoded)
 	}
 
-	decoded, err := Decode(encoded, version)
+	decoded, err := Decode(stored, version)
 	if err != nil {
 		t.Fatal(err)
 	}

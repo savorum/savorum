@@ -496,7 +496,7 @@ func TestStoreFailsSafelyWithoutOverwritingFutureSchema(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	future := advanceToUnsupportedSchemaRevision(ctx, t, store, entry.ID, string(encoded), recipecodec.CurrentVersion+1, timestamp.Add(time.Minute))
+	future := appendStoredRevision(ctx, t, store, entry.ID, string(encoded), recipecodec.CurrentVersion+1, timestamp.Add(time.Minute))
 
 	if _, err := store.Get(ctx, entry.ID, library.StateActive); !errors.Is(err, recipecodec.ErrUnsupportedSchemaVersion) {
 		t.Fatalf("future-schema read error = %v", err)

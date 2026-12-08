@@ -5,10 +5,10 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/savorum/savorum/internal/routecatalog"
-
 	"github.com/danielgtaylor/huma/v2"
+
 	"github.com/savorum/savorum/internal/library"
+	"github.com/savorum/savorum/internal/routecatalog"
 )
 
 // BookSection is one ordered section of a book.
@@ -35,15 +35,6 @@ type BookEntryInput struct {
 	LibraryEntryID string `json:"library_entry_id" doc:"Identifier of the member entry in the local Savorum library"`
 	Position       int    `json:"position"`
 	Note           string `json:"note,omitempty"`
-}
-
-// BookSourceRecipe identifies the source recipe for a book entry.
-type BookSourceRecipe struct {
-	LibraryEntryID string  `json:"library_entry_id" doc:"Identifier of the sourced entry in the local Savorum library"`
-	Title          string  `json:"title"`
-	PageStart      *uint64 `json:"page_start,omitempty"`
-	PageEnd        *uint64 `json:"page_end,omitempty"`
-	OriginalTitle  string  `json:"original_title,omitempty"`
 }
 
 // Book includes ordered entries and sections; collection responses use BookSummary.
@@ -81,35 +72,6 @@ type BookRevision struct {
 	CreatedAt      time.Time `json:"created_at"`
 }
 
-// BookRevisionSummary provides a compact book revision representation.
-type BookRevisionSummary struct {
-	ActorID        string    `json:"actor_id,omitempty"`
-	ActorName      string    `json:"actor_name,omitempty"`
-	BookID         string    `json:"book_id"`
-	Revision       uint64    `json:"revision" minimum:"1"`
-	State          string    `json:"state" enum:"active,trash"`
-	Cause          string    `json:"cause" enum:"api,manual_edit,restore,trash,recipe_lifecycle"`
-	SourceRevision *uint64   `json:"source_revision,omitempty" minimum:"1"`
-	CreatedAt      time.Time `json:"created_at"`
-}
-
-// BookSummary omits ordered entries and sections. PreviewEntryID scopes access
-// to a recipe photograph used when the book has no cover.
-type BookSummary struct {
-	ID             string     `json:"id"`
-	Kind           string     `json:"kind" enum:"personal,publication"`
-	Title          string     `json:"title"`
-	CoverAssetID   string     `json:"cover_asset_id,omitempty"`
-	PreviewAssetID string     `json:"preview_asset_id,omitempty" doc:"A recipe photograph for a book without a cover"`
-	PreviewEntryID string     `json:"preview_entry_id,omitempty" doc:"The accessible recipe that scopes the preview photograph"`
-	Author         string     `json:"author,omitempty"`
-	EntryCount     int        `json:"entry_count" minimum:"0"`
-	ContainsEntry  bool       `json:"contains_entry,omitempty"`
-	Revision       uint64     `json:"revision" minimum:"1"`
-	UpdatedAt      time.Time  `json:"updated_at"`
-	DeletedAt      *time.Time `json:"deleted_at,omitempty"`
-}
-
 // BookInput supplies a recipe book to create or replace.
 type BookInput struct {
 	Kind            string           `json:"kind" enum:"personal,publication"`
@@ -127,13 +89,6 @@ type BookInput struct {
 	Entries         []BookEntryInput `json:"entries" maxItems:"1000"`
 }
 
-type (
-	bookRevisionPathInput struct {
-		ID       string `path:"id"`
-		Revision uint64 `path:"revision" minimum:"1"`
-	}
-)
-
 type restoreBookRevisionInput struct {
 	ID       string `path:"id"`
 	Revision uint64 `path:"revision" minimum:"1"`
@@ -145,24 +100,18 @@ type listBookRevisionsInput struct {
 	Offset int    `query:"offset" default:"0" minimum:"0"`
 }
 type (
-	bookRevisionsOutput itemsEnvelope[BookRevisionSummary]
+	bookRevisionsOutput itemsEnvelope[library.BookRevisionSummary]
 )
 
 type booksOutput struct {
 	Body struct {
-		Items  []BookSummary `json:"items"`
-		Total  int           `json:"total" minimum:"0"`
-		Limit  int           `json:"limit"`
-		Offset int           `json:"offset"`
+		Items  []library.BookListItem `json:"items"`
+		Total  int                    `json:"total" minimum:"0"`
+		Limit  int                    `json:"limit"`
+		Offset int                    `json:"offset"`
 	}
 }
-type listBooksInput struct {
-	Limit   int    `query:"limit" default:"50" minimum:"1" maximum:"200" doc:"Maximum number of books to return"`
-	Offset  int    `query:"offset" default:"0" minimum:"0" doc:"Number of books to skip"`
-	EntryID string `query:"entry_id" doc:"Report whether each book contains this library recipe entry"`
-	State   string `query:"state" default:"active" enum:"active,trash" doc:"Book lifecycle state to list"`
-}
-type bookSourceRecipesOutput itemsEnvelope[BookSourceRecipe]
+type bookSourceRecipesOutput itemsEnvelope[library.BookSourceRecipe]
 
 func registerBooks(api huma.API, service OrganizationService) {
 	registerBookCollection(api, service)
@@ -179,25 +128,16 @@ func registerBookCollection(api huma.API, service OrganizationService) {
 
 		return &locatedOutput[Book]{Location: "/api/v1/books/" + value.ID, ETag: revisionETag(value.Revision), Body: fromBook(value)}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "list-books", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/books", Summary: "List books", Tags: []string{"Books"}}, func(ctx context.Context, input *listBooksInput) (*booksOutput, error) {
-		values, total, err := service.ListBooks(ctx, library.BookListOptions{Limit: input.Limit, Offset: input.Offset, EntryID: library.EntryID(input.EntryID), State: library.State(input.State)})
+	huma.Register(api, huma.Operation{OperationID: "list-books", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/books", Summary: "List books", Tags: []string{"Books"}}, func(ctx context.Context, input *library.BookListOptions) (*booksOutput, error) {
+		values, total, err := service.ListBooks(ctx, *input)
 		if err != nil {
 			return nil, mapOrganizationError(err, "book")
 		}
 
 		output := &booksOutput{}
-		output.Body.Items = make([]BookSummary, len(values))
+		output.Body.Items = listItems(values)
 
 		output.Body.Total, output.Body.Limit, output.Body.Offset = total, input.Limit, input.Offset
-		for i, value := range values {
-			output.Body.Items[i] = BookSummary{
-				ID: value.ID, Kind: string(value.Kind), Title: value.Title,
-				CoverAssetID: value.CoverAssetID, PreviewAssetID: value.PreviewAssetID, PreviewEntryID: value.PreviewEntryID, Author: value.Author,
-				EntryCount: value.EntryCount, ContainsEntry: value.ContainsEntry,
-				Revision: value.Revision, UpdatedAt: value.UpdatedAt,
-				DeletedAt: value.DeletedAt,
-			}
-		}
 
 		return output, nil
 	})
@@ -228,7 +168,7 @@ func registerBookLifecycle(api huma.API, service OrganizationService) {
 
 		output := &bookSourceRecipesOutput{}
 
-		output.Body.Items = mapItems(values, fromBookSourceRecipe)
+		output.Body.Items = listItems(values)
 
 		return output, nil
 	})
@@ -293,11 +233,11 @@ func registerBookHistory(api huma.API, service OrganizationService) {
 
 		output := &bookRevisionsOutput{}
 
-		output.Body.Items = mapItems(values, fromBookRevisionSummary)
+		output.Body.Items = listItems(values)
 
 		return output, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "get-book-revision", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/books/{id}/revisions/{revision}", Summary: "Get a book revision", Tags: []string{"Books"}, Errors: []int{404}}, func(ctx context.Context, input *bookRevisionPathInput) (*bodyEnvelope[BookRevision], error) {
+	huma.Register(api, huma.Operation{OperationID: "get-book-revision", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/books/{id}/revisions/{revision}", Summary: "Get a book revision", Tags: []string{"Books"}, Errors: []int{404}}, func(ctx context.Context, input *revisionPathInput) (*bodyEnvelope[BookRevision], error) {
 		value, err := service.GetBookRevision(ctx, input.ID, input.Revision)
 		if err != nil {
 			return nil, mapOrganizationError(err, "book")
@@ -356,12 +296,4 @@ func fromBook(v library.Book) Book {
 
 func fromBookRevision(v library.BookRevision) BookRevision {
 	return BookRevision{Book: fromBook(v.Book), State: string(v.State), Cause: string(v.Cause), SourceRevision: v.SourceRevision, CreatedAt: v.CreatedAt, ActorID: v.ActorID, ActorName: v.ActorName}
-}
-
-func fromBookRevisionSummary(v library.BookRevisionSummary) BookRevisionSummary {
-	return BookRevisionSummary{BookID: v.BookID, Revision: v.Revision, State: string(v.State), Cause: string(v.Cause), SourceRevision: v.SourceRevision, CreatedAt: v.CreatedAt, ActorID: v.ActorID, ActorName: v.ActorName}
-}
-
-func fromBookSourceRecipe(v library.BookSourceRecipe) BookSourceRecipe {
-	return BookSourceRecipe{LibraryEntryID: string(v.EntryID), Title: v.Title, PageStart: v.PageStart, PageEnd: v.PageEnd, OriginalTitle: v.OriginalTitle}
 }

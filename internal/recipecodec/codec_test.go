@@ -70,6 +70,35 @@ func TestCurrentSchemaPersistsStepTitlesAndTitleOnlySteps(t *testing.T) {
 	}
 }
 
+func TestV1EmptySteps(t *testing.T) {
+	t.Parallel()
+
+	document := recipe.Document{SchemaVersion: 1, InstructionSections: []recipe.InstructionSection{{ID: "prep"}}}
+
+	encoded, _, err := Encode(document)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var stored recipe.Document
+	if err := json.Unmarshal(encoded, &stored); err != nil {
+		t.Fatal(err)
+	}
+
+	if steps := stored.InstructionSections[0].Steps; steps == nil || len(steps) != 0 || document.InstructionSections[0].Steps != nil {
+		t.Fatalf("encoded %s from steps %#v", encoded, document.InstructionSections[0].Steps)
+	}
+
+	decoded, err := Decode([]byte(`{"schema_version":1,"instruction_sections":[{"id":"prep","steps":null}]}`), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if steps := decoded.InstructionSections[0].Steps; steps == nil || len(steps) != 0 {
+		t.Fatalf("decoded steps = %#v", steps)
+	}
+}
+
 func TestCurrentSchemaPersistsOpaqueFutureSREFMembers(t *testing.T) {
 	t.Parallel()
 
@@ -145,25 +174,13 @@ func TestCurrentSchemaPersistsRequiredEquipment(t *testing.T) {
 func TestCurrentDecodeRemainsStrict(t *testing.T) {
 	t.Parallel()
 
-	encoded, _, err := Encode(testfixture.Document())
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	var document map[string]any
-	if err := json.Unmarshal(encoded, &document); err != nil {
-		t.Fatal(err)
-	}
-
-	document["future_field"] = true
-
-	encoded, err = json.Marshal(document)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if _, err := Decode(encoded, CurrentVersion); err == nil || !strings.Contains(err.Error(), "unknown field") {
-		t.Fatalf("strict decode error = %v", err)
+	for _, stored := range []string{
+		`{"schema_version":1,"future_field":true}`,
+		`{"schema_version":1,"ingredient_sections":[{"ingredients":[{"temperature":{"future_field":true}}]}]}`,
+	} {
+		if _, err := Decode([]byte(stored), 1); err == nil || !strings.Contains(err.Error(), "unknown field") {
+			t.Fatalf("Decode(%s) error = %v", stored, err)
+		}
 	}
 }
 

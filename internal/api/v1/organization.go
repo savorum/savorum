@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/savorum/savorum/internal/routecatalog"
-
 	"github.com/danielgtaylor/huma/v2"
+
 	"github.com/savorum/savorum/internal/library"
+	"github.com/savorum/savorum/internal/routecatalog"
 )
 
 // OrganizationService provides organization operations to API handlers.
@@ -54,20 +54,6 @@ type OrganizationService interface {
 	DeleteCooking(context.Context, string, string) error
 }
 
-// UserState is what one person decided about a recipe. Cooking counts come from
-// the cookings resource.
-type UserState struct {
-	Favorite     bool   `json:"favorite"`
-	Rating       *uint8 `json:"rating,omitempty" minimum:"1" maximum:"5"`
-	PersonalNote string `json:"personal_note,omitempty" maxLength:"1000000"`
-	// PreferredYield is the amount of the recipe's own yield this reader
-	// normally makes. Savorum divides it by the recipe's yield to open at the
-	// right batch, so correcting the recipe still produces the wanted amount.
-	PreferredYield          *string `json:"preferred_yield,omitempty" pattern:"^([1-9][0-9]*|[1-9][0-9]*/[1-9][0-9]*)$" maxLength:"128" doc:"Preferred yield as an exact amount of the recipe's own yield"`
-	PreferredScale          *string `json:"preferred_scale,omitempty" pattern:"^([1-9][0-9]*|[1-9][0-9]*/[1-9][0-9]*)$" maxLength:"128" doc:"Preferred batch as an exact factor, for a yield that is not a number"`
-	PreferredYieldAssertion *int    `json:"preferred_yield_assertion,omitempty" minimum:"0" maximum:"99" doc:"Position in the recipe's yields of the yield this reader shows first and scales by. It does not reorder the recipe's yields."`
-}
-
 // RecipeSource describes the source of a recipe in an organization view.
 type RecipeSource struct {
 	ID                string     `json:"id,omitempty"`
@@ -83,31 +69,22 @@ type RecipeSource struct {
 
 // RecipeOrganization describes a recipe's organization metadata.
 type RecipeOrganization struct {
-	LibraryEntryID string         `json:"library_entry_id" doc:"Identifier of the organized entry in the local Savorum library"`
-	Revision       uint64         `json:"revision"`
-	FacetIDs       []string       `json:"facet_ids"`
-	TagIDs         []string       `json:"tag_ids"`
-	UserState      UserState      `json:"user_state"`
-	Sources        []RecipeSource `json:"sources"`
-	UpdatedAt      time.Time      `json:"updated_at"`
-}
-
-// BookMembershipInput places this recipe in a book, or takes it out, as part
-// of the same write. Each change names the book revision it expects so a stale
-// membership edit is reported rather than applied.
-type BookMembershipInput struct {
-	BookID   string `json:"book_id" minLength:"1"`
-	Revision uint64 `json:"revision" minimum:"1" doc:"Book revision this change expects"`
-	Member   bool   `json:"member" doc:"True to place the recipe in the book, false to take it out"`
+	LibraryEntryID string            `json:"library_entry_id" doc:"Identifier of the organized entry in the local Savorum library"`
+	Revision       uint64            `json:"revision"`
+	FacetIDs       []string          `json:"facet_ids"`
+	TagIDs         []string          `json:"tag_ids"`
+	UserState      library.UserState `json:"user_state"`
+	Sources        []RecipeSource    `json:"sources"`
+	UpdatedAt      time.Time         `json:"updated_at"`
 }
 
 // OrganizationInput supplies organization metadata for a recipe.
 type OrganizationInput struct {
-	FacetIDs       []string              `json:"facet_ids" maxItems:"100"`
-	TagIDs         []string              `json:"tag_ids" maxItems:"100"`
-	UserState      UserState             `json:"user_state"`
-	Sources        []RecipeSource        `json:"sources" maxItems:"100"`
-	BookMembership []BookMembershipInput `json:"book_membership,omitempty" maxItems:"100" doc:"Book membership changes applied in the same transaction"`
+	FacetIDs       []string                       `json:"facet_ids" maxItems:"100"`
+	TagIDs         []string                       `json:"tag_ids" maxItems:"100"`
+	UserState      library.UserState              `json:"user_state"`
+	Sources        []RecipeSource                 `json:"sources" maxItems:"100"`
+	BookMembership []library.BookMembershipChange `json:"book_membership,omitempty" maxItems:"100" doc:"Book membership changes applied in the same transaction"`
 }
 
 type noContentOutput struct{}
@@ -135,7 +112,7 @@ func registerRecipeOrganization(api huma.API, service OrganizationService) {
 			return nil, err
 		}
 
-		value, err := service.ReplaceOrganization(ctx, input.ID, expected, toOrganization(input.ID, input.Body), toBookMembership(input.Body.BookMembership))
+		value, err := service.ReplaceOrganization(ctx, input.ID, expected, toOrganization(input.ID, input.Body), input.Body.BookMembership)
 		if err != nil {
 			return nil, mapOrganizationError(err, "organization")
 		}
@@ -192,7 +169,7 @@ func mapOrganizationError(err error, entity string) error {
 }
 
 func toOrganization(recipeID string, input OrganizationInput) library.Organization {
-	r := library.Organization{EntryID: library.EntryID(recipeID), FacetIDs: append([]string(nil), input.FacetIDs...), TagIDs: append([]string(nil), input.TagIDs...), State: library.UserState{Favorite: input.UserState.Favorite, Rating: input.UserState.Rating, PersonalNote: input.UserState.PersonalNote, PreferredYield: toDomainRational(input.UserState.PreferredYield), PreferredScale: toDomainRational(input.UserState.PreferredScale), PreferredYieldAssertion: input.UserState.PreferredYieldAssertion}}
+	r := library.Organization{EntryID: library.EntryID(recipeID), FacetIDs: append([]string(nil), input.FacetIDs...), TagIDs: append([]string(nil), input.TagIDs...), State: input.UserState}
 	for _, v := range input.Sources {
 		r.Sources = append(r.Sources, library.RecipeSource{ID: v.ID, Kind: library.SourceKind(v.Kind), URL: v.URL, PublicationBookID: v.PublicationBookID, PageStart: v.PageStart, PageEnd: v.PageEnd, OriginalTitle: v.OriginalTitle, Attribution: v.Attribution, AccessedAt: v.AccessedAt})
 	}
@@ -200,21 +177,8 @@ func toOrganization(recipeID string, input OrganizationInput) library.Organizati
 	return r
 }
 
-func toBookMembership(input []BookMembershipInput) []library.BookMembershipChange {
-	if len(input) == 0 {
-		return nil
-	}
-
-	result := make([]library.BookMembershipChange, len(input))
-	for index, change := range input {
-		result[index] = library.BookMembershipChange{BookID: change.BookID, Revision: change.Revision, Member: change.Member}
-	}
-
-	return result
-}
-
 func fromOrganization(v library.Organization) RecipeOrganization {
-	r := RecipeOrganization{LibraryEntryID: string(v.EntryID), Revision: v.Revision, FacetIDs: append([]string(nil), v.FacetIDs...), TagIDs: append([]string(nil), v.TagIDs...), UserState: UserState{Favorite: v.State.Favorite, Rating: v.State.Rating, PersonalNote: v.State.PersonalNote, PreferredYield: fromDomainRational(v.State.PreferredYield), PreferredScale: fromDomainRational(v.State.PreferredScale), PreferredYieldAssertion: v.State.PreferredYieldAssertion}, UpdatedAt: v.UpdatedAt, Sources: []RecipeSource{}}
+	r := RecipeOrganization{LibraryEntryID: string(v.EntryID), Revision: v.Revision, FacetIDs: append([]string(nil), v.FacetIDs...), TagIDs: append([]string(nil), v.TagIDs...), UserState: v.State, UpdatedAt: v.UpdatedAt, Sources: []RecipeSource{}}
 	for _, x := range v.Sources {
 		r.Sources = append(r.Sources, RecipeSource{ID: x.ID, Kind: string(x.Kind), URL: x.URL, PublicationBookID: x.PublicationBookID, PageStart: x.PageStart, PageEnd: x.PageEnd, OriginalTitle: x.OriginalTitle, Attribution: x.Attribution, AccessedAt: x.AccessedAt})
 	}

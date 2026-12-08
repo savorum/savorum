@@ -11,11 +11,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/savorum/savorum/internal/routecatalog"
-
 	"github.com/danielgtaylor/huma/v2"
+
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/meal"
+	"github.com/savorum/savorum/internal/recipe"
+	"github.com/savorum/savorum/internal/routecatalog"
 )
 
 // MealService supplies library-scoped plans and reusable meal combinations.
@@ -65,24 +66,17 @@ type MealInput struct {
 
 // MealDish is one independently scaled recipe or plain-text dish in a meal.
 type MealDish struct {
-	ID              string          `json:"id,omitempty"`
-	EntryID         *string         `json:"entry_id,omitempty"`
-	RecipeRevision  *uint64         `json:"recipe_revision,omitempty" minimum:"1"`
-	ShoppingChoices []string        `json:"shopping_choices,omitempty" readOnly:"true"`
-	LeftoverOf      string          `json:"leftover_of,omitempty" maxLength:"201" doc:"Source dish ID for leftovers. Omit entry_id on this dish to avoid repeating the recipe requirement."`
-	DisplayName     string          `json:"display_name" minLength:"1" maxLength:"200" doc:"A recipe dish named exactly as its recipe takes the recipe's new title when the recipe is renamed."`
-	Scale           *string         `json:"scale,omitempty" maxLength:"100" pattern:"^([1-9][0-9]*|[1-9][0-9]*/[1-9][0-9]*)$" doc:"Positive rational string multiplying the recipe quantities, such as 1/2 for half a batch. This is not a serving count."`
-	Notes           string          `json:"notes,omitempty" maxLength:"5000"`
-	PlainItems      []MealPlainItem `json:"plain_items,omitempty" maxItems:"100" doc:"Only for a dish without entry_id."`
-	RecipeStatus    string          `json:"recipe_status,omitempty" enum:"available,trashed,removed" readOnly:"true"`
-	RecipeImageURL  string          `json:"recipe_image_url,omitempty" readOnly:"true"`
-}
-
-// MealPlainItem is a manual shopping need attached to a plain-text dish.
-type MealPlainItem struct {
-	ID       string `json:"id,omitempty"`
-	Name     string `json:"name" minLength:"1" maxLength:"200"`
-	Quantity string `json:"quantity,omitempty" maxLength:"200"`
+	ID              string           `json:"id,omitempty"`
+	EntryID         *library.EntryID `json:"entry_id,omitempty"`
+	RecipeRevision  *uint64          `json:"recipe_revision,omitempty" minimum:"1"`
+	ShoppingChoices []string         `json:"shopping_choices,omitempty" readOnly:"true"`
+	LeftoverOf      string           `json:"leftover_of,omitempty" maxLength:"201" doc:"Source dish ID for leftovers. Omit entry_id on this dish to avoid repeating the recipe requirement."`
+	DisplayName     string           `json:"display_name" minLength:"1" maxLength:"200" doc:"A recipe dish named exactly as its recipe takes the recipe's new title when the recipe is renamed."`
+	Scale           *recipe.Rational `json:"scale,omitempty" maxLength:"100" pattern:"^([1-9][0-9]*|[1-9][0-9]*/[1-9][0-9]*)$" doc:"Positive rational string multiplying the recipe quantities, such as 1/2 for half a batch. This is not a serving count."`
+	Notes           string           `json:"notes,omitempty" maxLength:"5000"`
+	PlainItems      []meal.PlainItem `json:"plain_items,omitempty" maxItems:"100" doc:"Only for a dish without entry_id."`
+	RecipeStatus    string           `json:"recipe_status,omitempty" enum:"available,trashed,removed" readOnly:"true"`
+	RecipeImageURL  string           `json:"recipe_image_url,omitempty" readOnly:"true"`
 }
 
 // SavedMeal is a reusable combination of dishes.
@@ -119,13 +113,11 @@ type savedMealOutput struct {
 
 type savedMealsOutput pageEnvelope[SavedMeal]
 
-type (
-	mealWriteInput struct {
-		ID      string `path:"id"`
-		IfMatch string `header:"If-Match" doc:"The current response body revision in double quotes, such as \"4\". Do not use the GET response ETag or put revision in the body."`
-		Body    MealInput
-	}
-)
+type mealWriteInput[T any] struct {
+	ID      string `path:"id"`
+	IfMatch string `header:"If-Match" doc:"The current response body revision in double quotes, such as \"4\". Do not use the GET response ETag or put revision in the body."`
+	Body    T
+}
 
 type mealDeleteInput struct {
 	ID      string `path:"id"`
@@ -135,7 +127,7 @@ type mealPlacementInput struct {
 	Date     *string `json:"date,omitempty" format:"date" pattern:"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"`
 	MealType string  `json:"meal_type,omitempty" enum:",breakfast,lunch,dinner,snack"`
 }
-type copyMealInput struct {
+type placeMealInput struct {
 	ID   string `path:"id"`
 	Body mealPlacementInput
 }
@@ -145,15 +137,6 @@ type listMealsInput struct {
 	IncludeUnscheduled bool   `query:"include_unscheduled" default:"false" doc:"Also return meals without a date"`
 	Limit              int    `query:"limit" default:"50" minimum:"1" maximum:"200"`
 	Offset             int    `query:"offset" default:"0" minimum:"0"`
-}
-type savedMealWriteInput struct {
-	ID      string `path:"id"`
-	IfMatch string `header:"If-Match" doc:"The current response body revision in double quotes, such as \"4\". Do not use the GET response ETag or put revision in the body."`
-	Body    SavedMealInput
-}
-type instantiateSavedMealInput struct {
-	ID   string `path:"id"`
-	Body mealPlacementInput
 }
 type listSavedMealsInput struct {
 	Limit  int `query:"limit" default:"50" minimum:"1" maximum:"200"`
@@ -202,7 +185,7 @@ func registerMeals(api huma.API, service MealService) {
 		value, err := service.GetMeal(ctx, input.ID)
 		return mealResponse(value, "", err)
 	})
-	huma.Register(api, huma.Operation{OperationID: "replace-meal", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPut, Path: "/api/v1/meals/{id}", Summary: "Replace a meal", Tags: []string{"Plan"}, Errors: []int{400, 404, 412, 422, 428}}, func(ctx context.Context, input *mealWriteInput) (*mealOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "replace-meal", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPut, Path: "/api/v1/meals/{id}", Summary: "Replace a meal", Tags: []string{"Plan"}, Errors: []int{400, 404, 412, 422, 428}}, func(ctx context.Context, input *mealWriteInput[MealInput]) (*mealOutput, error) {
 		expected, err := parseRevisionPrecondition(input.IfMatch, "meal")
 		if err != nil {
 			return nil, err
@@ -229,7 +212,7 @@ func registerMeals(api huma.API, service MealService) {
 
 		return &noContentOutput{}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "create-meal-copy", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPost, Path: "/api/v1/meals/{id}/copy", Summary: "Copy a meal", Tags: []string{"Plan"}, DefaultStatus: 201, Errors: []int{404, 422}}, func(ctx context.Context, input *copyMealInput) (*mealOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "create-meal-copy", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPost, Path: "/api/v1/meals/{id}/copy", Summary: "Copy a meal", Tags: []string{"Plan"}, DefaultStatus: 201, Errors: []int{404, 422}}, func(ctx context.Context, input *placeMealInput) (*mealOutput, error) {
 		date, err := optionalMealDate(input.Body.Date)
 		if err != nil {
 			return nil, mapMealError(err, "meal")
@@ -274,7 +257,7 @@ func registerSavedMeals(api huma.API, service MealService) {
 		value, err := service.GetSavedMeal(ctx, input.ID)
 		return savedMealResponse(value, "", err)
 	})
-	huma.Register(api, huma.Operation{OperationID: "replace-saved-meal", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPut, Path: "/api/v1/saved-meals/{id}", Summary: "Replace a reusable meal", Tags: []string{"Plan"}, Errors: []int{400, 404, 412, 422, 428}}, func(ctx context.Context, input *savedMealWriteInput) (*savedMealOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "replace-saved-meal", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPut, Path: "/api/v1/saved-meals/{id}", Summary: "Replace a reusable meal", Tags: []string{"Plan"}, Errors: []int{400, 404, 412, 422, 428}}, func(ctx context.Context, input *mealWriteInput[SavedMealInput]) (*savedMealOutput, error) {
 		expected, err := parseRevisionPrecondition(input.IfMatch, "saved meal")
 		if err != nil {
 			return nil, err
@@ -296,7 +279,7 @@ func registerSavedMeals(api huma.API, service MealService) {
 
 		return &noContentOutput{}, nil
 	})
-	huma.Register(api, huma.Operation{OperationID: "create-meal-from-saved", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPost, Path: "/api/v1/saved-meals/{id}/plan", Summary: "Plan a reusable meal", Tags: []string{"Plan"}, DefaultStatus: 201, Errors: []int{404, 422}}, func(ctx context.Context, input *instantiateSavedMealInput) (*mealOutput, error) {
+	huma.Register(api, huma.Operation{OperationID: "create-meal-from-saved", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPost, Path: "/api/v1/saved-meals/{id}/plan", Summary: "Plan a reusable meal", Tags: []string{"Plan"}, DefaultStatus: 201, Errors: []int{404, 422}}, func(ctx context.Context, input *placeMealInput) (*mealOutput, error) {
 		date, err := optionalMealDate(input.Body.Date)
 		if err != nil {
 			return nil, mapMealError(err, "saved meal")
@@ -407,7 +390,7 @@ func mealToAPI(value meal.Meal) Meal {
 		result.Date = &date
 	}
 
-	result.Dishes = dishesToAPI(value.Dishes)
+	result.Dishes = mapItems(value.Dishes, dishToAPI)
 
 	return result
 }
@@ -437,39 +420,16 @@ func savedMealToAPI(value meal.SavedMeal) SavedMeal {
 func dishesFromAPI(values []MealDish) []meal.Dish {
 	result := make([]meal.Dish, len(values))
 	for index, value := range values {
-		result[index] = meal.Dish{ID: value.ID, RecipeRevision: value.RecipeRevision, LeftoverOf: value.LeftoverOf, DisplayName: value.DisplayName, Scale: toDomainRational(value.Scale), Notes: value.Notes}
-		if value.EntryID != nil {
-			entryID := library.EntryID(*value.EntryID)
-			result[index].EntryID = &entryID
-		}
-
-		for _, item := range value.PlainItems {
-			result[index].PlainItems = append(result[index].PlainItems, meal.PlainItem{ID: item.ID, Name: item.Name, Quantity: item.Quantity})
-		}
+		result[index] = meal.Dish{ID: value.ID, RecipeRevision: value.RecipeRevision, LeftoverOf: value.LeftoverOf, DisplayName: value.DisplayName, Scale: value.Scale, Notes: value.Notes, EntryID: value.EntryID, PlainItems: value.PlainItems}
 	}
-
-	return result
-}
-
-func dishesToAPI(values []meal.Dish) []MealDish {
-	result := mapItems(values, dishToAPI)
 
 	return result
 }
 
 func dishToAPI(value meal.Dish) MealDish {
-	result := MealDish{ID: value.ID, RecipeRevision: value.RecipeRevision, ShoppingChoices: value.ShoppingChoices, LeftoverOf: value.LeftoverOf, DisplayName: value.DisplayName, Scale: fromDomainRational(value.Scale), Notes: value.Notes, RecipeStatus: string(value.RecipeStatus)}
-	if value.EntryID != nil {
-		entryID := string(*value.EntryID)
-		result.EntryID = &entryID
-
-		if value.RecipeImage != "" {
-			result.RecipeImageURL = "/api/v1/recipes/" + entryID + "/assets/" + value.RecipeImage
-		}
-	}
-
-	for _, item := range value.PlainItems {
-		result.PlainItems = append(result.PlainItems, MealPlainItem{ID: item.ID, Name: item.Name, Quantity: item.Quantity})
+	result := MealDish{ID: value.ID, RecipeRevision: value.RecipeRevision, ShoppingChoices: value.ShoppingChoices, LeftoverOf: value.LeftoverOf, DisplayName: value.DisplayName, Scale: value.Scale, Notes: value.Notes, RecipeStatus: string(value.RecipeStatus), EntryID: value.EntryID, PlainItems: value.PlainItems}
+	if value.EntryID != nil && value.RecipeImage != "" {
+		result.RecipeImageURL = "/api/v1/recipes/" + string(*value.EntryID) + "/assets/" + value.RecipeImage
 	}
 
 	return result

@@ -132,10 +132,10 @@ type Summary struct {
 // SummaryRendition is another rendition of a grouped search result. Matched
 // reports whether it also matched a search, and is false when there was none.
 type SummaryRendition struct {
-	ID       EntryID
-	Title    string
-	Language string
-	Matched  bool
+	ID       EntryID `json:"id" doc:"Library entry identifier"`
+	Title    string  `json:"title"`
+	Language string  `json:"language" doc:"The rendition's primary language as a BCP 47 tag"`
+	Matched  bool    `json:"matched" doc:"The rendition also matched the search; false when the request had no search"`
 }
 
 // AssetReference describes an image in a library summary without loading its bytes.
@@ -150,17 +150,17 @@ type AssetReference struct {
 
 // BookSummary identifies a collection or source publication in a recipe summary.
 type BookSummary struct {
-	ID    string
-	Kind  BookKind
-	Title string
+	ID    string   `json:"id"`
+	Kind  BookKind `json:"kind" enum:"personal,publication"`
+	Title string   `json:"title"`
 }
 
 // RecipeReference is the narrow identity a picker needs to name a recipe
 // without loading its summary or document.
 type RecipeReference struct {
-	ID       EntryID
-	Title    string
-	Revision uint64
+	ID       EntryID `json:"id"`
+	Title    string  `json:"title"`
+	Revision uint64  `json:"revision" minimum:"1"`
 }
 
 // Revision contains an immutable recipe snapshot and its lifecycle metadata.
@@ -184,15 +184,15 @@ type Revision struct {
 // move to trash, and nil where there is no earlier revision to compare
 // against.
 type RevisionSummary struct {
-	ActorID        string
-	ActorName      string
-	EntryID        EntryID
-	Number         uint64
-	State          State
-	Cause          RevisionCause
-	SourceRevision *uint64
-	CreatedAt      time.Time
-	Changes        []string
+	ActorID        string        `json:"actor_id,omitempty"`
+	ActorName      string        `json:"actor_name,omitempty"`
+	EntryID        EntryID       `json:"library_entry_id"`
+	Number         uint64        `json:"revision" minimum:"1"`
+	State          State         `json:"state" enum:"active,trash"`
+	Cause          RevisionCause `json:"cause" enum:"api,manual_edit,import,restore,trash"`
+	SourceRevision *uint64       `json:"source_revision,omitempty" minimum:"1"`
+	CreatedAt      time.Time     `json:"created_at"`
+	Changes        []string      `json:"changes,omitempty" enum:"title,description,yield,times,ingredients,instructions,notes,variants,equipment,photos,source,labels,language,translations,other"`
 }
 
 // RevisionMetadata records a change's cause and any historical revision it restores.
@@ -324,15 +324,15 @@ type RevisionListOptions struct {
 
 // PurgeTarget identifies the exact entry revision authorized for permanent removal.
 type PurgeTarget struct {
-	ID       EntryID
-	Revision uint64
+	ID       EntryID `json:"id" minLength:"1"`
+	Revision uint64  `json:"revision" minimum:"1"`
 }
 
 // BookPurgeTarget names one trashed book and the revision the caller reviewed,
 // so emptying the trash is as explicit for books as it is for recipes.
 type BookPurgeTarget struct {
-	ID       string
-	Revision uint64
+	ID       string `json:"id" minLength:"1"`
+	Revision uint64 `json:"revision" minimum:"1"`
 }
 
 // BookPurgeError names, by title, the book a mixed purge batch failed on.

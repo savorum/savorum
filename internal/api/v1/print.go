@@ -9,15 +9,15 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/savorum/savorum/internal/routecatalog"
-
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
+
 	"github.com/savorum/savorum/internal/identity"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/meal"
 	"github.com/savorum/savorum/internal/print"
 	"github.com/savorum/savorum/internal/recipe"
+	"github.com/savorum/savorum/internal/routecatalog"
 	"github.com/savorum/savorum/internal/shopping"
 	"github.com/savorum/savorum/internal/units"
 )
@@ -72,48 +72,19 @@ type printRequestBody struct {
 	Options       PrintOptions        `json:"options,omitzero"`
 }
 
-type printLength struct {
-	Value float64 `json:"value"`
-	Unit  string  `json:"unit" enum:"in,mm,pt"`
-}
-
-type printDimensions struct {
-	Width  printLength `json:"width"`
-	Height printLength `json:"height"`
-}
-
 // PrintDocumentInfo describes a generated document. The bytes themselves are
 // read from the URL it names, and the same bytes serve the preview, the
 // download, and printing.
 type PrintDocumentInfo struct {
-	ID       string          `json:"id" doc:"Signature of the renderer, effective title, source identity and revision, authorization scope, recipe revisions, preferences, and print options"`
-	URL      string          `json:"url" doc:"Where to read the generated PDF"`
-	Filename string          `json:"filename" doc:"Suggested filename for a download"`
-	Pages    int             `json:"pages" minimum:"0"`
-	Bytes    int             `json:"bytes" minimum:"0"`
-	Title    string          `json:"title"`
-	Format   printFormat     `json:"format"`
-	Warnings []string        `json:"warnings,omitempty" doc:"What degraded without invalidating the document, such as a photograph this library no longer holds"`
-	Recipes  []printedRecipe `json:"recipes" doc:"Exactly which version of each recipe was printed"`
-}
-
-type printFormat struct {
-	Size   string           `json:"size"`
-	Family string           `json:"family"`
-	Width  printLength      `json:"width"`
-	Height printLength      `json:"height"`
-	Card   *printDimensions `json:"card,omitempty" doc:"Exact card size when cards are arranged on sheets"`
-}
-
-type printedRecipe struct {
-	EntryID  string `json:"entry_id"`
-	Revision uint64 `json:"revision"`
-	Title    string `json:"title"`
-}
-
-type createPrintOutput struct {
-	Location string            `header:"Location"`
-	Body     PrintDocumentInfo `json:"body"`
+	ID       string                 `json:"id" doc:"Signature of the renderer, effective title, source identity and revision, authorization scope, recipe revisions, preferences, and print options"`
+	URL      string                 `json:"url" doc:"Where to read the generated PDF"`
+	Filename string                 `json:"filename" doc:"Suggested filename for a download"`
+	Pages    int                    `json:"pages" minimum:"0"`
+	Bytes    int                    `json:"bytes" minimum:"0"`
+	Title    string                 `json:"title"`
+	Format   print.PrintFormat      `json:"format"`
+	Warnings []string               `json:"warnings,omitempty" doc:"What degraded without invalidating the document, such as a photograph this library no longer holds"`
+	Recipes  []print.ArtifactRecipe `json:"recipes" doc:"Exactly which version of each recipe was printed"`
 }
 
 type readPrintInput struct {
@@ -151,7 +122,7 @@ func registerPrintWithSources(api huma.API, printer PrintService, shoppingSvc Sh
 		Errors:        []int{http.StatusBadRequest, http.StatusForbidden, http.StatusNotFound, http.StatusRequestEntityTooLarge, http.StatusServiceUnavailable, http.StatusUnprocessableEntity},
 		DefaultStatus: http.StatusCreated,
 		Middlewares:   huma.Middlewares{printWriteDeadline(api)},
-	}, func(ctx context.Context, input *struct{ Body printRequestBody }) (*createPrintOutput, error) {
+	}, func(ctx context.Context, input *struct{ Body printRequestBody }) (*createdOutput[PrintDocumentInfo], error) {
 		options, err := printOptions(input.Body.Options)
 		if err != nil {
 			return nil, err
@@ -176,7 +147,7 @@ func registerPrintWithSources(api huma.API, printer PrintService, shoppingSvc Sh
 
 		info := printInfo(artifact)
 
-		return &createPrintOutput{Location: info.URL, Body: info}, nil
+		return &createdOutput[PrintDocumentInfo]{Location: info.URL, Body: info}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -617,23 +588,8 @@ func printInfo(artifact print.Artifact) PrintDocumentInfo {
 		Bytes:    len(artifact.PDF),
 		Title:    artifact.Title,
 		Warnings: artifact.Warnings,
-		Format: printFormat{
-			Size:   artifact.Format.Size,
-			Family: artifact.Format.Family,
-			Width:  printLength(artifact.Format.Width),
-			Height: printLength(artifact.Format.Height),
-		},
-	}
-	if artifact.Format.Card != nil {
-		info.Format.Card = &printDimensions{
-			Width:  printLength(artifact.Format.Card.Width),
-			Height: printLength(artifact.Format.Card.Height),
-		}
-	}
-
-	info.Recipes = make([]printedRecipe, 0, len(artifact.Recipes))
-	for _, printed := range artifact.Recipes {
-		info.Recipes = append(info.Recipes, printedRecipe(printed))
+		Format:   artifact.Format,
+		Recipes:  listItems(artifact.Recipes),
 	}
 
 	return info

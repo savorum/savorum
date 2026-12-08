@@ -13,16 +13,16 @@ import (
 
 // AuthorCandidate names a recipe credit and counts active recipes carrying it.
 type AuthorCandidate struct {
-	Name        string
-	RecipeCount int
-	Match       string
+	Name        string `json:"name" doc:"Original author name to quote in an author: qualifier"`
+	RecipeCount int    `json:"recipe_count" minimum:"1" doc:"Active recipes with this exact credited spelling in the selected library"`
+	Match       string `json:"match" enum:"exact,accent,fuzzy" doc:"Best available tier: exact normalized name, Latin accent variant, or one edit or adjacent transposition"`
 }
 
 // AuthorCandidates reports the best available matching tier and search bounds.
 type AuthorCandidates struct {
-	Items                 []AuthorCandidate
-	HasMore               bool
-	CandidateLimitReached bool
+	Items                 []AuthorCandidate `json:"items"`
+	HasMore               bool              `json:"has_more" doc:"Matching names in the selected tier exceed the requested limit"`
+	CandidateLimitReached bool              `json:"candidate_limit_reached" doc:"Typo candidate retrieval exceeded 128 names; additional suggestions may exist"`
 }
 
 // AuthorQueryRepository resolves names only from the selected library's authors.

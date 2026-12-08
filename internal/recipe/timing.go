@@ -138,14 +138,14 @@ func FormatDuration(value time.Duration) string {
 // field is a derived ISO 8601 duration, and an empty field means the recipe
 // does not say. Active and Elapsed differ exactly when a recipe waits.
 type TimeSummary struct {
-	Prep    *DurationExpression
-	Cook    *DurationExpression
-	Active  *DurationExpression
-	Elapsed *DurationExpression
+	Prep    *DurationExpression `json:"prep,omitempty"`
+	Cook    *DurationExpression `json:"cook,omitempty"`
+	Active  *DurationExpression `json:"active,omitempty" doc:"Time the recipe needs the cook"`
+	Elapsed *DurationExpression `json:"elapsed,omitempty" doc:"Time from starting to being able to eat"`
 	// WrittenTotal is an authored total the recipe itself contradicts. It is
 	// preserved exactly as written and reported separately from Elapsed, so a
 	// headline never states a total the recipe disproves.
-	WrittenTotal *DurationExpression
+	WrittenTotal *DurationExpression `json:"written_total,omitempty" doc:"An authored total the recipe itself contradicts, preserved but not presented as the elapsed time"`
 }
 
 // FixedDuration returns the single fixed length an expression states. A range

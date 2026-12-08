@@ -7,15 +7,14 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/savorum/savorum/internal/routecatalog"
-
-	"github.com/savorum/savorum/internal/idempotency"
-
 	"github.com/danielgtaylor/huma/v2"
+
 	"github.com/savorum/savorum/internal/exchange"
+	"github.com/savorum/savorum/internal/idempotency"
 	"github.com/savorum/savorum/internal/importjob"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipetext"
+	"github.com/savorum/savorum/internal/routecatalog"
 )
 
 // ImportJobService is the durable half of importing: a bulk import outlives
@@ -32,23 +31,23 @@ type ImportJobService interface {
 // ImportJobProgress includes failed, skipped and cancelled items in Finished;
 // review and diagnostic totals can overlap these outcomes.
 type ImportJobProgress struct {
-	Total                     int                          `json:"total" minimum:"0"`
-	Pending                   int                          `json:"pending" minimum:"0"`
-	Running                   int                          `json:"running" minimum:"0"`
-	Imported                  int                          `json:"imported" minimum:"0"`
-	AlreadyInLibrary          int                          `json:"already_in_library,omitempty" minimum:"0" doc:"Failed items recognized as recipes already in the library; included in failed"`
-	Skipped                   int                          `json:"skipped" minimum:"0"`
-	Failed                    int                          `json:"failed" minimum:"0"`
-	Cancelled                 int                          `json:"cancelled" minimum:"0"`
-	ReviewRequired            int                          `json:"review_required" minimum:"0"`
-	Resumable                 int                          `json:"resumable" minimum:"0" doc:"Unfinished recipes Savorum still holds enough of to run again"`
-	InformationalPreservation int                          `json:"informational_preservation" minimum:"0"`
-	WithoutDiagnostics        int                          `json:"without_diagnostics" minimum:"0"`
-	DiagnosticOccurrences     int                          `json:"diagnostic_occurrences" minimum:"0"`
-	Diagnostics               []ImportJobDiagnosticSummary `json:"diagnostics"`
-	Finished                  int                          `json:"finished" minimum:"0"`
-	CurrentBatch              int                          `json:"current_batch" minimum:"0" doc:"The one-based batch being processed, zero before work starts"`
-	TotalBatches              int                          `json:"total_batches" minimum:"1"`
+	Total                     int                           `json:"total" minimum:"0"`
+	Pending                   int                           `json:"pending" minimum:"0"`
+	Running                   int                           `json:"running" minimum:"0"`
+	Imported                  int                           `json:"imported" minimum:"0"`
+	AlreadyInLibrary          int                           `json:"already_in_library,omitempty" minimum:"0" doc:"Failed items recognized as recipes already in the library; included in failed"`
+	Skipped                   int                           `json:"skipped" minimum:"0"`
+	Failed                    int                           `json:"failed" minimum:"0"`
+	Cancelled                 int                           `json:"cancelled" minimum:"0"`
+	ReviewRequired            int                           `json:"review_required" minimum:"0"`
+	Resumable                 int                           `json:"resumable" minimum:"0" doc:"Unfinished recipes Savorum still holds enough of to run again"`
+	InformationalPreservation int                           `json:"informational_preservation" minimum:"0"`
+	WithoutDiagnostics        int                           `json:"without_diagnostics" minimum:"0"`
+	DiagnosticOccurrences     int                           `json:"diagnostic_occurrences" minimum:"0"`
+	Diagnostics               []importjob.DiagnosticSummary `json:"diagnostics"`
+	Finished                  int                           `json:"finished" minimum:"0"`
+	CurrentBatch              int                           `json:"current_batch" minimum:"0" doc:"The one-based batch being processed, zero before work starts"`
+	TotalBatches              int                           `json:"total_batches" minimum:"1"`
 }
 
 // ImportJobResource is the API representation of an import job.
@@ -122,10 +121,10 @@ type ImportJobItemResource struct {
 
 // ImportJobStartInput supplies the inputs for starting an import job.
 type ImportJobStartInput struct {
-	ItemIDs             []string                       `json:"item_ids,omitempty" maxItems:"500"`
-	Resolutions         []ImportPreviewResolutionInput `json:"resolutions,omitempty" maxItems:"500"`
-	OnDuplicate         string                         `json:"on_duplicate,omitempty" enum:"reject,skip,replace"`
-	RetainSourceItemIDs []string                       `json:"retain_source_item_ids,omitempty" maxItems:"500" doc:"Uploaded preview item IDs whose original files should be retained"`
+	ItemIDs             []string                     `json:"item_ids,omitempty" maxItems:"500"`
+	Resolutions         []exchange.PreviewResolution `json:"resolutions,omitempty" maxItems:"500"`
+	OnDuplicate         string                       `json:"on_duplicate,omitempty" enum:"reject,skip,replace"`
+	RetainSourceItemIDs []string                     `json:"retain_source_item_ids,omitempty" maxItems:"500" doc:"Uploaded preview item IDs whose original files should be retained"`
 }
 
 // ImportJobStartResponse names the job to watch and whatever is left of the
@@ -139,17 +138,6 @@ type startImportJobInput struct {
 	IdempotencyKey string `header:"Idempotency-Key" maxLength:"200"`
 	PreviewID      string `path:"preview_id"`
 	Body           ImportJobStartInput
-}
-
-type startImportJobOutput struct {
-	Location string `header:"Location"`
-	Body     ImportJobStartResponse
-}
-
-type listImportJobsInput struct {
-	Limit  int    `query:"limit" default:"25" minimum:"1" maximum:"100"`
-	Offset int    `query:"offset" default:"0" minimum:"0"`
-	State  string `query:"state,omitempty" enum:"pending,running,completed,completed-with-errors,cancelled,failed,interrupted"`
 }
 
 type listImportJobsOutput struct {
@@ -178,16 +166,6 @@ type ImportJobDiagnostic struct {
 	Targets []ImportDiagnosticTarget `json:"targets,omitempty"`
 }
 
-// ImportJobDiagnosticSummary groups job diagnostics for presentation.
-type ImportJobDiagnosticSummary struct {
-	Code        string `json:"code"`
-	Class       string `json:"class" enum:"blocking,actionable,informational"`
-	Area        string `json:"area"`
-	Message     string `json:"message"`
-	Occurrences int    `json:"occurrences" minimum:"1"`
-	Recipes     int    `json:"recipes" minimum:"1"`
-}
-
 type listImportJobItemsOutput struct {
 	Body struct {
 		Items  []ImportJobItemResource `json:"items"`
@@ -212,10 +190,8 @@ func registerImportJobs(api huma.API, exchanger ExchangeService, jobs ImportJobS
 		Summary:     "List import jobs",
 		Description: "Newest first. Progress is counted from the recipes themselves on every read, so it cannot drift from what actually happened.",
 		Tags:        []string{"Import jobs"},
-	}, func(ctx context.Context, input *listImportJobsInput) (*listImportJobsOutput, error) {
-		found, total, err := jobs.List(ctx, importjob.ListOptions{
-			Limit: input.Limit, Offset: input.Offset, State: importjob.State(input.State),
-		})
+	}, func(ctx context.Context, input *importjob.ListOptions) (*listImportJobsOutput, error) {
+		found, total, err := jobs.List(ctx, *input)
 		if err != nil {
 			return nil, mapImportJobError(err)
 		}
@@ -307,15 +283,7 @@ func registerImportJobs(api huma.API, exchanger ExchangeService, jobs ImportJobS
 
 func importJobSelections(input ImportJobStartInput) ([]exchange.PreviewResolution, bool, error) {
 	if len(input.Resolutions) > 0 {
-		selections := make([]exchange.PreviewResolution, len(input.Resolutions))
-		for index, resolution := range input.Resolutions {
-			selections[index] = exchange.PreviewResolution{
-				ItemID: resolution.ItemID, Action: library.ImportResolutionAction(resolution.Action),
-				TargetEntryID: library.EntryID(resolution.TargetEntryID),
-			}
-		}
-
-		return selections, true, nil
+		return input.Resolutions, true, nil
 	}
 
 	if len(input.ItemIDs) == 0 {
@@ -331,14 +299,6 @@ func importJobSelections(input ImportJobStartInput) ([]exchange.PreviewResolutio
 }
 
 func importJobResource(job importjob.Job) ImportJobResource {
-	diagnostics := make([]ImportJobDiagnosticSummary, 0, len(job.Progress.Diagnostics))
-	for _, diagnostic := range job.Progress.Diagnostics {
-		diagnostics = append(diagnostics, ImportJobDiagnosticSummary{
-			Code: diagnostic.Code, Class: string(diagnostic.Class), Area: diagnostic.Area,
-			Message: diagnostic.Message, Occurrences: diagnostic.Occurrences, Recipes: diagnostic.Recipes,
-		})
-	}
-
 	decisions := make([]ImportResolutionDecision, 0, len(job.ResolutionDecisions))
 	for _, decision := range job.ResolutionDecisions {
 		decisions = append(decisions, ImportResolutionDecision{
@@ -369,7 +329,7 @@ func importJobResource(job importjob.Job) ImportJobResource {
 			InformationalPreservation: job.Progress.InformationalPreservation,
 			WithoutDiagnostics:        job.Progress.WithoutDiagnostics,
 			DiagnosticOccurrences:     job.Progress.DiagnosticOccurrences,
-			Diagnostics:               diagnostics,
+			Diagnostics:               listItems(job.Progress.Diagnostics),
 			Finished:                  job.Progress.Finished(),
 			CurrentBatch:              currentImportBatch(job), TotalBatches: importBatchCount(job),
 		},
@@ -483,7 +443,7 @@ func registerImportJobStart(api huma.API, exchanger ExchangeService, jobs Import
 			"connection, or restarting Savorum does not abandon the import. Recipes are committed in batches, " +
 			"so partial success is preserved and inspectable recipe by recipe.",
 		Tags: []string{"Import jobs"}, Errors: []int{404, 409, 413, 422, 503},
-	}, func(ctx context.Context, input *startImportJobInput) (*startImportJobOutput, error) {
+	}, func(ctx context.Context, input *startImportJobInput) (*createdOutput[ImportJobStartResponse], error) {
 		if receipts != nil && input.IdempotencyKey != "" {
 			data, err := json.Marshal(input.Body)
 			if err != nil {
@@ -503,7 +463,7 @@ func registerImportJobStart(api huma.API, exchanger ExchangeService, jobs Import
 					return nil, mapImportJobError(err)
 				}
 
-				return &startImportJobOutput{Location: "/api/v1/import-jobs/" + job.ID, Body: ImportJobStartResponse{Job: importJobResource(job)}}, nil
+				return &createdOutput[ImportJobStartResponse]{Location: "/api/v1/import-jobs/" + job.ID, Body: ImportJobStartResponse{Job: importJobResource(job)}}, nil
 			}
 		}
 
@@ -543,7 +503,7 @@ func registerImportJobStart(api huma.API, exchanger ExchangeService, jobs Import
 			return nil, mapImportJobError(err)
 		}
 
-		output := &startImportJobOutput{
+		output := &createdOutput[ImportJobStartResponse]{
 			Location: "/api/v1/import-jobs/" + job.ID,
 			Body:     ImportJobStartResponse{Job: importJobResource(job)},
 		}

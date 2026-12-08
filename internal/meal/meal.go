@@ -141,9 +141,9 @@ func (d *Dish) IsRecipeDish() bool {
 // PlainItem is a manually entered shopping need for a non-recipe dish.
 // "Bagged salad" could carry PlainItem{Name: "1 bag mixed salad"}.
 type PlainItem struct {
-	ID       string
-	Name     string
-	Quantity string // human-readable, not parsed
+	ID       string `json:"id,omitempty"`
+	Name     string `json:"name" minLength:"1" maxLength:"200"`
+	Quantity string `json:"quantity,omitempty" maxLength:"200"` // human-readable, not parsed
 }
 
 // ListOptions controls meal list filtering.

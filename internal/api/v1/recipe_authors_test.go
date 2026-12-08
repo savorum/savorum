@@ -31,7 +31,7 @@ func TestRecipeAuthorDiscoveryAndStrictFilteringAPI(t *testing.T) {
 
 	response := request(t, handler, http.MethodGet, "/api/v1/recipe-authors?q="+url.QueryEscape(`julia "chlid"`), nil)
 
-	var found listRecipeAuthorsOutput
+	var found bodyEnvelope[library.AuthorCandidates]
 
 	if response.Code != http.StatusOK {
 		t.Fatalf("discovery status %d: %s", response.Code, response.Body.String())

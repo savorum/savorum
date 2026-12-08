@@ -163,12 +163,12 @@ type Progress struct {
 // DiagnosticSummary counts occurrences separately from recipes; one recipe
 // can contribute multiple occurrences of the same diagnostic.
 type DiagnosticSummary struct {
-	Code        string
-	Class       importer.DiagnosticClass
-	Area        string
-	Message     string
-	Occurrences int
-	Recipes     int
+	Code        string                   `json:"code"`
+	Class       importer.DiagnosticClass `json:"class" enum:"blocking,actionable,informational"`
+	Area        string                   `json:"area"`
+	Message     string                   `json:"message"`
+	Occurrences int                      `json:"occurrences" minimum:"1"`
+	Recipes     int                      `json:"recipes" minimum:"1"`
 }
 
 // Finished returns the number of items in a terminal state.
@@ -206,9 +206,9 @@ func (item Item) Resumable() bool { return len(item.Payload) > 0 }
 
 // ListOptions pages the job list newest first.
 type ListOptions struct {
-	Limit  int
-	Offset int
-	State  State
+	Limit  int   `query:"limit" default:"25" minimum:"1" maximum:"100"`
+	Offset int   `query:"offset" default:"0" minimum:"0"`
+	State  State `query:"state,omitempty" enum:"pending,running,completed,completed-with-errors,cancelled,failed,interrupted"`
 }
 
 // ItemFilter is the reader's vocabulary rather than the storage vocabulary.
