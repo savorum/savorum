@@ -29,7 +29,7 @@ test("file imports are reviewed inline and clean recipes can be committed select
   await expect(candidate).toContainText("200 g flour")
   await expect(candidate).toContainText("Fill and bake.")
 
-  await choose(review.getByRole("combobox", { name: "Filter import candidates" }), "blocked")
+  await choose(review.getByRole("combobox", { name: "Filter recipes" }), "blocked")
   await expect(review).toContainText("not-a-recipe.html")
   await expect(review.getByRole("checkbox", { name: "Import not-a-recipe.html" })).toBeDisabled()
   // The reason reads as a sentence rather than behind a severity label.
@@ -109,7 +109,7 @@ test("regional measurement ambiguities are previewed, excluded, applied, and rem
   await page.goto(`${recipePath}/edit`)
   await page.getByRole("button", { name: "More options for olive oil" }).click()
   await page.getByRole("menuitem", { name: "Details, olive oil", exact: true }).click()
-  await page.getByRole("button", { name: "Revert this interpretation" }).click()
+  await page.getByRole("button", { name: "Use the original wording" }).click()
   await page.getByRole("button", { name: "Done" }).click()
   await page.getByRole("button", { name: "Save changes" }).click()
   await expect(page).toHaveURL(new RegExp(`${recipePath}$`))
@@ -624,14 +624,14 @@ test("large preview queues support bulk and shift-range selection", async ({ pag
   await expect(review.getByText("6 recipes selected")).toBeVisible()
   await review.getByRole("button", { name: "Select none" }).click()
   // Reviewable recipes remain selectable, while blocked recipes do not.
-  await choose(review.getByRole("combobox", { name: "Filter import candidates" }), "review")
+  await choose(review.getByRole("combobox", { name: "Filter recipes" }), "review")
   await review.getByRole("button", { name: "Select visible" }).click()
   await expect(review.getByText("1 recipe selected")).toBeVisible()
-  await choose(review.getByRole("combobox", { name: "Filter import candidates" }), "blocked")
+  await choose(review.getByRole("combobox", { name: "Filter recipes" }), "blocked")
   await review.getByRole("button", { name: "Select visible" }).click()
   await expect(review.getByText("1 recipe selected")).toBeVisible()
 
-  await choose(review.getByRole("combobox", { name: "Filter import candidates" }), "all")
+  await choose(review.getByRole("combobox", { name: "Filter recipes" }), "all")
   await review.getByRole("button", { name: "Select none" }).click()
   await review.getByRole("checkbox", { name: "Import Queue recipe 1" }).click()
   await review

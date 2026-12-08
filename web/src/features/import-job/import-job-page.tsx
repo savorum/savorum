@@ -181,10 +181,9 @@ export function ImportJobPage(props: {
                         >
                           <p class={styles.timing}>
                             <span>
-                              {m.import_job_page_batch_of({
-                                value1: formatNumber(Math.max(1, current().progress.current_batch)),
-                                value2: " ",
-                                value3: formatNumber(current().progress.total_batches),
+                              {m.import_job_page_of_recipes({
+                                value1: formatNumber(current().progress.finished),
+                                value2: formatNumber(current().progress.total),
                               })}
                             </span>
                             <Show

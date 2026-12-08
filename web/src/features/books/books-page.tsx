@@ -167,10 +167,6 @@ export function BooksPage(props: CreateBooksOptions) {
               {" "}
               {m.books_page_new_book()}{" "}
             </h2>
-            <p class={styles.creatorHint}>
-              {" "}
-              {m.books_page_start_with_its_title_and_what_kind_of_collection_it_is()}{" "}
-            </p>
             <div class={styles.fields}>
               <FormField label={m.books_page_title()}>
                 <Input

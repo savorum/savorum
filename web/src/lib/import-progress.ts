@@ -167,7 +167,6 @@ export function describeImportPhase(phase: ImportPhase): ImportProgressReport | 
         get label() {
           return m.import_reading_files({ count: phase.files })
         },
-        detail: m.import_progress_reading_detail(),
       }
     case "fetching":
       return {

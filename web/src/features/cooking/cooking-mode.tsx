@@ -1,13 +1,5 @@
 import { ArrowLeft, Check, ChevronLeft } from "lucide-solid"
-import {
-  type JSX,
-  Show,
-  createEffect,
-  createMemo,
-  createSignal,
-  onCleanup,
-  onMount,
-} from "solid-js"
+import { type JSX, Show, createEffect, createMemo, onCleanup, onMount } from "solid-js"
 import { css } from "styled-system/css"
 
 import type { Recipe } from "@/api/client"
@@ -150,7 +142,6 @@ export function CookingMode(props: {
     const entry = current()
     return !entry || entry.index >= plan().length - 1
   }
-  const [wakeMessage, setWakeMessage] = createSignal("")
 
   const update = (patch: Partial<CookingSession>) =>
     props.onSession(updateCookingSession(props.session, patch))
@@ -192,14 +183,9 @@ export function CookingMode(props: {
   const setAwake = (enabled: boolean) => {
     update({ keepAwake: enabled })
     if (enabled) {
-      if (!("wakeLock" in navigator)) setWakeMessage(m.cooking_mode_screen_awake_unavailable())
-      else {
-        setWakeMessage("")
-        void props.wakeLock.enable(props.session.id)
-      }
+      if ("wakeLock" in navigator) void props.wakeLock.enable(props.session.id)
     } else {
       props.wakeLock.disable()
-      setWakeMessage("")
     }
   }
 
@@ -296,7 +282,6 @@ export function CookingMode(props: {
             onScaleChange={(scale) => update({ scale: formatRational(scale) })}
             keepAwake={props.session.keepAwake}
             onKeepAwake={setAwake}
-            wakeMessage={wakeMessage()}
             onStartOver={props.onStartOver}
           />
           {props.actions}

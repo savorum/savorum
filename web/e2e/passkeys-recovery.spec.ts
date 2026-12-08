@@ -304,7 +304,7 @@ test("account lists and preferences stay readable and usable across themes and w
     await managed.getByRole("button", { name: "Disable and revoke sessions", exact: true }).click()
     await expect(managed.getByText("Disabled", { exact: true })).toBeVisible()
     await managed.getByRole("button", { name: "Enable Morgan Lee", exact: true }).click()
-    await expect(managed.getByText("Active", { exact: true })).toBeVisible()
+    await expect(managed.getByText("Disabled", { exact: true })).toBeHidden()
     await managed.getByRole("button", { name: "Done", exact: true }).click()
     for (let index = 0; index < 5; index++) {
       const otherContext = await browser.newContext()

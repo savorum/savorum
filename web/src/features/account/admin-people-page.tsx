@@ -145,7 +145,7 @@ function PersonRow(props: {
         <p class={styles.muted}>
           {[
             props.user.instance_admin ? m.account_admin_person_admin() : "",
-            props.user.disabled ? m.account_admin_person_disabled() : m.account_admin_active(),
+            props.user.disabled ? m.account_admin_person_disabled() : "",
             self() ? m.site_header_you() : "",
           ]
             .filter(Boolean)
@@ -228,9 +228,9 @@ function ManagePerson(props: {
             gap: "3",
           })}
         >
-          <p>
-            {props.user.disabled ? m.account_admin_person_disabled() : m.account_admin_active()}
-          </p>
+          <Show when={props.user.disabled}>
+            <p>{m.account_admin_person_disabled()}</p>
+          </Show>
           <Show
             when={disabling()}
             fallback={

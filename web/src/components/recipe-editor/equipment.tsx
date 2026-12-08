@@ -64,9 +64,6 @@ export function RecipeEquipmentEditor(props: {
         <FieldGroup label={m.equipment_equipment()}>
           <div class={styles.list}>
             <Show when={values().length > 0}>
-              <p class={styles.hint}>
-                {m.equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w()}
-              </p>
               {/* Index preserves focus, caret, and composition while a row is edited. */}
               <Index each={values()}>
                 {(entry, index) => {

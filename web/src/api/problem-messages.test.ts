@@ -16,8 +16,10 @@ test("structured recipe errors translate codes without exposing diagnostic prose
     "Fallback",
   )
   expect(error.kind).toBe("recipe-invalid")
-  expect(error.message).toBe("Recipe validation failed")
-  expect(error.violations).toEqual(["Value cannot be empty."])
+  expect(error.message).toBe(
+    "Some recipe details could not be saved. Check the highlighted fields.",
+  )
+  expect(error.violations).toEqual(["Review this value."])
 })
 
 test("empty print messages identify the source while preserving the recipe message", () => {
@@ -70,8 +72,8 @@ test("export failures retain the affected recipe and localized cause", () => {
     "Export failed",
   )
   expect(error.message).toContain("Recipe with a lost photograph")
-  expect(error.message).toContain("not in this library")
-  expect(error.message).toContain("nothing was written")
+  expect(error.message).toContain("missing from this library")
+  expect(error.message).toContain("nothing was exported")
   expect(error.message).not.toContain("Legacy diagnostic")
 })
 

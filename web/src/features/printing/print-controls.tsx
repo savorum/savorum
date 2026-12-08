@@ -257,10 +257,7 @@ export function PrintControls(props: PrintControlsProps) {
         </Show>
 
         <Show when={props.microwaveOutputWatts}>
-          <Field
-            label={m.print_controls_microwave_timing()}
-            hint={m.print_controls_microwave_hint()}
-          >
+          <Field label={m.print_controls_microwave_timing()}>
             <Select
               class={styles.select}
               size="sm"

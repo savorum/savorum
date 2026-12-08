@@ -4,7 +4,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {import('../runtime.js').LocalizedString} LocalizedString */
 /** @typedef {{}} _Root_Skip_To_Main_ContentInputs */
 /** @typedef {{}} Account_Activity_HeadingInputs */
-/** @typedef {{}} Account_Admin_ActiveInputs */
 /** @typedef {{}} Account_Admin_Audit_LedeInputs */
 /** @typedef {{}} Account_Admin_Audit_Page_TitleInputs */
 /** @typedef {{}} Account_Admin_Audit_TitleInputs */
@@ -474,66 +473,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Api_Problem_Tag_Name_ConflictInputs */
 /** @typedef {{}} Api_Problem_Token_Scope_RequiredInputs */
 /** @typedef {{}} Api_Problem_Tokens_UnavailableInputs */
-/** @typedef {{}} Api_Violation_Amount_InvalidInputs */
-/** @typedef {{}} Api_Violation_Amount_Range_OrderInputs */
-/** @typedef {{}} Api_Violation_Amount_RequiredInputs */
-/** @typedef {{}} Api_Violation_Amount_ShapeInputs */
-/** @typedef {{}} Api_Violation_Asset_PathInputs */
-/** @typedef {{}} Api_Violation_Asset_Path_DuplicateInputs */
-/** @typedef {{}} Api_Violation_Author_KindInputs */
-/** @typedef {{}} Api_Violation_Author_Kind_LabelInputs */
-/** @typedef {{}} Api_Violation_Author_UrlInputs */
-/** @typedef {{}} Api_Violation_Choice_ShapeInputs */
-/** @typedef {{}} Api_Violation_Chronology_ImpossibleInputs */
-/** @typedef {{}} Api_Violation_Chronology_InvalidInputs */
-/** @typedef {{}} Api_Violation_Duration_InvalidInputs */
-/** @typedef {{}} Api_Violation_Duration_Opaque_ApproximateInputs */
-/** @typedef {{}} Api_Violation_Duration_Opaque_ExclusiveInputs */
-/** @typedef {{}} Api_Violation_Duration_Range_IncompleteInputs */
-/** @typedef {{}} Api_Violation_Duration_RequiredInputs */
-/** @typedef {{}} Api_Violation_Duration_Value_ExclusiveInputs */
-/** @typedef {{}} Api_Violation_Extension_NameInputs */
-/** @typedef {{}} Api_Violation_Id_DuplicateInputs */
-/** @typedef {{}} Api_Violation_Id_InvalidInputs */
-/** @typedef {{}} Api_Violation_Language_InvalidInputs */
-/** @typedef {{}} Api_Violation_List_DuplicateInputs */
-/** @typedef {{}} Api_Violation_List_Too_LongInputs */
-/** @typedef {{}} Api_Violation_Normalization_MethodInputs */
-/** @typedef {{}} Api_Violation_Normalization_ReviewInputs */
-/** @typedef {{}} Api_Violation_Normalization_SourceInputs */
-/** @typedef {{}} Api_Violation_Normalization_WarningInputs */
-/** @typedef {{}} Api_Violation_Quantity_KindInputs */
-/** @typedef {{}} Api_Violation_Quantity_OptionsInputs */
-/** @typedef {{}} Api_Violation_Quantity_ShapeInputs */
-/** @typedef {{}} Api_Violation_Quantity_TermsInputs */
-/** @typedef {{}} Api_Violation_Source_ApplicationInputs */
-/** @typedef {{}} Api_Violation_Source_EmptyInputs */
-/** @typedef {{}} Api_Violation_Source_IdentityInputs */
-/** @typedef {{}} Api_Violation_Source_Retrieved_AtInputs */
-/** @typedef {{}} Api_Violation_Source_UrlInputs */
-/** @typedef {{}} Api_Violation_Sref_Opaque_AddressInputs */
-/** @typedef {{}} Api_Violation_Sref_Opaque_DetachedInputs */
-/** @typedef {{}} Api_Violation_Sref_Opaque_ShapeInputs */
-/** @typedef {{}} Api_Violation_Sref_Opaque_Too_ManyInputs */
-/** @typedef {{}} Api_Violation_Temperature_Opaque_ExclusiveInputs */
-/** @typedef {{}} Api_Violation_Temperature_Purpose_KindInputs */
-/** @typedef {{}} Api_Violation_Temperature_Purpose_Kind_RequiredInputs */
-/** @typedef {{}} Api_Violation_Temperature_Purpose_LabelInputs */
-/** @typedef {{}} Api_Violation_Text_Control_CharacterInputs */
-/** @typedef {{}} Api_Violation_Text_RequiredInputs */
-/** @typedef {{}} Api_Violation_Text_Too_LongInputs */
-/** @typedef {{}} Api_Violation_Timing_Assertion_AttentionInputs */
-/** @typedef {{}} Api_Violation_Timing_Assertion_KindInputs */
-/** @typedef {{}} Api_Violation_Timing_Assertion_Label_RequiredInputs */
-/** @typedef {{}} Api_Violation_Timing_Assertion_ProvenanceInputs */
-/** @typedef {{}} Api_Violation_Timing_Assertion_SourceInputs */
-/** @typedef {{}} Api_Violation_Unit_CatalogInputs */
-/** @typedef {{}} Api_Violation_Unit_IdInputs */
-/** @typedef {{}} Api_Violation_Unit_Physical_RequiredInputs */
-/** @typedef {{}} Api_Violation_Unit_Temperature_ContextInputs */
-/** @typedef {{}} Api_Violation_Unit_Temperature_RequiredInputs */
-/** @typedef {{}} Api_Violation_Variant_Text_RequiredInputs */
-/** @typedef {{}} Api_Violation_Variants_Too_ManyInputs */
 /** @typedef {{}} App_Loading_1Inputs */
 /** @typedef {{}} App_Loading_2Inputs */
 /** @typedef {{}} App_Loading_3Inputs */
@@ -636,7 +575,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Books_Page_Keeps_The_Publishing_Details_And_Recipes_Can_Cite_It_AsInputs */
 /** @typedef {{}} Books_Page_New_BookInputs */
 /** @typedef {{ value1: NonNullable<unknown>, value2: NonNullable<unknown>, value3: NonNullable<unknown>, value4: NonNullable<unknown> }} Books_Page_OfInputs */
-/** @typedef {{}} Books_Page_Start_With_Its_Title_And_What_Kind_Of_Collection_It_IsInputs */
 /** @typedef {{}} Books_Page_Sunday_BakingInputs */
 /** @typedef {{}} Books_Page_TitleInputs */
 /** @typedef {{}} Books_Recipes_Sourced_From_This_Book_Could_Not_Be_LoadedInputs */
@@ -803,7 +741,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Cooking_Mode_Finish_CookingInputs */
 /** @typedef {{}} Cooking_Mode_Next_StepInputs */
 /** @typedef {{}} Cooking_Mode_Previous_StepInputs */
-/** @typedef {{}} Cooking_Mode_Screen_Awake_UnavailableInputs */
 /** @typedef {{}} Cooking_Mode_The_Cooking_Session_Could_Not_Be_Finished_Try_AgainInputs */
 /** @typedef {{}} Cooking_More_ActionsInputs */
 /** @typedef {{}} Cooking_NowInputs */
@@ -974,7 +911,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Equipment_Add_EquipmentInputs */
 /** @typedef {{}} Equipment_Baking_SheetInputs */
 /** @typedef {{}} Equipment_EquipmentInputs */
-/** @typedef {{}} Equipment_Equipment_Is_What_This_Recipe_Expects_Not_A_Record_Of_WInputs */
 /** @typedef {{}} Equipment_NameInputs */
 /** @typedef {{}} Equipment_Note_OptionalInputs */
 /** @typedef {{}} Equipment_QuantityInputs */
@@ -1022,7 +958,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Import_Candidate_When_This_Recipe_Is_SelectedInputs */
 /** @typedef {{}} Import_Candidate_YieldInputs */
 /** @typedef {{}} Import_History_This_Recipe_S_Import_History_Could_Not_Be_ReadInputs */
-/** @typedef {{}} Import_Job_AutomaticInputs */
 /** @typedef {{ classification: NonNullable<unknown>, area: NonNullable<unknown>, occurrences: NonNullable<unknown>, recipes: NonNullable<unknown> }} Import_Job_DiagnosticInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Import_Job_FailedInputs */
 /** @typedef {{}} Import_Job_Failed_HeadlineInputs */
@@ -1032,7 +967,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{ count: NonNullable<unknown> }} Import_Job_Not_ImportedInputs */
 /** @typedef {{}} Import_Job_Page_Back_To_ImportsInputs */
 /** @typedef {{}} Import_Job_Page_Back_To_Your_LibraryInputs */
-/** @typedef {{ value1: NonNullable<unknown>, value2: NonNullable<unknown>, value3: NonNullable<unknown> }} Import_Job_Page_Batch_OfInputs */
 /** @typedef {{ value1: NonNullable<unknown> }} Import_Job_Page_ElapsedInputs */
 /** @typedef {{}} Import_Job_Page_Find_These_RecipesInputs */
 /** @typedef {{}} Import_Job_Page_Finish_The_RestInputs */
@@ -1101,7 +1035,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Import_Jobs_Your_Imports_Could_Not_Be_ListedInputs */
 /** @typedef {{}} Import_Menu_A_Copied_Or_Written_RecipeInputs */
 /** @typedef {{}} Import_Menu_A_Recipe_You_Found_OnlineInputs */
-/** @typedef {{}} Import_Menu_Bring_Recipes_InInputs */
 /** @typedef {{}} Import_Menu_From_A_FileInputs */
 /** @typedef {{}} Import_Menu_From_A_WebsiteInputs */
 /** @typedef {{}} Import_Menu_From_TextInputs */
@@ -1145,7 +1078,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Import_Progress_MinuteInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Import_Progress_MinutesInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Import_Progress_RateInputs */
-/** @typedef {{}} Import_Progress_Reading_DetailInputs */
 /** @typedef {{ value1: NonNullable<unknown> }} Import_Progress_SecInputs */
 /** @typedef {{ count: NonNullable<unknown> }} Import_Reading_FilesInputs */
 /** @typedef {{}} Import_Review_Panel_All_RecipesInputs */
@@ -1840,7 +1772,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Plan_Saved_CombinationsInputs */
 /** @typedef {{}} Plan_Saved_Create_FailedInputs */
 /** @typedef {{}} Plan_Saved_EmptyInputs */
-/** @typedef {{}} Plan_Saved_HintInputs */
 /** @typedef {{}} Plan_Saved_Load_FailedInputs */
 /** @typedef {{}} Plan_SavingInputs */
 /** @typedef {{}} Plan_SectionsInputs */
@@ -1943,7 +1874,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Print_Controls_MeasurementsInputs */
 /** @typedef {{}} Print_Controls_Measurements_To_PrintInputs */
 /** @typedef {{}} Print_Controls_MetricInputs */
-/** @typedef {{}} Print_Controls_Microwave_HintInputs */
 /** @typedef {{}} Print_Controls_Microwave_TimingInputs */
 /** @typedef {{}} Print_Controls_NotesInputs */
 /** @typedef {{}} Print_Controls_NutritionInputs */
@@ -2177,7 +2107,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Recipes_The_Saved_View_Could_Not_Be_ExecutedInputs */
 /** @typedef {{}} Recipes_The_Trashed_Recipe_Could_Not_Be_LoadedInputs */
 /** @typedef {{}} Recipes_Trash_Could_Not_Be_EmptiedInputs */
-/** @typedef {{}} Save_Search_Dialog_It_Joins_The_Saved_Searches_Beside_The_Sort_OrderInputs */
 /** @typedef {{}} Save_Search_Dialog_Name_For_This_SearchInputs */
 /** @typedef {{}} Save_Search_Dialog_SaveInputs */
 /** @typedef {{}} Save_Search_Dialog_Save_This_SearchInputs */
@@ -2249,7 +2178,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Shopping_Add_Again_HintInputs */
 /** @typedef {{}} Shopping_Add_PlaceholderInputs */
 /** @typedef {{}} Shopping_AddedInputs */
-/** @typedef {{}} Shopping_Added_HintInputs */
 /** @typedef {{}} Shopping_AlternativeInputs */
 /** @typedef {{}} Shopping_ApplyInputs */
 /** @typedef {{}} Shopping_ArrangeInputs */
@@ -2383,8 +2311,6 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Step_Details_Attach_Step_PhotosInputs */
 /** @typedef {{}} Step_Details_Authored_WordingInputs */
 /** @typedef {{}} Step_Details_CelsiusInputs */
-/** @typedef {{}} Step_Details_Choose_A_Recipe_Photo_Or_Attach_Another_Without_LeavingInputs */
-/** @typedef {{}} Step_Details_Choose_The_Ingredients_A_Cook_Should_Have_Alongside_ThiInputs */
 /** @typedef {{}} Step_Details_E_G_Sugar_SyrupInputs */
 /** @typedef {{}} Step_Details_FahrenheitInputs */
 /** @typedef {{}} Step_Details_Ingredients_Used_In_This_StepInputs */
@@ -2653,47 +2579,6 @@ export const account_activity_heading = /** @type {((inputs?: Account_Activity_H
 	if (locale === "zh-Hans") return __zh_hans1.account_activity_heading(inputs)
 	if (locale === "zh-Hant") return __zh_hant1.account_activity_heading(inputs)
 	return __en.account_activity_heading(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Active" |
-*
-* @param {Account_Admin_ActiveInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const account_admin_active = /** @type {((inputs?: Account_Admin_ActiveInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Account_Admin_ActiveInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.account_admin_active(inputs)
-	if (locale === "cs") return __cs.account_admin_active(inputs)
-	if (locale === "da") return __da.account_admin_active(inputs)
-	if (locale === "de") return __de.account_admin_active(inputs)
-	if (locale === "el") return __el.account_admin_active(inputs)
-	if (locale === "es") return __es.account_admin_active(inputs)
-	if (locale === "fi") return __fi.account_admin_active(inputs)
-	if (locale === "fr") return __fr.account_admin_active(inputs)
-	if (locale === "he") return __he.account_admin_active(inputs)
-	if (locale === "hu") return __hu.account_admin_active(inputs)
-	if (locale === "id") return __id.account_admin_active(inputs)
-	if (locale === "it") return __it.account_admin_active(inputs)
-	if (locale === "ja") return __ja.account_admin_active(inputs)
-	if (locale === "ko") return __ko.account_admin_active(inputs)
-	if (locale === "nb") return __nb.account_admin_active(inputs)
-	if (locale === "nl") return __nl.account_admin_active(inputs)
-	if (locale === "pl") return __pl.account_admin_active(inputs)
-	if (locale === "pt-BR") return __pt_br2.account_admin_active(inputs)
-	if (locale === "pt-PT") return __pt_pt2.account_admin_active(inputs)
-	if (locale === "ro") return __ro.account_admin_active(inputs)
-	if (locale === "ru") return __ru.account_admin_active(inputs)
-	if (locale === "sv") return __sv.account_admin_active(inputs)
-	if (locale === "th") return __th.account_admin_active(inputs)
-	if (locale === "tr") return __tr.account_admin_active(inputs)
-	if (locale === "uk") return __uk.account_admin_active(inputs)
-	if (locale === "vi") return __vi.account_admin_active(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.account_admin_active(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.account_admin_active(inputs)
-	return __en.account_admin_active(inputs)
 });
 /**
 * | output |
@@ -4133,7 +4018,7 @@ export const account_admin_mapping_group = /** @type {((inputs?: Account_Admin_M
 /**
 * | output |
 * | --- |
-* | "Group values are provider-specific: the same text from two providers is a different authority." |
+* | "Group names are matched per sign-in provider." |
 *
 * @param {Account_Admin_Mapping_Group_HintInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -4174,7 +4059,7 @@ export const account_admin_mapping_group_hint = /** @type {((inputs?: Account_Ad
 /**
 * | output |
 * | --- |
-* | "Each rule owns its own grant. Manual memberships are kept." |
+* | "Removing a rule removes only the access it gave. People you added by hand keep their access." |
 *
 * @param {Account_Admin_Mapping_HintInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -5445,7 +5330,7 @@ export const account_admin_recover_library = /** @type {((inputs?: Account_Admin
 /**
 * | output |
 * | --- |
-* | "An administrator is not a member of the library being recovered, so it is named by the identifier that appears in audit history." |
+* | "Libraries you aren’t a member of are listed by the ID shown in the activity log." |
 *
 * @param {Account_Admin_Recover_Library_HintInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -7536,7 +7421,7 @@ export const account_audit_hint = /** @type {((inputs?: Account_Audit_HintInputs
 /**
 * | output |
 * | --- |
-* | "Identifiers are the stable record. Names are shown where this view can read them." |
+* | "Some entries show an ID when the name is no longer available." |
 *
 * @param {Account_Audit_Identifier_HintInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -13891,7 +13776,7 @@ export const account_overview_sign_out = /** @type {((inputs?: Account_Overview_
 /**
 * | output |
 * | --- |
-* | "Signing out ends this browser's session. Other browsers stay signed in until you revoke them in sign-in and security." |
+* | "Signs you out of this browser only. Other browsers and devices stay signed in." |
 *
 * @param {Account_Overview_Sign_Out_HintInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -19140,11 +19025,11 @@ export const api_error_unavailable = /** @type {((inputs?: Api_Error_Unavailable
 /**
 * | reason | output |
 * | --- | --- |
-* | "missing" | "“{title}” references a file that is not in this library. Export needs every file a recipe references, so nothing was written." |
-* | "storage-disabled" | "“{title}” references a file, but this instance stores no files. Export needs every file a recipe references, so nothing was written." |
-* | "size-mismatch" | "“{title}” references a file whose size does not match the recipe. Export needs every file a recipe references, so nothing was written." |
-* | "integrity" | "“{title}” references a file that failed its integrity check. Export needs every file a recipe references, so nothing was written." |
-* | * | "“{title}” references a file that could not be read. Export needs every file a recipe references, so nothing was written." |
+* | "missing" | "“{title}” has a photo that is missing from this library, so nothing was exported." |
+* | "storage-disabled" | "“{title}” has a photo, but this library stores no photos, so nothing was exported." |
+* | "size-mismatch" | "“{title}” has a photo that couldn’t be verified, so nothing was exported." |
+* | "integrity" | "“{title}” has a photo that couldn’t be verified, so nothing was exported." |
+* | * | "“{title}” has a photo that couldn’t be read, so nothing was exported." |
 *
 * @param {Api_Export_Asset_UnavailableInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -19349,7 +19234,7 @@ export const api_problem_administrator_required = /** @type {((inputs?: Api_Prob
 /**
 * | output |
 * | --- |
-* | "The asset format cannot produce a safe presentation image" |
+* | "This image type can’t be shown." |
 *
 * @param {Api_Problem_Asset_Derivative_UnavailableInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -19390,7 +19275,7 @@ export const api_problem_asset_derivative_unavailable = /** @type {((inputs?: Ap
 /**
 * | output |
 * | --- |
-* | "X-Asset-Size must be a nonnegative integer" |
+* | "This file could not be uploaded. Try again." |
 *
 * @param {Api_Problem_Asset_InvalidInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -20456,7 +20341,7 @@ export const api_problem_local_mode_enabled = /** @type {((inputs?: Api_Problem_
 /**
 * | output |
 * | --- |
-* | "Those tags, books, or collections could not be applied as given" |
+* | "Could not save those tags, categories, or books." |
 *
 * @param {Api_Problem_Organization_InvalidInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -20620,7 +20505,7 @@ export const api_problem_passkeys_unavailable = /** @type {((inputs?: Api_Proble
 /**
 * | output |
 * | --- |
-* | "If-Match is required for changes to an existing recipe" |
+* | "Reload the recipe and try saving again." |
 *
 * @param {Api_Problem_Precondition_RequiredInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -20661,7 +20546,7 @@ export const api_problem_precondition_required = /** @type {((inputs?: Api_Probl
 /**
 * | output |
 * | --- |
-* | "The document Savorum generated did not match itself when checked, so it was not returned" |
+* | "The printout could not be created. Try again." |
 *
 * @param {Api_Problem_Print_Artifact_InvariantInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -20866,7 +20751,7 @@ export const api_problem_print_render_failed = /** @type {((inputs?: Api_Problem
 /**
 * | output |
 * | --- |
-* | "The print request exceeded its deadline" |
+* | "The printout took too long. Try fewer recipes." |
 *
 * @param {Api_Problem_Print_Request_TimeoutInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -21030,7 +20915,7 @@ export const api_problem_print_source_empty = /** @type {((inputs?: Api_Problem_
 /**
 * | output |
 * | --- |
-* | "The document exceeded the print rendering deadline" |
+* | "The printout took too long. Try fewer recipes." |
 *
 * @param {Api_Problem_Print_TimeoutInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -21317,7 +21202,7 @@ export const api_problem_recipe_document_identity_change = /** @type {((inputs?:
 /**
 * | output |
 * | --- |
-* | "Recipe validation failed" |
+* | "Some recipe details could not be saved. Check the highlighted fields." |
 *
 * @param {Api_Problem_Recipe_InvalidInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -21522,7 +21407,7 @@ export const api_problem_recipe_revision_conflict = /** @type {((inputs?: Api_Pr
 /**
 * | output |
 * | --- |
-* | "This recipe has no retained source snapshot to compare" |
+* | "No original copy to compare." |
 *
 * @param {Api_Problem_Recipe_Source_Baseline_MissingInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -21604,7 +21489,7 @@ export const api_problem_recipe_state_conflict = /** @type {((inputs?: Api_Probl
 /**
 * | output |
 * | --- |
-* | "The resource changed since it was loaded" |
+* | "This changed since you opened it. Reload to see the latest version." |
 *
 * @param {Api_Problem_Revision_ConflictInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -21645,7 +21530,7 @@ export const api_problem_revision_conflict = /** @type {((inputs?: Api_Problem_R
 /**
 * | output |
 * | --- |
-* | "The library search query is invalid" |
+* | "Savorum couldn’t understand this search." |
 *
 * @param {Api_Problem_Search_InvalidInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -21686,7 +21571,7 @@ export const api_problem_search_invalid = /** @type {((inputs?: Api_Problem_Sear
 /**
 * | output |
 * | --- |
-* | "Savorum is not ready to serve requests" |
+* | "Savorum is starting up. Try again in a moment." |
 *
 * @param {Api_Problem_Service_UnavailableInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -21727,7 +21612,7 @@ export const api_problem_service_unavailable = /** @type {((inputs?: Api_Problem
 /**
 * | output |
 * | --- |
-* | "The requested retained source does not exist" |
+* | "The original imported file is no longer available." |
 *
 * @param {Api_Problem_Source_Not_FoundInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -21928,2466 +21813,6 @@ export const api_problem_tokens_unavailable = /** @type {((inputs?: Api_Problem_
 	if (locale === "zh-Hans") return __zh_hans1.api_problem_tokens_unavailable(inputs)
 	if (locale === "zh-Hant") return __zh_hant1.api_problem_tokens_unavailable(inputs)
 	return __en.api_problem_tokens_unavailable(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Enter a valid amount." |
-*
-* @param {Api_Violation_Amount_InvalidInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_amount_invalid = /** @type {((inputs?: Api_Violation_Amount_InvalidInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Amount_InvalidInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_amount_invalid(inputs)
-	if (locale === "cs") return __cs.api_violation_amount_invalid(inputs)
-	if (locale === "da") return __da.api_violation_amount_invalid(inputs)
-	if (locale === "de") return __de.api_violation_amount_invalid(inputs)
-	if (locale === "el") return __el.api_violation_amount_invalid(inputs)
-	if (locale === "es") return __es.api_violation_amount_invalid(inputs)
-	if (locale === "fi") return __fi.api_violation_amount_invalid(inputs)
-	if (locale === "fr") return __fr.api_violation_amount_invalid(inputs)
-	if (locale === "he") return __he.api_violation_amount_invalid(inputs)
-	if (locale === "hu") return __hu.api_violation_amount_invalid(inputs)
-	if (locale === "id") return __id.api_violation_amount_invalid(inputs)
-	if (locale === "it") return __it.api_violation_amount_invalid(inputs)
-	if (locale === "ja") return __ja.api_violation_amount_invalid(inputs)
-	if (locale === "ko") return __ko.api_violation_amount_invalid(inputs)
-	if (locale === "nb") return __nb.api_violation_amount_invalid(inputs)
-	if (locale === "nl") return __nl.api_violation_amount_invalid(inputs)
-	if (locale === "pl") return __pl.api_violation_amount_invalid(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_amount_invalid(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_amount_invalid(inputs)
-	if (locale === "ro") return __ro.api_violation_amount_invalid(inputs)
-	if (locale === "ru") return __ru.api_violation_amount_invalid(inputs)
-	if (locale === "sv") return __sv.api_violation_amount_invalid(inputs)
-	if (locale === "th") return __th.api_violation_amount_invalid(inputs)
-	if (locale === "tr") return __tr.api_violation_amount_invalid(inputs)
-	if (locale === "uk") return __uk.api_violation_amount_invalid(inputs)
-	if (locale === "vi") return __vi.api_violation_amount_invalid(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_amount_invalid(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_amount_invalid(inputs)
-	return __en.api_violation_amount_invalid(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Range minimum exceeds maximum." |
-*
-* @param {Api_Violation_Amount_Range_OrderInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_amount_range_order = /** @type {((inputs?: Api_Violation_Amount_Range_OrderInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Amount_Range_OrderInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_amount_range_order(inputs)
-	if (locale === "cs") return __cs.api_violation_amount_range_order(inputs)
-	if (locale === "da") return __da.api_violation_amount_range_order(inputs)
-	if (locale === "de") return __de.api_violation_amount_range_order(inputs)
-	if (locale === "el") return __el.api_violation_amount_range_order(inputs)
-	if (locale === "es") return __es.api_violation_amount_range_order(inputs)
-	if (locale === "fi") return __fi.api_violation_amount_range_order(inputs)
-	if (locale === "fr") return __fr.api_violation_amount_range_order(inputs)
-	if (locale === "he") return __he.api_violation_amount_range_order(inputs)
-	if (locale === "hu") return __hu.api_violation_amount_range_order(inputs)
-	if (locale === "id") return __id.api_violation_amount_range_order(inputs)
-	if (locale === "it") return __it.api_violation_amount_range_order(inputs)
-	if (locale === "ja") return __ja.api_violation_amount_range_order(inputs)
-	if (locale === "ko") return __ko.api_violation_amount_range_order(inputs)
-	if (locale === "nb") return __nb.api_violation_amount_range_order(inputs)
-	if (locale === "nl") return __nl.api_violation_amount_range_order(inputs)
-	if (locale === "pl") return __pl.api_violation_amount_range_order(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_amount_range_order(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_amount_range_order(inputs)
-	if (locale === "ro") return __ro.api_violation_amount_range_order(inputs)
-	if (locale === "ru") return __ru.api_violation_amount_range_order(inputs)
-	if (locale === "sv") return __sv.api_violation_amount_range_order(inputs)
-	if (locale === "th") return __th.api_violation_amount_range_order(inputs)
-	if (locale === "tr") return __tr.api_violation_amount_range_order(inputs)
-	if (locale === "uk") return __uk.api_violation_amount_range_order(inputs)
-	if (locale === "vi") return __vi.api_violation_amount_range_order(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_amount_range_order(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_amount_range_order(inputs)
-	return __en.api_violation_amount_range_order(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Simple alternative option requires an amount." |
-*
-* @param {Api_Violation_Amount_RequiredInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_amount_required = /** @type {((inputs?: Api_Violation_Amount_RequiredInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Amount_RequiredInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_amount_required(inputs)
-	if (locale === "cs") return __cs.api_violation_amount_required(inputs)
-	if (locale === "da") return __da.api_violation_amount_required(inputs)
-	if (locale === "de") return __de.api_violation_amount_required(inputs)
-	if (locale === "el") return __el.api_violation_amount_required(inputs)
-	if (locale === "es") return __es.api_violation_amount_required(inputs)
-	if (locale === "fi") return __fi.api_violation_amount_required(inputs)
-	if (locale === "fr") return __fr.api_violation_amount_required(inputs)
-	if (locale === "he") return __he.api_violation_amount_required(inputs)
-	if (locale === "hu") return __hu.api_violation_amount_required(inputs)
-	if (locale === "id") return __id.api_violation_amount_required(inputs)
-	if (locale === "it") return __it.api_violation_amount_required(inputs)
-	if (locale === "ja") return __ja.api_violation_amount_required(inputs)
-	if (locale === "ko") return __ko.api_violation_amount_required(inputs)
-	if (locale === "nb") return __nb.api_violation_amount_required(inputs)
-	if (locale === "nl") return __nl.api_violation_amount_required(inputs)
-	if (locale === "pl") return __pl.api_violation_amount_required(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_amount_required(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_amount_required(inputs)
-	if (locale === "ro") return __ro.api_violation_amount_required(inputs)
-	if (locale === "ru") return __ru.api_violation_amount_required(inputs)
-	if (locale === "sv") return __sv.api_violation_amount_required(inputs)
-	if (locale === "th") return __th.api_violation_amount_required(inputs)
-	if (locale === "tr") return __tr.api_violation_amount_required(inputs)
-	if (locale === "uk") return __uk.api_violation_amount_required(inputs)
-	if (locale === "vi") return __vi.api_violation_amount_required(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_amount_required(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_amount_required(inputs)
-	return __en.api_violation_amount_required(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Amount must contain either value or both min and max." |
-*
-* @param {Api_Violation_Amount_ShapeInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_amount_shape = /** @type {((inputs?: Api_Violation_Amount_ShapeInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Amount_ShapeInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_amount_shape(inputs)
-	if (locale === "cs") return __cs.api_violation_amount_shape(inputs)
-	if (locale === "da") return __da.api_violation_amount_shape(inputs)
-	if (locale === "de") return __de.api_violation_amount_shape(inputs)
-	if (locale === "el") return __el.api_violation_amount_shape(inputs)
-	if (locale === "es") return __es.api_violation_amount_shape(inputs)
-	if (locale === "fi") return __fi.api_violation_amount_shape(inputs)
-	if (locale === "fr") return __fr.api_violation_amount_shape(inputs)
-	if (locale === "he") return __he.api_violation_amount_shape(inputs)
-	if (locale === "hu") return __hu.api_violation_amount_shape(inputs)
-	if (locale === "id") return __id.api_violation_amount_shape(inputs)
-	if (locale === "it") return __it.api_violation_amount_shape(inputs)
-	if (locale === "ja") return __ja.api_violation_amount_shape(inputs)
-	if (locale === "ko") return __ko.api_violation_amount_shape(inputs)
-	if (locale === "nb") return __nb.api_violation_amount_shape(inputs)
-	if (locale === "nl") return __nl.api_violation_amount_shape(inputs)
-	if (locale === "pl") return __pl.api_violation_amount_shape(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_amount_shape(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_amount_shape(inputs)
-	if (locale === "ro") return __ro.api_violation_amount_shape(inputs)
-	if (locale === "ru") return __ru.api_violation_amount_shape(inputs)
-	if (locale === "sv") return __sv.api_violation_amount_shape(inputs)
-	if (locale === "th") return __th.api_violation_amount_shape(inputs)
-	if (locale === "tr") return __tr.api_violation_amount_shape(inputs)
-	if (locale === "uk") return __uk.api_violation_amount_shape(inputs)
-	if (locale === "vi") return __vi.api_violation_amount_shape(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_amount_shape(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_amount_shape(inputs)
-	return __en.api_violation_amount_shape(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Asset path must be a safe relative path below assets/." |
-*
-* @param {Api_Violation_Asset_PathInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_asset_path = /** @type {((inputs?: Api_Violation_Asset_PathInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Asset_PathInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_asset_path(inputs)
-	if (locale === "cs") return __cs.api_violation_asset_path(inputs)
-	if (locale === "da") return __da.api_violation_asset_path(inputs)
-	if (locale === "de") return __de.api_violation_asset_path(inputs)
-	if (locale === "el") return __el.api_violation_asset_path(inputs)
-	if (locale === "es") return __es.api_violation_asset_path(inputs)
-	if (locale === "fi") return __fi.api_violation_asset_path(inputs)
-	if (locale === "fr") return __fr.api_violation_asset_path(inputs)
-	if (locale === "he") return __he.api_violation_asset_path(inputs)
-	if (locale === "hu") return __hu.api_violation_asset_path(inputs)
-	if (locale === "id") return __id.api_violation_asset_path(inputs)
-	if (locale === "it") return __it.api_violation_asset_path(inputs)
-	if (locale === "ja") return __ja.api_violation_asset_path(inputs)
-	if (locale === "ko") return __ko.api_violation_asset_path(inputs)
-	if (locale === "nb") return __nb.api_violation_asset_path(inputs)
-	if (locale === "nl") return __nl.api_violation_asset_path(inputs)
-	if (locale === "pl") return __pl.api_violation_asset_path(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_asset_path(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_asset_path(inputs)
-	if (locale === "ro") return __ro.api_violation_asset_path(inputs)
-	if (locale === "ru") return __ru.api_violation_asset_path(inputs)
-	if (locale === "sv") return __sv.api_violation_asset_path(inputs)
-	if (locale === "th") return __th.api_violation_asset_path(inputs)
-	if (locale === "tr") return __tr.api_violation_asset_path(inputs)
-	if (locale === "uk") return __uk.api_violation_asset_path(inputs)
-	if (locale === "vi") return __vi.api_violation_asset_path(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_asset_path(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_asset_path(inputs)
-	return __en.api_violation_asset_path(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Asset path is repeated." |
-*
-* @param {Api_Violation_Asset_Path_DuplicateInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_asset_path_duplicate = /** @type {((inputs?: Api_Violation_Asset_Path_DuplicateInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Asset_Path_DuplicateInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_asset_path_duplicate(inputs)
-	if (locale === "cs") return __cs.api_violation_asset_path_duplicate(inputs)
-	if (locale === "da") return __da.api_violation_asset_path_duplicate(inputs)
-	if (locale === "de") return __de.api_violation_asset_path_duplicate(inputs)
-	if (locale === "el") return __el.api_violation_asset_path_duplicate(inputs)
-	if (locale === "es") return __es.api_violation_asset_path_duplicate(inputs)
-	if (locale === "fi") return __fi.api_violation_asset_path_duplicate(inputs)
-	if (locale === "fr") return __fr.api_violation_asset_path_duplicate(inputs)
-	if (locale === "he") return __he.api_violation_asset_path_duplicate(inputs)
-	if (locale === "hu") return __hu.api_violation_asset_path_duplicate(inputs)
-	if (locale === "id") return __id.api_violation_asset_path_duplicate(inputs)
-	if (locale === "it") return __it.api_violation_asset_path_duplicate(inputs)
-	if (locale === "ja") return __ja.api_violation_asset_path_duplicate(inputs)
-	if (locale === "ko") return __ko.api_violation_asset_path_duplicate(inputs)
-	if (locale === "nb") return __nb.api_violation_asset_path_duplicate(inputs)
-	if (locale === "nl") return __nl.api_violation_asset_path_duplicate(inputs)
-	if (locale === "pl") return __pl.api_violation_asset_path_duplicate(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_asset_path_duplicate(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_asset_path_duplicate(inputs)
-	if (locale === "ro") return __ro.api_violation_asset_path_duplicate(inputs)
-	if (locale === "ru") return __ru.api_violation_asset_path_duplicate(inputs)
-	if (locale === "sv") return __sv.api_violation_asset_path_duplicate(inputs)
-	if (locale === "th") return __th.api_violation_asset_path_duplicate(inputs)
-	if (locale === "tr") return __tr.api_violation_asset_path_duplicate(inputs)
-	if (locale === "uk") return __uk.api_violation_asset_path_duplicate(inputs)
-	if (locale === "vi") return __vi.api_violation_asset_path_duplicate(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_asset_path_duplicate(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_asset_path_duplicate(inputs)
-	return __en.api_violation_asset_path_duplicate(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Author kind is not supported." |
-*
-* @param {Api_Violation_Author_KindInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_author_kind = /** @type {((inputs?: Api_Violation_Author_KindInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Author_KindInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_author_kind(inputs)
-	if (locale === "cs") return __cs.api_violation_author_kind(inputs)
-	if (locale === "da") return __da.api_violation_author_kind(inputs)
-	if (locale === "de") return __de.api_violation_author_kind(inputs)
-	if (locale === "el") return __el.api_violation_author_kind(inputs)
-	if (locale === "es") return __es.api_violation_author_kind(inputs)
-	if (locale === "fi") return __fi.api_violation_author_kind(inputs)
-	if (locale === "fr") return __fr.api_violation_author_kind(inputs)
-	if (locale === "he") return __he.api_violation_author_kind(inputs)
-	if (locale === "hu") return __hu.api_violation_author_kind(inputs)
-	if (locale === "id") return __id.api_violation_author_kind(inputs)
-	if (locale === "it") return __it.api_violation_author_kind(inputs)
-	if (locale === "ja") return __ja.api_violation_author_kind(inputs)
-	if (locale === "ko") return __ko.api_violation_author_kind(inputs)
-	if (locale === "nb") return __nb.api_violation_author_kind(inputs)
-	if (locale === "nl") return __nl.api_violation_author_kind(inputs)
-	if (locale === "pl") return __pl.api_violation_author_kind(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_author_kind(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_author_kind(inputs)
-	if (locale === "ro") return __ro.api_violation_author_kind(inputs)
-	if (locale === "ru") return __ru.api_violation_author_kind(inputs)
-	if (locale === "sv") return __sv.api_violation_author_kind(inputs)
-	if (locale === "th") return __th.api_violation_author_kind(inputs)
-	if (locale === "tr") return __tr.api_violation_author_kind(inputs)
-	if (locale === "uk") return __uk.api_violation_author_kind(inputs)
-	if (locale === "vi") return __vi.api_violation_author_kind(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_author_kind(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_author_kind(inputs)
-	return __en.api_violation_author_kind(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Author kind label requires kind other." |
-*
-* @param {Api_Violation_Author_Kind_LabelInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_author_kind_label = /** @type {((inputs?: Api_Violation_Author_Kind_LabelInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Author_Kind_LabelInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_author_kind_label(inputs)
-	if (locale === "cs") return __cs.api_violation_author_kind_label(inputs)
-	if (locale === "da") return __da.api_violation_author_kind_label(inputs)
-	if (locale === "de") return __de.api_violation_author_kind_label(inputs)
-	if (locale === "el") return __el.api_violation_author_kind_label(inputs)
-	if (locale === "es") return __es.api_violation_author_kind_label(inputs)
-	if (locale === "fi") return __fi.api_violation_author_kind_label(inputs)
-	if (locale === "fr") return __fr.api_violation_author_kind_label(inputs)
-	if (locale === "he") return __he.api_violation_author_kind_label(inputs)
-	if (locale === "hu") return __hu.api_violation_author_kind_label(inputs)
-	if (locale === "id") return __id.api_violation_author_kind_label(inputs)
-	if (locale === "it") return __it.api_violation_author_kind_label(inputs)
-	if (locale === "ja") return __ja.api_violation_author_kind_label(inputs)
-	if (locale === "ko") return __ko.api_violation_author_kind_label(inputs)
-	if (locale === "nb") return __nb.api_violation_author_kind_label(inputs)
-	if (locale === "nl") return __nl.api_violation_author_kind_label(inputs)
-	if (locale === "pl") return __pl.api_violation_author_kind_label(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_author_kind_label(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_author_kind_label(inputs)
-	if (locale === "ro") return __ro.api_violation_author_kind_label(inputs)
-	if (locale === "ru") return __ru.api_violation_author_kind_label(inputs)
-	if (locale === "sv") return __sv.api_violation_author_kind_label(inputs)
-	if (locale === "th") return __th.api_violation_author_kind_label(inputs)
-	if (locale === "tr") return __tr.api_violation_author_kind_label(inputs)
-	if (locale === "uk") return __uk.api_violation_author_kind_label(inputs)
-	if (locale === "vi") return __vi.api_violation_author_kind_label(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_author_kind_label(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_author_kind_label(inputs)
-	return __en.api_violation_author_kind_label(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Author URL must be absolute." |
-*
-* @param {Api_Violation_Author_UrlInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_author_url = /** @type {((inputs?: Api_Violation_Author_UrlInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Author_UrlInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_author_url(inputs)
-	if (locale === "cs") return __cs.api_violation_author_url(inputs)
-	if (locale === "da") return __da.api_violation_author_url(inputs)
-	if (locale === "de") return __de.api_violation_author_url(inputs)
-	if (locale === "el") return __el.api_violation_author_url(inputs)
-	if (locale === "es") return __es.api_violation_author_url(inputs)
-	if (locale === "fi") return __fi.api_violation_author_url(inputs)
-	if (locale === "fr") return __fr.api_violation_author_url(inputs)
-	if (locale === "he") return __he.api_violation_author_url(inputs)
-	if (locale === "hu") return __hu.api_violation_author_url(inputs)
-	if (locale === "id") return __id.api_violation_author_url(inputs)
-	if (locale === "it") return __it.api_violation_author_url(inputs)
-	if (locale === "ja") return __ja.api_violation_author_url(inputs)
-	if (locale === "ko") return __ko.api_violation_author_url(inputs)
-	if (locale === "nb") return __nb.api_violation_author_url(inputs)
-	if (locale === "nl") return __nl.api_violation_author_url(inputs)
-	if (locale === "pl") return __pl.api_violation_author_url(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_author_url(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_author_url(inputs)
-	if (locale === "ro") return __ro.api_violation_author_url(inputs)
-	if (locale === "ru") return __ru.api_violation_author_url(inputs)
-	if (locale === "sv") return __sv.api_violation_author_url(inputs)
-	if (locale === "th") return __th.api_violation_author_url(inputs)
-	if (locale === "tr") return __tr.api_violation_author_url(inputs)
-	if (locale === "uk") return __uk.api_violation_author_url(inputs)
-	if (locale === "vi") return __vi.api_violation_author_url(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_author_url(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_author_url(inputs)
-	return __en.api_violation_author_url(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "A relationship requires alternatives." |
-*
-* @param {Api_Violation_Choice_ShapeInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_choice_shape = /** @type {((inputs?: Api_Violation_Choice_ShapeInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Choice_ShapeInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_choice_shape(inputs)
-	if (locale === "cs") return __cs.api_violation_choice_shape(inputs)
-	if (locale === "da") return __da.api_violation_choice_shape(inputs)
-	if (locale === "de") return __de.api_violation_choice_shape(inputs)
-	if (locale === "el") return __el.api_violation_choice_shape(inputs)
-	if (locale === "es") return __es.api_violation_choice_shape(inputs)
-	if (locale === "fi") return __fi.api_violation_choice_shape(inputs)
-	if (locale === "fr") return __fr.api_violation_choice_shape(inputs)
-	if (locale === "he") return __he.api_violation_choice_shape(inputs)
-	if (locale === "hu") return __hu.api_violation_choice_shape(inputs)
-	if (locale === "id") return __id.api_violation_choice_shape(inputs)
-	if (locale === "it") return __it.api_violation_choice_shape(inputs)
-	if (locale === "ja") return __ja.api_violation_choice_shape(inputs)
-	if (locale === "ko") return __ko.api_violation_choice_shape(inputs)
-	if (locale === "nb") return __nb.api_violation_choice_shape(inputs)
-	if (locale === "nl") return __nl.api_violation_choice_shape(inputs)
-	if (locale === "pl") return __pl.api_violation_choice_shape(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_choice_shape(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_choice_shape(inputs)
-	if (locale === "ro") return __ro.api_violation_choice_shape(inputs)
-	if (locale === "ru") return __ru.api_violation_choice_shape(inputs)
-	if (locale === "sv") return __sv.api_violation_choice_shape(inputs)
-	if (locale === "th") return __th.api_violation_choice_shape(inputs)
-	if (locale === "tr") return __tr.api_violation_choice_shape(inputs)
-	if (locale === "uk") return __uk.api_violation_choice_shape(inputs)
-	if (locale === "vi") return __vi.api_violation_choice_shape(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_choice_shape(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_choice_shape(inputs)
-	return __en.api_violation_choice_shape(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Value is not a real calendar date." |
-*
-* @param {Api_Violation_Chronology_ImpossibleInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_chronology_impossible = /** @type {((inputs?: Api_Violation_Chronology_ImpossibleInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Chronology_ImpossibleInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_chronology_impossible(inputs)
-	if (locale === "cs") return __cs.api_violation_chronology_impossible(inputs)
-	if (locale === "da") return __da.api_violation_chronology_impossible(inputs)
-	if (locale === "de") return __de.api_violation_chronology_impossible(inputs)
-	if (locale === "el") return __el.api_violation_chronology_impossible(inputs)
-	if (locale === "es") return __es.api_violation_chronology_impossible(inputs)
-	if (locale === "fi") return __fi.api_violation_chronology_impossible(inputs)
-	if (locale === "fr") return __fr.api_violation_chronology_impossible(inputs)
-	if (locale === "he") return __he.api_violation_chronology_impossible(inputs)
-	if (locale === "hu") return __hu.api_violation_chronology_impossible(inputs)
-	if (locale === "id") return __id.api_violation_chronology_impossible(inputs)
-	if (locale === "it") return __it.api_violation_chronology_impossible(inputs)
-	if (locale === "ja") return __ja.api_violation_chronology_impossible(inputs)
-	if (locale === "ko") return __ko.api_violation_chronology_impossible(inputs)
-	if (locale === "nb") return __nb.api_violation_chronology_impossible(inputs)
-	if (locale === "nl") return __nl.api_violation_chronology_impossible(inputs)
-	if (locale === "pl") return __pl.api_violation_chronology_impossible(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_chronology_impossible(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_chronology_impossible(inputs)
-	if (locale === "ro") return __ro.api_violation_chronology_impossible(inputs)
-	if (locale === "ru") return __ru.api_violation_chronology_impossible(inputs)
-	if (locale === "sv") return __sv.api_violation_chronology_impossible(inputs)
-	if (locale === "th") return __th.api_violation_chronology_impossible(inputs)
-	if (locale === "tr") return __tr.api_violation_chronology_impossible(inputs)
-	if (locale === "uk") return __uk.api_violation_chronology_impossible(inputs)
-	if (locale === "vi") return __vi.api_violation_chronology_impossible(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_chronology_impossible(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_chronology_impossible(inputs)
-	return __en.api_violation_chronology_impossible(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Value must be an RFC 3339 full date or date-time." |
-*
-* @param {Api_Violation_Chronology_InvalidInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_chronology_invalid = /** @type {((inputs?: Api_Violation_Chronology_InvalidInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Chronology_InvalidInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_chronology_invalid(inputs)
-	if (locale === "cs") return __cs.api_violation_chronology_invalid(inputs)
-	if (locale === "da") return __da.api_violation_chronology_invalid(inputs)
-	if (locale === "de") return __de.api_violation_chronology_invalid(inputs)
-	if (locale === "el") return __el.api_violation_chronology_invalid(inputs)
-	if (locale === "es") return __es.api_violation_chronology_invalid(inputs)
-	if (locale === "fi") return __fi.api_violation_chronology_invalid(inputs)
-	if (locale === "fr") return __fr.api_violation_chronology_invalid(inputs)
-	if (locale === "he") return __he.api_violation_chronology_invalid(inputs)
-	if (locale === "hu") return __hu.api_violation_chronology_invalid(inputs)
-	if (locale === "id") return __id.api_violation_chronology_invalid(inputs)
-	if (locale === "it") return __it.api_violation_chronology_invalid(inputs)
-	if (locale === "ja") return __ja.api_violation_chronology_invalid(inputs)
-	if (locale === "ko") return __ko.api_violation_chronology_invalid(inputs)
-	if (locale === "nb") return __nb.api_violation_chronology_invalid(inputs)
-	if (locale === "nl") return __nl.api_violation_chronology_invalid(inputs)
-	if (locale === "pl") return __pl.api_violation_chronology_invalid(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_chronology_invalid(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_chronology_invalid(inputs)
-	if (locale === "ro") return __ro.api_violation_chronology_invalid(inputs)
-	if (locale === "ru") return __ru.api_violation_chronology_invalid(inputs)
-	if (locale === "sv") return __sv.api_violation_chronology_invalid(inputs)
-	if (locale === "th") return __th.api_violation_chronology_invalid(inputs)
-	if (locale === "tr") return __tr.api_violation_chronology_invalid(inputs)
-	if (locale === "uk") return __uk.api_violation_chronology_invalid(inputs)
-	if (locale === "vi") return __vi.api_violation_chronology_invalid(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_chronology_invalid(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_chronology_invalid(inputs)
-	return __en.api_violation_chronology_invalid(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Duration must use the supported ISO 8601 form." |
-*
-* @param {Api_Violation_Duration_InvalidInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_duration_invalid = /** @type {((inputs?: Api_Violation_Duration_InvalidInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Duration_InvalidInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_duration_invalid(inputs)
-	if (locale === "cs") return __cs.api_violation_duration_invalid(inputs)
-	if (locale === "da") return __da.api_violation_duration_invalid(inputs)
-	if (locale === "de") return __de.api_violation_duration_invalid(inputs)
-	if (locale === "el") return __el.api_violation_duration_invalid(inputs)
-	if (locale === "es") return __es.api_violation_duration_invalid(inputs)
-	if (locale === "fi") return __fi.api_violation_duration_invalid(inputs)
-	if (locale === "fr") return __fr.api_violation_duration_invalid(inputs)
-	if (locale === "he") return __he.api_violation_duration_invalid(inputs)
-	if (locale === "hu") return __hu.api_violation_duration_invalid(inputs)
-	if (locale === "id") return __id.api_violation_duration_invalid(inputs)
-	if (locale === "it") return __it.api_violation_duration_invalid(inputs)
-	if (locale === "ja") return __ja.api_violation_duration_invalid(inputs)
-	if (locale === "ko") return __ko.api_violation_duration_invalid(inputs)
-	if (locale === "nb") return __nb.api_violation_duration_invalid(inputs)
-	if (locale === "nl") return __nl.api_violation_duration_invalid(inputs)
-	if (locale === "pl") return __pl.api_violation_duration_invalid(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_duration_invalid(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_duration_invalid(inputs)
-	if (locale === "ro") return __ro.api_violation_duration_invalid(inputs)
-	if (locale === "ru") return __ru.api_violation_duration_invalid(inputs)
-	if (locale === "sv") return __sv.api_violation_duration_invalid(inputs)
-	if (locale === "th") return __th.api_violation_duration_invalid(inputs)
-	if (locale === "tr") return __tr.api_violation_duration_invalid(inputs)
-	if (locale === "uk") return __uk.api_violation_duration_invalid(inputs)
-	if (locale === "vi") return __vi.api_violation_duration_invalid(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_duration_invalid(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_duration_invalid(inputs)
-	return __en.api_violation_duration_invalid(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Opaque duration text cannot be marked approximate." |
-*
-* @param {Api_Violation_Duration_Opaque_ApproximateInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_duration_opaque_approximate = /** @type {((inputs?: Api_Violation_Duration_Opaque_ApproximateInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Duration_Opaque_ApproximateInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_duration_opaque_approximate(inputs)
-	if (locale === "cs") return __cs.api_violation_duration_opaque_approximate(inputs)
-	if (locale === "da") return __da.api_violation_duration_opaque_approximate(inputs)
-	if (locale === "de") return __de.api_violation_duration_opaque_approximate(inputs)
-	if (locale === "el") return __el.api_violation_duration_opaque_approximate(inputs)
-	if (locale === "es") return __es.api_violation_duration_opaque_approximate(inputs)
-	if (locale === "fi") return __fi.api_violation_duration_opaque_approximate(inputs)
-	if (locale === "fr") return __fr.api_violation_duration_opaque_approximate(inputs)
-	if (locale === "he") return __he.api_violation_duration_opaque_approximate(inputs)
-	if (locale === "hu") return __hu.api_violation_duration_opaque_approximate(inputs)
-	if (locale === "id") return __id.api_violation_duration_opaque_approximate(inputs)
-	if (locale === "it") return __it.api_violation_duration_opaque_approximate(inputs)
-	if (locale === "ja") return __ja.api_violation_duration_opaque_approximate(inputs)
-	if (locale === "ko") return __ko.api_violation_duration_opaque_approximate(inputs)
-	if (locale === "nb") return __nb.api_violation_duration_opaque_approximate(inputs)
-	if (locale === "nl") return __nl.api_violation_duration_opaque_approximate(inputs)
-	if (locale === "pl") return __pl.api_violation_duration_opaque_approximate(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_duration_opaque_approximate(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_duration_opaque_approximate(inputs)
-	if (locale === "ro") return __ro.api_violation_duration_opaque_approximate(inputs)
-	if (locale === "ru") return __ru.api_violation_duration_opaque_approximate(inputs)
-	if (locale === "sv") return __sv.api_violation_duration_opaque_approximate(inputs)
-	if (locale === "th") return __th.api_violation_duration_opaque_approximate(inputs)
-	if (locale === "tr") return __tr.api_violation_duration_opaque_approximate(inputs)
-	if (locale === "uk") return __uk.api_violation_duration_opaque_approximate(inputs)
-	if (locale === "vi") return __vi.api_violation_duration_opaque_approximate(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_duration_opaque_approximate(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_duration_opaque_approximate(inputs)
-	return __en.api_violation_duration_opaque_approximate(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Opaque duration text cannot carry a value or a range." |
-*
-* @param {Api_Violation_Duration_Opaque_ExclusiveInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_duration_opaque_exclusive = /** @type {((inputs?: Api_Violation_Duration_Opaque_ExclusiveInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Duration_Opaque_ExclusiveInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_duration_opaque_exclusive(inputs)
-	if (locale === "cs") return __cs.api_violation_duration_opaque_exclusive(inputs)
-	if (locale === "da") return __da.api_violation_duration_opaque_exclusive(inputs)
-	if (locale === "de") return __de.api_violation_duration_opaque_exclusive(inputs)
-	if (locale === "el") return __el.api_violation_duration_opaque_exclusive(inputs)
-	if (locale === "es") return __es.api_violation_duration_opaque_exclusive(inputs)
-	if (locale === "fi") return __fi.api_violation_duration_opaque_exclusive(inputs)
-	if (locale === "fr") return __fr.api_violation_duration_opaque_exclusive(inputs)
-	if (locale === "he") return __he.api_violation_duration_opaque_exclusive(inputs)
-	if (locale === "hu") return __hu.api_violation_duration_opaque_exclusive(inputs)
-	if (locale === "id") return __id.api_violation_duration_opaque_exclusive(inputs)
-	if (locale === "it") return __it.api_violation_duration_opaque_exclusive(inputs)
-	if (locale === "ja") return __ja.api_violation_duration_opaque_exclusive(inputs)
-	if (locale === "ko") return __ko.api_violation_duration_opaque_exclusive(inputs)
-	if (locale === "nb") return __nb.api_violation_duration_opaque_exclusive(inputs)
-	if (locale === "nl") return __nl.api_violation_duration_opaque_exclusive(inputs)
-	if (locale === "pl") return __pl.api_violation_duration_opaque_exclusive(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_duration_opaque_exclusive(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_duration_opaque_exclusive(inputs)
-	if (locale === "ro") return __ro.api_violation_duration_opaque_exclusive(inputs)
-	if (locale === "ru") return __ru.api_violation_duration_opaque_exclusive(inputs)
-	if (locale === "sv") return __sv.api_violation_duration_opaque_exclusive(inputs)
-	if (locale === "th") return __th.api_violation_duration_opaque_exclusive(inputs)
-	if (locale === "tr") return __tr.api_violation_duration_opaque_exclusive(inputs)
-	if (locale === "uk") return __uk.api_violation_duration_opaque_exclusive(inputs)
-	if (locale === "vi") return __vi.api_violation_duration_opaque_exclusive(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_duration_opaque_exclusive(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_duration_opaque_exclusive(inputs)
-	return __en.api_violation_duration_opaque_exclusive(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "A duration range requires both a minimum and a maximum." |
-*
-* @param {Api_Violation_Duration_Range_IncompleteInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_duration_range_incomplete = /** @type {((inputs?: Api_Violation_Duration_Range_IncompleteInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Duration_Range_IncompleteInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_duration_range_incomplete(inputs)
-	if (locale === "cs") return __cs.api_violation_duration_range_incomplete(inputs)
-	if (locale === "da") return __da.api_violation_duration_range_incomplete(inputs)
-	if (locale === "de") return __de.api_violation_duration_range_incomplete(inputs)
-	if (locale === "el") return __el.api_violation_duration_range_incomplete(inputs)
-	if (locale === "es") return __es.api_violation_duration_range_incomplete(inputs)
-	if (locale === "fi") return __fi.api_violation_duration_range_incomplete(inputs)
-	if (locale === "fr") return __fr.api_violation_duration_range_incomplete(inputs)
-	if (locale === "he") return __he.api_violation_duration_range_incomplete(inputs)
-	if (locale === "hu") return __hu.api_violation_duration_range_incomplete(inputs)
-	if (locale === "id") return __id.api_violation_duration_range_incomplete(inputs)
-	if (locale === "it") return __it.api_violation_duration_range_incomplete(inputs)
-	if (locale === "ja") return __ja.api_violation_duration_range_incomplete(inputs)
-	if (locale === "ko") return __ko.api_violation_duration_range_incomplete(inputs)
-	if (locale === "nb") return __nb.api_violation_duration_range_incomplete(inputs)
-	if (locale === "nl") return __nl.api_violation_duration_range_incomplete(inputs)
-	if (locale === "pl") return __pl.api_violation_duration_range_incomplete(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_duration_range_incomplete(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_duration_range_incomplete(inputs)
-	if (locale === "ro") return __ro.api_violation_duration_range_incomplete(inputs)
-	if (locale === "ru") return __ru.api_violation_duration_range_incomplete(inputs)
-	if (locale === "sv") return __sv.api_violation_duration_range_incomplete(inputs)
-	if (locale === "th") return __th.api_violation_duration_range_incomplete(inputs)
-	if (locale === "tr") return __tr.api_violation_duration_range_incomplete(inputs)
-	if (locale === "uk") return __uk.api_violation_duration_range_incomplete(inputs)
-	if (locale === "vi") return __vi.api_violation_duration_range_incomplete(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_duration_range_incomplete(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_duration_range_incomplete(inputs)
-	return __en.api_violation_duration_range_incomplete(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "A duration expression requires a value, a range, or opaque text." |
-*
-* @param {Api_Violation_Duration_RequiredInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_duration_required = /** @type {((inputs?: Api_Violation_Duration_RequiredInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Duration_RequiredInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_duration_required(inputs)
-	if (locale === "cs") return __cs.api_violation_duration_required(inputs)
-	if (locale === "da") return __da.api_violation_duration_required(inputs)
-	if (locale === "de") return __de.api_violation_duration_required(inputs)
-	if (locale === "el") return __el.api_violation_duration_required(inputs)
-	if (locale === "es") return __es.api_violation_duration_required(inputs)
-	if (locale === "fi") return __fi.api_violation_duration_required(inputs)
-	if (locale === "fr") return __fr.api_violation_duration_required(inputs)
-	if (locale === "he") return __he.api_violation_duration_required(inputs)
-	if (locale === "hu") return __hu.api_violation_duration_required(inputs)
-	if (locale === "id") return __id.api_violation_duration_required(inputs)
-	if (locale === "it") return __it.api_violation_duration_required(inputs)
-	if (locale === "ja") return __ja.api_violation_duration_required(inputs)
-	if (locale === "ko") return __ko.api_violation_duration_required(inputs)
-	if (locale === "nb") return __nb.api_violation_duration_required(inputs)
-	if (locale === "nl") return __nl.api_violation_duration_required(inputs)
-	if (locale === "pl") return __pl.api_violation_duration_required(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_duration_required(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_duration_required(inputs)
-	if (locale === "ro") return __ro.api_violation_duration_required(inputs)
-	if (locale === "ru") return __ru.api_violation_duration_required(inputs)
-	if (locale === "sv") return __sv.api_violation_duration_required(inputs)
-	if (locale === "th") return __th.api_violation_duration_required(inputs)
-	if (locale === "tr") return __tr.api_violation_duration_required(inputs)
-	if (locale === "uk") return __uk.api_violation_duration_required(inputs)
-	if (locale === "vi") return __vi.api_violation_duration_required(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_duration_required(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_duration_required(inputs)
-	return __en.api_violation_duration_required(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "A duration is either an exact value or a range." |
-*
-* @param {Api_Violation_Duration_Value_ExclusiveInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_duration_value_exclusive = /** @type {((inputs?: Api_Violation_Duration_Value_ExclusiveInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Duration_Value_ExclusiveInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_duration_value_exclusive(inputs)
-	if (locale === "cs") return __cs.api_violation_duration_value_exclusive(inputs)
-	if (locale === "da") return __da.api_violation_duration_value_exclusive(inputs)
-	if (locale === "de") return __de.api_violation_duration_value_exclusive(inputs)
-	if (locale === "el") return __el.api_violation_duration_value_exclusive(inputs)
-	if (locale === "es") return __es.api_violation_duration_value_exclusive(inputs)
-	if (locale === "fi") return __fi.api_violation_duration_value_exclusive(inputs)
-	if (locale === "fr") return __fr.api_violation_duration_value_exclusive(inputs)
-	if (locale === "he") return __he.api_violation_duration_value_exclusive(inputs)
-	if (locale === "hu") return __hu.api_violation_duration_value_exclusive(inputs)
-	if (locale === "id") return __id.api_violation_duration_value_exclusive(inputs)
-	if (locale === "it") return __it.api_violation_duration_value_exclusive(inputs)
-	if (locale === "ja") return __ja.api_violation_duration_value_exclusive(inputs)
-	if (locale === "ko") return __ko.api_violation_duration_value_exclusive(inputs)
-	if (locale === "nb") return __nb.api_violation_duration_value_exclusive(inputs)
-	if (locale === "nl") return __nl.api_violation_duration_value_exclusive(inputs)
-	if (locale === "pl") return __pl.api_violation_duration_value_exclusive(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_duration_value_exclusive(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_duration_value_exclusive(inputs)
-	if (locale === "ro") return __ro.api_violation_duration_value_exclusive(inputs)
-	if (locale === "ru") return __ru.api_violation_duration_value_exclusive(inputs)
-	if (locale === "sv") return __sv.api_violation_duration_value_exclusive(inputs)
-	if (locale === "th") return __th.api_violation_duration_value_exclusive(inputs)
-	if (locale === "tr") return __tr.api_violation_duration_value_exclusive(inputs)
-	if (locale === "uk") return __uk.api_violation_duration_value_exclusive(inputs)
-	if (locale === "vi") return __vi.api_violation_duration_value_exclusive(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_duration_value_exclusive(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_duration_value_exclusive(inputs)
-	return __en.api_violation_duration_value_exclusive(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "An extension member must be named extensions or begin with x-." |
-*
-* @param {Api_Violation_Extension_NameInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_extension_name = /** @type {((inputs?: Api_Violation_Extension_NameInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Extension_NameInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_extension_name(inputs)
-	if (locale === "cs") return __cs.api_violation_extension_name(inputs)
-	if (locale === "da") return __da.api_violation_extension_name(inputs)
-	if (locale === "de") return __de.api_violation_extension_name(inputs)
-	if (locale === "el") return __el.api_violation_extension_name(inputs)
-	if (locale === "es") return __es.api_violation_extension_name(inputs)
-	if (locale === "fi") return __fi.api_violation_extension_name(inputs)
-	if (locale === "fr") return __fr.api_violation_extension_name(inputs)
-	if (locale === "he") return __he.api_violation_extension_name(inputs)
-	if (locale === "hu") return __hu.api_violation_extension_name(inputs)
-	if (locale === "id") return __id.api_violation_extension_name(inputs)
-	if (locale === "it") return __it.api_violation_extension_name(inputs)
-	if (locale === "ja") return __ja.api_violation_extension_name(inputs)
-	if (locale === "ko") return __ko.api_violation_extension_name(inputs)
-	if (locale === "nb") return __nb.api_violation_extension_name(inputs)
-	if (locale === "nl") return __nl.api_violation_extension_name(inputs)
-	if (locale === "pl") return __pl.api_violation_extension_name(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_extension_name(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_extension_name(inputs)
-	if (locale === "ro") return __ro.api_violation_extension_name(inputs)
-	if (locale === "ru") return __ru.api_violation_extension_name(inputs)
-	if (locale === "sv") return __sv.api_violation_extension_name(inputs)
-	if (locale === "th") return __th.api_violation_extension_name(inputs)
-	if (locale === "tr") return __tr.api_violation_extension_name(inputs)
-	if (locale === "uk") return __uk.api_violation_extension_name(inputs)
-	if (locale === "vi") return __vi.api_violation_extension_name(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_extension_name(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_extension_name(inputs)
-	return __en.api_violation_extension_name(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "This identifier is already used." |
-*
-* @param {Api_Violation_Id_DuplicateInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_id_duplicate = /** @type {((inputs?: Api_Violation_Id_DuplicateInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Id_DuplicateInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_id_duplicate(inputs)
-	if (locale === "cs") return __cs.api_violation_id_duplicate(inputs)
-	if (locale === "da") return __da.api_violation_id_duplicate(inputs)
-	if (locale === "de") return __de.api_violation_id_duplicate(inputs)
-	if (locale === "el") return __el.api_violation_id_duplicate(inputs)
-	if (locale === "es") return __es.api_violation_id_duplicate(inputs)
-	if (locale === "fi") return __fi.api_violation_id_duplicate(inputs)
-	if (locale === "fr") return __fr.api_violation_id_duplicate(inputs)
-	if (locale === "he") return __he.api_violation_id_duplicate(inputs)
-	if (locale === "hu") return __hu.api_violation_id_duplicate(inputs)
-	if (locale === "id") return __id.api_violation_id_duplicate(inputs)
-	if (locale === "it") return __it.api_violation_id_duplicate(inputs)
-	if (locale === "ja") return __ja.api_violation_id_duplicate(inputs)
-	if (locale === "ko") return __ko.api_violation_id_duplicate(inputs)
-	if (locale === "nb") return __nb.api_violation_id_duplicate(inputs)
-	if (locale === "nl") return __nl.api_violation_id_duplicate(inputs)
-	if (locale === "pl") return __pl.api_violation_id_duplicate(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_id_duplicate(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_id_duplicate(inputs)
-	if (locale === "ro") return __ro.api_violation_id_duplicate(inputs)
-	if (locale === "ru") return __ru.api_violation_id_duplicate(inputs)
-	if (locale === "sv") return __sv.api_violation_id_duplicate(inputs)
-	if (locale === "th") return __th.api_violation_id_duplicate(inputs)
-	if (locale === "tr") return __tr.api_violation_id_duplicate(inputs)
-	if (locale === "uk") return __uk.api_violation_id_duplicate(inputs)
-	if (locale === "vi") return __vi.api_violation_id_duplicate(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_id_duplicate(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_id_duplicate(inputs)
-	return __en.api_violation_id_duplicate(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Value is not a portable identifier." |
-*
-* @param {Api_Violation_Id_InvalidInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_id_invalid = /** @type {((inputs?: Api_Violation_Id_InvalidInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Id_InvalidInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_id_invalid(inputs)
-	if (locale === "cs") return __cs.api_violation_id_invalid(inputs)
-	if (locale === "da") return __da.api_violation_id_invalid(inputs)
-	if (locale === "de") return __de.api_violation_id_invalid(inputs)
-	if (locale === "el") return __el.api_violation_id_invalid(inputs)
-	if (locale === "es") return __es.api_violation_id_invalid(inputs)
-	if (locale === "fi") return __fi.api_violation_id_invalid(inputs)
-	if (locale === "fr") return __fr.api_violation_id_invalid(inputs)
-	if (locale === "he") return __he.api_violation_id_invalid(inputs)
-	if (locale === "hu") return __hu.api_violation_id_invalid(inputs)
-	if (locale === "id") return __id.api_violation_id_invalid(inputs)
-	if (locale === "it") return __it.api_violation_id_invalid(inputs)
-	if (locale === "ja") return __ja.api_violation_id_invalid(inputs)
-	if (locale === "ko") return __ko.api_violation_id_invalid(inputs)
-	if (locale === "nb") return __nb.api_violation_id_invalid(inputs)
-	if (locale === "nl") return __nl.api_violation_id_invalid(inputs)
-	if (locale === "pl") return __pl.api_violation_id_invalid(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_id_invalid(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_id_invalid(inputs)
-	if (locale === "ro") return __ro.api_violation_id_invalid(inputs)
-	if (locale === "ru") return __ru.api_violation_id_invalid(inputs)
-	if (locale === "sv") return __sv.api_violation_id_invalid(inputs)
-	if (locale === "th") return __th.api_violation_id_invalid(inputs)
-	if (locale === "tr") return __tr.api_violation_id_invalid(inputs)
-	if (locale === "uk") return __uk.api_violation_id_invalid(inputs)
-	if (locale === "vi") return __vi.api_violation_id_invalid(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_id_invalid(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_id_invalid(inputs)
-	return __en.api_violation_id_invalid(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Value is not a well-formed BCP 47 language tag." |
-*
-* @param {Api_Violation_Language_InvalidInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_language_invalid = /** @type {((inputs?: Api_Violation_Language_InvalidInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Language_InvalidInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_language_invalid(inputs)
-	if (locale === "cs") return __cs.api_violation_language_invalid(inputs)
-	if (locale === "da") return __da.api_violation_language_invalid(inputs)
-	if (locale === "de") return __de.api_violation_language_invalid(inputs)
-	if (locale === "el") return __el.api_violation_language_invalid(inputs)
-	if (locale === "es") return __es.api_violation_language_invalid(inputs)
-	if (locale === "fi") return __fi.api_violation_language_invalid(inputs)
-	if (locale === "fr") return __fr.api_violation_language_invalid(inputs)
-	if (locale === "he") return __he.api_violation_language_invalid(inputs)
-	if (locale === "hu") return __hu.api_violation_language_invalid(inputs)
-	if (locale === "id") return __id.api_violation_language_invalid(inputs)
-	if (locale === "it") return __it.api_violation_language_invalid(inputs)
-	if (locale === "ja") return __ja.api_violation_language_invalid(inputs)
-	if (locale === "ko") return __ko.api_violation_language_invalid(inputs)
-	if (locale === "nb") return __nb.api_violation_language_invalid(inputs)
-	if (locale === "nl") return __nl.api_violation_language_invalid(inputs)
-	if (locale === "pl") return __pl.api_violation_language_invalid(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_language_invalid(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_language_invalid(inputs)
-	if (locale === "ro") return __ro.api_violation_language_invalid(inputs)
-	if (locale === "ru") return __ru.api_violation_language_invalid(inputs)
-	if (locale === "sv") return __sv.api_violation_language_invalid(inputs)
-	if (locale === "th") return __th.api_violation_language_invalid(inputs)
-	if (locale === "tr") return __tr.api_violation_language_invalid(inputs)
-	if (locale === "uk") return __uk.api_violation_language_invalid(inputs)
-	if (locale === "vi") return __vi.api_violation_language_invalid(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_language_invalid(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_language_invalid(inputs)
-	return __en.api_violation_language_invalid(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Value is repeated." |
-*
-* @param {Api_Violation_List_DuplicateInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_list_duplicate = /** @type {((inputs?: Api_Violation_List_DuplicateInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_List_DuplicateInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_list_duplicate(inputs)
-	if (locale === "cs") return __cs.api_violation_list_duplicate(inputs)
-	if (locale === "da") return __da.api_violation_list_duplicate(inputs)
-	if (locale === "de") return __de.api_violation_list_duplicate(inputs)
-	if (locale === "el") return __el.api_violation_list_duplicate(inputs)
-	if (locale === "es") return __es.api_violation_list_duplicate(inputs)
-	if (locale === "fi") return __fi.api_violation_list_duplicate(inputs)
-	if (locale === "fr") return __fr.api_violation_list_duplicate(inputs)
-	if (locale === "he") return __he.api_violation_list_duplicate(inputs)
-	if (locale === "hu") return __hu.api_violation_list_duplicate(inputs)
-	if (locale === "id") return __id.api_violation_list_duplicate(inputs)
-	if (locale === "it") return __it.api_violation_list_duplicate(inputs)
-	if (locale === "ja") return __ja.api_violation_list_duplicate(inputs)
-	if (locale === "ko") return __ko.api_violation_list_duplicate(inputs)
-	if (locale === "nb") return __nb.api_violation_list_duplicate(inputs)
-	if (locale === "nl") return __nl.api_violation_list_duplicate(inputs)
-	if (locale === "pl") return __pl.api_violation_list_duplicate(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_list_duplicate(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_list_duplicate(inputs)
-	if (locale === "ro") return __ro.api_violation_list_duplicate(inputs)
-	if (locale === "ru") return __ru.api_violation_list_duplicate(inputs)
-	if (locale === "sv") return __sv.api_violation_list_duplicate(inputs)
-	if (locale === "th") return __th.api_violation_list_duplicate(inputs)
-	if (locale === "tr") return __tr.api_violation_list_duplicate(inputs)
-	if (locale === "uk") return __uk.api_violation_list_duplicate(inputs)
-	if (locale === "vi") return __vi.api_violation_list_duplicate(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_list_duplicate(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_list_duplicate(inputs)
-	return __en.api_violation_list_duplicate(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "This list has too many entries." |
-*
-* @param {Api_Violation_List_Too_LongInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_list_too_long = /** @type {((inputs?: Api_Violation_List_Too_LongInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_List_Too_LongInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_list_too_long(inputs)
-	if (locale === "cs") return __cs.api_violation_list_too_long(inputs)
-	if (locale === "da") return __da.api_violation_list_too_long(inputs)
-	if (locale === "de") return __de.api_violation_list_too_long(inputs)
-	if (locale === "el") return __el.api_violation_list_too_long(inputs)
-	if (locale === "es") return __es.api_violation_list_too_long(inputs)
-	if (locale === "fi") return __fi.api_violation_list_too_long(inputs)
-	if (locale === "fr") return __fr.api_violation_list_too_long(inputs)
-	if (locale === "he") return __he.api_violation_list_too_long(inputs)
-	if (locale === "hu") return __hu.api_violation_list_too_long(inputs)
-	if (locale === "id") return __id.api_violation_list_too_long(inputs)
-	if (locale === "it") return __it.api_violation_list_too_long(inputs)
-	if (locale === "ja") return __ja.api_violation_list_too_long(inputs)
-	if (locale === "ko") return __ko.api_violation_list_too_long(inputs)
-	if (locale === "nb") return __nb.api_violation_list_too_long(inputs)
-	if (locale === "nl") return __nl.api_violation_list_too_long(inputs)
-	if (locale === "pl") return __pl.api_violation_list_too_long(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_list_too_long(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_list_too_long(inputs)
-	if (locale === "ro") return __ro.api_violation_list_too_long(inputs)
-	if (locale === "ru") return __ru.api_violation_list_too_long(inputs)
-	if (locale === "sv") return __sv.api_violation_list_too_long(inputs)
-	if (locale === "th") return __th.api_violation_list_too_long(inputs)
-	if (locale === "tr") return __tr.api_violation_list_too_long(inputs)
-	if (locale === "uk") return __uk.api_violation_list_too_long(inputs)
-	if (locale === "vi") return __vi.api_violation_list_too_long(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_list_too_long(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_list_too_long(inputs)
-	return __en.api_violation_list_too_long(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Normalization method is not supported." |
-*
-* @param {Api_Violation_Normalization_MethodInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_normalization_method = /** @type {((inputs?: Api_Violation_Normalization_MethodInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Normalization_MethodInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_normalization_method(inputs)
-	if (locale === "cs") return __cs.api_violation_normalization_method(inputs)
-	if (locale === "da") return __da.api_violation_normalization_method(inputs)
-	if (locale === "de") return __de.api_violation_normalization_method(inputs)
-	if (locale === "el") return __el.api_violation_normalization_method(inputs)
-	if (locale === "es") return __es.api_violation_normalization_method(inputs)
-	if (locale === "fi") return __fi.api_violation_normalization_method(inputs)
-	if (locale === "fr") return __fr.api_violation_normalization_method(inputs)
-	if (locale === "he") return __he.api_violation_normalization_method(inputs)
-	if (locale === "hu") return __hu.api_violation_normalization_method(inputs)
-	if (locale === "id") return __id.api_violation_normalization_method(inputs)
-	if (locale === "it") return __it.api_violation_normalization_method(inputs)
-	if (locale === "ja") return __ja.api_violation_normalization_method(inputs)
-	if (locale === "ko") return __ko.api_violation_normalization_method(inputs)
-	if (locale === "nb") return __nb.api_violation_normalization_method(inputs)
-	if (locale === "nl") return __nl.api_violation_normalization_method(inputs)
-	if (locale === "pl") return __pl.api_violation_normalization_method(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_normalization_method(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_normalization_method(inputs)
-	if (locale === "ro") return __ro.api_violation_normalization_method(inputs)
-	if (locale === "ru") return __ru.api_violation_normalization_method(inputs)
-	if (locale === "sv") return __sv.api_violation_normalization_method(inputs)
-	if (locale === "th") return __th.api_violation_normalization_method(inputs)
-	if (locale === "tr") return __tr.api_violation_normalization_method(inputs)
-	if (locale === "uk") return __uk.api_violation_normalization_method(inputs)
-	if (locale === "vi") return __vi.api_violation_normalization_method(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_normalization_method(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_normalization_method(inputs)
-	return __en.api_violation_normalization_method(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Review state is not supported." |
-*
-* @param {Api_Violation_Normalization_ReviewInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_normalization_review = /** @type {((inputs?: Api_Violation_Normalization_ReviewInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Normalization_ReviewInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_normalization_review(inputs)
-	if (locale === "cs") return __cs.api_violation_normalization_review(inputs)
-	if (locale === "da") return __da.api_violation_normalization_review(inputs)
-	if (locale === "de") return __de.api_violation_normalization_review(inputs)
-	if (locale === "el") return __el.api_violation_normalization_review(inputs)
-	if (locale === "es") return __es.api_violation_normalization_review(inputs)
-	if (locale === "fi") return __fi.api_violation_normalization_review(inputs)
-	if (locale === "fr") return __fr.api_violation_normalization_review(inputs)
-	if (locale === "he") return __he.api_violation_normalization_review(inputs)
-	if (locale === "hu") return __hu.api_violation_normalization_review(inputs)
-	if (locale === "id") return __id.api_violation_normalization_review(inputs)
-	if (locale === "it") return __it.api_violation_normalization_review(inputs)
-	if (locale === "ja") return __ja.api_violation_normalization_review(inputs)
-	if (locale === "ko") return __ko.api_violation_normalization_review(inputs)
-	if (locale === "nb") return __nb.api_violation_normalization_review(inputs)
-	if (locale === "nl") return __nl.api_violation_normalization_review(inputs)
-	if (locale === "pl") return __pl.api_violation_normalization_review(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_normalization_review(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_normalization_review(inputs)
-	if (locale === "ro") return __ro.api_violation_normalization_review(inputs)
-	if (locale === "ru") return __ru.api_violation_normalization_review(inputs)
-	if (locale === "sv") return __sv.api_violation_normalization_review(inputs)
-	if (locale === "th") return __th.api_violation_normalization_review(inputs)
-	if (locale === "tr") return __tr.api_violation_normalization_review(inputs)
-	if (locale === "uk") return __uk.api_violation_normalization_review(inputs)
-	if (locale === "vi") return __vi.api_violation_normalization_review(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_normalization_review(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_normalization_review(inputs)
-	return __en.api_violation_normalization_review(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Inferred or unresolved normalization requires source text." |
-*
-* @param {Api_Violation_Normalization_SourceInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_normalization_source = /** @type {((inputs?: Api_Violation_Normalization_SourceInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Normalization_SourceInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_normalization_source(inputs)
-	if (locale === "cs") return __cs.api_violation_normalization_source(inputs)
-	if (locale === "da") return __da.api_violation_normalization_source(inputs)
-	if (locale === "de") return __de.api_violation_normalization_source(inputs)
-	if (locale === "el") return __el.api_violation_normalization_source(inputs)
-	if (locale === "es") return __es.api_violation_normalization_source(inputs)
-	if (locale === "fi") return __fi.api_violation_normalization_source(inputs)
-	if (locale === "fr") return __fr.api_violation_normalization_source(inputs)
-	if (locale === "he") return __he.api_violation_normalization_source(inputs)
-	if (locale === "hu") return __hu.api_violation_normalization_source(inputs)
-	if (locale === "id") return __id.api_violation_normalization_source(inputs)
-	if (locale === "it") return __it.api_violation_normalization_source(inputs)
-	if (locale === "ja") return __ja.api_violation_normalization_source(inputs)
-	if (locale === "ko") return __ko.api_violation_normalization_source(inputs)
-	if (locale === "nb") return __nb.api_violation_normalization_source(inputs)
-	if (locale === "nl") return __nl.api_violation_normalization_source(inputs)
-	if (locale === "pl") return __pl.api_violation_normalization_source(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_normalization_source(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_normalization_source(inputs)
-	if (locale === "ro") return __ro.api_violation_normalization_source(inputs)
-	if (locale === "ru") return __ru.api_violation_normalization_source(inputs)
-	if (locale === "sv") return __sv.api_violation_normalization_source(inputs)
-	if (locale === "th") return __th.api_violation_normalization_source(inputs)
-	if (locale === "tr") return __tr.api_violation_normalization_source(inputs)
-	if (locale === "uk") return __uk.api_violation_normalization_source(inputs)
-	if (locale === "vi") return __vi.api_violation_normalization_source(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_normalization_source(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_normalization_source(inputs)
-	return __en.api_violation_normalization_source(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Uncertain normalization requires a warning." |
-*
-* @param {Api_Violation_Normalization_WarningInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_normalization_warning = /** @type {((inputs?: Api_Violation_Normalization_WarningInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Normalization_WarningInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_normalization_warning(inputs)
-	if (locale === "cs") return __cs.api_violation_normalization_warning(inputs)
-	if (locale === "da") return __da.api_violation_normalization_warning(inputs)
-	if (locale === "de") return __de.api_violation_normalization_warning(inputs)
-	if (locale === "el") return __el.api_violation_normalization_warning(inputs)
-	if (locale === "es") return __es.api_violation_normalization_warning(inputs)
-	if (locale === "fi") return __fi.api_violation_normalization_warning(inputs)
-	if (locale === "fr") return __fr.api_violation_normalization_warning(inputs)
-	if (locale === "he") return __he.api_violation_normalization_warning(inputs)
-	if (locale === "hu") return __hu.api_violation_normalization_warning(inputs)
-	if (locale === "id") return __id.api_violation_normalization_warning(inputs)
-	if (locale === "it") return __it.api_violation_normalization_warning(inputs)
-	if (locale === "ja") return __ja.api_violation_normalization_warning(inputs)
-	if (locale === "ko") return __ko.api_violation_normalization_warning(inputs)
-	if (locale === "nb") return __nb.api_violation_normalization_warning(inputs)
-	if (locale === "nl") return __nl.api_violation_normalization_warning(inputs)
-	if (locale === "pl") return __pl.api_violation_normalization_warning(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_normalization_warning(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_normalization_warning(inputs)
-	if (locale === "ro") return __ro.api_violation_normalization_warning(inputs)
-	if (locale === "ru") return __ru.api_violation_normalization_warning(inputs)
-	if (locale === "sv") return __sv.api_violation_normalization_warning(inputs)
-	if (locale === "th") return __th.api_violation_normalization_warning(inputs)
-	if (locale === "tr") return __tr.api_violation_normalization_warning(inputs)
-	if (locale === "uk") return __uk.api_violation_normalization_warning(inputs)
-	if (locale === "vi") return __vi.api_violation_normalization_warning(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_normalization_warning(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_normalization_warning(inputs)
-	return __en.api_violation_normalization_warning(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Package size must be simple." |
-*
-* @param {Api_Violation_Quantity_KindInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_quantity_kind = /** @type {((inputs?: Api_Violation_Quantity_KindInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Quantity_KindInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_quantity_kind(inputs)
-	if (locale === "cs") return __cs.api_violation_quantity_kind(inputs)
-	if (locale === "da") return __da.api_violation_quantity_kind(inputs)
-	if (locale === "de") return __de.api_violation_quantity_kind(inputs)
-	if (locale === "el") return __el.api_violation_quantity_kind(inputs)
-	if (locale === "es") return __es.api_violation_quantity_kind(inputs)
-	if (locale === "fi") return __fi.api_violation_quantity_kind(inputs)
-	if (locale === "fr") return __fr.api_violation_quantity_kind(inputs)
-	if (locale === "he") return __he.api_violation_quantity_kind(inputs)
-	if (locale === "hu") return __hu.api_violation_quantity_kind(inputs)
-	if (locale === "id") return __id.api_violation_quantity_kind(inputs)
-	if (locale === "it") return __it.api_violation_quantity_kind(inputs)
-	if (locale === "ja") return __ja.api_violation_quantity_kind(inputs)
-	if (locale === "ko") return __ko.api_violation_quantity_kind(inputs)
-	if (locale === "nb") return __nb.api_violation_quantity_kind(inputs)
-	if (locale === "nl") return __nl.api_violation_quantity_kind(inputs)
-	if (locale === "pl") return __pl.api_violation_quantity_kind(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_quantity_kind(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_quantity_kind(inputs)
-	if (locale === "ro") return __ro.api_violation_quantity_kind(inputs)
-	if (locale === "ru") return __ru.api_violation_quantity_kind(inputs)
-	if (locale === "sv") return __sv.api_violation_quantity_kind(inputs)
-	if (locale === "th") return __th.api_violation_quantity_kind(inputs)
-	if (locale === "tr") return __tr.api_violation_quantity_kind(inputs)
-	if (locale === "uk") return __uk.api_violation_quantity_kind(inputs)
-	if (locale === "vi") return __vi.api_violation_quantity_kind(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_quantity_kind(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_quantity_kind(inputs)
-	return __en.api_violation_quantity_kind(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Alternatives exceed 100 options." |
-*
-* @param {Api_Violation_Quantity_OptionsInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_quantity_options = /** @type {((inputs?: Api_Violation_Quantity_OptionsInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Quantity_OptionsInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_quantity_options(inputs)
-	if (locale === "cs") return __cs.api_violation_quantity_options(inputs)
-	if (locale === "da") return __da.api_violation_quantity_options(inputs)
-	if (locale === "de") return __de.api_violation_quantity_options(inputs)
-	if (locale === "el") return __el.api_violation_quantity_options(inputs)
-	if (locale === "es") return __es.api_violation_quantity_options(inputs)
-	if (locale === "fi") return __fi.api_violation_quantity_options(inputs)
-	if (locale === "fr") return __fr.api_violation_quantity_options(inputs)
-	if (locale === "he") return __he.api_violation_quantity_options(inputs)
-	if (locale === "hu") return __hu.api_violation_quantity_options(inputs)
-	if (locale === "id") return __id.api_violation_quantity_options(inputs)
-	if (locale === "it") return __it.api_violation_quantity_options(inputs)
-	if (locale === "ja") return __ja.api_violation_quantity_options(inputs)
-	if (locale === "ko") return __ko.api_violation_quantity_options(inputs)
-	if (locale === "nb") return __nb.api_violation_quantity_options(inputs)
-	if (locale === "nl") return __nl.api_violation_quantity_options(inputs)
-	if (locale === "pl") return __pl.api_violation_quantity_options(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_quantity_options(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_quantity_options(inputs)
-	if (locale === "ro") return __ro.api_violation_quantity_options(inputs)
-	if (locale === "ru") return __ru.api_violation_quantity_options(inputs)
-	if (locale === "sv") return __sv.api_violation_quantity_options(inputs)
-	if (locale === "th") return __th.api_violation_quantity_options(inputs)
-	if (locale === "tr") return __tr.api_violation_quantity_options(inputs)
-	if (locale === "uk") return __uk.api_violation_quantity_options(inputs)
-	if (locale === "vi") return __vi.api_violation_quantity_options(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_quantity_options(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_quantity_options(inputs)
-	return __en.api_violation_quantity_options(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Sum alternative option contains simple quantity fields." |
-*
-* @param {Api_Violation_Quantity_ShapeInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_quantity_shape = /** @type {((inputs?: Api_Violation_Quantity_ShapeInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Quantity_ShapeInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_quantity_shape(inputs)
-	if (locale === "cs") return __cs.api_violation_quantity_shape(inputs)
-	if (locale === "da") return __da.api_violation_quantity_shape(inputs)
-	if (locale === "de") return __de.api_violation_quantity_shape(inputs)
-	if (locale === "el") return __el.api_violation_quantity_shape(inputs)
-	if (locale === "es") return __es.api_violation_quantity_shape(inputs)
-	if (locale === "fi") return __fi.api_violation_quantity_shape(inputs)
-	if (locale === "fr") return __fr.api_violation_quantity_shape(inputs)
-	if (locale === "he") return __he.api_violation_quantity_shape(inputs)
-	if (locale === "hu") return __hu.api_violation_quantity_shape(inputs)
-	if (locale === "id") return __id.api_violation_quantity_shape(inputs)
-	if (locale === "it") return __it.api_violation_quantity_shape(inputs)
-	if (locale === "ja") return __ja.api_violation_quantity_shape(inputs)
-	if (locale === "ko") return __ko.api_violation_quantity_shape(inputs)
-	if (locale === "nb") return __nb.api_violation_quantity_shape(inputs)
-	if (locale === "nl") return __nl.api_violation_quantity_shape(inputs)
-	if (locale === "pl") return __pl.api_violation_quantity_shape(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_quantity_shape(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_quantity_shape(inputs)
-	if (locale === "ro") return __ro.api_violation_quantity_shape(inputs)
-	if (locale === "ru") return __ru.api_violation_quantity_shape(inputs)
-	if (locale === "sv") return __sv.api_violation_quantity_shape(inputs)
-	if (locale === "th") return __th.api_violation_quantity_shape(inputs)
-	if (locale === "tr") return __tr.api_violation_quantity_shape(inputs)
-	if (locale === "uk") return __uk.api_violation_quantity_shape(inputs)
-	if (locale === "vi") return __vi.api_violation_quantity_shape(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_quantity_shape(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_quantity_shape(inputs)
-	return __en.api_violation_quantity_shape(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Sum alternative option exceeds 100 terms." |
-*
-* @param {Api_Violation_Quantity_TermsInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_quantity_terms = /** @type {((inputs?: Api_Violation_Quantity_TermsInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Quantity_TermsInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_quantity_terms(inputs)
-	if (locale === "cs") return __cs.api_violation_quantity_terms(inputs)
-	if (locale === "da") return __da.api_violation_quantity_terms(inputs)
-	if (locale === "de") return __de.api_violation_quantity_terms(inputs)
-	if (locale === "el") return __el.api_violation_quantity_terms(inputs)
-	if (locale === "es") return __es.api_violation_quantity_terms(inputs)
-	if (locale === "fi") return __fi.api_violation_quantity_terms(inputs)
-	if (locale === "fr") return __fr.api_violation_quantity_terms(inputs)
-	if (locale === "he") return __he.api_violation_quantity_terms(inputs)
-	if (locale === "hu") return __hu.api_violation_quantity_terms(inputs)
-	if (locale === "id") return __id.api_violation_quantity_terms(inputs)
-	if (locale === "it") return __it.api_violation_quantity_terms(inputs)
-	if (locale === "ja") return __ja.api_violation_quantity_terms(inputs)
-	if (locale === "ko") return __ko.api_violation_quantity_terms(inputs)
-	if (locale === "nb") return __nb.api_violation_quantity_terms(inputs)
-	if (locale === "nl") return __nl.api_violation_quantity_terms(inputs)
-	if (locale === "pl") return __pl.api_violation_quantity_terms(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_quantity_terms(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_quantity_terms(inputs)
-	if (locale === "ro") return __ro.api_violation_quantity_terms(inputs)
-	if (locale === "ru") return __ru.api_violation_quantity_terms(inputs)
-	if (locale === "sv") return __sv.api_violation_quantity_terms(inputs)
-	if (locale === "th") return __th.api_violation_quantity_terms(inputs)
-	if (locale === "tr") return __tr.api_violation_quantity_terms(inputs)
-	if (locale === "uk") return __uk.api_violation_quantity_terms(inputs)
-	if (locale === "vi") return __vi.api_violation_quantity_terms(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_quantity_terms(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_quantity_terms(inputs)
-	return __en.api_violation_quantity_terms(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Source ID requires its application namespace." |
-*
-* @param {Api_Violation_Source_ApplicationInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_source_application = /** @type {((inputs?: Api_Violation_Source_ApplicationInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Source_ApplicationInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_source_application(inputs)
-	if (locale === "cs") return __cs.api_violation_source_application(inputs)
-	if (locale === "da") return __da.api_violation_source_application(inputs)
-	if (locale === "de") return __de.api_violation_source_application(inputs)
-	if (locale === "el") return __el.api_violation_source_application(inputs)
-	if (locale === "es") return __es.api_violation_source_application(inputs)
-	if (locale === "fi") return __fi.api_violation_source_application(inputs)
-	if (locale === "fr") return __fr.api_violation_source_application(inputs)
-	if (locale === "he") return __he.api_violation_source_application(inputs)
-	if (locale === "hu") return __hu.api_violation_source_application(inputs)
-	if (locale === "id") return __id.api_violation_source_application(inputs)
-	if (locale === "it") return __it.api_violation_source_application(inputs)
-	if (locale === "ja") return __ja.api_violation_source_application(inputs)
-	if (locale === "ko") return __ko.api_violation_source_application(inputs)
-	if (locale === "nb") return __nb.api_violation_source_application(inputs)
-	if (locale === "nl") return __nl.api_violation_source_application(inputs)
-	if (locale === "pl") return __pl.api_violation_source_application(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_source_application(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_source_application(inputs)
-	if (locale === "ro") return __ro.api_violation_source_application(inputs)
-	if (locale === "ru") return __ru.api_violation_source_application(inputs)
-	if (locale === "sv") return __sv.api_violation_source_application(inputs)
-	if (locale === "th") return __th.api_violation_source_application(inputs)
-	if (locale === "tr") return __tr.api_violation_source_application(inputs)
-	if (locale === "uk") return __uk.api_violation_source_application(inputs)
-	if (locale === "vi") return __vi.api_violation_source_application(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_source_application(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_source_application(inputs)
-	return __en.api_violation_source_application(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Source requires at least one value." |
-*
-* @param {Api_Violation_Source_EmptyInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_source_empty = /** @type {((inputs?: Api_Violation_Source_EmptyInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Source_EmptyInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_source_empty(inputs)
-	if (locale === "cs") return __cs.api_violation_source_empty(inputs)
-	if (locale === "da") return __da.api_violation_source_empty(inputs)
-	if (locale === "de") return __de.api_violation_source_empty(inputs)
-	if (locale === "el") return __el.api_violation_source_empty(inputs)
-	if (locale === "es") return __es.api_violation_source_empty(inputs)
-	if (locale === "fi") return __fi.api_violation_source_empty(inputs)
-	if (locale === "fr") return __fr.api_violation_source_empty(inputs)
-	if (locale === "he") return __he.api_violation_source_empty(inputs)
-	if (locale === "hu") return __hu.api_violation_source_empty(inputs)
-	if (locale === "id") return __id.api_violation_source_empty(inputs)
-	if (locale === "it") return __it.api_violation_source_empty(inputs)
-	if (locale === "ja") return __ja.api_violation_source_empty(inputs)
-	if (locale === "ko") return __ko.api_violation_source_empty(inputs)
-	if (locale === "nb") return __nb.api_violation_source_empty(inputs)
-	if (locale === "nl") return __nl.api_violation_source_empty(inputs)
-	if (locale === "pl") return __pl.api_violation_source_empty(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_source_empty(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_source_empty(inputs)
-	if (locale === "ro") return __ro.api_violation_source_empty(inputs)
-	if (locale === "ru") return __ru.api_violation_source_empty(inputs)
-	if (locale === "sv") return __sv.api_violation_source_empty(inputs)
-	if (locale === "th") return __th.api_violation_source_empty(inputs)
-	if (locale === "tr") return __tr.api_violation_source_empty(inputs)
-	if (locale === "uk") return __uk.api_violation_source_empty(inputs)
-	if (locale === "vi") return __vi.api_violation_source_empty(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_source_empty(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_source_empty(inputs)
-	return __en.api_violation_source_empty(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Source requires a name, URL, application, or meaningful attribution." |
-*
-* @param {Api_Violation_Source_IdentityInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_source_identity = /** @type {((inputs?: Api_Violation_Source_IdentityInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Source_IdentityInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_source_identity(inputs)
-	if (locale === "cs") return __cs.api_violation_source_identity(inputs)
-	if (locale === "da") return __da.api_violation_source_identity(inputs)
-	if (locale === "de") return __de.api_violation_source_identity(inputs)
-	if (locale === "el") return __el.api_violation_source_identity(inputs)
-	if (locale === "es") return __es.api_violation_source_identity(inputs)
-	if (locale === "fi") return __fi.api_violation_source_identity(inputs)
-	if (locale === "fr") return __fr.api_violation_source_identity(inputs)
-	if (locale === "he") return __he.api_violation_source_identity(inputs)
-	if (locale === "hu") return __hu.api_violation_source_identity(inputs)
-	if (locale === "id") return __id.api_violation_source_identity(inputs)
-	if (locale === "it") return __it.api_violation_source_identity(inputs)
-	if (locale === "ja") return __ja.api_violation_source_identity(inputs)
-	if (locale === "ko") return __ko.api_violation_source_identity(inputs)
-	if (locale === "nb") return __nb.api_violation_source_identity(inputs)
-	if (locale === "nl") return __nl.api_violation_source_identity(inputs)
-	if (locale === "pl") return __pl.api_violation_source_identity(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_source_identity(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_source_identity(inputs)
-	if (locale === "ro") return __ro.api_violation_source_identity(inputs)
-	if (locale === "ru") return __ru.api_violation_source_identity(inputs)
-	if (locale === "sv") return __sv.api_violation_source_identity(inputs)
-	if (locale === "th") return __th.api_violation_source_identity(inputs)
-	if (locale === "tr") return __tr.api_violation_source_identity(inputs)
-	if (locale === "uk") return __uk.api_violation_source_identity(inputs)
-	if (locale === "vi") return __vi.api_violation_source_identity(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_source_identity(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_source_identity(inputs)
-	return __en.api_violation_source_identity(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Retrieval time must use RFC 3339." |
-*
-* @param {Api_Violation_Source_Retrieved_AtInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_source_retrieved_at = /** @type {((inputs?: Api_Violation_Source_Retrieved_AtInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Source_Retrieved_AtInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_source_retrieved_at(inputs)
-	if (locale === "cs") return __cs.api_violation_source_retrieved_at(inputs)
-	if (locale === "da") return __da.api_violation_source_retrieved_at(inputs)
-	if (locale === "de") return __de.api_violation_source_retrieved_at(inputs)
-	if (locale === "el") return __el.api_violation_source_retrieved_at(inputs)
-	if (locale === "es") return __es.api_violation_source_retrieved_at(inputs)
-	if (locale === "fi") return __fi.api_violation_source_retrieved_at(inputs)
-	if (locale === "fr") return __fr.api_violation_source_retrieved_at(inputs)
-	if (locale === "he") return __he.api_violation_source_retrieved_at(inputs)
-	if (locale === "hu") return __hu.api_violation_source_retrieved_at(inputs)
-	if (locale === "id") return __id.api_violation_source_retrieved_at(inputs)
-	if (locale === "it") return __it.api_violation_source_retrieved_at(inputs)
-	if (locale === "ja") return __ja.api_violation_source_retrieved_at(inputs)
-	if (locale === "ko") return __ko.api_violation_source_retrieved_at(inputs)
-	if (locale === "nb") return __nb.api_violation_source_retrieved_at(inputs)
-	if (locale === "nl") return __nl.api_violation_source_retrieved_at(inputs)
-	if (locale === "pl") return __pl.api_violation_source_retrieved_at(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_source_retrieved_at(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_source_retrieved_at(inputs)
-	if (locale === "ro") return __ro.api_violation_source_retrieved_at(inputs)
-	if (locale === "ru") return __ru.api_violation_source_retrieved_at(inputs)
-	if (locale === "sv") return __sv.api_violation_source_retrieved_at(inputs)
-	if (locale === "th") return __th.api_violation_source_retrieved_at(inputs)
-	if (locale === "tr") return __tr.api_violation_source_retrieved_at(inputs)
-	if (locale === "uk") return __uk.api_violation_source_retrieved_at(inputs)
-	if (locale === "vi") return __vi.api_violation_source_retrieved_at(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_source_retrieved_at(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_source_retrieved_at(inputs)
-	return __en.api_violation_source_retrieved_at(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Source URL must be absolute." |
-*
-* @param {Api_Violation_Source_UrlInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_source_url = /** @type {((inputs?: Api_Violation_Source_UrlInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Source_UrlInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_source_url(inputs)
-	if (locale === "cs") return __cs.api_violation_source_url(inputs)
-	if (locale === "da") return __da.api_violation_source_url(inputs)
-	if (locale === "de") return __de.api_violation_source_url(inputs)
-	if (locale === "el") return __el.api_violation_source_url(inputs)
-	if (locale === "es") return __es.api_violation_source_url(inputs)
-	if (locale === "fi") return __fi.api_violation_source_url(inputs)
-	if (locale === "fr") return __fr.api_violation_source_url(inputs)
-	if (locale === "he") return __he.api_violation_source_url(inputs)
-	if (locale === "hu") return __hu.api_violation_source_url(inputs)
-	if (locale === "id") return __id.api_violation_source_url(inputs)
-	if (locale === "it") return __it.api_violation_source_url(inputs)
-	if (locale === "ja") return __ja.api_violation_source_url(inputs)
-	if (locale === "ko") return __ko.api_violation_source_url(inputs)
-	if (locale === "nb") return __nb.api_violation_source_url(inputs)
-	if (locale === "nl") return __nl.api_violation_source_url(inputs)
-	if (locale === "pl") return __pl.api_violation_source_url(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_source_url(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_source_url(inputs)
-	if (locale === "ro") return __ro.api_violation_source_url(inputs)
-	if (locale === "ru") return __ru.api_violation_source_url(inputs)
-	if (locale === "sv") return __sv.api_violation_source_url(inputs)
-	if (locale === "th") return __th.api_violation_source_url(inputs)
-	if (locale === "tr") return __tr.api_violation_source_url(inputs)
-	if (locale === "uk") return __uk.api_violation_source_url(inputs)
-	if (locale === "vi") return __vi.api_violation_source_url(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_source_url(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_source_url(inputs)
-	return __en.api_violation_source_url(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Preserved SREF scope has an invalid address." |
-*
-* @param {Api_Violation_Sref_Opaque_AddressInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_sref_opaque_address = /** @type {((inputs?: Api_Violation_Sref_Opaque_AddressInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Sref_Opaque_AddressInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_sref_opaque_address(inputs)
-	if (locale === "cs") return __cs.api_violation_sref_opaque_address(inputs)
-	if (locale === "da") return __da.api_violation_sref_opaque_address(inputs)
-	if (locale === "de") return __de.api_violation_sref_opaque_address(inputs)
-	if (locale === "el") return __el.api_violation_sref_opaque_address(inputs)
-	if (locale === "es") return __es.api_violation_sref_opaque_address(inputs)
-	if (locale === "fi") return __fi.api_violation_sref_opaque_address(inputs)
-	if (locale === "fr") return __fr.api_violation_sref_opaque_address(inputs)
-	if (locale === "he") return __he.api_violation_sref_opaque_address(inputs)
-	if (locale === "hu") return __hu.api_violation_sref_opaque_address(inputs)
-	if (locale === "id") return __id.api_violation_sref_opaque_address(inputs)
-	if (locale === "it") return __it.api_violation_sref_opaque_address(inputs)
-	if (locale === "ja") return __ja.api_violation_sref_opaque_address(inputs)
-	if (locale === "ko") return __ko.api_violation_sref_opaque_address(inputs)
-	if (locale === "nb") return __nb.api_violation_sref_opaque_address(inputs)
-	if (locale === "nl") return __nl.api_violation_sref_opaque_address(inputs)
-	if (locale === "pl") return __pl.api_violation_sref_opaque_address(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_sref_opaque_address(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_sref_opaque_address(inputs)
-	if (locale === "ro") return __ro.api_violation_sref_opaque_address(inputs)
-	if (locale === "ru") return __ru.api_violation_sref_opaque_address(inputs)
-	if (locale === "sv") return __sv.api_violation_sref_opaque_address(inputs)
-	if (locale === "th") return __th.api_violation_sref_opaque_address(inputs)
-	if (locale === "tr") return __tr.api_violation_sref_opaque_address(inputs)
-	if (locale === "uk") return __uk.api_violation_sref_opaque_address(inputs)
-	if (locale === "vi") return __vi.api_violation_sref_opaque_address(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_sref_opaque_address(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_sref_opaque_address(inputs)
-	return __en.api_violation_sref_opaque_address(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Preserved SREF data is detached from its identified object." |
-*
-* @param {Api_Violation_Sref_Opaque_DetachedInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_sref_opaque_detached = /** @type {((inputs?: Api_Violation_Sref_Opaque_DetachedInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Sref_Opaque_DetachedInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_sref_opaque_detached(inputs)
-	if (locale === "cs") return __cs.api_violation_sref_opaque_detached(inputs)
-	if (locale === "da") return __da.api_violation_sref_opaque_detached(inputs)
-	if (locale === "de") return __de.api_violation_sref_opaque_detached(inputs)
-	if (locale === "el") return __el.api_violation_sref_opaque_detached(inputs)
-	if (locale === "es") return __es.api_violation_sref_opaque_detached(inputs)
-	if (locale === "fi") return __fi.api_violation_sref_opaque_detached(inputs)
-	if (locale === "fr") return __fr.api_violation_sref_opaque_detached(inputs)
-	if (locale === "he") return __he.api_violation_sref_opaque_detached(inputs)
-	if (locale === "hu") return __hu.api_violation_sref_opaque_detached(inputs)
-	if (locale === "id") return __id.api_violation_sref_opaque_detached(inputs)
-	if (locale === "it") return __it.api_violation_sref_opaque_detached(inputs)
-	if (locale === "ja") return __ja.api_violation_sref_opaque_detached(inputs)
-	if (locale === "ko") return __ko.api_violation_sref_opaque_detached(inputs)
-	if (locale === "nb") return __nb.api_violation_sref_opaque_detached(inputs)
-	if (locale === "nl") return __nl.api_violation_sref_opaque_detached(inputs)
-	if (locale === "pl") return __pl.api_violation_sref_opaque_detached(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_sref_opaque_detached(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_sref_opaque_detached(inputs)
-	if (locale === "ro") return __ro.api_violation_sref_opaque_detached(inputs)
-	if (locale === "ru") return __ru.api_violation_sref_opaque_detached(inputs)
-	if (locale === "sv") return __sv.api_violation_sref_opaque_detached(inputs)
-	if (locale === "th") return __th.api_violation_sref_opaque_detached(inputs)
-	if (locale === "tr") return __tr.api_violation_sref_opaque_detached(inputs)
-	if (locale === "uk") return __uk.api_violation_sref_opaque_detached(inputs)
-	if (locale === "vi") return __vi.api_violation_sref_opaque_detached(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_sref_opaque_detached(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_sref_opaque_detached(inputs)
-	return __en.api_violation_sref_opaque_detached(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "A preserved SREF scope must contain an object of members." |
-*
-* @param {Api_Violation_Sref_Opaque_ShapeInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_sref_opaque_shape = /** @type {((inputs?: Api_Violation_Sref_Opaque_ShapeInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Sref_Opaque_ShapeInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_sref_opaque_shape(inputs)
-	if (locale === "cs") return __cs.api_violation_sref_opaque_shape(inputs)
-	if (locale === "da") return __da.api_violation_sref_opaque_shape(inputs)
-	if (locale === "de") return __de.api_violation_sref_opaque_shape(inputs)
-	if (locale === "el") return __el.api_violation_sref_opaque_shape(inputs)
-	if (locale === "es") return __es.api_violation_sref_opaque_shape(inputs)
-	if (locale === "fi") return __fi.api_violation_sref_opaque_shape(inputs)
-	if (locale === "fr") return __fr.api_violation_sref_opaque_shape(inputs)
-	if (locale === "he") return __he.api_violation_sref_opaque_shape(inputs)
-	if (locale === "hu") return __hu.api_violation_sref_opaque_shape(inputs)
-	if (locale === "id") return __id.api_violation_sref_opaque_shape(inputs)
-	if (locale === "it") return __it.api_violation_sref_opaque_shape(inputs)
-	if (locale === "ja") return __ja.api_violation_sref_opaque_shape(inputs)
-	if (locale === "ko") return __ko.api_violation_sref_opaque_shape(inputs)
-	if (locale === "nb") return __nb.api_violation_sref_opaque_shape(inputs)
-	if (locale === "nl") return __nl.api_violation_sref_opaque_shape(inputs)
-	if (locale === "pl") return __pl.api_violation_sref_opaque_shape(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_sref_opaque_shape(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_sref_opaque_shape(inputs)
-	if (locale === "ro") return __ro.api_violation_sref_opaque_shape(inputs)
-	if (locale === "ru") return __ru.api_violation_sref_opaque_shape(inputs)
-	if (locale === "sv") return __sv.api_violation_sref_opaque_shape(inputs)
-	if (locale === "th") return __th.api_violation_sref_opaque_shape(inputs)
-	if (locale === "tr") return __tr.api_violation_sref_opaque_shape(inputs)
-	if (locale === "uk") return __uk.api_violation_sref_opaque_shape(inputs)
-	if (locale === "vi") return __vi.api_violation_sref_opaque_shape(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_sref_opaque_shape(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_sref_opaque_shape(inputs)
-	return __en.api_violation_sref_opaque_shape(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Preserved SREF object scopes exceed 10000 items." |
-*
-* @param {Api_Violation_Sref_Opaque_Too_ManyInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_sref_opaque_too_many = /** @type {((inputs?: Api_Violation_Sref_Opaque_Too_ManyInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Sref_Opaque_Too_ManyInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_sref_opaque_too_many(inputs)
-	if (locale === "cs") return __cs.api_violation_sref_opaque_too_many(inputs)
-	if (locale === "da") return __da.api_violation_sref_opaque_too_many(inputs)
-	if (locale === "de") return __de.api_violation_sref_opaque_too_many(inputs)
-	if (locale === "el") return __el.api_violation_sref_opaque_too_many(inputs)
-	if (locale === "es") return __es.api_violation_sref_opaque_too_many(inputs)
-	if (locale === "fi") return __fi.api_violation_sref_opaque_too_many(inputs)
-	if (locale === "fr") return __fr.api_violation_sref_opaque_too_many(inputs)
-	if (locale === "he") return __he.api_violation_sref_opaque_too_many(inputs)
-	if (locale === "hu") return __hu.api_violation_sref_opaque_too_many(inputs)
-	if (locale === "id") return __id.api_violation_sref_opaque_too_many(inputs)
-	if (locale === "it") return __it.api_violation_sref_opaque_too_many(inputs)
-	if (locale === "ja") return __ja.api_violation_sref_opaque_too_many(inputs)
-	if (locale === "ko") return __ko.api_violation_sref_opaque_too_many(inputs)
-	if (locale === "nb") return __nb.api_violation_sref_opaque_too_many(inputs)
-	if (locale === "nl") return __nl.api_violation_sref_opaque_too_many(inputs)
-	if (locale === "pl") return __pl.api_violation_sref_opaque_too_many(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_sref_opaque_too_many(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_sref_opaque_too_many(inputs)
-	if (locale === "ro") return __ro.api_violation_sref_opaque_too_many(inputs)
-	if (locale === "ru") return __ru.api_violation_sref_opaque_too_many(inputs)
-	if (locale === "sv") return __sv.api_violation_sref_opaque_too_many(inputs)
-	if (locale === "th") return __th.api_violation_sref_opaque_too_many(inputs)
-	if (locale === "tr") return __tr.api_violation_sref_opaque_too_many(inputs)
-	if (locale === "uk") return __uk.api_violation_sref_opaque_too_many(inputs)
-	if (locale === "vi") return __vi.api_violation_sref_opaque_too_many(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_sref_opaque_too_many(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_sref_opaque_too_many(inputs)
-	return __en.api_violation_sref_opaque_too_many(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Opaque temperature text cannot carry an amount, unit, approximation, or source text." |
-*
-* @param {Api_Violation_Temperature_Opaque_ExclusiveInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_temperature_opaque_exclusive = /** @type {((inputs?: Api_Violation_Temperature_Opaque_ExclusiveInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Temperature_Opaque_ExclusiveInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_temperature_opaque_exclusive(inputs)
-	if (locale === "cs") return __cs.api_violation_temperature_opaque_exclusive(inputs)
-	if (locale === "da") return __da.api_violation_temperature_opaque_exclusive(inputs)
-	if (locale === "de") return __de.api_violation_temperature_opaque_exclusive(inputs)
-	if (locale === "el") return __el.api_violation_temperature_opaque_exclusive(inputs)
-	if (locale === "es") return __es.api_violation_temperature_opaque_exclusive(inputs)
-	if (locale === "fi") return __fi.api_violation_temperature_opaque_exclusive(inputs)
-	if (locale === "fr") return __fr.api_violation_temperature_opaque_exclusive(inputs)
-	if (locale === "he") return __he.api_violation_temperature_opaque_exclusive(inputs)
-	if (locale === "hu") return __hu.api_violation_temperature_opaque_exclusive(inputs)
-	if (locale === "id") return __id.api_violation_temperature_opaque_exclusive(inputs)
-	if (locale === "it") return __it.api_violation_temperature_opaque_exclusive(inputs)
-	if (locale === "ja") return __ja.api_violation_temperature_opaque_exclusive(inputs)
-	if (locale === "ko") return __ko.api_violation_temperature_opaque_exclusive(inputs)
-	if (locale === "nb") return __nb.api_violation_temperature_opaque_exclusive(inputs)
-	if (locale === "nl") return __nl.api_violation_temperature_opaque_exclusive(inputs)
-	if (locale === "pl") return __pl.api_violation_temperature_opaque_exclusive(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_temperature_opaque_exclusive(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_temperature_opaque_exclusive(inputs)
-	if (locale === "ro") return __ro.api_violation_temperature_opaque_exclusive(inputs)
-	if (locale === "ru") return __ru.api_violation_temperature_opaque_exclusive(inputs)
-	if (locale === "sv") return __sv.api_violation_temperature_opaque_exclusive(inputs)
-	if (locale === "th") return __th.api_violation_temperature_opaque_exclusive(inputs)
-	if (locale === "tr") return __tr.api_violation_temperature_opaque_exclusive(inputs)
-	if (locale === "uk") return __uk.api_violation_temperature_opaque_exclusive(inputs)
-	if (locale === "vi") return __vi.api_violation_temperature_opaque_exclusive(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_temperature_opaque_exclusive(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_temperature_opaque_exclusive(inputs)
-	return __en.api_violation_temperature_opaque_exclusive(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Temperature purpose kind is not supported." |
-*
-* @param {Api_Violation_Temperature_Purpose_KindInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_temperature_purpose_kind = /** @type {((inputs?: Api_Violation_Temperature_Purpose_KindInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Temperature_Purpose_KindInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_temperature_purpose_kind(inputs)
-	if (locale === "cs") return __cs.api_violation_temperature_purpose_kind(inputs)
-	if (locale === "da") return __da.api_violation_temperature_purpose_kind(inputs)
-	if (locale === "de") return __de.api_violation_temperature_purpose_kind(inputs)
-	if (locale === "el") return __el.api_violation_temperature_purpose_kind(inputs)
-	if (locale === "es") return __es.api_violation_temperature_purpose_kind(inputs)
-	if (locale === "fi") return __fi.api_violation_temperature_purpose_kind(inputs)
-	if (locale === "fr") return __fr.api_violation_temperature_purpose_kind(inputs)
-	if (locale === "he") return __he.api_violation_temperature_purpose_kind(inputs)
-	if (locale === "hu") return __hu.api_violation_temperature_purpose_kind(inputs)
-	if (locale === "id") return __id.api_violation_temperature_purpose_kind(inputs)
-	if (locale === "it") return __it.api_violation_temperature_purpose_kind(inputs)
-	if (locale === "ja") return __ja.api_violation_temperature_purpose_kind(inputs)
-	if (locale === "ko") return __ko.api_violation_temperature_purpose_kind(inputs)
-	if (locale === "nb") return __nb.api_violation_temperature_purpose_kind(inputs)
-	if (locale === "nl") return __nl.api_violation_temperature_purpose_kind(inputs)
-	if (locale === "pl") return __pl.api_violation_temperature_purpose_kind(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_temperature_purpose_kind(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_temperature_purpose_kind(inputs)
-	if (locale === "ro") return __ro.api_violation_temperature_purpose_kind(inputs)
-	if (locale === "ru") return __ru.api_violation_temperature_purpose_kind(inputs)
-	if (locale === "sv") return __sv.api_violation_temperature_purpose_kind(inputs)
-	if (locale === "th") return __th.api_violation_temperature_purpose_kind(inputs)
-	if (locale === "tr") return __tr.api_violation_temperature_purpose_kind(inputs)
-	if (locale === "uk") return __uk.api_violation_temperature_purpose_kind(inputs)
-	if (locale === "vi") return __vi.api_violation_temperature_purpose_kind(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_temperature_purpose_kind(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_temperature_purpose_kind(inputs)
-	return __en.api_violation_temperature_purpose_kind(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Temperature purpose requires a kind." |
-*
-* @param {Api_Violation_Temperature_Purpose_Kind_RequiredInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_temperature_purpose_kind_required = /** @type {((inputs?: Api_Violation_Temperature_Purpose_Kind_RequiredInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Temperature_Purpose_Kind_RequiredInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_temperature_purpose_kind_required(inputs)
-	if (locale === "cs") return __cs.api_violation_temperature_purpose_kind_required(inputs)
-	if (locale === "da") return __da.api_violation_temperature_purpose_kind_required(inputs)
-	if (locale === "de") return __de.api_violation_temperature_purpose_kind_required(inputs)
-	if (locale === "el") return __el.api_violation_temperature_purpose_kind_required(inputs)
-	if (locale === "es") return __es.api_violation_temperature_purpose_kind_required(inputs)
-	if (locale === "fi") return __fi.api_violation_temperature_purpose_kind_required(inputs)
-	if (locale === "fr") return __fr.api_violation_temperature_purpose_kind_required(inputs)
-	if (locale === "he") return __he.api_violation_temperature_purpose_kind_required(inputs)
-	if (locale === "hu") return __hu.api_violation_temperature_purpose_kind_required(inputs)
-	if (locale === "id") return __id.api_violation_temperature_purpose_kind_required(inputs)
-	if (locale === "it") return __it.api_violation_temperature_purpose_kind_required(inputs)
-	if (locale === "ja") return __ja.api_violation_temperature_purpose_kind_required(inputs)
-	if (locale === "ko") return __ko.api_violation_temperature_purpose_kind_required(inputs)
-	if (locale === "nb") return __nb.api_violation_temperature_purpose_kind_required(inputs)
-	if (locale === "nl") return __nl.api_violation_temperature_purpose_kind_required(inputs)
-	if (locale === "pl") return __pl.api_violation_temperature_purpose_kind_required(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_temperature_purpose_kind_required(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_temperature_purpose_kind_required(inputs)
-	if (locale === "ro") return __ro.api_violation_temperature_purpose_kind_required(inputs)
-	if (locale === "ru") return __ru.api_violation_temperature_purpose_kind_required(inputs)
-	if (locale === "sv") return __sv.api_violation_temperature_purpose_kind_required(inputs)
-	if (locale === "th") return __th.api_violation_temperature_purpose_kind_required(inputs)
-	if (locale === "tr") return __tr.api_violation_temperature_purpose_kind_required(inputs)
-	if (locale === "uk") return __uk.api_violation_temperature_purpose_kind_required(inputs)
-	if (locale === "vi") return __vi.api_violation_temperature_purpose_kind_required(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_temperature_purpose_kind_required(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_temperature_purpose_kind_required(inputs)
-	return __en.api_violation_temperature_purpose_kind_required(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Other temperature purpose requires a label." |
-*
-* @param {Api_Violation_Temperature_Purpose_LabelInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_temperature_purpose_label = /** @type {((inputs?: Api_Violation_Temperature_Purpose_LabelInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Temperature_Purpose_LabelInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_temperature_purpose_label(inputs)
-	if (locale === "cs") return __cs.api_violation_temperature_purpose_label(inputs)
-	if (locale === "da") return __da.api_violation_temperature_purpose_label(inputs)
-	if (locale === "de") return __de.api_violation_temperature_purpose_label(inputs)
-	if (locale === "el") return __el.api_violation_temperature_purpose_label(inputs)
-	if (locale === "es") return __es.api_violation_temperature_purpose_label(inputs)
-	if (locale === "fi") return __fi.api_violation_temperature_purpose_label(inputs)
-	if (locale === "fr") return __fr.api_violation_temperature_purpose_label(inputs)
-	if (locale === "he") return __he.api_violation_temperature_purpose_label(inputs)
-	if (locale === "hu") return __hu.api_violation_temperature_purpose_label(inputs)
-	if (locale === "id") return __id.api_violation_temperature_purpose_label(inputs)
-	if (locale === "it") return __it.api_violation_temperature_purpose_label(inputs)
-	if (locale === "ja") return __ja.api_violation_temperature_purpose_label(inputs)
-	if (locale === "ko") return __ko.api_violation_temperature_purpose_label(inputs)
-	if (locale === "nb") return __nb.api_violation_temperature_purpose_label(inputs)
-	if (locale === "nl") return __nl.api_violation_temperature_purpose_label(inputs)
-	if (locale === "pl") return __pl.api_violation_temperature_purpose_label(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_temperature_purpose_label(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_temperature_purpose_label(inputs)
-	if (locale === "ro") return __ro.api_violation_temperature_purpose_label(inputs)
-	if (locale === "ru") return __ru.api_violation_temperature_purpose_label(inputs)
-	if (locale === "sv") return __sv.api_violation_temperature_purpose_label(inputs)
-	if (locale === "th") return __th.api_violation_temperature_purpose_label(inputs)
-	if (locale === "tr") return __tr.api_violation_temperature_purpose_label(inputs)
-	if (locale === "uk") return __uk.api_violation_temperature_purpose_label(inputs)
-	if (locale === "vi") return __vi.api_violation_temperature_purpose_label(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_temperature_purpose_label(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_temperature_purpose_label(inputs)
-	return __en.api_violation_temperature_purpose_label(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Value contains a prohibited control character." |
-*
-* @param {Api_Violation_Text_Control_CharacterInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_text_control_character = /** @type {((inputs?: Api_Violation_Text_Control_CharacterInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Text_Control_CharacterInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_text_control_character(inputs)
-	if (locale === "cs") return __cs.api_violation_text_control_character(inputs)
-	if (locale === "da") return __da.api_violation_text_control_character(inputs)
-	if (locale === "de") return __de.api_violation_text_control_character(inputs)
-	if (locale === "el") return __el.api_violation_text_control_character(inputs)
-	if (locale === "es") return __es.api_violation_text_control_character(inputs)
-	if (locale === "fi") return __fi.api_violation_text_control_character(inputs)
-	if (locale === "fr") return __fr.api_violation_text_control_character(inputs)
-	if (locale === "he") return __he.api_violation_text_control_character(inputs)
-	if (locale === "hu") return __hu.api_violation_text_control_character(inputs)
-	if (locale === "id") return __id.api_violation_text_control_character(inputs)
-	if (locale === "it") return __it.api_violation_text_control_character(inputs)
-	if (locale === "ja") return __ja.api_violation_text_control_character(inputs)
-	if (locale === "ko") return __ko.api_violation_text_control_character(inputs)
-	if (locale === "nb") return __nb.api_violation_text_control_character(inputs)
-	if (locale === "nl") return __nl.api_violation_text_control_character(inputs)
-	if (locale === "pl") return __pl.api_violation_text_control_character(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_text_control_character(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_text_control_character(inputs)
-	if (locale === "ro") return __ro.api_violation_text_control_character(inputs)
-	if (locale === "ru") return __ru.api_violation_text_control_character(inputs)
-	if (locale === "sv") return __sv.api_violation_text_control_character(inputs)
-	if (locale === "th") return __th.api_violation_text_control_character(inputs)
-	if (locale === "tr") return __tr.api_violation_text_control_character(inputs)
-	if (locale === "uk") return __uk.api_violation_text_control_character(inputs)
-	if (locale === "vi") return __vi.api_violation_text_control_character(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_text_control_character(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_text_control_character(inputs)
-	return __en.api_violation_text_control_character(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Value cannot be empty." |
-*
-* @param {Api_Violation_Text_RequiredInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_text_required = /** @type {((inputs?: Api_Violation_Text_RequiredInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Text_RequiredInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_text_required(inputs)
-	if (locale === "cs") return __cs.api_violation_text_required(inputs)
-	if (locale === "da") return __da.api_violation_text_required(inputs)
-	if (locale === "de") return __de.api_violation_text_required(inputs)
-	if (locale === "el") return __el.api_violation_text_required(inputs)
-	if (locale === "es") return __es.api_violation_text_required(inputs)
-	if (locale === "fi") return __fi.api_violation_text_required(inputs)
-	if (locale === "fr") return __fr.api_violation_text_required(inputs)
-	if (locale === "he") return __he.api_violation_text_required(inputs)
-	if (locale === "hu") return __hu.api_violation_text_required(inputs)
-	if (locale === "id") return __id.api_violation_text_required(inputs)
-	if (locale === "it") return __it.api_violation_text_required(inputs)
-	if (locale === "ja") return __ja.api_violation_text_required(inputs)
-	if (locale === "ko") return __ko.api_violation_text_required(inputs)
-	if (locale === "nb") return __nb.api_violation_text_required(inputs)
-	if (locale === "nl") return __nl.api_violation_text_required(inputs)
-	if (locale === "pl") return __pl.api_violation_text_required(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_text_required(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_text_required(inputs)
-	if (locale === "ro") return __ro.api_violation_text_required(inputs)
-	if (locale === "ru") return __ru.api_violation_text_required(inputs)
-	if (locale === "sv") return __sv.api_violation_text_required(inputs)
-	if (locale === "th") return __th.api_violation_text_required(inputs)
-	if (locale === "tr") return __tr.api_violation_text_required(inputs)
-	if (locale === "uk") return __uk.api_violation_text_required(inputs)
-	if (locale === "vi") return __vi.api_violation_text_required(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_text_required(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_text_required(inputs)
-	return __en.api_violation_text_required(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "This text exceeds the allowed length." |
-*
-* @param {Api_Violation_Text_Too_LongInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_text_too_long = /** @type {((inputs?: Api_Violation_Text_Too_LongInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Text_Too_LongInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_text_too_long(inputs)
-	if (locale === "cs") return __cs.api_violation_text_too_long(inputs)
-	if (locale === "da") return __da.api_violation_text_too_long(inputs)
-	if (locale === "de") return __de.api_violation_text_too_long(inputs)
-	if (locale === "el") return __el.api_violation_text_too_long(inputs)
-	if (locale === "es") return __es.api_violation_text_too_long(inputs)
-	if (locale === "fi") return __fi.api_violation_text_too_long(inputs)
-	if (locale === "fr") return __fr.api_violation_text_too_long(inputs)
-	if (locale === "he") return __he.api_violation_text_too_long(inputs)
-	if (locale === "hu") return __hu.api_violation_text_too_long(inputs)
-	if (locale === "id") return __id.api_violation_text_too_long(inputs)
-	if (locale === "it") return __it.api_violation_text_too_long(inputs)
-	if (locale === "ja") return __ja.api_violation_text_too_long(inputs)
-	if (locale === "ko") return __ko.api_violation_text_too_long(inputs)
-	if (locale === "nb") return __nb.api_violation_text_too_long(inputs)
-	if (locale === "nl") return __nl.api_violation_text_too_long(inputs)
-	if (locale === "pl") return __pl.api_violation_text_too_long(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_text_too_long(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_text_too_long(inputs)
-	if (locale === "ro") return __ro.api_violation_text_too_long(inputs)
-	if (locale === "ru") return __ru.api_violation_text_too_long(inputs)
-	if (locale === "sv") return __sv.api_violation_text_too_long(inputs)
-	if (locale === "th") return __th.api_violation_text_too_long(inputs)
-	if (locale === "tr") return __tr.api_violation_text_too_long(inputs)
-	if (locale === "uk") return __uk.api_violation_text_too_long(inputs)
-	if (locale === "vi") return __vi.api_violation_text_too_long(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_text_too_long(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_text_too_long(inputs)
-	return __en.api_violation_text_too_long(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Attention must be active or passive." |
-*
-* @param {Api_Violation_Timing_Assertion_AttentionInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_timing_assertion_attention = /** @type {((inputs?: Api_Violation_Timing_Assertion_AttentionInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Timing_Assertion_AttentionInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_timing_assertion_attention(inputs)
-	if (locale === "cs") return __cs.api_violation_timing_assertion_attention(inputs)
-	if (locale === "da") return __da.api_violation_timing_assertion_attention(inputs)
-	if (locale === "de") return __de.api_violation_timing_assertion_attention(inputs)
-	if (locale === "el") return __el.api_violation_timing_assertion_attention(inputs)
-	if (locale === "es") return __es.api_violation_timing_assertion_attention(inputs)
-	if (locale === "fi") return __fi.api_violation_timing_assertion_attention(inputs)
-	if (locale === "fr") return __fr.api_violation_timing_assertion_attention(inputs)
-	if (locale === "he") return __he.api_violation_timing_assertion_attention(inputs)
-	if (locale === "hu") return __hu.api_violation_timing_assertion_attention(inputs)
-	if (locale === "id") return __id.api_violation_timing_assertion_attention(inputs)
-	if (locale === "it") return __it.api_violation_timing_assertion_attention(inputs)
-	if (locale === "ja") return __ja.api_violation_timing_assertion_attention(inputs)
-	if (locale === "ko") return __ko.api_violation_timing_assertion_attention(inputs)
-	if (locale === "nb") return __nb.api_violation_timing_assertion_attention(inputs)
-	if (locale === "nl") return __nl.api_violation_timing_assertion_attention(inputs)
-	if (locale === "pl") return __pl.api_violation_timing_assertion_attention(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_timing_assertion_attention(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_timing_assertion_attention(inputs)
-	if (locale === "ro") return __ro.api_violation_timing_assertion_attention(inputs)
-	if (locale === "ru") return __ru.api_violation_timing_assertion_attention(inputs)
-	if (locale === "sv") return __sv.api_violation_timing_assertion_attention(inputs)
-	if (locale === "th") return __th.api_violation_timing_assertion_attention(inputs)
-	if (locale === "tr") return __tr.api_violation_timing_assertion_attention(inputs)
-	if (locale === "uk") return __uk.api_violation_timing_assertion_attention(inputs)
-	if (locale === "vi") return __vi.api_violation_timing_assertion_attention(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_timing_assertion_attention(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_timing_assertion_attention(inputs)
-	return __en.api_violation_timing_assertion_attention(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Timing kind is not supported." |
-*
-* @param {Api_Violation_Timing_Assertion_KindInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_timing_assertion_kind = /** @type {((inputs?: Api_Violation_Timing_Assertion_KindInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Timing_Assertion_KindInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_timing_assertion_kind(inputs)
-	if (locale === "cs") return __cs.api_violation_timing_assertion_kind(inputs)
-	if (locale === "da") return __da.api_violation_timing_assertion_kind(inputs)
-	if (locale === "de") return __de.api_violation_timing_assertion_kind(inputs)
-	if (locale === "el") return __el.api_violation_timing_assertion_kind(inputs)
-	if (locale === "es") return __es.api_violation_timing_assertion_kind(inputs)
-	if (locale === "fi") return __fi.api_violation_timing_assertion_kind(inputs)
-	if (locale === "fr") return __fr.api_violation_timing_assertion_kind(inputs)
-	if (locale === "he") return __he.api_violation_timing_assertion_kind(inputs)
-	if (locale === "hu") return __hu.api_violation_timing_assertion_kind(inputs)
-	if (locale === "id") return __id.api_violation_timing_assertion_kind(inputs)
-	if (locale === "it") return __it.api_violation_timing_assertion_kind(inputs)
-	if (locale === "ja") return __ja.api_violation_timing_assertion_kind(inputs)
-	if (locale === "ko") return __ko.api_violation_timing_assertion_kind(inputs)
-	if (locale === "nb") return __nb.api_violation_timing_assertion_kind(inputs)
-	if (locale === "nl") return __nl.api_violation_timing_assertion_kind(inputs)
-	if (locale === "pl") return __pl.api_violation_timing_assertion_kind(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_timing_assertion_kind(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_timing_assertion_kind(inputs)
-	if (locale === "ro") return __ro.api_violation_timing_assertion_kind(inputs)
-	if (locale === "ru") return __ru.api_violation_timing_assertion_kind(inputs)
-	if (locale === "sv") return __sv.api_violation_timing_assertion_kind(inputs)
-	if (locale === "th") return __th.api_violation_timing_assertion_kind(inputs)
-	if (locale === "tr") return __tr.api_violation_timing_assertion_kind(inputs)
-	if (locale === "uk") return __uk.api_violation_timing_assertion_kind(inputs)
-	if (locale === "vi") return __vi.api_violation_timing_assertion_kind(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_timing_assertion_kind(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_timing_assertion_kind(inputs)
-	return __en.api_violation_timing_assertion_kind(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "An assertion classified as other requires a label." |
-*
-* @param {Api_Violation_Timing_Assertion_Label_RequiredInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_timing_assertion_label_required = /** @type {((inputs?: Api_Violation_Timing_Assertion_Label_RequiredInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Timing_Assertion_Label_RequiredInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_timing_assertion_label_required(inputs)
-	if (locale === "cs") return __cs.api_violation_timing_assertion_label_required(inputs)
-	if (locale === "da") return __da.api_violation_timing_assertion_label_required(inputs)
-	if (locale === "de") return __de.api_violation_timing_assertion_label_required(inputs)
-	if (locale === "el") return __el.api_violation_timing_assertion_label_required(inputs)
-	if (locale === "es") return __es.api_violation_timing_assertion_label_required(inputs)
-	if (locale === "fi") return __fi.api_violation_timing_assertion_label_required(inputs)
-	if (locale === "fr") return __fr.api_violation_timing_assertion_label_required(inputs)
-	if (locale === "he") return __he.api_violation_timing_assertion_label_required(inputs)
-	if (locale === "hu") return __hu.api_violation_timing_assertion_label_required(inputs)
-	if (locale === "id") return __id.api_violation_timing_assertion_label_required(inputs)
-	if (locale === "it") return __it.api_violation_timing_assertion_label_required(inputs)
-	if (locale === "ja") return __ja.api_violation_timing_assertion_label_required(inputs)
-	if (locale === "ko") return __ko.api_violation_timing_assertion_label_required(inputs)
-	if (locale === "nb") return __nb.api_violation_timing_assertion_label_required(inputs)
-	if (locale === "nl") return __nl.api_violation_timing_assertion_label_required(inputs)
-	if (locale === "pl") return __pl.api_violation_timing_assertion_label_required(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_timing_assertion_label_required(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_timing_assertion_label_required(inputs)
-	if (locale === "ro") return __ro.api_violation_timing_assertion_label_required(inputs)
-	if (locale === "ru") return __ru.api_violation_timing_assertion_label_required(inputs)
-	if (locale === "sv") return __sv.api_violation_timing_assertion_label_required(inputs)
-	if (locale === "th") return __th.api_violation_timing_assertion_label_required(inputs)
-	if (locale === "tr") return __tr.api_violation_timing_assertion_label_required(inputs)
-	if (locale === "uk") return __uk.api_violation_timing_assertion_label_required(inputs)
-	if (locale === "vi") return __vi.api_violation_timing_assertion_label_required(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_timing_assertion_label_required(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_timing_assertion_label_required(inputs)
-	return __en.api_violation_timing_assertion_label_required(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Timing provenance is not supported." |
-*
-* @param {Api_Violation_Timing_Assertion_ProvenanceInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_timing_assertion_provenance = /** @type {((inputs?: Api_Violation_Timing_Assertion_ProvenanceInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Timing_Assertion_ProvenanceInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_timing_assertion_provenance(inputs)
-	if (locale === "cs") return __cs.api_violation_timing_assertion_provenance(inputs)
-	if (locale === "da") return __da.api_violation_timing_assertion_provenance(inputs)
-	if (locale === "de") return __de.api_violation_timing_assertion_provenance(inputs)
-	if (locale === "el") return __el.api_violation_timing_assertion_provenance(inputs)
-	if (locale === "es") return __es.api_violation_timing_assertion_provenance(inputs)
-	if (locale === "fi") return __fi.api_violation_timing_assertion_provenance(inputs)
-	if (locale === "fr") return __fr.api_violation_timing_assertion_provenance(inputs)
-	if (locale === "he") return __he.api_violation_timing_assertion_provenance(inputs)
-	if (locale === "hu") return __hu.api_violation_timing_assertion_provenance(inputs)
-	if (locale === "id") return __id.api_violation_timing_assertion_provenance(inputs)
-	if (locale === "it") return __it.api_violation_timing_assertion_provenance(inputs)
-	if (locale === "ja") return __ja.api_violation_timing_assertion_provenance(inputs)
-	if (locale === "ko") return __ko.api_violation_timing_assertion_provenance(inputs)
-	if (locale === "nb") return __nb.api_violation_timing_assertion_provenance(inputs)
-	if (locale === "nl") return __nl.api_violation_timing_assertion_provenance(inputs)
-	if (locale === "pl") return __pl.api_violation_timing_assertion_provenance(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_timing_assertion_provenance(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_timing_assertion_provenance(inputs)
-	if (locale === "ro") return __ro.api_violation_timing_assertion_provenance(inputs)
-	if (locale === "ru") return __ru.api_violation_timing_assertion_provenance(inputs)
-	if (locale === "sv") return __sv.api_violation_timing_assertion_provenance(inputs)
-	if (locale === "th") return __th.api_violation_timing_assertion_provenance(inputs)
-	if (locale === "tr") return __tr.api_violation_timing_assertion_provenance(inputs)
-	if (locale === "uk") return __uk.api_violation_timing_assertion_provenance(inputs)
-	if (locale === "vi") return __vi.api_violation_timing_assertion_provenance(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_timing_assertion_provenance(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_timing_assertion_provenance(inputs)
-	return __en.api_violation_timing_assertion_provenance(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Derived timing requires source text." |
-*
-* @param {Api_Violation_Timing_Assertion_SourceInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_timing_assertion_source = /** @type {((inputs?: Api_Violation_Timing_Assertion_SourceInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Timing_Assertion_SourceInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_timing_assertion_source(inputs)
-	if (locale === "cs") return __cs.api_violation_timing_assertion_source(inputs)
-	if (locale === "da") return __da.api_violation_timing_assertion_source(inputs)
-	if (locale === "de") return __de.api_violation_timing_assertion_source(inputs)
-	if (locale === "el") return __el.api_violation_timing_assertion_source(inputs)
-	if (locale === "es") return __es.api_violation_timing_assertion_source(inputs)
-	if (locale === "fi") return __fi.api_violation_timing_assertion_source(inputs)
-	if (locale === "fr") return __fr.api_violation_timing_assertion_source(inputs)
-	if (locale === "he") return __he.api_violation_timing_assertion_source(inputs)
-	if (locale === "hu") return __hu.api_violation_timing_assertion_source(inputs)
-	if (locale === "id") return __id.api_violation_timing_assertion_source(inputs)
-	if (locale === "it") return __it.api_violation_timing_assertion_source(inputs)
-	if (locale === "ja") return __ja.api_violation_timing_assertion_source(inputs)
-	if (locale === "ko") return __ko.api_violation_timing_assertion_source(inputs)
-	if (locale === "nb") return __nb.api_violation_timing_assertion_source(inputs)
-	if (locale === "nl") return __nl.api_violation_timing_assertion_source(inputs)
-	if (locale === "pl") return __pl.api_violation_timing_assertion_source(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_timing_assertion_source(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_timing_assertion_source(inputs)
-	if (locale === "ro") return __ro.api_violation_timing_assertion_source(inputs)
-	if (locale === "ru") return __ru.api_violation_timing_assertion_source(inputs)
-	if (locale === "sv") return __sv.api_violation_timing_assertion_source(inputs)
-	if (locale === "th") return __th.api_violation_timing_assertion_source(inputs)
-	if (locale === "tr") return __tr.api_violation_timing_assertion_source(inputs)
-	if (locale === "uk") return __uk.api_violation_timing_assertion_source(inputs)
-	if (locale === "vi") return __vi.api_violation_timing_assertion_source(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_timing_assertion_source(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_timing_assertion_source(inputs)
-	return __en.api_violation_timing_assertion_source(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Unit catalog is unavailable." |
-*
-* @param {Api_Violation_Unit_CatalogInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_unit_catalog = /** @type {((inputs?: Api_Violation_Unit_CatalogInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Unit_CatalogInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_unit_catalog(inputs)
-	if (locale === "cs") return __cs.api_violation_unit_catalog(inputs)
-	if (locale === "da") return __da.api_violation_unit_catalog(inputs)
-	if (locale === "de") return __de.api_violation_unit_catalog(inputs)
-	if (locale === "el") return __el.api_violation_unit_catalog(inputs)
-	if (locale === "es") return __es.api_violation_unit_catalog(inputs)
-	if (locale === "fi") return __fi.api_violation_unit_catalog(inputs)
-	if (locale === "fr") return __fr.api_violation_unit_catalog(inputs)
-	if (locale === "he") return __he.api_violation_unit_catalog(inputs)
-	if (locale === "hu") return __hu.api_violation_unit_catalog(inputs)
-	if (locale === "id") return __id.api_violation_unit_catalog(inputs)
-	if (locale === "it") return __it.api_violation_unit_catalog(inputs)
-	if (locale === "ja") return __ja.api_violation_unit_catalog(inputs)
-	if (locale === "ko") return __ko.api_violation_unit_catalog(inputs)
-	if (locale === "nb") return __nb.api_violation_unit_catalog(inputs)
-	if (locale === "nl") return __nl.api_violation_unit_catalog(inputs)
-	if (locale === "pl") return __pl.api_violation_unit_catalog(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_unit_catalog(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_unit_catalog(inputs)
-	if (locale === "ro") return __ro.api_violation_unit_catalog(inputs)
-	if (locale === "ru") return __ru.api_violation_unit_catalog(inputs)
-	if (locale === "sv") return __sv.api_violation_unit_catalog(inputs)
-	if (locale === "th") return __th.api_violation_unit_catalog(inputs)
-	if (locale === "tr") return __tr.api_violation_unit_catalog(inputs)
-	if (locale === "uk") return __uk.api_violation_unit_catalog(inputs)
-	if (locale === "vi") return __vi.api_violation_unit_catalog(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_unit_catalog(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_unit_catalog(inputs)
-	return __en.api_violation_unit_catalog(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Unit identifier syntax is invalid." |
-*
-* @param {Api_Violation_Unit_IdInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_unit_id = /** @type {((inputs?: Api_Violation_Unit_IdInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Unit_IdInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_unit_id(inputs)
-	if (locale === "cs") return __cs.api_violation_unit_id(inputs)
-	if (locale === "da") return __da.api_violation_unit_id(inputs)
-	if (locale === "de") return __de.api_violation_unit_id(inputs)
-	if (locale === "el") return __el.api_violation_unit_id(inputs)
-	if (locale === "es") return __es.api_violation_unit_id(inputs)
-	if (locale === "fi") return __fi.api_violation_unit_id(inputs)
-	if (locale === "fr") return __fr.api_violation_unit_id(inputs)
-	if (locale === "he") return __he.api_violation_unit_id(inputs)
-	if (locale === "hu") return __hu.api_violation_unit_id(inputs)
-	if (locale === "id") return __id.api_violation_unit_id(inputs)
-	if (locale === "it") return __it.api_violation_unit_id(inputs)
-	if (locale === "ja") return __ja.api_violation_unit_id(inputs)
-	if (locale === "ko") return __ko.api_violation_unit_id(inputs)
-	if (locale === "nb") return __nb.api_violation_unit_id(inputs)
-	if (locale === "nl") return __nl.api_violation_unit_id(inputs)
-	if (locale === "pl") return __pl.api_violation_unit_id(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_unit_id(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_unit_id(inputs)
-	if (locale === "ro") return __ro.api_violation_unit_id(inputs)
-	if (locale === "ru") return __ru.api_violation_unit_id(inputs)
-	if (locale === "sv") return __sv.api_violation_unit_id(inputs)
-	if (locale === "th") return __th.api_violation_unit_id(inputs)
-	if (locale === "tr") return __tr.api_violation_unit_id(inputs)
-	if (locale === "uk") return __uk.api_violation_unit_id(inputs)
-	if (locale === "vi") return __vi.api_violation_unit_id(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_unit_id(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_unit_id(inputs)
-	return __en.api_violation_unit_id(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Package size requires a physical unit." |
-*
-* @param {Api_Violation_Unit_Physical_RequiredInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_unit_physical_required = /** @type {((inputs?: Api_Violation_Unit_Physical_RequiredInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Unit_Physical_RequiredInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_unit_physical_required(inputs)
-	if (locale === "cs") return __cs.api_violation_unit_physical_required(inputs)
-	if (locale === "da") return __da.api_violation_unit_physical_required(inputs)
-	if (locale === "de") return __de.api_violation_unit_physical_required(inputs)
-	if (locale === "el") return __el.api_violation_unit_physical_required(inputs)
-	if (locale === "es") return __es.api_violation_unit_physical_required(inputs)
-	if (locale === "fi") return __fi.api_violation_unit_physical_required(inputs)
-	if (locale === "fr") return __fr.api_violation_unit_physical_required(inputs)
-	if (locale === "he") return __he.api_violation_unit_physical_required(inputs)
-	if (locale === "hu") return __hu.api_violation_unit_physical_required(inputs)
-	if (locale === "id") return __id.api_violation_unit_physical_required(inputs)
-	if (locale === "it") return __it.api_violation_unit_physical_required(inputs)
-	if (locale === "ja") return __ja.api_violation_unit_physical_required(inputs)
-	if (locale === "ko") return __ko.api_violation_unit_physical_required(inputs)
-	if (locale === "nb") return __nb.api_violation_unit_physical_required(inputs)
-	if (locale === "nl") return __nl.api_violation_unit_physical_required(inputs)
-	if (locale === "pl") return __pl.api_violation_unit_physical_required(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_unit_physical_required(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_unit_physical_required(inputs)
-	if (locale === "ro") return __ro.api_violation_unit_physical_required(inputs)
-	if (locale === "ru") return __ru.api_violation_unit_physical_required(inputs)
-	if (locale === "sv") return __sv.api_violation_unit_physical_required(inputs)
-	if (locale === "th") return __th.api_violation_unit_physical_required(inputs)
-	if (locale === "tr") return __tr.api_violation_unit_physical_required(inputs)
-	if (locale === "uk") return __uk.api_violation_unit_physical_required(inputs)
-	if (locale === "vi") return __vi.api_violation_unit_physical_required(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_unit_physical_required(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_unit_physical_required(inputs)
-	return __en.api_violation_unit_physical_required(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Temperature cannot describe package size." |
-*
-* @param {Api_Violation_Unit_Temperature_ContextInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_unit_temperature_context = /** @type {((inputs?: Api_Violation_Unit_Temperature_ContextInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Unit_Temperature_ContextInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_unit_temperature_context(inputs)
-	if (locale === "cs") return __cs.api_violation_unit_temperature_context(inputs)
-	if (locale === "da") return __da.api_violation_unit_temperature_context(inputs)
-	if (locale === "de") return __de.api_violation_unit_temperature_context(inputs)
-	if (locale === "el") return __el.api_violation_unit_temperature_context(inputs)
-	if (locale === "es") return __es.api_violation_unit_temperature_context(inputs)
-	if (locale === "fi") return __fi.api_violation_unit_temperature_context(inputs)
-	if (locale === "fr") return __fr.api_violation_unit_temperature_context(inputs)
-	if (locale === "he") return __he.api_violation_unit_temperature_context(inputs)
-	if (locale === "hu") return __hu.api_violation_unit_temperature_context(inputs)
-	if (locale === "id") return __id.api_violation_unit_temperature_context(inputs)
-	if (locale === "it") return __it.api_violation_unit_temperature_context(inputs)
-	if (locale === "ja") return __ja.api_violation_unit_temperature_context(inputs)
-	if (locale === "ko") return __ko.api_violation_unit_temperature_context(inputs)
-	if (locale === "nb") return __nb.api_violation_unit_temperature_context(inputs)
-	if (locale === "nl") return __nl.api_violation_unit_temperature_context(inputs)
-	if (locale === "pl") return __pl.api_violation_unit_temperature_context(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_unit_temperature_context(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_unit_temperature_context(inputs)
-	if (locale === "ro") return __ro.api_violation_unit_temperature_context(inputs)
-	if (locale === "ru") return __ru.api_violation_unit_temperature_context(inputs)
-	if (locale === "sv") return __sv.api_violation_unit_temperature_context(inputs)
-	if (locale === "th") return __th.api_violation_unit_temperature_context(inputs)
-	if (locale === "tr") return __tr.api_violation_unit_temperature_context(inputs)
-	if (locale === "uk") return __uk.api_violation_unit_temperature_context(inputs)
-	if (locale === "vi") return __vi.api_violation_unit_temperature_context(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_unit_temperature_context(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_unit_temperature_context(inputs)
-	return __en.api_violation_unit_temperature_context(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Temperature field requires a temperature unit." |
-*
-* @param {Api_Violation_Unit_Temperature_RequiredInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_unit_temperature_required = /** @type {((inputs?: Api_Violation_Unit_Temperature_RequiredInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Unit_Temperature_RequiredInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_unit_temperature_required(inputs)
-	if (locale === "cs") return __cs.api_violation_unit_temperature_required(inputs)
-	if (locale === "da") return __da.api_violation_unit_temperature_required(inputs)
-	if (locale === "de") return __de.api_violation_unit_temperature_required(inputs)
-	if (locale === "el") return __el.api_violation_unit_temperature_required(inputs)
-	if (locale === "es") return __es.api_violation_unit_temperature_required(inputs)
-	if (locale === "fi") return __fi.api_violation_unit_temperature_required(inputs)
-	if (locale === "fr") return __fr.api_violation_unit_temperature_required(inputs)
-	if (locale === "he") return __he.api_violation_unit_temperature_required(inputs)
-	if (locale === "hu") return __hu.api_violation_unit_temperature_required(inputs)
-	if (locale === "id") return __id.api_violation_unit_temperature_required(inputs)
-	if (locale === "it") return __it.api_violation_unit_temperature_required(inputs)
-	if (locale === "ja") return __ja.api_violation_unit_temperature_required(inputs)
-	if (locale === "ko") return __ko.api_violation_unit_temperature_required(inputs)
-	if (locale === "nb") return __nb.api_violation_unit_temperature_required(inputs)
-	if (locale === "nl") return __nl.api_violation_unit_temperature_required(inputs)
-	if (locale === "pl") return __pl.api_violation_unit_temperature_required(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_unit_temperature_required(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_unit_temperature_required(inputs)
-	if (locale === "ro") return __ro.api_violation_unit_temperature_required(inputs)
-	if (locale === "ru") return __ru.api_violation_unit_temperature_required(inputs)
-	if (locale === "sv") return __sv.api_violation_unit_temperature_required(inputs)
-	if (locale === "th") return __th.api_violation_unit_temperature_required(inputs)
-	if (locale === "tr") return __tr.api_violation_unit_temperature_required(inputs)
-	if (locale === "uk") return __uk.api_violation_unit_temperature_required(inputs)
-	if (locale === "vi") return __vi.api_violation_unit_temperature_required(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_unit_temperature_required(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_unit_temperature_required(inputs)
-	return __en.api_violation_unit_temperature_required(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "A variant states what the author wrote." |
-*
-* @param {Api_Violation_Variant_Text_RequiredInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_variant_text_required = /** @type {((inputs?: Api_Violation_Variant_Text_RequiredInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Variant_Text_RequiredInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_variant_text_required(inputs)
-	if (locale === "cs") return __cs.api_violation_variant_text_required(inputs)
-	if (locale === "da") return __da.api_violation_variant_text_required(inputs)
-	if (locale === "de") return __de.api_violation_variant_text_required(inputs)
-	if (locale === "el") return __el.api_violation_variant_text_required(inputs)
-	if (locale === "es") return __es.api_violation_variant_text_required(inputs)
-	if (locale === "fi") return __fi.api_violation_variant_text_required(inputs)
-	if (locale === "fr") return __fr.api_violation_variant_text_required(inputs)
-	if (locale === "he") return __he.api_violation_variant_text_required(inputs)
-	if (locale === "hu") return __hu.api_violation_variant_text_required(inputs)
-	if (locale === "id") return __id.api_violation_variant_text_required(inputs)
-	if (locale === "it") return __it.api_violation_variant_text_required(inputs)
-	if (locale === "ja") return __ja.api_violation_variant_text_required(inputs)
-	if (locale === "ko") return __ko.api_violation_variant_text_required(inputs)
-	if (locale === "nb") return __nb.api_violation_variant_text_required(inputs)
-	if (locale === "nl") return __nl.api_violation_variant_text_required(inputs)
-	if (locale === "pl") return __pl.api_violation_variant_text_required(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_variant_text_required(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_variant_text_required(inputs)
-	if (locale === "ro") return __ro.api_violation_variant_text_required(inputs)
-	if (locale === "ru") return __ru.api_violation_variant_text_required(inputs)
-	if (locale === "sv") return __sv.api_violation_variant_text_required(inputs)
-	if (locale === "th") return __th.api_violation_variant_text_required(inputs)
-	if (locale === "tr") return __tr.api_violation_variant_text_required(inputs)
-	if (locale === "uk") return __uk.api_violation_variant_text_required(inputs)
-	if (locale === "vi") return __vi.api_violation_variant_text_required(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_variant_text_required(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_variant_text_required(inputs)
-	return __en.api_violation_variant_text_required(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "A recipe carries at most 1000 variants." |
-*
-* @param {Api_Violation_Variants_Too_ManyInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const api_violation_variants_too_many = /** @type {((inputs?: Api_Violation_Variants_Too_ManyInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Api_Violation_Variants_Too_ManyInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.api_violation_variants_too_many(inputs)
-	if (locale === "cs") return __cs.api_violation_variants_too_many(inputs)
-	if (locale === "da") return __da.api_violation_variants_too_many(inputs)
-	if (locale === "de") return __de.api_violation_variants_too_many(inputs)
-	if (locale === "el") return __el.api_violation_variants_too_many(inputs)
-	if (locale === "es") return __es.api_violation_variants_too_many(inputs)
-	if (locale === "fi") return __fi.api_violation_variants_too_many(inputs)
-	if (locale === "fr") return __fr.api_violation_variants_too_many(inputs)
-	if (locale === "he") return __he.api_violation_variants_too_many(inputs)
-	if (locale === "hu") return __hu.api_violation_variants_too_many(inputs)
-	if (locale === "id") return __id.api_violation_variants_too_many(inputs)
-	if (locale === "it") return __it.api_violation_variants_too_many(inputs)
-	if (locale === "ja") return __ja.api_violation_variants_too_many(inputs)
-	if (locale === "ko") return __ko.api_violation_variants_too_many(inputs)
-	if (locale === "nb") return __nb.api_violation_variants_too_many(inputs)
-	if (locale === "nl") return __nl.api_violation_variants_too_many(inputs)
-	if (locale === "pl") return __pl.api_violation_variants_too_many(inputs)
-	if (locale === "pt-BR") return __pt_br2.api_violation_variants_too_many(inputs)
-	if (locale === "pt-PT") return __pt_pt2.api_violation_variants_too_many(inputs)
-	if (locale === "ro") return __ro.api_violation_variants_too_many(inputs)
-	if (locale === "ru") return __ru.api_violation_variants_too_many(inputs)
-	if (locale === "sv") return __sv.api_violation_variants_too_many(inputs)
-	if (locale === "th") return __th.api_violation_variants_too_many(inputs)
-	if (locale === "tr") return __tr.api_violation_variants_too_many(inputs)
-	if (locale === "uk") return __uk.api_violation_variants_too_many(inputs)
-	if (locale === "vi") return __vi.api_violation_variants_too_many(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.api_violation_variants_too_many(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.api_violation_variants_too_many(inputs)
-	return __en.api_violation_variants_too_many(inputs)
 });
 /**
 * | output |
@@ -27139,7 +24564,7 @@ export const book_metadata_publisher = /** @type {((inputs?: Book_Metadata_Publi
 /**
 * | output |
 * | --- |
-* | "Recipes as SREF Bundle" |
+* | "Recipes as Savorum recipe file (SREF)" |
 *
 * @param {Book_Metadata_Recipes_As_Sref_BundleInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -28573,47 +25998,6 @@ export const books_page_of = /** @type {((inputs: Books_Page_OfInputs, options?:
 	if (locale === "zh-Hans") return __zh_hans1.books_page_of(inputs)
 	if (locale === "zh-Hant") return __zh_hant1.books_page_of(inputs)
 	return __en.books_page_of(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Start with its title and what kind of collection it is." |
-*
-* @param {Books_Page_Start_With_Its_Title_And_What_Kind_Of_Collection_It_IsInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const books_page_start_with_its_title_and_what_kind_of_collection_it_is = /** @type {((inputs?: Books_Page_Start_With_Its_Title_And_What_Kind_Of_Collection_It_IsInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Books_Page_Start_With_Its_Title_And_What_Kind_Of_Collection_It_IsInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.books_page_start_with_its_title_and_what_kind_of_collection_it_is(inputs)
-	if (locale === "cs") return __cs.books_page_start_with_its_title_and_what_kind_of_collection_it_is(inputs)
-	if (locale === "da") return __da.books_page_start_with_its_title_and_what_kind_of_collection_it_is(inputs)
-	if (locale === "de") return __de.books_page_start_with_its_title_and_what_kind_of_collection_it_is(inputs)
-	if (locale === "el") return __el.books_page_start_with_its_title_and_what_kind_of_collection_it_is(inputs)
-	if (locale === "es") return __es.books_page_start_with_its_title_and_what_kind_of_collection_it_is(inputs)
-	if (locale === "fi") return __fi.books_page_start_with_its_title_and_what_kind_of_collection_it_is(inputs)
-	if (locale === "fr") return __fr.books_page_start_with_its_title_and_what_kind_of_collection_it_is(inputs)
-	if (locale === "he") return __he.books_page_start_with_its_title_and_what_kind_of_collection_it_is(inputs)
-	if (locale === "hu") return __hu.books_page_start_with_its_title_and_what_kind_of_collection_it_is(inputs)
-	if (locale === "id") return __id.books_page_start_with_its_title_and_what_kind_of_collection_it_is(inputs)
-	if (locale === "it") return __it.books_page_start_with_its_title_and_what_kind_of_collection_it_is(inputs)
-	if (locale === "ja") return __ja.books_page_start_with_its_title_and_what_kind_of_collection_it_is(inputs)
-	if (locale === "ko") return __ko.books_page_start_with_its_title_and_what_kind_of_collection_it_is(inputs)
-	if (locale === "nb") return __nb.books_page_start_with_its_title_and_what_kind_of_collection_it_is(inputs)
-	if (locale === "nl") return __nl.books_page_start_with_its_title_and_what_kind_of_collection_it_is(inputs)
-	if (locale === "pl") return __pl.books_page_start_with_its_title_and_what_kind_of_collection_it_is(inputs)
-	if (locale === "pt-BR") return __pt_br2.books_page_start_with_its_title_and_what_kind_of_collection_it_is(inputs)
-	if (locale === "pt-PT") return __pt_pt2.books_page_start_with_its_title_and_what_kind_of_collection_it_is(inputs)
-	if (locale === "ro") return __ro.books_page_start_with_its_title_and_what_kind_of_collection_it_is(inputs)
-	if (locale === "ru") return __ru.books_page_start_with_its_title_and_what_kind_of_collection_it_is(inputs)
-	if (locale === "sv") return __sv.books_page_start_with_its_title_and_what_kind_of_collection_it_is(inputs)
-	if (locale === "th") return __th.books_page_start_with_its_title_and_what_kind_of_collection_it_is(inputs)
-	if (locale === "tr") return __tr.books_page_start_with_its_title_and_what_kind_of_collection_it_is(inputs)
-	if (locale === "uk") return __uk.books_page_start_with_its_title_and_what_kind_of_collection_it_is(inputs)
-	if (locale === "vi") return __vi.books_page_start_with_its_title_and_what_kind_of_collection_it_is(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.books_page_start_with_its_title_and_what_kind_of_collection_it_is(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.books_page_start_with_its_title_and_what_kind_of_collection_it_is(inputs)
-	return __en.books_page_start_with_its_title_and_what_kind_of_collection_it_is(inputs)
 });
 /**
 * | output |
@@ -35424,47 +32808,6 @@ export const cooking_mode_previous_step = /** @type {((inputs?: Cooking_Mode_Pre
 /**
 * | output |
 * | --- |
-* | "Screen awake is unavailable here; cooking will continue normally." |
-*
-* @param {Cooking_Mode_Screen_Awake_UnavailableInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const cooking_mode_screen_awake_unavailable = /** @type {((inputs?: Cooking_Mode_Screen_Awake_UnavailableInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Cooking_Mode_Screen_Awake_UnavailableInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.cooking_mode_screen_awake_unavailable(inputs)
-	if (locale === "cs") return __cs.cooking_mode_screen_awake_unavailable(inputs)
-	if (locale === "da") return __da.cooking_mode_screen_awake_unavailable(inputs)
-	if (locale === "de") return __de.cooking_mode_screen_awake_unavailable(inputs)
-	if (locale === "el") return __el.cooking_mode_screen_awake_unavailable(inputs)
-	if (locale === "es") return __es.cooking_mode_screen_awake_unavailable(inputs)
-	if (locale === "fi") return __fi.cooking_mode_screen_awake_unavailable(inputs)
-	if (locale === "fr") return __fr.cooking_mode_screen_awake_unavailable(inputs)
-	if (locale === "he") return __he.cooking_mode_screen_awake_unavailable(inputs)
-	if (locale === "hu") return __hu.cooking_mode_screen_awake_unavailable(inputs)
-	if (locale === "id") return __id.cooking_mode_screen_awake_unavailable(inputs)
-	if (locale === "it") return __it.cooking_mode_screen_awake_unavailable(inputs)
-	if (locale === "ja") return __ja.cooking_mode_screen_awake_unavailable(inputs)
-	if (locale === "ko") return __ko.cooking_mode_screen_awake_unavailable(inputs)
-	if (locale === "nb") return __nb.cooking_mode_screen_awake_unavailable(inputs)
-	if (locale === "nl") return __nl.cooking_mode_screen_awake_unavailable(inputs)
-	if (locale === "pl") return __pl.cooking_mode_screen_awake_unavailable(inputs)
-	if (locale === "pt-BR") return __pt_br2.cooking_mode_screen_awake_unavailable(inputs)
-	if (locale === "pt-PT") return __pt_pt2.cooking_mode_screen_awake_unavailable(inputs)
-	if (locale === "ro") return __ro.cooking_mode_screen_awake_unavailable(inputs)
-	if (locale === "ru") return __ru.cooking_mode_screen_awake_unavailable(inputs)
-	if (locale === "sv") return __sv.cooking_mode_screen_awake_unavailable(inputs)
-	if (locale === "th") return __th.cooking_mode_screen_awake_unavailable(inputs)
-	if (locale === "tr") return __tr.cooking_mode_screen_awake_unavailable(inputs)
-	if (locale === "uk") return __uk.cooking_mode_screen_awake_unavailable(inputs)
-	if (locale === "vi") return __vi.cooking_mode_screen_awake_unavailable(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.cooking_mode_screen_awake_unavailable(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.cooking_mode_screen_awake_unavailable(inputs)
-	return __en.cooking_mode_screen_awake_unavailable(inputs)
-});
-/**
-* | output |
-* | --- |
 * | "The cooking session could not be finished. Try again." |
 *
 * @param {Cooking_Mode_The_Cooking_Session_Could_Not_Be_Finished_Try_AgainInputs} inputs
@@ -37065,7 +34408,7 @@ export const create_labels_tags = /** @type {((inputs?: Create_Labels_TagsInputs
 /**
 * | output |
 * | --- |
-* | "Printing holds up to {value1} recipes and SREF bundles up to {value2}. Narrow this selection or use smaller groups." |
+* | "Printing holds up to {value1} recipes and Savorum recipe files (SREF) up to {value2}. Narrow this selection or use smaller groups." |
 *
 * @param {Create_Library_Selection_Printing_And_Sref_Bundles_Hold_Different_LimitsInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -37106,7 +34449,7 @@ export const create_library_selection_printing_and_sref_bundles_hold_different_l
 /**
 * | output |
 * | --- |
-* | "Printing and SREF bundles hold up to {value1} recipes. Narrow this selection or use smaller groups." |
+* | "Printing and Savorum recipe files (SREF) hold up to {value1} recipes. Narrow this selection or use smaller groups." |
 *
 * @param {Create_Library_Selection_Printing_And_Sref_Bundles_Hold_Up_To_Recipes_Narrow_ThiInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -37188,7 +34531,7 @@ export const create_library_selection_printing_holds_up_to_recipes = /** @type {
 /**
 * | output |
 * | --- |
-* | "SREF bundles hold up to {value1} recipes. Narrow this selection or use smaller groups." |
+* | "Savorum recipe files (SREF) hold up to {value1} recipes. Narrow this selection or use smaller groups." |
 *
 * @param {Create_Library_Selection_Sref_Bundles_Hold_Up_To_RecipesInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -37229,7 +34572,7 @@ export const create_library_selection_sref_bundles_hold_up_to_recipes = /** @typ
 /**
 * | output |
 * | --- |
-* | "The updated import preview was not returned." |
+* | "Your unit choices could not be saved. Try again." |
 *
 * @param {Create_Measurement_Resolution_The_Updated_Import_Preview_Was_Not_ReturnedInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -37352,7 +34695,7 @@ export const create_recipe_reader_resume_cooking = /** @type {((inputs?: Create_
 /**
 * | output |
 * | --- |
-* | "I checked; allow a new submission" |
+* | "Save again" |
 *
 * @param {Creation_Retry_Allow_NewInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -37393,7 +34736,7 @@ export const creation_retry_allow_new = /** @type {((inputs?: Creation_Retry_All
 /**
 * | output |
 * | --- |
-* | "This request is past its safe retry window. Refresh and check whether it succeeded before submitting again." |
+* | "Savorum couldn’t confirm whether your last save went through. Check your recipes before saving again." |
 *
 * @param {Creation_Retry_ReconcileInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -40880,7 +38223,7 @@ export const editor_session_ended = /** @type {((inputs?: Editor_Session_EndedIn
 /**
 * | output |
 * | --- |
-* | "Source application" |
+* | "Imported from (app)" |
 *
 * @param {Editor_Source_ApplicationInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -40962,7 +38305,7 @@ export const editor_source_attribution = /** @type {((inputs?: Editor_Source_Att
 /**
 * | output |
 * | --- |
-* | "Recipe identifier in source" |
+* | "ID in the original app" |
 *
 * @param {Editor_Source_IdentifierInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -41003,7 +38346,7 @@ export const editor_source_identifier = /** @type {((inputs?: Editor_Source_Iden
 /**
 * | output |
 * | --- |
-* | "Source record" |
+* | "Where it came from" |
 *
 * @param {Editor_Source_RecordInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -41044,7 +38387,7 @@ export const editor_source_record = /** @type {((inputs?: Editor_Source_RecordIn
 /**
 * | output |
 * | --- |
-* | "Retrieved at" |
+* | "Saved on" |
 *
 * @param {Editor_Source_RetrievedInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -42438,47 +39781,6 @@ export const equipment_equipment = /** @type {((inputs?: Equipment_EquipmentInpu
 /**
 * | output |
 * | --- |
-* | "Equipment is what this recipe expects, not a record of what you own." |
-*
-* @param {Equipment_Equipment_Is_What_This_Recipe_Expects_Not_A_Record_Of_WInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w = /** @type {((inputs?: Equipment_Equipment_Is_What_This_Recipe_Expects_Not_A_Record_Of_WInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Equipment_Equipment_Is_What_This_Recipe_Expects_Not_A_Record_Of_WInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w(inputs)
-	if (locale === "cs") return __cs.equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w(inputs)
-	if (locale === "da") return __da.equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w(inputs)
-	if (locale === "de") return __de.equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w(inputs)
-	if (locale === "el") return __el.equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w(inputs)
-	if (locale === "es") return __es.equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w(inputs)
-	if (locale === "fi") return __fi.equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w(inputs)
-	if (locale === "fr") return __fr.equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w(inputs)
-	if (locale === "he") return __he.equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w(inputs)
-	if (locale === "hu") return __hu.equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w(inputs)
-	if (locale === "id") return __id.equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w(inputs)
-	if (locale === "it") return __it.equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w(inputs)
-	if (locale === "ja") return __ja.equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w(inputs)
-	if (locale === "ko") return __ko.equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w(inputs)
-	if (locale === "nb") return __nb.equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w(inputs)
-	if (locale === "nl") return __nl.equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w(inputs)
-	if (locale === "pl") return __pl.equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w(inputs)
-	if (locale === "pt-BR") return __pt_br2.equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w(inputs)
-	if (locale === "pt-PT") return __pt_pt2.equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w(inputs)
-	if (locale === "ro") return __ro.equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w(inputs)
-	if (locale === "ru") return __ru.equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w(inputs)
-	if (locale === "sv") return __sv.equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w(inputs)
-	if (locale === "th") return __th.equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w(inputs)
-	if (locale === "tr") return __tr.equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w(inputs)
-	if (locale === "uk") return __uk.equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w(inputs)
-	if (locale === "vi") return __vi.equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w(inputs)
-	return __en.equipment_equipment_is_what_this_recipe_expects_not_a_record_of_w(inputs)
-});
-/**
-* | output |
-* | --- |
 * | "Name" |
 *
 * @param {Equipment_NameInputs} inputs
@@ -43629,7 +40931,7 @@ export const import_candidate_match_evidence_canonical_url = /** @type {((inputs
 /**
 * | output |
 * | --- |
-* | "Same recipe identity" |
+* | "Same recipe" |
 *
 * @param {Import_Candidate_Match_Evidence_Portable_IdInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -43711,7 +41013,7 @@ export const import_candidate_match_evidence_similarity = /** @type {((inputs: I
 /**
 * | output |
 * | --- |
-* | "Same source record" |
+* | "Same source" |
 *
 * @param {Import_Candidate_Match_Evidence_Source_IdentityInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -44406,47 +41708,6 @@ export const import_history_this_recipe_s_import_history_could_not_be_read = /**
 	return __en.import_history_this_recipe_s_import_history_could_not_be_read(inputs)
 });
 /**
-* | output |
-* | --- |
-* | "The import begins automatically." |
-*
-* @param {Import_Job_AutomaticInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const import_job_automatic = /** @type {((inputs?: Import_Job_AutomaticInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Import_Job_AutomaticInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.import_job_automatic(inputs)
-	if (locale === "cs") return __cs.import_job_automatic(inputs)
-	if (locale === "da") return __da.import_job_automatic(inputs)
-	if (locale === "de") return __de.import_job_automatic(inputs)
-	if (locale === "el") return __el.import_job_automatic(inputs)
-	if (locale === "es") return __es.import_job_automatic(inputs)
-	if (locale === "fi") return __fi.import_job_automatic(inputs)
-	if (locale === "fr") return __fr.import_job_automatic(inputs)
-	if (locale === "he") return __he.import_job_automatic(inputs)
-	if (locale === "hu") return __hu.import_job_automatic(inputs)
-	if (locale === "id") return __id.import_job_automatic(inputs)
-	if (locale === "it") return __it.import_job_automatic(inputs)
-	if (locale === "ja") return __ja.import_job_automatic(inputs)
-	if (locale === "ko") return __ko.import_job_automatic(inputs)
-	if (locale === "nb") return __nb.import_job_automatic(inputs)
-	if (locale === "nl") return __nl.import_job_automatic(inputs)
-	if (locale === "pl") return __pl.import_job_automatic(inputs)
-	if (locale === "pt-BR") return __pt_br2.import_job_automatic(inputs)
-	if (locale === "pt-PT") return __pt_pt2.import_job_automatic(inputs)
-	if (locale === "ro") return __ro.import_job_automatic(inputs)
-	if (locale === "ru") return __ru.import_job_automatic(inputs)
-	if (locale === "sv") return __sv.import_job_automatic(inputs)
-	if (locale === "th") return __th.import_job_automatic(inputs)
-	if (locale === "tr") return __tr.import_job_automatic(inputs)
-	if (locale === "uk") return __uk.import_job_automatic(inputs)
-	if (locale === "vi") return __vi.import_job_automatic(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.import_job_automatic(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.import_job_automatic(inputs)
-	return __en.import_job_automatic(inputs)
-});
-/**
 * | classification | area | occurrencePlural | recipePlural | output |
 * | --- | --- | --- | --- | --- |
 * | "actionable" | "assets" | "one" | "one" | "Review {occurrencesText} photograph detail in {recipesText} recipe" |
@@ -44888,47 +42149,6 @@ export const import_job_page_back_to_your_library = /** @type {((inputs?: Import
 	if (locale === "zh-Hans") return __zh_hans1.import_job_page_back_to_your_library(inputs)
 	if (locale === "zh-Hant") return __zh_hant1.import_job_page_back_to_your_library(inputs)
 	return __en.import_job_page_back_to_your_library(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Batch {value1} of{value2} {value3}" |
-*
-* @param {Import_Job_Page_Batch_OfInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const import_job_page_batch_of = /** @type {((inputs: Import_Job_Page_Batch_OfInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Import_Job_Page_Batch_OfInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.import_job_page_batch_of(inputs)
-	if (locale === "cs") return __cs.import_job_page_batch_of(inputs)
-	if (locale === "da") return __da.import_job_page_batch_of(inputs)
-	if (locale === "de") return __de.import_job_page_batch_of(inputs)
-	if (locale === "el") return __el.import_job_page_batch_of(inputs)
-	if (locale === "es") return __es.import_job_page_batch_of(inputs)
-	if (locale === "fi") return __fi.import_job_page_batch_of(inputs)
-	if (locale === "fr") return __fr.import_job_page_batch_of(inputs)
-	if (locale === "he") return __he.import_job_page_batch_of(inputs)
-	if (locale === "hu") return __hu.import_job_page_batch_of(inputs)
-	if (locale === "id") return __id.import_job_page_batch_of(inputs)
-	if (locale === "it") return __it.import_job_page_batch_of(inputs)
-	if (locale === "ja") return __ja.import_job_page_batch_of(inputs)
-	if (locale === "ko") return __ko.import_job_page_batch_of(inputs)
-	if (locale === "nb") return __nb.import_job_page_batch_of(inputs)
-	if (locale === "nl") return __nl.import_job_page_batch_of(inputs)
-	if (locale === "pl") return __pl.import_job_page_batch_of(inputs)
-	if (locale === "pt-BR") return __pt_br2.import_job_page_batch_of(inputs)
-	if (locale === "pt-PT") return __pt_pt2.import_job_page_batch_of(inputs)
-	if (locale === "ro") return __ro.import_job_page_batch_of(inputs)
-	if (locale === "ru") return __ru.import_job_page_batch_of(inputs)
-	if (locale === "sv") return __sv.import_job_page_batch_of(inputs)
-	if (locale === "th") return __th.import_job_page_batch_of(inputs)
-	if (locale === "tr") return __tr.import_job_page_batch_of(inputs)
-	if (locale === "uk") return __uk.import_job_page_batch_of(inputs)
-	if (locale === "vi") return __vi.import_job_page_batch_of(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.import_job_page_batch_of(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.import_job_page_batch_of(inputs)
-	return __en.import_job_page_batch_of(inputs)
 });
 /**
 * | output |
@@ -46985,7 +44205,7 @@ export const import_job_results_no_recipes_in_this_import_match_that_filter = /*
 /**
 * | output |
 * | --- |
-* | "Preserved details" |
+* | "Kept from the original file" |
 *
 * @param {Import_Job_Results_Preserved_DetailsInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -47233,7 +44453,7 @@ export const import_job_skipped = /** @type {((inputs: Import_Job_SkippedInputs,
 /**
 * | output |
 * | --- |
-* | "Stopping after the current batch" |
+* | "Stopping…" |
 *
 * @param {Import_Job_StoppingInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -47722,47 +44942,6 @@ export const import_menu_a_recipe_you_found_online = /** @type {((inputs?: Impor
 	if (locale === "zh-Hans") return __zh_hans1.import_menu_a_recipe_you_found_online(inputs)
 	if (locale === "zh-Hant") return __zh_hant1.import_menu_a_recipe_you_found_online(inputs)
 	return __en.import_menu_a_recipe_you_found_online(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Bring recipes in" |
-*
-* @param {Import_Menu_Bring_Recipes_InInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const import_menu_bring_recipes_in = /** @type {((inputs?: Import_Menu_Bring_Recipes_InInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Import_Menu_Bring_Recipes_InInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.import_menu_bring_recipes_in(inputs)
-	if (locale === "cs") return __cs.import_menu_bring_recipes_in(inputs)
-	if (locale === "da") return __da.import_menu_bring_recipes_in(inputs)
-	if (locale === "de") return __de.import_menu_bring_recipes_in(inputs)
-	if (locale === "el") return __el.import_menu_bring_recipes_in(inputs)
-	if (locale === "es") return __es.import_menu_bring_recipes_in(inputs)
-	if (locale === "fi") return __fi.import_menu_bring_recipes_in(inputs)
-	if (locale === "fr") return __fr.import_menu_bring_recipes_in(inputs)
-	if (locale === "he") return __he.import_menu_bring_recipes_in(inputs)
-	if (locale === "hu") return __hu.import_menu_bring_recipes_in(inputs)
-	if (locale === "id") return __id.import_menu_bring_recipes_in(inputs)
-	if (locale === "it") return __it.import_menu_bring_recipes_in(inputs)
-	if (locale === "ja") return __ja.import_menu_bring_recipes_in(inputs)
-	if (locale === "ko") return __ko.import_menu_bring_recipes_in(inputs)
-	if (locale === "nb") return __nb.import_menu_bring_recipes_in(inputs)
-	if (locale === "nl") return __nl.import_menu_bring_recipes_in(inputs)
-	if (locale === "pl") return __pl.import_menu_bring_recipes_in(inputs)
-	if (locale === "pt-BR") return __pt_br2.import_menu_bring_recipes_in(inputs)
-	if (locale === "pt-PT") return __pt_pt2.import_menu_bring_recipes_in(inputs)
-	if (locale === "ro") return __ro.import_menu_bring_recipes_in(inputs)
-	if (locale === "ru") return __ru.import_menu_bring_recipes_in(inputs)
-	if (locale === "sv") return __sv.import_menu_bring_recipes_in(inputs)
-	if (locale === "th") return __th.import_menu_bring_recipes_in(inputs)
-	if (locale === "tr") return __tr.import_menu_bring_recipes_in(inputs)
-	if (locale === "uk") return __uk.import_menu_bring_recipes_in(inputs)
-	if (locale === "vi") return __vi.import_menu_bring_recipes_in(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.import_menu_bring_recipes_in(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.import_menu_bring_recipes_in(inputs)
-	return __en.import_menu_bring_recipes_in(inputs)
 });
 /**
 * | output |
@@ -48753,7 +45932,7 @@ export const import_previews_the_import_preview_could_not_be_closed = /** @type 
 /**
 * | output |
 * | --- |
-* | "The measurement decision could not be removed." |
+* | "Your unit choice could not be removed. Try again." |
 *
 * @param {Import_Previews_The_Measurement_Decision_Could_Not_Be_RemovedInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -48835,7 +46014,7 @@ export const import_previews_the_measurement_matches_could_not_be_loaded = /** @
 /**
 * | output |
 * | --- |
-* | "The measurement plan could not be applied." |
+* | "Your unit choices could not be applied. Try again." |
 *
 * @param {Import_Previews_The_Measurement_Plan_Could_Not_Be_AppliedInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -48876,7 +46055,7 @@ export const import_previews_the_measurement_plan_could_not_be_applied = /** @ty
 /**
 * | output |
 * | --- |
-* | "The measurement plan could not be generated." |
+* | "Your unit choices could not be prepared. Try again." |
 *
 * @param {Import_Previews_The_Measurement_Plan_Could_Not_Be_GeneratedInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -49539,47 +46718,6 @@ export const import_progress_rate = /** @type {((inputs: Import_Progress_RateInp
 /**
 * | output |
 * | --- |
-* | "A large export takes a moment." |
-*
-* @param {Import_Progress_Reading_DetailInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const import_progress_reading_detail = /** @type {((inputs?: Import_Progress_Reading_DetailInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Import_Progress_Reading_DetailInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.import_progress_reading_detail(inputs)
-	if (locale === "cs") return __cs.import_progress_reading_detail(inputs)
-	if (locale === "da") return __da.import_progress_reading_detail(inputs)
-	if (locale === "de") return __de.import_progress_reading_detail(inputs)
-	if (locale === "el") return __el.import_progress_reading_detail(inputs)
-	if (locale === "es") return __es.import_progress_reading_detail(inputs)
-	if (locale === "fi") return __fi.import_progress_reading_detail(inputs)
-	if (locale === "fr") return __fr.import_progress_reading_detail(inputs)
-	if (locale === "he") return __he.import_progress_reading_detail(inputs)
-	if (locale === "hu") return __hu.import_progress_reading_detail(inputs)
-	if (locale === "id") return __id.import_progress_reading_detail(inputs)
-	if (locale === "it") return __it.import_progress_reading_detail(inputs)
-	if (locale === "ja") return __ja.import_progress_reading_detail(inputs)
-	if (locale === "ko") return __ko.import_progress_reading_detail(inputs)
-	if (locale === "nb") return __nb.import_progress_reading_detail(inputs)
-	if (locale === "nl") return __nl.import_progress_reading_detail(inputs)
-	if (locale === "pl") return __pl.import_progress_reading_detail(inputs)
-	if (locale === "pt-BR") return __pt_br2.import_progress_reading_detail(inputs)
-	if (locale === "pt-PT") return __pt_pt2.import_progress_reading_detail(inputs)
-	if (locale === "ro") return __ro.import_progress_reading_detail(inputs)
-	if (locale === "ru") return __ru.import_progress_reading_detail(inputs)
-	if (locale === "sv") return __sv.import_progress_reading_detail(inputs)
-	if (locale === "th") return __th.import_progress_reading_detail(inputs)
-	if (locale === "tr") return __tr.import_progress_reading_detail(inputs)
-	if (locale === "uk") return __uk.import_progress_reading_detail(inputs)
-	if (locale === "vi") return __vi.import_progress_reading_detail(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.import_progress_reading_detail(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.import_progress_reading_detail(inputs)
-	return __en.import_progress_reading_detail(inputs)
-});
-/**
-* | output |
-* | --- |
 * | "{value1} sec" |
 *
 * @param {Import_Progress_SecInputs} inputs
@@ -49829,7 +46967,7 @@ export const import_review_panel_cannot_be_imported = /** @type {((inputs?: Impo
 /**
 * | output |
 * | --- |
-* | "Filter import candidates" |
+* | "Filter recipes" |
 *
 * @param {Import_Review_Panel_Filter_Import_CandidatesInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -50158,7 +47296,7 @@ export const import_review_panel_nothing_to_add = /** @type {((inputs?: Import_R
 /**
 * | output |
 * | --- |
-* | "Preserved details" |
+* | "Kept from the original file" |
 *
 * @param {Import_Review_Panel_Preserved_DetailsInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -51146,7 +48284,7 @@ export const imports_page_import = /** @type {((inputs?: Imports_Page_ImportInpu
 /**
 * | output |
 * | --- |
-* | "Import jobs" |
+* | "Imports" |
 *
 * @param {Imports_Page_Import_JobsInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -51557,7 +48695,7 @@ export const ingredient_choice_add_alternative = /** @type {((inputs?: Ingredien
 /**
 * | output |
 * | --- |
-* | "Authored choice wording" |
+* | "Wording in the recipe" |
 *
 * @param {Ingredient_Choice_Authored_Choice_WordingInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -52459,7 +49597,7 @@ export const ingredient_details_how_the_amount_is_written = /** @type {((inputs?
 /**
 * | output |
 * | --- |
-* | "Keep the authored wording" |
+* | "Keep the recipe’s wording" |
 *
 * @param {Ingredient_Details_Keep_The_Authored_WordingInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -52787,7 +49925,7 @@ export const ingredient_details_remove_alternative = /** @type {((inputs?: Ingre
 /**
 * | output |
 * | --- |
-* | "Revert this interpretation" |
+* | "Use the original wording" |
 *
 * @param {Ingredient_Details_Revert_This_InterpretationInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -53812,7 +50950,7 @@ export const ingredients_move_group_up = /** @type {((inputs: Ingredients_Move_G
 /**
 * | output |
 * | --- |
-* | "No ingredient list. You can save this record without one." |
+* | "No ingredients yet." |
 *
 * @param {Ingredients_No_Ingredient_List_You_Can_Save_This_Record_Without_OneInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -54345,7 +51483,7 @@ export const instructions_move_step_up = /** @type {((inputs: Instructions_Move_
 /**
 * | output |
 * | --- |
-* | "No instructions. You can save this record without them. Records with neither collection stay local until recipe content is added." |
+* | "No steps yet. This recipe stays on this device until it has ingredients or steps." |
 *
 * @param {Instructions_No_Instructions_You_Can_Save_This_Record_Without_Them_RInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -56190,7 +53328,7 @@ export const integrations_instance_scope = /** @type {((inputs?: Integrations_In
 /**
 * | output |
 * | --- |
-* | "Connect trusted tools to your library. Everyday recipe and cooking work stays here." |
+* | "Connect trusted tools to your library." |
 *
 * @param {Integrations_LedeInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -62504,7 +59642,7 @@ export const library_selection_bar_selected_recipes = /** @type {((inputs?: Libr
 /**
 * | output |
 * | --- |
-* | "SREF Bundle" |
+* | "Savorum recipe file (SREF)" |
 *
 * @param {Library_Selection_Bar_Sref_BundleInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -65388,7 +62526,7 @@ export const metadata_australian = /** @type {((inputs?: Metadata_AustralianInpu
 /**
 * | output |
 * | --- |
-* | "What the recipe and its source call this dish. These travel with the recipe. Filing your own copy with tags, categories and books is separate, and is done on..." |
+* | "Add your own tags and books from the recipe page." |
 *
 * @param {Metadata_Authored_Labels_Are_Not_Your_FilingInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -66290,7 +63428,7 @@ export const metadata_source_and_attribution = /** @type {((inputs?: Metadata_So
 /**
 * | output |
 * | --- |
-* | "Where this copy says it came from. It travels with the recipe when it is shared, and it is not the same as your library's own record of where you got it." |
+* | "Kept when you share this recipe." |
 *
 * @param {Metadata_Source_Travels_With_The_RecipeInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -70718,7 +67856,7 @@ export const organization_editor_take_out_of_book = /** @type {((inputs: Organiz
 /**
 * | output |
 * | --- |
-* | "Facets could not be loaded." |
+* | "Categories could not be loaded." |
 *
 * @param {Organization_Facets_Could_Not_Be_LoadedInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -71333,7 +68471,7 @@ export const organization_tags_could_not_be_loaded = /** @type {((inputs?: Organ
 /**
 * | output |
 * | --- |
-* | "The facet could not be created." |
+* | "The category could not be created." |
 *
 * @param {Organization_The_Facet_Could_Not_Be_CreatedInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -71374,7 +68512,7 @@ export const organization_the_facet_could_not_be_created = /** @type {((inputs?:
 /**
 * | output |
 * | --- |
-* | "The facet could not be deleted." |
+* | "The category could not be deleted." |
 *
 * @param {Organization_The_Facet_Could_Not_Be_DeletedInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -71415,7 +68553,7 @@ export const organization_the_facet_could_not_be_deleted = /** @type {((inputs?:
 /**
 * | output |
 * | --- |
-* | "The facet could not be merged." |
+* | "The category could not be merged." |
 *
 * @param {Organization_The_Facet_Could_Not_Be_MergedInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -71456,7 +68594,7 @@ export const organization_the_facet_could_not_be_merged = /** @type {((inputs?: 
 /**
 * | output |
 * | --- |
-* | "The facet could not be saved." |
+* | "The category could not be saved." |
 *
 * @param {Organization_The_Facet_Could_Not_Be_SavedInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -78066,47 +75204,6 @@ export const plan_saved_empty = /** @type {((inputs?: Plan_Saved_EmptyInputs, op
 /**
 * | output |
 * | --- |
-* | "Meals you like to make again." |
-*
-* @param {Plan_Saved_HintInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const plan_saved_hint = /** @type {((inputs?: Plan_Saved_HintInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Plan_Saved_HintInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.plan_saved_hint(inputs)
-	if (locale === "cs") return __cs.plan_saved_hint(inputs)
-	if (locale === "da") return __da.plan_saved_hint(inputs)
-	if (locale === "de") return __de.plan_saved_hint(inputs)
-	if (locale === "el") return __el.plan_saved_hint(inputs)
-	if (locale === "es") return __es.plan_saved_hint(inputs)
-	if (locale === "fi") return __fi.plan_saved_hint(inputs)
-	if (locale === "fr") return __fr.plan_saved_hint(inputs)
-	if (locale === "he") return __he.plan_saved_hint(inputs)
-	if (locale === "hu") return __hu.plan_saved_hint(inputs)
-	if (locale === "id") return __id.plan_saved_hint(inputs)
-	if (locale === "it") return __it.plan_saved_hint(inputs)
-	if (locale === "ja") return __ja.plan_saved_hint(inputs)
-	if (locale === "ko") return __ko.plan_saved_hint(inputs)
-	if (locale === "nb") return __nb.plan_saved_hint(inputs)
-	if (locale === "nl") return __nl.plan_saved_hint(inputs)
-	if (locale === "pl") return __pl.plan_saved_hint(inputs)
-	if (locale === "pt-BR") return __pt_br2.plan_saved_hint(inputs)
-	if (locale === "pt-PT") return __pt_pt2.plan_saved_hint(inputs)
-	if (locale === "ro") return __ro.plan_saved_hint(inputs)
-	if (locale === "ru") return __ru.plan_saved_hint(inputs)
-	if (locale === "sv") return __sv.plan_saved_hint(inputs)
-	if (locale === "th") return __th.plan_saved_hint(inputs)
-	if (locale === "tr") return __tr.plan_saved_hint(inputs)
-	if (locale === "uk") return __uk.plan_saved_hint(inputs)
-	if (locale === "vi") return __vi.plan_saved_hint(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.plan_saved_hint(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.plan_saved_hint(inputs)
-	return __en.plan_saved_hint(inputs)
-});
-/**
-* | output |
-* | --- |
 * | "Saved meals could not be loaded." |
 *
 * @param {Plan_Saved_Load_FailedInputs} inputs
@@ -82285,47 +79382,6 @@ export const print_controls_metric = /** @type {((inputs?: Print_Controls_Metric
 	if (locale === "zh-Hans") return __zh_hans1.print_controls_metric(inputs)
 	if (locale === "zh-Hant") return __zh_hant1.print_controls_metric(inputs)
 	return __en.print_controls_metric(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Adjusted print keeps the recipe timing visible and identifies the output basis." |
-*
-* @param {Print_Controls_Microwave_HintInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const print_controls_microwave_hint = /** @type {((inputs?: Print_Controls_Microwave_HintInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Print_Controls_Microwave_HintInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.print_controls_microwave_hint(inputs)
-	if (locale === "cs") return __cs.print_controls_microwave_hint(inputs)
-	if (locale === "da") return __da.print_controls_microwave_hint(inputs)
-	if (locale === "de") return __de.print_controls_microwave_hint(inputs)
-	if (locale === "el") return __el.print_controls_microwave_hint(inputs)
-	if (locale === "es") return __es.print_controls_microwave_hint(inputs)
-	if (locale === "fi") return __fi.print_controls_microwave_hint(inputs)
-	if (locale === "fr") return __fr.print_controls_microwave_hint(inputs)
-	if (locale === "he") return __he.print_controls_microwave_hint(inputs)
-	if (locale === "hu") return __hu.print_controls_microwave_hint(inputs)
-	if (locale === "id") return __id.print_controls_microwave_hint(inputs)
-	if (locale === "it") return __it.print_controls_microwave_hint(inputs)
-	if (locale === "ja") return __ja.print_controls_microwave_hint(inputs)
-	if (locale === "ko") return __ko.print_controls_microwave_hint(inputs)
-	if (locale === "nb") return __nb.print_controls_microwave_hint(inputs)
-	if (locale === "nl") return __nl.print_controls_microwave_hint(inputs)
-	if (locale === "pl") return __pl.print_controls_microwave_hint(inputs)
-	if (locale === "pt-BR") return __pt_br2.print_controls_microwave_hint(inputs)
-	if (locale === "pt-PT") return __pt_pt2.print_controls_microwave_hint(inputs)
-	if (locale === "ro") return __ro.print_controls_microwave_hint(inputs)
-	if (locale === "ru") return __ru.print_controls_microwave_hint(inputs)
-	if (locale === "sv") return __sv.print_controls_microwave_hint(inputs)
-	if (locale === "th") return __th.print_controls_microwave_hint(inputs)
-	if (locale === "tr") return __tr.print_controls_microwave_hint(inputs)
-	if (locale === "uk") return __uk.print_controls_microwave_hint(inputs)
-	if (locale === "vi") return __vi.print_controls_microwave_hint(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.print_controls_microwave_hint(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.print_controls_microwave_hint(inputs)
-	return __en.print_controls_microwave_hint(inputs)
 });
 /**
 * | output |
@@ -89424,7 +86480,7 @@ export const recipe_history_page_restored = /** @type {((inputs?: Recipe_History
 /**
 * | output |
 * | --- |
-* | "Retained original files" |
+* | "Original files" |
 *
 * @param {Recipe_History_Page_Retained_Original_FilesInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -89957,7 +87013,7 @@ export const recipe_merge_page_comparing_recipes = /** @type {((inputs?: Recipe_
 /**
 * | output |
 * | --- |
-* | "Comparing ordinarily starts in Recipes: choose two there and pick Compare. Choose them here if you arrived at this page directly." |
+* | "Choose two recipes to compare." |
 *
 * @param {Recipe_Merge_Page_Comparing_Usually_Starts_From_A_SelectionInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -90982,7 +88038,7 @@ export const recipes_merge_compare_recipes_savorum = /** @type {((inputs?: Recip
 /**
 * | output |
 * | --- |
-* | "Microwave timings could not be reanalyzed." |
+* | "Microwave times could not be updated." |
 *
 * @param {Recipes_Microwave_Timings_Could_Not_Be_ReanalyzedInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -91685,7 +88741,7 @@ export const recipes_the_recipe_revision_could_not_be_loaded = /** @type {((inpu
 /**
 * | output |
 * | --- |
-* | "The retained originals could not be loaded." |
+* | "The original imported files could not be loaded." |
 *
 * @param {Recipes_The_Retained_Originals_Could_Not_Be_LoadedInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -91767,7 +88823,7 @@ export const recipes_the_revision_could_not_be_restored = /** @type {((inputs?: 
 /**
 * | output |
 * | --- |
-* | "The saved view could not be executed." |
+* | "This saved search could not be run." |
 *
 * @param {Recipes_The_Saved_View_Could_Not_Be_ExecutedInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -91886,47 +88942,6 @@ export const recipes_trash_could_not_be_emptied = /** @type {((inputs?: Recipes_
 	if (locale === "zh-Hans") return __zh_hans1.recipes_trash_could_not_be_emptied(inputs)
 	if (locale === "zh-Hant") return __zh_hant1.recipes_trash_could_not_be_emptied(inputs)
 	return __en.recipes_trash_could_not_be_emptied(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "It joins the saved searches beside the sort order." |
-*
-* @param {Save_Search_Dialog_It_Joins_The_Saved_Searches_Beside_The_Sort_OrderInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order = /** @type {((inputs?: Save_Search_Dialog_It_Joins_The_Saved_Searches_Beside_The_Sort_OrderInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Save_Search_Dialog_It_Joins_The_Saved_Searches_Beside_The_Sort_OrderInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order(inputs)
-	if (locale === "cs") return __cs.save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order(inputs)
-	if (locale === "da") return __da.save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order(inputs)
-	if (locale === "de") return __de.save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order(inputs)
-	if (locale === "el") return __el.save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order(inputs)
-	if (locale === "es") return __es.save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order(inputs)
-	if (locale === "fi") return __fi.save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order(inputs)
-	if (locale === "fr") return __fr.save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order(inputs)
-	if (locale === "he") return __he.save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order(inputs)
-	if (locale === "hu") return __hu.save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order(inputs)
-	if (locale === "id") return __id.save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order(inputs)
-	if (locale === "it") return __it.save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order(inputs)
-	if (locale === "ja") return __ja.save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order(inputs)
-	if (locale === "ko") return __ko.save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order(inputs)
-	if (locale === "nb") return __nb.save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order(inputs)
-	if (locale === "nl") return __nl.save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order(inputs)
-	if (locale === "pl") return __pl.save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order(inputs)
-	if (locale === "pt-BR") return __pt_br2.save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order(inputs)
-	if (locale === "pt-PT") return __pt_pt2.save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order(inputs)
-	if (locale === "ro") return __ro.save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order(inputs)
-	if (locale === "ru") return __ru.save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order(inputs)
-	if (locale === "sv") return __sv.save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order(inputs)
-	if (locale === "th") return __th.save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order(inputs)
-	if (locale === "tr") return __tr.save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order(inputs)
-	if (locale === "uk") return __uk.save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order(inputs)
-	if (locale === "vi") return __vi.save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order(inputs)
-	return __en.save_search_dialog_it_joins_the_saved_searches_beside_the_sort_order(inputs)
 });
 /**
 * | output |
@@ -92710,7 +89725,7 @@ export const saved_searches_saved_searches_savorum = /** @type {((inputs?: Saved
 /**
 * | output |
 * | --- |
-* | "Saved views could not be loaded." |
+* | "Saved searches could not be loaded." |
 *
 * @param {Saved_Views_Saved_Views_Could_Not_Be_LoadedInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -92751,7 +89766,7 @@ export const saved_views_saved_views_could_not_be_loaded = /** @type {((inputs?:
 /**
 * | output |
 * | --- |
-* | "The saved view could not be created." |
+* | "The saved search could not be created." |
 *
 * @param {Saved_Views_The_Saved_View_Could_Not_Be_CreatedInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -92792,7 +89807,7 @@ export const saved_views_the_saved_view_could_not_be_created = /** @type {((inpu
 /**
 * | output |
 * | --- |
-* | "The saved view could not be deleted." |
+* | "The saved search could not be deleted." |
 *
 * @param {Saved_Views_The_Saved_View_Could_Not_Be_DeletedInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -92833,7 +89848,7 @@ export const saved_views_the_saved_view_could_not_be_deleted = /** @type {((inpu
 /**
 * | output |
 * | --- |
-* | "The saved view could not be loaded." |
+* | "The saved search could not be loaded." |
 *
 * @param {Saved_Views_The_Saved_View_Could_Not_Be_LoadedInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -92874,7 +89889,7 @@ export const saved_views_the_saved_view_could_not_be_loaded = /** @type {((input
 /**
 * | output |
 * | --- |
-* | "The saved view could not be saved." |
+* | "The saved search could not be saved." |
 *
 * @param {Saved_Views_The_Saved_View_Could_Not_Be_SavedInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -94840,47 +91855,6 @@ export const shopping_added = /** @type {((inputs?: Shopping_AddedInputs, option
 	if (locale === "zh-Hans") return __zh_hans1.shopping_added(inputs)
 	if (locale === "zh-Hant") return __zh_hant1.shopping_added(inputs)
 	return __en.shopping_added(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Your selected ingredients are saved to the shopping list." |
-*
-* @param {Shopping_Added_HintInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const shopping_added_hint = /** @type {((inputs?: Shopping_Added_HintInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Shopping_Added_HintInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.shopping_added_hint(inputs)
-	if (locale === "cs") return __cs.shopping_added_hint(inputs)
-	if (locale === "da") return __da.shopping_added_hint(inputs)
-	if (locale === "de") return __de.shopping_added_hint(inputs)
-	if (locale === "el") return __el.shopping_added_hint(inputs)
-	if (locale === "es") return __es.shopping_added_hint(inputs)
-	if (locale === "fi") return __fi.shopping_added_hint(inputs)
-	if (locale === "fr") return __fr.shopping_added_hint(inputs)
-	if (locale === "he") return __he.shopping_added_hint(inputs)
-	if (locale === "hu") return __hu.shopping_added_hint(inputs)
-	if (locale === "id") return __id.shopping_added_hint(inputs)
-	if (locale === "it") return __it.shopping_added_hint(inputs)
-	if (locale === "ja") return __ja.shopping_added_hint(inputs)
-	if (locale === "ko") return __ko.shopping_added_hint(inputs)
-	if (locale === "nb") return __nb.shopping_added_hint(inputs)
-	if (locale === "nl") return __nl.shopping_added_hint(inputs)
-	if (locale === "pl") return __pl.shopping_added_hint(inputs)
-	if (locale === "pt-BR") return __pt_br2.shopping_added_hint(inputs)
-	if (locale === "pt-PT") return __pt_pt2.shopping_added_hint(inputs)
-	if (locale === "ro") return __ro.shopping_added_hint(inputs)
-	if (locale === "ru") return __ru.shopping_added_hint(inputs)
-	if (locale === "sv") return __sv.shopping_added_hint(inputs)
-	if (locale === "th") return __th.shopping_added_hint(inputs)
-	if (locale === "tr") return __tr.shopping_added_hint(inputs)
-	if (locale === "uk") return __uk.shopping_added_hint(inputs)
-	if (locale === "vi") return __vi.shopping_added_hint(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.shopping_added_hint(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.shopping_added_hint(inputs)
-	return __en.shopping_added_hint(inputs)
 });
 /**
 * | output |
@@ -100256,7 +97230,7 @@ export const step_details_attach_step_photos = /** @type {((inputs?: Step_Detail
 /**
 * | output |
 * | --- |
-* | "Authored wording" |
+* | "Original wording" |
 *
 * @param {Step_Details_Authored_WordingInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -100334,88 +97308,6 @@ export const step_details_celsius = /** @type {((inputs?: Step_Details_CelsiusIn
 	if (locale === "zh-Hans") return __zh_hans1.step_details_celsius(inputs)
 	if (locale === "zh-Hant") return __zh_hant1.step_details_celsius(inputs)
 	return __en.step_details_celsius(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Choose a recipe photo or attach another without leaving this step." |
-*
-* @param {Step_Details_Choose_A_Recipe_Photo_Or_Attach_Another_Without_LeavingInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const step_details_choose_a_recipe_photo_or_attach_another_without_leaving = /** @type {((inputs?: Step_Details_Choose_A_Recipe_Photo_Or_Attach_Another_Without_LeavingInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Step_Details_Choose_A_Recipe_Photo_Or_Attach_Another_Without_LeavingInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.step_details_choose_a_recipe_photo_or_attach_another_without_leaving(inputs)
-	if (locale === "cs") return __cs.step_details_choose_a_recipe_photo_or_attach_another_without_leaving(inputs)
-	if (locale === "da") return __da.step_details_choose_a_recipe_photo_or_attach_another_without_leaving(inputs)
-	if (locale === "de") return __de.step_details_choose_a_recipe_photo_or_attach_another_without_leaving(inputs)
-	if (locale === "el") return __el.step_details_choose_a_recipe_photo_or_attach_another_without_leaving(inputs)
-	if (locale === "es") return __es.step_details_choose_a_recipe_photo_or_attach_another_without_leaving(inputs)
-	if (locale === "fi") return __fi.step_details_choose_a_recipe_photo_or_attach_another_without_leaving(inputs)
-	if (locale === "fr") return __fr.step_details_choose_a_recipe_photo_or_attach_another_without_leaving(inputs)
-	if (locale === "he") return __he.step_details_choose_a_recipe_photo_or_attach_another_without_leaving(inputs)
-	if (locale === "hu") return __hu.step_details_choose_a_recipe_photo_or_attach_another_without_leaving(inputs)
-	if (locale === "id") return __id.step_details_choose_a_recipe_photo_or_attach_another_without_leaving(inputs)
-	if (locale === "it") return __it.step_details_choose_a_recipe_photo_or_attach_another_without_leaving(inputs)
-	if (locale === "ja") return __ja.step_details_choose_a_recipe_photo_or_attach_another_without_leaving(inputs)
-	if (locale === "ko") return __ko.step_details_choose_a_recipe_photo_or_attach_another_without_leaving(inputs)
-	if (locale === "nb") return __nb.step_details_choose_a_recipe_photo_or_attach_another_without_leaving(inputs)
-	if (locale === "nl") return __nl.step_details_choose_a_recipe_photo_or_attach_another_without_leaving(inputs)
-	if (locale === "pl") return __pl.step_details_choose_a_recipe_photo_or_attach_another_without_leaving(inputs)
-	if (locale === "pt-BR") return __pt_br2.step_details_choose_a_recipe_photo_or_attach_another_without_leaving(inputs)
-	if (locale === "pt-PT") return __pt_pt2.step_details_choose_a_recipe_photo_or_attach_another_without_leaving(inputs)
-	if (locale === "ro") return __ro.step_details_choose_a_recipe_photo_or_attach_another_without_leaving(inputs)
-	if (locale === "ru") return __ru.step_details_choose_a_recipe_photo_or_attach_another_without_leaving(inputs)
-	if (locale === "sv") return __sv.step_details_choose_a_recipe_photo_or_attach_another_without_leaving(inputs)
-	if (locale === "th") return __th.step_details_choose_a_recipe_photo_or_attach_another_without_leaving(inputs)
-	if (locale === "tr") return __tr.step_details_choose_a_recipe_photo_or_attach_another_without_leaving(inputs)
-	if (locale === "uk") return __uk.step_details_choose_a_recipe_photo_or_attach_another_without_leaving(inputs)
-	if (locale === "vi") return __vi.step_details_choose_a_recipe_photo_or_attach_another_without_leaving(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.step_details_choose_a_recipe_photo_or_attach_another_without_leaving(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.step_details_choose_a_recipe_photo_or_attach_another_without_leaving(inputs)
-	return __en.step_details_choose_a_recipe_photo_or_attach_another_without_leaving(inputs)
-});
-/**
-* | output |
-* | --- |
-* | "Choose the ingredients a cook should have alongside this instruction." |
-*
-* @param {Step_Details_Choose_The_Ingredients_A_Cook_Should_Have_Alongside_ThiInputs} inputs
-* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
-* @returns {LocalizedString}
-*/
-export const step_details_choose_the_ingredients_a_cook_should_have_alongside_thi = /** @type {((inputs?: Step_Details_Choose_The_Ingredients_A_Cook_Should_Have_Alongside_ThiInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Step_Details_Choose_The_Ingredients_A_Cook_Should_Have_Alongside_ThiInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
-	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
-	if (locale === "ar") return __ar.step_details_choose_the_ingredients_a_cook_should_have_alongside_thi(inputs)
-	if (locale === "cs") return __cs.step_details_choose_the_ingredients_a_cook_should_have_alongside_thi(inputs)
-	if (locale === "da") return __da.step_details_choose_the_ingredients_a_cook_should_have_alongside_thi(inputs)
-	if (locale === "de") return __de.step_details_choose_the_ingredients_a_cook_should_have_alongside_thi(inputs)
-	if (locale === "el") return __el.step_details_choose_the_ingredients_a_cook_should_have_alongside_thi(inputs)
-	if (locale === "es") return __es.step_details_choose_the_ingredients_a_cook_should_have_alongside_thi(inputs)
-	if (locale === "fi") return __fi.step_details_choose_the_ingredients_a_cook_should_have_alongside_thi(inputs)
-	if (locale === "fr") return __fr.step_details_choose_the_ingredients_a_cook_should_have_alongside_thi(inputs)
-	if (locale === "he") return __he.step_details_choose_the_ingredients_a_cook_should_have_alongside_thi(inputs)
-	if (locale === "hu") return __hu.step_details_choose_the_ingredients_a_cook_should_have_alongside_thi(inputs)
-	if (locale === "id") return __id.step_details_choose_the_ingredients_a_cook_should_have_alongside_thi(inputs)
-	if (locale === "it") return __it.step_details_choose_the_ingredients_a_cook_should_have_alongside_thi(inputs)
-	if (locale === "ja") return __ja.step_details_choose_the_ingredients_a_cook_should_have_alongside_thi(inputs)
-	if (locale === "ko") return __ko.step_details_choose_the_ingredients_a_cook_should_have_alongside_thi(inputs)
-	if (locale === "nb") return __nb.step_details_choose_the_ingredients_a_cook_should_have_alongside_thi(inputs)
-	if (locale === "nl") return __nl.step_details_choose_the_ingredients_a_cook_should_have_alongside_thi(inputs)
-	if (locale === "pl") return __pl.step_details_choose_the_ingredients_a_cook_should_have_alongside_thi(inputs)
-	if (locale === "pt-BR") return __pt_br2.step_details_choose_the_ingredients_a_cook_should_have_alongside_thi(inputs)
-	if (locale === "pt-PT") return __pt_pt2.step_details_choose_the_ingredients_a_cook_should_have_alongside_thi(inputs)
-	if (locale === "ro") return __ro.step_details_choose_the_ingredients_a_cook_should_have_alongside_thi(inputs)
-	if (locale === "ru") return __ru.step_details_choose_the_ingredients_a_cook_should_have_alongside_thi(inputs)
-	if (locale === "sv") return __sv.step_details_choose_the_ingredients_a_cook_should_have_alongside_thi(inputs)
-	if (locale === "th") return __th.step_details_choose_the_ingredients_a_cook_should_have_alongside_thi(inputs)
-	if (locale === "tr") return __tr.step_details_choose_the_ingredients_a_cook_should_have_alongside_thi(inputs)
-	if (locale === "uk") return __uk.step_details_choose_the_ingredients_a_cook_should_have_alongside_thi(inputs)
-	if (locale === "vi") return __vi.step_details_choose_the_ingredients_a_cook_should_have_alongside_thi(inputs)
-	if (locale === "zh-Hans") return __zh_hans1.step_details_choose_the_ingredients_a_cook_should_have_alongside_thi(inputs)
-	if (locale === "zh-Hant") return __zh_hant1.step_details_choose_the_ingredients_a_cook_should_have_alongside_thi(inputs)
-	return __en.step_details_choose_the_ingredients_a_cook_should_have_alongside_thi(inputs)
 });
 /**
 * | output |
@@ -103003,7 +99895,7 @@ export const timing_add_another = /** @type {((inputs?: Timing_Add_AnotherInputs
 /**
 * | output |
 * | --- |
-* | "{value1} Both claims are kept, and the total is shown as what the source said rather than as the time the recipe takes." |
+* | "{value1} The source’s total time doesn’t match its steps. Savorum shows the source’s total." |
 *
 * @param {Timing_Both_Claims_Are_Kept_And_The_Total_Is_Shown_As_What_TheInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
@@ -106611,7 +103503,7 @@ export const unit_choices_weight = /** @type {((inputs?: Unit_Choices_WeightInpu
 /**
 * | output |
 * | --- |
-* | "The operation was aborted." |
+* | "Upload cancelled." |
 *
 * @param {Upload_The_Operation_Was_AbortedInputs} inputs
 * @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options

@@ -85,7 +85,6 @@ export function describeImportJob(job: ImportJob): ImportJobPresentation {
     case "pending":
       return {
         headline: m.import_job_waiting({ count: total }),
-        guidance: m.import_job_automatic(),
       }
     case "running":
       if (job.cancellation_requested_at) {

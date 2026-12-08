@@ -248,7 +248,11 @@ export function RecipeSourceEditor(props: { draft: Recipe; setDraft: SetStoreFun
             summary={draft.source?.application || draft.source?.source_id}
           >
             <div class={styles.grid}>
-              <For each={["application", "source_id", "retrieved_at", "attribution"] as const}>
+              <For
+                each={(["application", "source_id", "retrieved_at", "attribution"] as const).filter(
+                  (field) => field !== "source_id" || draft.source?.source_id !== undefined,
+                )}
+              >
                 {(field) => (
                   <FormField
                     label={

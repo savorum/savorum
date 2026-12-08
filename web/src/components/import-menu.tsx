@@ -9,7 +9,6 @@ import {
   MenuItem,
   MenuItemDescription,
   MenuItemGroup,
-  MenuItemGroupLabel,
   MenuItemMedia,
   MenuItemText,
   MenuSeparator,
@@ -135,7 +134,6 @@ export const ImportMenu = (props: {
       <MenuSeparator />
     </Show>
     <MenuItemGroup>
-      <MenuItemGroupLabel>{m.import_menu_bring_recipes_in()}</MenuItemGroupLabel>
       <For each={ways}>
         {(way) => (
           <MenuItem value={way.value} valueText={way.label}>
