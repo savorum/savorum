@@ -14,6 +14,7 @@ Notable changes to Savorum Core. Each release publishes
 
 ### Changed
 
+- Speed up first PDF generation after a cold start.
 - Lead an empty recipe library with app imports before manual entry and URL import.
 - Refine the recipe scaling bar, cooking options, step timers, and print metadata line.
 - Recognize more cooking verbs and longer clauses when inferring step timings.
