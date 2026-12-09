@@ -48,7 +48,7 @@ func TestBearerRequestsNeverFallBackToCookiesOrAcquireAdminPower(t *testing.T) {
 		routes.Register(route, func(http.ResponseWriter, *http.Request) {})
 	}
 
-	handler := accounthttp.New(store, accounthttp.Options{Enabled: true, Routes: routes}, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) }))
+	handler := accounthttp.New(store, store, store, store, accounthttp.Options{Enabled: true, Routes: routes}, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) }))
 	for _, test := range []struct {
 		method, path, token string
 		want                int

@@ -130,6 +130,7 @@ var packages = map[string]layer{
 	"api/v1":                         transport,
 	"devtools/contracttest":          transport,
 	"routecatalog":                   transport,
+	"transport/assistanthttp":        transport,
 	"transport/accounthttp":          transport,
 	"transport/discoveryhttp":        transport,
 	"transport/federationhttp":       transport,

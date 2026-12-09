@@ -1,4 +1,4 @@
-package accounthttp
+package assistanthttp
 
 import (
 	"net/url"

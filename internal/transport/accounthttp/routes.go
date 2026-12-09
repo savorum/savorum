@@ -18,20 +18,8 @@ func routes() []route {
 	return slices.Concat(passkeyRoutes(), provisioningRoutes(), accountRoutes())
 }
 
-func (h *Handler) registerRoutes() {
+func (h *Handler) registerRoutes(mux *routecatalog.Mux) {
 	for _, route := range routes() {
-		h.routes.Register(route.Route, func(w http.ResponseWriter, r *http.Request) { route.serve(h, w, r) })
+		mux.Register(route.Route, func(w http.ResponseWriter, r *http.Request) { route.serve(h, w, r) })
 	}
-}
-
-func (h *Handler) matchRoute(r *http.Request) (routecatalog.Route, bool) {
-	if route, found := h.routes.Match(r); found {
-		return route, true
-	}
-
-	if h.options.Routes != nil {
-		return h.options.Routes.Match(r)
-	}
-
-	return routecatalog.Route{}, false
 }

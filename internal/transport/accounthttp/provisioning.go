@@ -19,16 +19,10 @@ type provisioningRepository interface {
 	RevokeInvitation(context.Context, string) error
 	AcceptInvitation(context.Context, string) error
 	RegisterInvitedLocalUser(context.Context, string, string, string, string) (identity.Principal, error)
-	SignInMethods(context.Context, string) ([]identity.SignInMethod, error)
-	UnlinkIdentity(context.Context, string, string, string, bool) error
-	ProviderDependentUsers(context.Context, string) ([]identity.User, error)
-	GroupMappings(context.Context) ([]identity.GroupMapping, error)
-	SetGroupMapping(context.Context, identity.GroupMapping) (identity.GroupMapping, error)
-	DeleteGroupMapping(context.Context, string) error
 }
 
 func (h *Handler) listInvitations(w http.ResponseWriter, r *http.Request) {
-	items, err := h.store.Invitations(r.Context(), r.PathValue("id"))
+	items, err := h.membership.Invitations(r.Context(), r.PathValue("id"))
 	if err != nil {
 		operationError(w, err)
 		return
@@ -52,7 +46,7 @@ func (h *Handler) createInvitation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	v, token, err := h.store.CreateInvitation(r.Context(), r.PathValue("id"), body.Role, body.Hint, body.Days)
+	v, token, err := h.membership.CreateInvitation(r.Context(), r.PathValue("id"), body.Role, body.Hint, body.Days)
 	if err != nil {
 		operationError(w, err)
 		return
@@ -62,7 +56,7 @@ func (h *Handler) createInvitation(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) revokeInvitation(w http.ResponseWriter, r *http.Request) {
-	if err := h.store.RevokeInvitation(r.Context(), r.PathValue("id")); err != nil {
+	if err := h.membership.RevokeInvitation(r.Context(), r.PathValue("id")); err != nil {
 		operationError(w, err)
 		return
 	}
@@ -78,7 +72,7 @@ func (h *Handler) acceptInvitation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.store.AcceptInvitation(r.Context(), body.Token); err != nil {
+	if err := h.membership.AcceptInvitation(r.Context(), body.Token); err != nil {
 		invitationOperationError(w, err)
 		return
 	}
@@ -141,7 +135,7 @@ func (h *Handler) forceUnlinkSignInMethod(w http.ResponseWriter, r *http.Request
 }
 
 func (h *Handler) providerDependencies(w http.ResponseWriter, r *http.Request) {
-	items, err := h.store.ProviderDependentUsers(r.Context(), r.PathValue("id"))
+	items, err := h.admin.ProviderDependentUsers(r.Context(), r.PathValue("id"))
 	if err != nil {
 		operationError(w, err)
 		return
@@ -151,7 +145,7 @@ func (h *Handler) providerDependencies(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) groupMappings(w http.ResponseWriter, r *http.Request) {
-	items, err := h.store.GroupMappings(r.Context())
+	items, err := h.admin.GroupMappings(r.Context())
 	if err != nil {
 		operationError(w, err)
 		return
@@ -166,7 +160,7 @@ func (h *Handler) setGroupMapping(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	v, err := h.store.SetGroupMapping(r.Context(), body)
+	v, err := h.admin.SetGroupMapping(r.Context(), body)
 	if err != nil {
 		operationError(w, err)
 		return
@@ -176,7 +170,7 @@ func (h *Handler) setGroupMapping(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) removeGroupMapping(w http.ResponseWriter, r *http.Request) {
-	if err := h.store.DeleteGroupMapping(r.Context(), r.PathValue("id")); err != nil {
+	if err := h.admin.DeleteGroupMapping(r.Context(), r.PathValue("id")); err != nil {
 		operationError(w, err)
 		return
 	}
@@ -237,7 +231,7 @@ func (h *Handler) registerInvitedAccount(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	p, err := h.store.RegisterInvitedLocalUser(r.Context(), body.Token, body.Login, body.Display, body.Password)
+	p, err := h.membership.RegisterInvitedLocalUser(r.Context(), body.Token, body.Login, body.Display, body.Password)
 	if err != nil {
 		if errors.Is(err, identity.ErrConflict) {
 			problem(w, 409, problemInvitedAccountNameTaken)
@@ -269,7 +263,7 @@ func (h *Handler) previewInvitation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	preview, err := h.store.PreviewInvitation(r.Context(), body.Token)
+	preview, err := h.membership.PreviewInvitation(r.Context(), body.Token)
 	if err != nil {
 		invitationOperationError(w, err)
 		return
