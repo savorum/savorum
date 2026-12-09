@@ -35,7 +35,7 @@ func importJobAPI(t *testing.T, fetcher exchange.RemoteAssetFetcher) http.Handle
 
 	store := testAPIStore(t)
 
-	service, err := library.NewService(store, units.DefaultCatalog(),
+	service, err := library.NewServices(store, units.DefaultCatalog(),
 		library.WithClock(func() time.Time { return time.Date(2026, time.September, 1, 0, 0, 0, 0, time.UTC) }))
 	if err != nil {
 		t.Fatal(err)
@@ -66,7 +66,7 @@ func importJobAPI(t *testing.T, fetcher exchange.RemoteAssetFetcher) http.Handle
 		options = append(options, exchange.WithRemoteAssetFetcher(fetcher))
 	}
 
-	exchanger := exchange.NewService(service, assetService, options...)
+	exchanger := exchange.NewService(service.Reconciliation, assetService, options...)
 
 	jobs, err := importjob.NewService(store, exchanger, importjob.WithLimits(importjob.Limits{BatchSize: 2}))
 	if err != nil {

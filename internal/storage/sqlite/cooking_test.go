@@ -115,7 +115,7 @@ func TestImportedCookCountsCountInLibraryLists(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	service, err := library.NewService(store, units.DefaultCatalog())
+	service, err := library.NewRecipeService(store, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}

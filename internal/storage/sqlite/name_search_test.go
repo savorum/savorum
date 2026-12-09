@@ -19,7 +19,7 @@ func TestNameTyposKeepExactRankingAllWordsAndStructuredFilters(t *testing.T) {
 	store := openStore(ctx, t)
 	now := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
 
-	service, err := library.NewService(store, units.DefaultCatalog(), library.WithClock(func() time.Time {
+	service, err := library.NewServices(store, units.DefaultCatalog(), library.WithClock(func() time.Time {
 		now = now.Add(time.Second)
 		return now
 	}))
@@ -131,7 +131,7 @@ func TestUnspacedAndMarkedTitleRunsUseRuneEdits(t *testing.T) {
 	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
-	service, err := library.NewService(store, units.DefaultCatalog())
+	service, err := library.NewRecipeService(store, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}

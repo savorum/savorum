@@ -38,7 +38,7 @@ func TestSourceAttachmentRemainsReachableThroughHistoryUntilPurge(t *testing.T) 
 		t.Fatal(err)
 	}
 
-	recipeService, err := library.NewService(store, units.DefaultCatalog())
+	recipeService, err := library.NewRecipeService(store, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -185,7 +185,7 @@ func TestImportRecipesWithSourcesCommitsAttachmentWithRecipe(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	recipeService, err := library.NewService(store, units.DefaultCatalog())
+	recipeService, err := library.NewServices(store, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -193,7 +193,7 @@ func TestImportRecipesWithSourcesCommitsAttachmentWithRecipe(t *testing.T) {
 	document := testfixture.Document()
 	document.ID = "atomic-source-success"
 
-	results, err := recipeService.ImportRecipesWithSources(ctx, []recipe.Document{document}, library.DuplicateSkip, [][]library.SourceAttachment{{{
+	results, err := recipeService.Reconciliation.ImportRecipesWithSources(ctx, []recipe.Document{document}, library.DuplicateSkip, [][]library.SourceAttachment{{{
 		AssetID: string(blob.ID), Filename: "cookbook.txt", MediaType: blob.MediaType, Size: blob.Size,
 	}}})
 	if err != nil || len(results) != 1 {

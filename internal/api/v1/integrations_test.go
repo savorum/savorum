@@ -39,12 +39,12 @@ func integrationAPI(t *testing.T) (http.Handler, huma.API, *automation.Service) 
 		t.Fatal(err)
 	}
 
-	recipes, err := library.NewService(store, units.DefaultCatalog())
+	recipes, err := library.NewServices(store, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	exchanger := exchange.NewService(recipes, nil)
+	exchanger := exchange.NewService(recipes.Reconciliation, nil)
 
 	imports, err := importjob.NewService(store, exchanger)
 	if err != nil {

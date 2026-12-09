@@ -100,7 +100,7 @@ func migrationCheck(ctx context.Context, source, target, directory string, measu
 		return fmt.Errorf("upgrade changed retained history counts")
 	}
 
-	service, err := library.NewService(sqlite.NewLibraryStore(upgraded), units.DefaultCatalog())
+	service, err := library.NewServices(sqlite.NewLibraryStore(upgraded), units.DefaultCatalog())
 	if err != nil {
 		return fmt.Errorf("create library service for upgraded fixture: %w", err)
 	}

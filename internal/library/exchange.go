@@ -9,6 +9,18 @@ import (
 	"github.com/savorum/savorum/internal/recipe"
 )
 
+// ReconciliationService coordinates imports, source updates, merges, and translations.
+type ReconciliationService struct {
+	recipes      *RecipeService
+	repository   ReconciliationRepository
+	organization *OrganizationService
+}
+
+// Get reads the active recipe used by exchange.
+func (s *ReconciliationService) Get(ctx context.Context, id EntryID) (Entry, error) {
+	return s.recipes.Get(ctx, id)
+}
+
 // ErrImportTargetChanged reports that an entry changed after its import preview was reviewed.
 var ErrImportTargetChanged = errors.New("recipe reviewed for import has changed")
 
@@ -111,7 +123,7 @@ func (*DuplicateError) Unwrap() error { return ErrDuplicateDocument }
 // will be created or replaced and false for documents the policy will skip.
 // ImportRecipes repeats these checks inside its full plan, and the repository
 // rechecks revisions while committing.
-func (s *Service) PreflightImportIdentities(ctx context.Context, documents []recipe.Document, policy DuplicatePolicy) ([]bool, error) {
+func (s *ReconciliationService) PreflightImportIdentities(ctx context.Context, documents []recipe.Document, policy DuplicatePolicy) ([]bool, error) {
 	if policy == "" {
 		policy = DuplicateReject
 	}
@@ -159,18 +171,18 @@ func (s *Service) PreflightImportIdentities(ctx context.Context, documents []rec
 // ImportRecipes brings portable recipe documents into this library. Every
 // document is validated before anything is written, so an import either
 // describes a set of recipes this library can hold or changes nothing.
-func (s *Service) ImportRecipes(ctx context.Context, documents []recipe.Document, policy DuplicatePolicy) ([]ImportResult, error) {
+func (s *ReconciliationService) ImportRecipes(ctx context.Context, documents []recipe.Document, policy DuplicatePolicy) ([]ImportResult, error) {
 	return s.importRecipes(ctx, documents, policy, nil)
 }
 
 // ImportRecipesWithSources is the atomic import path for application-owned
 // originals. The repository writes the source rows in the same transaction as
 // each recipe revision.
-func (s *Service) ImportRecipesWithSources(ctx context.Context, documents []recipe.Document, policy DuplicatePolicy, sources [][]SourceAttachment) ([]ImportResult, error) {
+func (s *ReconciliationService) ImportRecipesWithSources(ctx context.Context, documents []recipe.Document, policy DuplicatePolicy, sources [][]SourceAttachment) ([]ImportResult, error) {
 	return s.importRecipes(ctx, documents, policy, sources)
 }
 
-func (s *Service) importRecipes(ctx context.Context, documents []recipe.Document, policy DuplicatePolicy, sources [][]SourceAttachment) ([]ImportResult, error) {
+func (s *ReconciliationService) importRecipes(ctx context.Context, documents []recipe.Document, policy DuplicatePolicy, sources [][]SourceAttachment) ([]ImportResult, error) {
 	if sources != nil && len(sources) != len(documents) {
 		return nil, fmt.Errorf("%w: source attachment groups must match imported recipes", ErrInvalidOrganization)
 	}
@@ -227,7 +239,7 @@ func (s *Service) importRecipes(ctx context.Context, documents []recipe.Document
 	return results, nil
 }
 
-func (s *Service) prepareImportedRecipes(ctx context.Context, documents []recipe.Document) ([]recipe.Document, []int, error) {
+func (s *ReconciliationService) prepareImportedRecipes(ctx context.Context, documents []recipe.Document) ([]recipe.Document, []int, error) {
 	prepared := make([]recipe.Document, len(documents))
 
 	dropped := make([]int, len(documents))
@@ -237,7 +249,7 @@ func (s *Service) prepareImportedRecipes(ctx context.Context, documents []recipe
 			return nil, nil, err
 		}
 
-		if err := s.validate(stripped, s.units); err != nil {
+		if err := s.recipes.validate(stripped, s.recipes.units); err != nil {
 			return nil, nil, err
 		}
 
@@ -247,7 +259,7 @@ func (s *Service) prepareImportedRecipes(ctx context.Context, documents []recipe
 	return prepared, dropped, nil
 }
 
-func (s *Service) planImportedRecipes(ctx context.Context, documents []recipe.Document, dropped []int, policy DuplicatePolicy, sources [][]SourceAttachment) ([]ImportResult, []ImportMutation, []int, error) {
+func (s *ReconciliationService) planImportedRecipes(ctx context.Context, documents []recipe.Document, dropped []int, policy DuplicatePolicy, sources [][]SourceAttachment) ([]ImportResult, []ImportMutation, []int, error) {
 	results := make([]ImportResult, len(documents))
 	mutations := make([]ImportMutation, 0, len(documents))
 
@@ -277,20 +289,20 @@ func sourceAttachmentsAt(sources [][]SourceAttachment, index int) []SourceAttach
 	return append([]SourceAttachment(nil), sources[index]...)
 }
 
-func (s *Service) planImportedRecipe(ctx context.Context, document recipe.Document, dropped int, policy DuplicatePolicy, sources []SourceAttachment) (ImportResult, *ImportMutation, error) {
+func (s *ReconciliationService) planImportedRecipe(ctx context.Context, document recipe.Document, dropped int, policy DuplicatePolicy, sources []SourceAttachment) (ImportResult, *ImportMutation, error) {
 	result := ImportResult{RecipeID: document.ID, Title: document.Title, DroppedAssets: dropped}
 
 	entryID, revision, state, err := s.repository.FindByDocumentID(ctx, document.ID)
 	switch {
 	case errors.Is(err, ErrNotFound):
-		entryID, err = s.newID()
+		entryID, err = s.recipes.newID()
 		if err != nil {
 			return result, nil, fmt.Errorf("generate library ID: %w", err)
 		}
 
 		result.Outcome = ImportCreated
 
-		return result, newImportMutation(entryID, 0, document, sources, s.now().UTC()), nil
+		return result, newImportMutation(entryID, 0, document, sources, s.recipes.now().UTC()), nil
 	case err != nil:
 		return result, nil, fmt.Errorf("look for an existing copy of %q: %w", document.ID, err)
 	case policy == DuplicateReject:
@@ -310,7 +322,7 @@ func (s *Service) planImportedRecipe(ctx context.Context, document recipe.Docume
 		return result, nil, fmt.Errorf("%w: the copy of %q already here is in the trash, so restore it before replacing it", ErrInvalidState, document.ID)
 	default:
 		result.Outcome = ImportReplaced
-		return result, newImportMutation(entryID, revision, document, sources, s.now().UTC()), nil
+		return result, newImportMutation(entryID, revision, document, sources, s.recipes.now().UTC()), nil
 	}
 }
 
@@ -324,17 +336,17 @@ func newImportMutation(id EntryID, revision uint64, document recipe.Document, so
 // organization and cooking records remain attached because neither is part of
 // the recipe-head mutation. A separate copy receives a fresh portable identity
 // only when the incoming one is already held.
-func (s *Service) ReconcileImportRecipes(ctx context.Context, documents []recipe.Document, resolutions []ImportResolution) ([]ImportResult, error) {
+func (s *ReconciliationService) ReconcileImportRecipes(ctx context.Context, documents []recipe.Document, resolutions []ImportResolution) ([]ImportResult, error) {
 	return s.reconcileImportRecipes(ctx, documents, resolutions, nil)
 }
 
 // ReconcileImportRecipesWithSources is the atomic reconciliation path for
 // retained originals.
-func (s *Service) ReconcileImportRecipesWithSources(ctx context.Context, documents []recipe.Document, resolutions []ImportResolution, sources [][]SourceAttachment) ([]ImportResult, error) {
+func (s *ReconciliationService) ReconcileImportRecipesWithSources(ctx context.Context, documents []recipe.Document, resolutions []ImportResolution, sources [][]SourceAttachment) ([]ImportResult, error) {
 	return s.reconcileImportRecipes(ctx, documents, resolutions, sources)
 }
 
-func (s *Service) reconcileImportRecipes(ctx context.Context, documents []recipe.Document, resolutions []ImportResolution, sources [][]SourceAttachment) ([]ImportResult, error) {
+func (s *ReconciliationService) reconcileImportRecipes(ctx context.Context, documents []recipe.Document, resolutions []ImportResolution, sources [][]SourceAttachment) ([]ImportResult, error) {
 	if len(documents) == 0 || len(documents) != len(resolutions) || len(documents) > MaximumImportRecipes {
 		return nil, fmt.Errorf("%w: reconciliation needs one decision for each of 1 to %d recipes", ErrInvalidOrganization, MaximumImportRecipes)
 	}
@@ -387,7 +399,7 @@ type reconciledImportPlan struct {
 	result   ImportResult
 }
 
-func (s *Service) planReconciledRecipes(ctx context.Context, documents []recipe.Document, resolutions []ImportResolution, sources [][]SourceAttachment) ([]reconciledImportPlan, []ImportMutation, []int, error) {
+func (s *ReconciliationService) planReconciledRecipes(ctx context.Context, documents []recipe.Document, resolutions []ImportResolution, sources [][]SourceAttachment) ([]reconciledImportPlan, []ImportMutation, []int, error) {
 	plans := make([]reconciledImportPlan, len(documents))
 	mutations := make([]ImportMutation, 0, len(documents))
 
@@ -408,7 +420,7 @@ func (s *Service) planReconciledRecipes(ctx context.Context, documents []recipe.
 	return plans, mutations, indexes, nil
 }
 
-func (s *Service) planReconciledRecipe(ctx context.Context, incoming recipe.Document, resolution ImportResolution, sources []SourceAttachment) (reconciledImportPlan, error) {
+func (s *ReconciliationService) planReconciledRecipe(ctx context.Context, incoming recipe.Document, resolution ImportResolution, sources []SourceAttachment) (reconciledImportPlan, error) {
 	var (
 		plan reconciledImportPlan
 		err  error
@@ -434,7 +446,7 @@ func (s *Service) planReconciledRecipe(ctx context.Context, incoming recipe.Docu
 		return plan, err
 	}
 
-	if err := s.validate(stripped, s.units); err != nil {
+	if err := s.recipes.validate(stripped, s.recipes.units); err != nil {
 		return plan, err
 	}
 
@@ -444,7 +456,7 @@ func (s *Service) planReconciledRecipe(ctx context.Context, incoming recipe.Docu
 	return plan, nil
 }
 
-func (s *Service) planKeptImport(ctx context.Context, incoming recipe.Document, resolution ImportResolution) (reconciledImportPlan, error) {
+func (s *ReconciliationService) planKeptImport(ctx context.Context, incoming recipe.Document, resolution ImportResolution) (reconciledImportPlan, error) {
 	entry, err := s.repository.Get(ctx, resolution.TargetEntryID, StateActive)
 	if err != nil {
 		return reconciledImportPlan{}, staleImportTarget(err)
@@ -459,7 +471,7 @@ func (s *Service) planKeptImport(ctx context.Context, incoming recipe.Document, 
 	return reconciledImportPlan{document: incoming, result: result}, nil
 }
 
-func (s *Service) planUpdatedImport(ctx context.Context, incoming recipe.Document, resolution ImportResolution, sources []SourceAttachment) (reconciledImportPlan, error) {
+func (s *ReconciliationService) planUpdatedImport(ctx context.Context, incoming recipe.Document, resolution ImportResolution, sources []SourceAttachment) (reconciledImportPlan, error) {
 	entry, err := s.repository.Get(ctx, resolution.TargetEntryID, StateActive)
 	if err != nil {
 		return reconciledImportPlan{}, staleImportTarget(err)
@@ -471,16 +483,16 @@ func (s *Service) planUpdatedImport(ctx context.Context, incoming recipe.Documen
 
 	document, snapshot, expected := incoming, incoming, entry.Recipe
 	document.ID = entry.Recipe.ID
-	mutation := &ImportMutation{ID: entry.ID, ExpectedRevision: resolution.TargetRevision, ExpectedRecipe: &expected, Recipe: document, SourceSnapshot: &snapshot, Timestamp: s.now().UTC(), SourceAttachments: sources}
+	mutation := &ImportMutation{ID: entry.ID, ExpectedRevision: resolution.TargetRevision, ExpectedRecipe: &expected, Recipe: document, SourceSnapshot: &snapshot, Timestamp: s.recipes.now().UTC(), SourceAttachments: sources}
 	result := ImportResult{RecipeID: document.ID, Title: incoming.Title, Outcome: ImportReplaced}
 
 	return reconciledImportPlan{document: document, mutation: mutation, result: result}, nil
 }
 
-func (s *Service) planSeparateImport(ctx context.Context, incoming recipe.Document, sources []SourceAttachment) (reconciledImportPlan, error) {
+func (s *ReconciliationService) planSeparateImport(ctx context.Context, incoming recipe.Document, sources []SourceAttachment) (reconciledImportPlan, error) {
 	document := incoming
 	if _, _, _, err := s.repository.FindByDocumentID(ctx, document.ID); err == nil {
-		copyID, generateErr := s.newID()
+		copyID, generateErr := s.recipes.newID()
 		if generateErr != nil {
 			return reconciledImportPlan{}, fmt.Errorf("generate separate recipe identity: %w", generateErr)
 		}
@@ -490,13 +502,13 @@ func (s *Service) planSeparateImport(ctx context.Context, incoming recipe.Docume
 		return reconciledImportPlan{}, fmt.Errorf("check separate recipe identity: %w", err)
 	}
 
-	entryID, err := s.newID()
+	entryID, err := s.recipes.newID()
 	if err != nil {
 		return reconciledImportPlan{}, fmt.Errorf("generate separate library ID: %w", err)
 	}
 
 	snapshot := incoming
-	mutation := &ImportMutation{ID: entryID, Recipe: document, SourceSnapshot: &snapshot, Timestamp: s.now().UTC(), SourceAttachments: sources}
+	mutation := &ImportMutation{ID: entryID, Recipe: document, SourceSnapshot: &snapshot, Timestamp: s.recipes.now().UTC(), SourceAttachments: sources}
 	result := ImportResult{RecipeID: document.ID, Title: incoming.Title, Outcome: ImportCreated}
 
 	return reconciledImportPlan{document: document, mutation: mutation, result: result}, nil
@@ -529,7 +541,7 @@ func importEvidenceStillMatches(incoming, existing recipe.Document, evidence Imp
 	return exactImportMatch(incoming, existing, evidence)
 }
 
-func (s *Service) duplicateError(ctx context.Context, recipeID recipe.RecipeID, entryID EntryID, state State) (*DuplicateError, error) {
+func (s *ReconciliationService) duplicateError(ctx context.Context, recipeID recipe.RecipeID, entryID EntryID, state State) (*DuplicateError, error) {
 	existing, err := s.repository.Get(ctx, entryID, state)
 	if err != nil {
 		return nil, fmt.Errorf("read the existing copy of %q: %w", recipeID, err)
@@ -540,7 +552,7 @@ func (s *Service) duplicateError(ctx context.Context, recipeID recipe.RecipeID, 
 
 // withHeldAssets removes photographs the document names that this library holds
 // no bytes for, along with every reference to them.
-func (s *Service) withHeldAssets(ctx context.Context, document recipe.Document) (recipe.Document, int, error) {
+func (s *ReconciliationService) withHeldAssets(ctx context.Context, document recipe.Document) (recipe.Document, int, error) {
 	if len(document.Assets) == 0 {
 		return document, 0, nil
 	}

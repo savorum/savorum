@@ -359,30 +359,22 @@ func (e *BookPurgeError) Unwrap() error {
 	return e.Err
 }
 
-// Repository persists recipe aggregates and their immutable revision history.
-type Repository interface {
-	// TranslationMembers returns every active recipe that declares a
-	// relationship by recipe ID or is named by one.
-	TranslationMembers(ctx context.Context) ([]TranslationMember, error)
-	ReviseMany(ctx context.Context, commands []RevisionCommand) ([]Entry, error)
-	ListPendingPhotographs(ctx context.Context, after EntryID, limit int) ([]PendingPhotographs, error)
-	MergeEntries(context.Context, MergeMutation) (Entry, error)
-	GetSourceImportBaseline(context.Context, EntryID) (SourceImportBaseline, error)
-	// ListRevisionDocuments reads a history page from one snapshot and reports ErrNotFound for a missing entry.
-	ListRevisionDocuments(ctx context.Context, id EntryID, options RevisionListOptions) ([]Revision, error)
-	ListImportEvents(context.Context, EntryID, RevisionListOptions) ([]ImportEvent, error)
-	FindRecipeAuthors(context.Context, string, int) (AuthorCandidates, error)
-	Create(ctx context.Context, entry Entry, metadata RevisionMetadata) error
+type recipeReader interface {
 	Get(ctx context.Context, id EntryID, state State) (Entry, error)
 	// FindByDocumentID reports the entry already carrying a portable recipe
 	// document, which is how an import discovers that it is looking at a recipe
 	// this library already has.
 	FindByDocumentID(ctx context.Context, documentID recipe.RecipeID) (EntryID, uint64, State, error)
-	// RegisteredAssets reports which of the named content hashes this library
-	// actually holds bytes for.
-	RegisteredAssets(ctx context.Context, hashes []string) (map[string]bool, error)
-	ImportMany(ctx context.Context, mutations []ImportMutation) ([]Entry, error)
 	List(ctx context.Context, options ListOptions) ([]Summary, error)
+}
+
+// Repository persists recipe aggregates and their immutable revision history.
+type Repository interface {
+	recipeReader
+	// ListRevisionDocuments reads a history page from one snapshot and reports ErrNotFound for a missing entry.
+	ListRevisionDocuments(ctx context.Context, id EntryID, options RevisionListOptions) ([]Revision, error)
+	FindRecipeAuthors(context.Context, string, int) (AuthorCandidates, error)
+	Create(ctx context.Context, entry Entry, metadata RevisionMetadata) error
 	Count(ctx context.Context, options ListOptions) (int, error)
 	ListPage(ctx context.Context, options ListOptions) ([]Summary, int, error)
 	ListReferences(ctx context.Context, state State) ([]RecipeReference, error)
@@ -392,11 +384,33 @@ type Repository interface {
 	PurgeMany(ctx context.Context, recipes []PurgeTarget, books []BookPurgeTarget, orphanedAt time.Time) error
 }
 
+// ReconciliationRepository stores import history, merge mutations, and translation relationships.
+type ReconciliationRepository interface {
+	SetImportedCookCountBaseline(ctx context.Context, recipeID, userID string, baseline ImportedCookCountBaseline) error
+	recipeReader
+	// TranslationMembers returns every active recipe that declares a
+	// relationship by recipe ID or is named by one.
+	TranslationMembers(ctx context.Context) ([]TranslationMember, error)
+	ReviseMany(ctx context.Context, commands []RevisionCommand) ([]Entry, error)
+	ListPendingPhotographs(ctx context.Context, after EntryID, limit int) ([]PendingPhotographs, error)
+	MergeEntries(context.Context, MergeMutation) (Entry, error)
+	GetSourceImportBaseline(context.Context, EntryID) (SourceImportBaseline, error)
+	ListImportEvents(context.Context, EntryID, RevisionListOptions) ([]ImportEvent, error)
+	// RegisteredAssets reports which of the named content hashes this library
+	// actually holds bytes for.
+	RegisteredAssets(ctx context.Context, hashes []string) (map[string]bool, error)
+	ImportMany(ctx context.Context, mutations []ImportMutation) ([]Entry, error)
+}
+
 // OrganizationRepository persists application-owned organization separately
 // from portable recipe documents and their immutable revision history.
 type OrganizationRepository interface {
 	GetOrganization(ctx context.Context, recipeID, userID string) (Organization, error)
 	ReplaceOrganization(ctx context.Context, recipeID, userID string, expectedRevision uint64, replacement Organization, membership []BookMembershipChange, timestamp time.Time) (Organization, error)
+}
+
+// TaxonomyRepository stores tags and facets.
+type TaxonomyRepository interface {
 	CreateTag(ctx context.Context, tag Tag) error
 	GetTag(ctx context.Context, id string) (Tag, error)
 	ListTags(ctx context.Context) ([]Tag, error)
@@ -409,6 +423,10 @@ type OrganizationRepository interface {
 	ReplaceFacet(ctx context.Context, expectedRevision uint64, facet Facet) (Facet, error)
 	DeleteFacet(ctx context.Context, id string, expectedRevision uint64, timestamp time.Time) error
 	MergeFacet(ctx context.Context, id string, expectedRevision uint64, targetID string, timestamp time.Time) error
+}
+
+// BookRepository stores books and their revision history.
+type BookRepository interface {
 	CreateBook(ctx context.Context, book Book) error
 	GetBook(ctx context.Context, id string, state State) (Book, error)
 	ListBooks(ctx context.Context, options BookListOptions) ([]BookListItem, error)
@@ -420,6 +438,10 @@ type OrganizationRepository interface {
 	GetBookRevision(ctx context.Context, id string, revision uint64) (BookRevision, error)
 	ListBookRevisions(ctx context.Context, id string, options RevisionListOptions) ([]BookRevisionSummary, error)
 	PurgeBook(ctx context.Context, id string, expectedRevision uint64, orphanedAt time.Time) error
+}
+
+// SavedViewRepository stores reusable searches.
+type SavedViewRepository interface {
 	CreateSavedView(ctx context.Context, view SavedView) error
 	GetSavedView(ctx context.Context, id string) (SavedView, error)
 	ListSavedViews(ctx context.Context) ([]SavedView, error)
@@ -431,7 +453,6 @@ type OrganizationRepository interface {
 // to any provenance-bearing imported baseline; the most recent date is always
 // read from actual records rather than an imported aggregate.
 type CookingRepository interface {
-	SetImportedCookCountBaseline(ctx context.Context, recipeID, userID string, baseline ImportedCookCountBaseline) error
 	ListCookings(ctx context.Context, recipeID, userID string, options CookingListOptions) (CookingHistory, error)
 	RecordCooking(ctx context.Context, recipeID, userID string, record CookingRecord) (CookingRecord, error)
 	ReplaceCooking(ctx context.Context, recipeID, userID string, record CookingRecord) (CookingRecord, error)
@@ -441,7 +462,11 @@ type CookingRepository interface {
 // Persistence is the complete storage contract required by the library
 // service. All canonical v1 workflows include recipe and organization data.
 type Persistence interface {
+	ReconciliationRepository
 	Repository
 	OrganizationRepository
+	TaxonomyRepository
+	BookRepository
+	SavedViewRepository
 	CookingRepository
 }

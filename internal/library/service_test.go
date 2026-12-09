@@ -22,7 +22,7 @@ func TestServiceCreateValidatesAndAddsLibraryMetadata(t *testing.T) {
 	repository := &memoryRepository{}
 	timestamp := time.Date(2026, time.August, 26, 18, 30, 0, 123, time.FixedZone("test", -6*60*60))
 
-	service, err := NewService(
+	service, err := NewRecipeService(
 		repository,
 		units.DefaultCatalog(),
 		WithIDGenerator(func() (EntryID, error) { return "rtestentry", nil }),
@@ -57,7 +57,7 @@ func TestServiceRejectsInvalidRecipeBeforeStorage(t *testing.T) {
 
 	repository := &memoryRepository{}
 
-	service, err := NewService(repository, units.DefaultCatalog())
+	service, err := NewRecipeService(repository, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +80,7 @@ func TestServiceRejectsDocumentIdentityChangeBeforeRevision(t *testing.T) {
 	document := testfixture.Document()
 	repository := &memoryRepository{created: Entry{ID: "ridentity", Recipe: document, Revision: 4}}
 
-	service, err := NewService(repository, units.DefaultCatalog())
+	service, err := NewRecipeService(repository, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +114,7 @@ func TestServiceTrimsTitlesOnCreateAndEdit(t *testing.T) {
 
 	repository := &memoryRepository{}
 
-	service, err := NewService(repository, units.DefaultCatalog())
+	service, err := NewRecipeService(repository, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -153,7 +153,7 @@ func TestServicePreservesOpaqueImportedDataAcrossOrdinaryEdits(t *testing.T) {
 	document.SREFOpaque = map[string]any{"ingredient:flour": map[string]any{"future_detail": "kept"}}
 	repository := &memoryRepository{created: Entry{ID: "ropaque", Recipe: document, Revision: 4}}
 
-	service, err := NewService(repository, units.DefaultCatalog())
+	service, err := NewRecipeService(repository, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +183,7 @@ func TestImportMatchingUsesStrongEvidenceBeforeSimilarity(t *testing.T) {
 		URL: "https://Example.test/recipes/beans/?utm_source=newsletter",
 	}
 
-	service, err := NewService(&memoryRepository{created: Entry{ID: "rheld", Recipe: existing, Revision: 3}}, units.DefaultCatalog())
+	service, err := NewServices(&memoryRepository{created: Entry{ID: "rheld", Recipe: existing, Revision: 3}}, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -217,7 +217,7 @@ func TestImportMatchingUsesStrongEvidenceBeforeSimilarity(t *testing.T) {
 		}(), evidence: ImportMatchPortableID},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			analyses, err := service.AnalyzeImportCandidates(context.Background(), []recipe.Document{test.candidate})
+			analyses, err := service.Reconciliation.AnalyzeImportCandidates(context.Background(), []recipe.Document{test.candidate})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -235,7 +235,7 @@ func TestImportSimilaritySuggestsCorroboratedContentButNeverTitleAlone(t *testin
 	existing := testfixture.Document()
 	existing.ID, existing.Title, existing.Source = "held-cake", "Chocolate cake", nil
 
-	service, err := NewService(&memoryRepository{created: Entry{ID: "rheld", Recipe: existing, Revision: 1}}, units.DefaultCatalog())
+	service, err := NewServices(&memoryRepository{created: Entry{ID: "rheld", Recipe: existing, Revision: 1}}, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -244,7 +244,7 @@ func TestImportSimilaritySuggestsCorroboratedContentButNeverTitleAlone(t *testin
 	likely.ID = "other-cake"
 	likely.Title = "Easy chocolate cake"
 
-	analyses, err := service.AnalyzeImportCandidates(context.Background(), []recipe.Document{likely})
+	analyses, err := service.Reconciliation.AnalyzeImportCandidates(context.Background(), []recipe.Document{likely})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -270,7 +270,7 @@ func TestImportSimilaritySuggestsCorroboratedContentButNeverTitleAlone(t *testin
 		}
 	}
 
-	analyses, err = service.AnalyzeImportCandidates(context.Background(), []recipe.Document{titleOnly})
+	analyses, err = service.Reconciliation.AnalyzeImportCandidates(context.Background(), []recipe.Document{titleOnly})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -313,12 +313,12 @@ func TestReconciledImportIsBoundToThePreviewedTargetSnapshot(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			repository := &memoryRepository{created: test.entry, error: test.err}
 
-			service, err := NewService(repository, units.DefaultCatalog())
+			service, err := NewServices(repository, units.DefaultCatalog())
 			if err != nil {
 				t.Fatal(err)
 			}
 
-			if _, err := service.ReconcileImportRecipes(context.Background(), []recipe.Document{incoming}, []ImportResolution{resolution}); !errors.Is(err, ErrConflict) {
+			if _, err := service.Reconciliation.ReconcileImportRecipes(context.Background(), []recipe.Document{incoming}, []ImportResolution{resolution}); !errors.Is(err, ErrConflict) {
 				t.Fatalf("error = %v, want conflict", err)
 			}
 
@@ -335,7 +335,7 @@ func TestConcurrentReconciliationsCannotBothReplaceOneTarget(t *testing.T) {
 	existing.Source = &recipe.Source{Application: "Kitchen", SourceID: "recipe-42"}
 	repository := &memoryRepository{created: Entry{ID: "rheld", Recipe: existing, Revision: 3}}
 
-	service, err := NewService(repository, units.DefaultCatalog())
+	service, err := NewServices(repository, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -353,7 +353,7 @@ func TestConcurrentReconciliationsCannotBothReplaceOneTarget(t *testing.T) {
 
 		incoming.Source = &recipe.Source{Application: "Kitchen", SourceID: "recipe-42"}
 		go func() {
-			_, reconcileErr := service.ReconcileImportRecipes(context.Background(), []recipe.Document{incoming}, []ImportResolution{resolution})
+			_, reconcileErr := service.Reconciliation.ReconcileImportRecipes(context.Background(), []recipe.Document{incoming}, []ImportResolution{resolution})
 			results <- reconcileErr
 		}()
 	}
@@ -385,7 +385,7 @@ func TestServiceDoesNotApplyCurrentWritePolicyWhenReadingStoredData(t *testing.T
 	document.IngredientSections[0].Ingredients[0].Quantity.Terms[0].Unit = "volume.tablespoon.retired"
 	repository := &memoryRepository{created: Entry{ID: "rhistorical", Recipe: document, Revision: 1}}
 
-	service, err := NewService(repository, units.DefaultCatalog())
+	service, err := NewRecipeService(repository, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -410,7 +410,7 @@ func TestServiceListAppliesBounds(t *testing.T) {
 
 	repository := &memoryRepository{}
 
-	service, err := NewService(repository, units.DefaultCatalog())
+	service, err := NewRecipeService(repository, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -463,7 +463,7 @@ func TestServiceListPageReturnsPrePageTotal(t *testing.T) {
 		count:   3,
 	}
 
-	service, err := NewService(repository, units.DefaultCatalog())
+	service, err := NewRecipeService(repository, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -483,7 +483,7 @@ func TestServiceCountNormalizesAndBoundsSearch(t *testing.T) {
 
 	repository := &memoryRepository{count: 3}
 
-	service, err := NewService(repository, units.DefaultCatalog())
+	service, err := NewRecipeService(repository, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -811,7 +811,7 @@ func TestPermanentRecipeDeletionRequiresReviewedRevision(t *testing.T) {
 
 	repository := &memoryRepository{}
 
-	service, err := NewService(repository, units.DefaultCatalog())
+	service, err := NewRecipeService(repository, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -826,7 +826,7 @@ func TestServicePreservesRepositoryErrorIdentity(t *testing.T) {
 
 	repository := &memoryRepository{error: ErrNotFound}
 
-	service, err := NewService(repository, units.DefaultCatalog())
+	service, err := NewRecipeService(repository, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}

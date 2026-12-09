@@ -113,13 +113,13 @@ type booksOutput struct {
 }
 type bookSourceRecipesOutput itemsEnvelope[library.BookSourceRecipe]
 
-func registerBooks(api *retryAPI, service *library.Service) {
+func registerBooks(api *retryAPI, service *library.OrganizationService) {
 	registerBookCollection(api, service)
 	registerBookLifecycle(api, service)
 	registerBookHistory(api, service)
 }
 
-func registerBookCollection(api *retryAPI, service *library.Service) {
+func registerBookCollection(api *retryAPI, service *library.OrganizationService) {
 	huma.Register(api, huma.Operation{OperationID: "create-book", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryWrite), Method: http.MethodPost, Path: "/api/v1/books", Summary: "Create a book", Tags: []string{"Books"}, DefaultStatus: 201, Errors: []int{404, 409, 422}}, func(ctx context.Context, input *bodyEnvelope[BookInput]) (*locatedOutput[Book], error) {
 		value, err := retryCreate(ctx, api, "create-book", "", input, func(work context.Context) (library.Book, error) { return service.CreateBook(work, toBook(input.Body)) }, service.GetBook)
 		if err != nil {
@@ -143,7 +143,7 @@ func registerBookCollection(api *retryAPI, service *library.Service) {
 	})
 }
 
-func registerBookLifecycle(api huma.API, service *library.Service) {
+func registerBookLifecycle(api huma.API, service *library.OrganizationService) {
 	huma.Register(api, huma.Operation{OperationID: "get-book", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/books/{id}", Summary: "Get a book", Tags: []string{"Books"}, Errors: []int{404}}, func(ctx context.Context, input *idInput) (*locatedOutput[Book], error) {
 		value, err := service.GetBook(ctx, input.ID)
 		if err != nil {
@@ -224,7 +224,7 @@ func registerBookLifecycle(api huma.API, service *library.Service) {
 	})
 }
 
-func registerBookHistory(api huma.API, service *library.Service) {
+func registerBookHistory(api huma.API, service *library.OrganizationService) {
 	huma.Register(api, huma.Operation{OperationID: "list-book-revisions", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/books/{id}/revisions", Summary: "List book revisions", Tags: []string{"Books"}, Errors: []int{404}}, func(ctx context.Context, input *listBookRevisionsInput) (*bookRevisionsOutput, error) {
 		values, err := service.ListBookRevisions(ctx, input.ID, library.RevisionListOptions{Limit: input.Limit, Offset: input.Offset})
 		if err != nil {

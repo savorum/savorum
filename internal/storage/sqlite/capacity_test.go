@@ -27,7 +27,7 @@ func TestFullDiskSavePreservesCurrentAndHistory(t *testing.T) {
 	}
 	defer store.Close()
 
-	service, _ := library.NewService(store, units.DefaultCatalog())
+	service, _ := library.NewRecipeService(store, units.DefaultCatalog())
 
 	entry, err := service.Create(ctx, testfixture.Document())
 	if err != nil {
@@ -85,7 +85,7 @@ func TestStorageUsageSeparatesSharedCurrentHistoricalAndOrphanOriginals(t *testi
 	}
 	defer store.Close()
 
-	service, _ := library.NewService(store, units.DefaultCatalog())
+	service, _ := library.NewRecipeService(store, units.DefaultCatalog())
 
 	for i, letter := range []string{"a", "b", "c"} {
 		digest := strings.Repeat(letter, 64)

@@ -22,7 +22,7 @@ func TestSearchRankingOrganizationAndRebuild(t *testing.T) {
 	}
 	defer store.Close()
 
-	service, err := library.NewService(store, units.DefaultCatalog())
+	service, err := library.NewRecipeService(store, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -140,7 +140,7 @@ func TestSearchBookLifecycleAndStablePages(t *testing.T) {
 	}
 	defer store.Close()
 
-	service, _ := library.NewService(store, units.DefaultCatalog())
+	service, _ := library.NewServices(store, units.DefaultCatalog())
 
 	var members []library.BookEntry
 
@@ -221,7 +221,7 @@ func TestSearchNegationTimeLanguageMadeAndCJK(t *testing.T) {
 	}
 	defer store.Close()
 
-	service, err := library.NewService(store, units.DefaultCatalog())
+	service, err := library.NewRecipeService(store, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}

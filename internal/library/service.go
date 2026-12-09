@@ -31,34 +31,64 @@ type (
 	Clock func() time.Time
 )
 
-// Service validates recipe mutations and coordinates their persistence and history.
-type Service struct {
-	repository Persistence
+// RecipeService validates recipe mutations and coordinates their persistence and history.
+type RecipeService struct {
+	repository Repository
 	units      recipe.UnitCatalog
 	validate   Validator
 	newID      IDGenerator
 	now        Clock
 }
 
+// Services groups the library services at their composition root.
+type Services struct {
+	Catalog
+	Reconciliation *ReconciliationService
+}
+
+// Catalog combines recipe and organization access for cross-aggregate operations.
+type Catalog struct {
+	*RecipeService
+	*OrganizationService
+}
+
 // Option customizes a library service at construction time.
-type Option func(*Service)
+type Option func(*RecipeService)
 
 // WithIDGenerator supplies the generator used for new local identities.
 func WithIDGenerator(generator IDGenerator) Option {
-	return func(service *Service) {
+	return func(service *RecipeService) {
 		service.newID = generator
 	}
 }
 
 // WithClock supplies the clock used for library-change timestamps.
 func WithClock(clock Clock) Option {
-	return func(service *Service) {
+	return func(service *RecipeService) {
 		service.now = clock
 	}
 }
 
-// NewService constructs a validated library service over persistence and a unit catalog.
-func NewService(repository Persistence, units recipe.UnitCatalog, options ...Option) (*Service, error) {
+// NewServices wires the library services to their shared storage and clock.
+func NewServices(repository Persistence, units recipe.UnitCatalog, options ...Option) (*Services, error) {
+	recipes, err := NewRecipeService(repository, units, options...)
+	if err != nil {
+		return nil, err
+	}
+
+	organization := &OrganizationService{
+		organization: repository, books: repository, taxonomy: repository,
+		views: repository, cookings: repository, now: recipes.now,
+	}
+
+	return &Services{
+		RecipeService: recipes, OrganizationService: organization,
+		Reconciliation: &ReconciliationService{recipes: recipes, repository: repository, organization: organization},
+	}, nil
+}
+
+// NewRecipeService constructs the recipe lifecycle and search service.
+func NewRecipeService(repository Repository, units recipe.UnitCatalog, options ...Option) (*RecipeService, error) {
 	if repository == nil {
 		return nil, errors.New("library repository is required")
 	}
@@ -67,7 +97,7 @@ func NewService(repository Persistence, units recipe.UnitCatalog, options ...Opt
 		return nil, errors.New("unit catalog is required")
 	}
 
-	service := &Service{
+	service := &RecipeService{
 		repository: repository,
 		units:      units,
 		validate:   recipe.ValidateForWrite,
@@ -90,7 +120,7 @@ func NewService(repository Persistence, units recipe.UnitCatalog, options ...Opt
 }
 
 // Create validates a recipe and stores its first revision under a new local identity.
-func (s *Service) Create(ctx context.Context, document recipe.Document) (Entry, error) {
+func (s *RecipeService) Create(ctx context.Context, document recipe.Document) (Entry, error) {
 	document.Title = strings.TrimSpace(document.Title)
 
 	document = recipe.ReconcileTimings(document)
@@ -120,7 +150,7 @@ func (s *Service) Create(ctx context.Context, document recipe.Document) (Entry, 
 }
 
 // Get returns an active library entry and its current recipe.
-func (s *Service) Get(ctx context.Context, id EntryID) (Entry, error) {
+func (s *RecipeService) Get(ctx context.Context, id EntryID) (Entry, error) {
 	if strings.TrimSpace(string(id)) == "" {
 		return Entry{}, ErrNotFound
 	}
@@ -134,7 +164,7 @@ func (s *Service) Get(ctx context.Context, id EntryID) (Entry, error) {
 }
 
 // FindActiveByDocumentID returns the active entry carrying a portable recipe document.
-func (s *Service) FindActiveByDocumentID(ctx context.Context, documentID recipe.RecipeID) (EntryID, error) {
+func (s *RecipeService) FindActiveByDocumentID(ctx context.Context, documentID recipe.RecipeID) (EntryID, error) {
 	id, _, state, err := s.repository.FindByDocumentID(ctx, documentID)
 	if err != nil {
 		return "", err
@@ -148,7 +178,7 @@ func (s *Service) FindActiveByDocumentID(ctx context.Context, documentID recipe.
 }
 
 // List returns a bounded page of matching summaries.
-func (s *Service) List(ctx context.Context, options ListOptions) ([]Summary, error) {
+func (s *RecipeService) List(ctx context.Context, options ListOptions) ([]Summary, error) {
 	options, err := normalizeListOptions(options)
 	if err != nil {
 		return nil, err
@@ -164,7 +194,7 @@ func (s *Service) List(ctx context.Context, options ListOptions) ([]Summary, err
 
 // ListPage returns a bounded page of matching summaries together with the
 // exact total match count.
-func (s *Service) ListPage(ctx context.Context, options ListOptions) ([]Summary, int, error) {
+func (s *RecipeService) ListPage(ctx context.Context, options ListOptions) ([]Summary, int, error) {
 	options, err := normalizeListOptions(options)
 	if err != nil {
 		return nil, 0, err
@@ -180,7 +210,7 @@ func (s *Service) ListPage(ctx context.Context, options ListOptions) ([]Summary,
 
 // ListReferences names every recipe in one lifecycle state for pickers that
 // do not need summaries.
-func (s *Service) ListReferences(ctx context.Context, state State) ([]RecipeReference, error) {
+func (s *RecipeService) ListReferences(ctx context.Context, state State) ([]RecipeReference, error) {
 	if state == "" {
 		state = StateActive
 	}
@@ -258,7 +288,7 @@ func normalizeListSort(value ListSort) (ListSort, error) {
 }
 
 // Count returns the number of entries matching a search and lifecycle state.
-func (s *Service) Count(ctx context.Context, options ListOptions) (int, error) {
+func (s *RecipeService) Count(ctx context.Context, options ListOptions) (int, error) {
 	normalized, err := normalizeSearchQuery(options.Query)
 	if err != nil {
 		return 0, err
@@ -288,7 +318,7 @@ func (s *Service) Count(ctx context.Context, options ListOptions) (int, error) {
 }
 
 // Update validates a replacement recipe and advances the expected entry revision.
-func (s *Service) Update(ctx context.Context, id EntryID, expectedRevision uint64, document recipe.Document) (Entry, error) {
+func (s *RecipeService) Update(ctx context.Context, id EntryID, expectedRevision uint64, document recipe.Document) (Entry, error) {
 	if strings.TrimSpace(string(id)) == "" {
 		return Entry{}, ErrNotFound
 	}
@@ -342,7 +372,7 @@ func (s *Service) Update(ctx context.Context, id EntryID, expectedRevision uint6
 // ReanalyzeMicrowave runs the same timing reconciliation used by create,
 // edit, and import against a revision the caller has seen. A no-op returns the
 // current entry without creating history.
-func (s *Service) ReanalyzeMicrowave(ctx context.Context, id EntryID, expectedRevision uint64) (Entry, error) {
+func (s *RecipeService) ReanalyzeMicrowave(ctx context.Context, id EntryID, expectedRevision uint64) (Entry, error) {
 	entry, err := s.getForTransition(ctx, id, StateActive, expectedRevision)
 	if err != nil {
 		return Entry{}, err
@@ -362,7 +392,7 @@ func (s *Service) ReanalyzeMicrowave(ctx context.Context, id EntryID, expectedRe
 }
 
 // Trash moves an active entry to recoverable trash at its expected revision.
-func (s *Service) Trash(ctx context.Context, id EntryID, expectedRevision uint64) (Entry, error) {
+func (s *RecipeService) Trash(ctx context.Context, id EntryID, expectedRevision uint64) (Entry, error) {
 	entry, err := s.getForTransition(ctx, id, StateActive, expectedRevision)
 	if err != nil {
 		return Entry{}, fmt.Errorf("get library entry for trash: %w", err)
@@ -379,7 +409,7 @@ func (s *Service) Trash(ctx context.Context, id EntryID, expectedRevision uint64
 }
 
 // GetTrashed returns an entry retained in trash.
-func (s *Service) GetTrashed(ctx context.Context, id EntryID) (Entry, error) {
+func (s *RecipeService) GetTrashed(ctx context.Context, id EntryID) (Entry, error) {
 	if strings.TrimSpace(string(id)) == "" {
 		return Entry{}, ErrNotFound
 	}
@@ -393,7 +423,7 @@ func (s *Service) GetTrashed(ctx context.Context, id EntryID) (Entry, error) {
 }
 
 // Restore validates a trashed recipe and returns it to the active library.
-func (s *Service) Restore(ctx context.Context, id EntryID, expectedRevision uint64) (Entry, error) {
+func (s *RecipeService) Restore(ctx context.Context, id EntryID, expectedRevision uint64) (Entry, error) {
 	entry, err := s.getForTransition(ctx, id, StateTrash, expectedRevision)
 	if err != nil {
 		return Entry{}, fmt.Errorf("get library entry for restore: %w", err)
@@ -416,7 +446,7 @@ func (s *Service) Restore(ctx context.Context, id EntryID, expectedRevision uint
 	})
 }
 
-func (s *Service) getForTransition(ctx context.Context, id EntryID, expectedState State, expectedRevision uint64) (Entry, error) {
+func (s *RecipeService) getForTransition(ctx context.Context, id EntryID, expectedState State, expectedRevision uint64) (Entry, error) {
 	entry, err := s.repository.Get(ctx, id, expectedState)
 	if err == nil {
 		return entry, nil
@@ -448,7 +478,7 @@ func (s *Service) getForTransition(ctx context.Context, id EntryID, expectedStat
 }
 
 // RestoreRevision validates a historical snapshot and makes it a new active revision.
-func (s *Service) RestoreRevision(ctx context.Context, id EntryID, sourceRevision, expectedRevision uint64) (Entry, error) {
+func (s *RecipeService) RestoreRevision(ctx context.Context, id EntryID, sourceRevision, expectedRevision uint64) (Entry, error) {
 	revision, err := s.GetRevision(ctx, id, sourceRevision)
 	if err != nil {
 		return Entry{}, err
@@ -496,7 +526,7 @@ func (s *Service) RestoreRevision(ctx context.Context, id EntryID, sourceRevisio
 }
 
 // GetRevision returns one immutable recipe snapshot by revision number.
-func (s *Service) GetRevision(ctx context.Context, id EntryID, number uint64) (Revision, error) {
+func (s *RecipeService) GetRevision(ctx context.Context, id EntryID, number uint64) (Revision, error) {
 	if strings.TrimSpace(string(id)) == "" || number == 0 {
 		return Revision{}, ErrNotFound
 	}
@@ -510,7 +540,7 @@ func (s *Service) GetRevision(ctx context.Context, id EntryID, number uint64) (R
 }
 
 // ListRevisions returns a bounded page of an entry's history summaries.
-func (s *Service) ListRevisions(ctx context.Context, id EntryID, options RevisionListOptions) ([]RevisionSummary, error) {
+func (s *RecipeService) ListRevisions(ctx context.Context, id EntryID, options RevisionListOptions) ([]RevisionSummary, error) {
 	if strings.TrimSpace(string(id)) == "" {
 		return nil, ErrNotFound
 	}
@@ -538,7 +568,7 @@ func (s *Service) ListRevisions(ctx context.Context, id EntryID, options Revisio
 }
 
 // Purge permanently removes an entry after checking its expected revision.
-func (s *Service) Purge(ctx context.Context, id EntryID, expectedRevision uint64) error {
+func (s *RecipeService) Purge(ctx context.Context, id EntryID, expectedRevision uint64) error {
 	if strings.TrimSpace(string(id)) == "" {
 		return ErrNotFound
 	}
@@ -557,7 +587,7 @@ func (s *Service) Purge(ctx context.Context, id EntryID, expectedRevision uint64
 // EmptyTrash permanently removes reviewed trash in one operation. Recipes and
 // books are named the same way, with the exact revision each was reviewed at,
 // and the whole batch fails if any of them no longer matches.
-func (s *Service) EmptyTrash(ctx context.Context, recipes []PurgeTarget, books []BookPurgeTarget) error {
+func (s *RecipeService) EmptyTrash(ctx context.Context, recipes []PurgeTarget, books []BookPurgeTarget) error {
 	if len(recipes) == 0 && len(books) == 0 {
 		return fmt.Errorf("%w: at least one trash entry is required", ErrInvalidOrganization)
 	}
@@ -603,7 +633,7 @@ func (s *Service) EmptyTrash(ctx context.Context, recipes []PurgeTarget, books [
 	return nil
 }
 
-func (s *Service) revise(ctx context.Context, command RevisionCommand) (Entry, error) {
+func (s *RecipeService) revise(ctx context.Context, command RevisionCommand) (Entry, error) {
 	if strings.TrimSpace(string(command.ID)) == "" {
 		return Entry{}, ErrNotFound
 	}

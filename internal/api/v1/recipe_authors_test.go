@@ -17,7 +17,7 @@ func TestRecipeAuthorDiscoveryAndStrictFilteringAPI(t *testing.T) {
 	t.Parallel()
 	handler, store, _ := testAPI(t)
 
-	service, err := library.NewService(store, units.DefaultCatalog())
+	service, err := library.NewRecipeService(store, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}

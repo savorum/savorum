@@ -25,7 +25,7 @@ import (
 	"github.com/savorum/savorum/internal/webhook"
 )
 
-func integrationFixture(t *testing.T) (*Store, context.Context, *library.Service) {
+func integrationFixture(t *testing.T) (*Store, context.Context, *library.Services) {
 	t.Helper()
 	s := openStore(access.SystemContext(t.Context()), t)
 
@@ -36,7 +36,7 @@ func integrationFixture(t *testing.T) (*Store, context.Context, *library.Service
 
 	ctx := access.WithLibrary(identity.WithPrincipal(access.SystemContext(t.Context()), owner), "default")
 
-	recipes, err := library.NewService(s, units.DefaultCatalog())
+	recipes, err := library.NewServices(s, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}

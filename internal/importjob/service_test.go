@@ -45,7 +45,7 @@ func newStore(t *testing.T) *sqlitetest.Stores {
 // production would hand a job and a committed recipe is really in a library.
 type harness struct {
 	store     *sqlitetest.Stores
-	recipes   *library.Service
+	recipes   *library.Services
 	exchanger *exchange.Service
 }
 
@@ -53,7 +53,7 @@ func newHarness(t *testing.T) harness {
 	t.Helper()
 	store := newStore(t)
 
-	recipes, err := library.NewService(store, units.DefaultCatalog())
+	recipes, err := library.NewServices(store, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,7 +68,7 @@ func newHarness(t *testing.T) harness {
 		t.Fatal(err)
 	}
 
-	return harness{store: store, recipes: recipes, exchanger: exchange.NewService(recipes, blobs)}
+	return harness{store: store, recipes: recipes, exchanger: exchange.NewService(recipes.Reconciliation, blobs)}
 }
 
 func (h harness) libraryCount(t *testing.T) int {

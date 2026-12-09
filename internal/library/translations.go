@@ -251,7 +251,7 @@ func inverseRelation(relation recipe.TranslationRelation) recipe.TranslationRela
 }
 
 // Translations reports the other renditions of an active recipe.
-func (s *Service) Translations(ctx context.Context, id EntryID) (TranslationSet, error) {
+func (s *ReconciliationService) Translations(ctx context.Context, id EntryID) (TranslationSet, error) {
 	entry, err := s.Get(ctx, id)
 	if err != nil {
 		return TranslationSet{}, err
@@ -290,7 +290,7 @@ func (s *Service) Translations(ctx context.Context, id EntryID) (TranslationSet,
 // LinkTranslation records that two library recipes are renditions of each
 // other. relation says how the counterpart relates to the recipe named by id.
 // Both documents declare the relationship; neither's content changes.
-func (s *Service) LinkTranslation(ctx context.Context, id, counterpart EntryID, relation recipe.TranslationRelation) ([]Entry, error) {
+func (s *ReconciliationService) LinkTranslation(ctx context.Context, id, counterpart EntryID, relation recipe.TranslationRelation) ([]Entry, error) {
 	if id == counterpart {
 		return nil, ErrTranslationSelf
 	}
@@ -324,7 +324,7 @@ func (s *Service) LinkTranslation(ctx context.Context, id, counterpart EntryID, 
 			continue
 		}
 
-		if err := s.validate(document, s.units); err != nil {
+		if err := s.recipes.validate(document, s.recipes.units); err != nil {
 			return nil, err
 		}
 
@@ -340,7 +340,7 @@ func (s *Service) LinkTranslation(ctx context.Context, id, counterpart EntryID, 
 
 // UnlinkTranslation removes the declarations two recipes make about each
 // other. Renditions related only through a third recipe are not linked.
-func (s *Service) UnlinkTranslation(ctx context.Context, id, counterpart EntryID) ([]Entry, error) {
+func (s *ReconciliationService) UnlinkTranslation(ctx context.Context, id, counterpart EntryID) ([]Entry, error) {
 	entry, err := s.Get(ctx, id)
 	if err != nil {
 		return nil, err
@@ -393,13 +393,13 @@ type TranslationDraft struct {
 
 // DraftTranslation returns an unsaved document that starts a translation of an
 // active recipe. Nothing is stored until CreateTranslation.
-func (s *Service) DraftTranslation(ctx context.Context, id EntryID, request TranslationDraft) (recipe.Document, error) {
+func (s *ReconciliationService) DraftTranslation(ctx context.Context, id EntryID, request TranslationDraft) (recipe.Document, error) {
 	source, err := s.Get(ctx, id)
 	if err != nil {
 		return recipe.Document{}, err
 	}
 
-	documentID, err := s.newID()
+	documentID, err := s.recipes.newID()
 	if err != nil {
 		return recipe.Document{}, fmt.Errorf("generate recipe document ID: %w", err)
 	}
@@ -444,7 +444,7 @@ func (s *Service) DraftTranslation(ctx context.Context, id EntryID, request Tran
 // CreateTranslation stores a new recipe written as a translation of an active
 // recipe and links the two. A relationship the new document already declares
 // with the source is kept; otherwise the source is recorded as its original.
-func (s *Service) CreateTranslation(ctx context.Context, id EntryID, document recipe.Document) (Entry, error) {
+func (s *ReconciliationService) CreateTranslation(ctx context.Context, id EntryID, document recipe.Document) (Entry, error) {
 	source, err := s.Get(ctx, id)
 	if err != nil {
 		return Entry{}, err
@@ -468,7 +468,7 @@ func (s *Service) CreateTranslation(ctx context.Context, id EntryID, document re
 
 	document = withDeclaration(document, declaration(source, relation))
 
-	created, err := s.Create(ctx, document)
+	created, err := s.recipes.Create(ctx, document)
 	if err != nil {
 		return Entry{}, err
 	}
@@ -480,14 +480,14 @@ func (s *Service) CreateTranslation(ctx context.Context, id EntryID, document re
 	return created, nil
 }
 
-func (s *Service) declareReverse(ctx context.Context, id EntryID, created Entry, relation recipe.TranslationRelation) error {
+func (s *ReconciliationService) declareReverse(ctx context.Context, id EntryID, created Entry, relation recipe.TranslationRelation) error {
 	source, err := s.Get(ctx, id)
 	if err != nil {
 		return err
 	}
 
 	updated := withDeclaration(source.Recipe, declaration(created, relation))
-	if err := s.validate(updated, s.units); err != nil {
+	if err := s.recipes.validate(updated, s.recipes.units); err != nil {
 		return err
 	}
 
@@ -552,12 +552,12 @@ func equalTranslations(left, right []recipe.Translation) bool {
 	return slices.Equal(left, right)
 }
 
-func (s *Service) reviseMany(ctx context.Context, commands []RevisionCommand) ([]Entry, error) {
+func (s *ReconciliationService) reviseMany(ctx context.Context, commands []RevisionCommand) ([]Entry, error) {
 	if len(commands) == 0 {
 		return []Entry{}, nil
 	}
 
-	timestamp := s.now().UTC()
+	timestamp := s.recipes.now().UTC()
 	for index := range commands {
 		commands[index].Timestamp = timestamp
 	}

@@ -26,7 +26,7 @@ type AuthorCandidates struct {
 }
 
 // FindRecipeAuthors validates a bounded author-name discovery request.
-func (s *Service) FindRecipeAuthors(ctx context.Context, query string, limit int) (AuthorCandidates, error) {
+func (s *RecipeService) FindRecipeAuthors(ctx context.Context, query string, limit int) (AuthorCandidates, error) {
 	query = strings.TrimSpace(query)
 	if query == "" || len([]rune(query)) > MaximumSearchLength {
 		return AuthorCandidates{}, fmt.Errorf("author query requires 1 to %d characters: %w", MaximumSearchLength, ErrInvalidSearch)

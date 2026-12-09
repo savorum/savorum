@@ -48,7 +48,7 @@ func TestDurableBudgetRetainedHistoryAtomicAndReplacement(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	svc, _ := library.NewService(s, units.DefaultCatalog())
+	svc, _ := library.NewServices(s, units.DefaultCatalog())
 
 	entry, err := svc.Create(access.SystemContext(t.Context()), testfixture.Document())
 	if err != nil {
@@ -67,7 +67,7 @@ func TestDurableBudgetRetainedHistoryAtomicAndReplacement(t *testing.T) {
 	}
 	defer s.Close()
 
-	svc, _ = library.NewService(s, units.DefaultCatalog())
+	svc, _ = library.NewServices(s, units.DefaultCatalog())
 	for i := range 2 {
 		s.db.SetConnMaxLifetime(time.Nanosecond)
 

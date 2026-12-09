@@ -157,7 +157,7 @@ func run() (runErr error) {
 
 	defer func() { runErr = errors.Join(runErr, application.Shutdown(context.Background())) }()
 
-	service, err := library.NewService(sqlite.NewLibraryStore(store), units.DefaultCatalog())
+	service, err := library.NewServices(sqlite.NewLibraryStore(store), units.DefaultCatalog())
 	if err != nil {
 		return fmt.Errorf("create scale fixture library service: %w", err)
 	}
@@ -451,7 +451,7 @@ func verifyTaxonomyResponse(body []byte, path string, count int, labelCounts map
 	return nil
 }
 
-func benchmarkReads(ctx context.Context, application *app.Application, service *library.Service, count, samples int, browseOnly bool, measure measureFunc) (library.Entry, error) {
+func benchmarkReads(ctx context.Context, application *app.Application, service *library.Services, count, samples int, browseOnly bool, measure measureFunc) (library.Entry, error) {
 	labelCounts := fixtureLabelCounts(count)
 	request := func(path string) error { return requestScaleEndpoint(ctx, application, count, path, labelCounts) }
 
@@ -521,7 +521,7 @@ func verifyRestore(ctx context.Context, backup, directory string, before capacit
 	return restored.IntegrityCheck(ctx)
 }
 
-func benchmarkWrites(ctx context.Context, store *sqlite.DB, service *library.Service, entry library.Entry, count, samples int, measure measureFunc) error {
+func benchmarkWrites(ctx context.Context, store *sqlite.DB, service *library.Services, entry library.Entry, count, samples int, measure measureFunc) error {
 	if err := measure("save", samples, func() error {
 		entry.Recipe.Description += " A tested adjustment."
 
@@ -541,7 +541,7 @@ func benchmarkWrites(ctx context.Context, store *sqlite.DB, service *library.Ser
 				docs = append(docs, scalefixture.Document(count+i))
 			}
 
-			if _, err := service.ImportRecipes(ctx, docs, library.DuplicateReject); err != nil {
+			if _, err := service.Reconciliation.ImportRecipes(ctx, docs, library.DuplicateReject); err != nil {
 				return err
 			}
 		}

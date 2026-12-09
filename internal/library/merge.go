@@ -46,7 +46,7 @@ type MergeMutation struct {
 }
 
 // CompareRecipes proposes a merged document and identifies conflicting values without writing.
-func (s *Service) CompareRecipes(ctx context.Context, leftID, rightID EntryID) (RecipeMergePreview, error) {
+func (s *ReconciliationService) CompareRecipes(ctx context.Context, leftID, rightID EntryID) (RecipeMergePreview, error) {
 	if leftID == rightID {
 		return RecipeMergePreview{}, fmt.Errorf("%w: two distinct recipes are required", ErrInvalidOrganization)
 	}
@@ -71,7 +71,7 @@ func (s *Service) CompareRecipes(ctx context.Context, leftID, rightID EntryID) (
 }
 
 // MergeRecipes validates a reviewed merge and commits it to the surviving entry.
-func (s *Service) MergeRecipes(ctx context.Context, request RecipeMergeRequest) (Entry, error) {
+func (s *ReconciliationService) MergeRecipes(ctx context.Context, request RecipeMergeRequest) (Entry, error) {
 	if request.Survivor == "" || request.Duplicate == "" || request.Survivor == request.Duplicate {
 		return Entry{}, fmt.Errorf("%w: two distinct recipes are required", ErrInvalidOrganization)
 	}
@@ -123,11 +123,11 @@ func (s *Service) MergeRecipes(ctx context.Context, request RecipeMergeRequest) 
 		return Entry{}, fmt.Errorf("%w: merge conflict %s requires an explicit left or right choice", ErrConflict, conflict.Path)
 	}
 
-	if err := s.validate(request.Recipe, s.units); err != nil {
+	if err := s.recipes.validate(request.Recipe, s.recipes.units); err != nil {
 		return Entry{}, err
 	}
 
-	return s.repository.MergeEntries(ctx, MergeMutation{Recipe: request.Recipe, Survivor: request.Survivor, Duplicate: request.Duplicate, ExpectedSurvivorRevision: request.ExpectedSurvivorRevision, ExpectedDuplicateRevision: request.ExpectedDuplicateRevision, Timestamp: s.now().UTC()})
+	return s.repository.MergeEntries(ctx, MergeMutation{Recipe: request.Recipe, Survivor: request.Survivor, Duplicate: request.Duplicate, ExpectedSurvivorRevision: request.ExpectedSurvivorRevision, ExpectedDuplicateRevision: request.ExpectedDuplicateRevision, Timestamp: s.recipes.now().UTC()})
 }
 
 func twoWayMerge(left, right recipe.Document) (recipe.Document, []MergeConflict) {

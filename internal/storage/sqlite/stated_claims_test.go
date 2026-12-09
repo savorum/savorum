@@ -22,7 +22,7 @@ func TestStatedClaimFiltersMatchOnlyUnconditionalClaims(t *testing.T) {
 	}
 	defer store.Close()
 
-	service, err := library.NewService(store, units.DefaultCatalog())
+	service, err := library.NewRecipeService(store, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}

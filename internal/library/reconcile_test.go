@@ -53,12 +53,12 @@ func TestCheckSourceUpdatesRejectsOpaqueJSONThatGenericDecodeCannotRepresent(t *
 	remote.Extensions = map[string]any{"x-example.invalid": json.RawMessage(`1e1000`)}
 	repository := &refreshBaselineRepository{memoryRepository: &memoryRepository{created: Entry{ID: "soup-entry", Recipe: local, Revision: 2}}, baseline: local}
 
-	service, err := NewService(repository, units.DefaultCatalog())
+	service, err := NewServices(repository, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err := service.CheckSourceUpdates(context.Background(), "soup-entry", remote, 2); err == nil {
+	if _, err := service.Reconciliation.CheckSourceUpdates(context.Background(), "soup-entry", remote, 2); err == nil {
 		t.Fatal("refresh comparison accepted JSON that cannot decode into generic fields")
 	}
 
@@ -84,12 +84,12 @@ func TestSourceRefreshPreservesExactExtensionIntegers(t *testing.T) {
 
 	repository := &refreshBaselineRepository{memoryRepository: &memoryRepository{created: Entry{ID: "soup-entry", Recipe: local, Revision: 2}}, baseline: base}
 
-	service, err := NewService(repository, units.DefaultCatalog())
+	service, err := NewServices(repository, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	preview, err := service.CheckSourceUpdates(context.Background(), "soup-entry", remote, 2)
+	preview, err := service.Reconciliation.CheckSourceUpdates(context.Background(), "soup-entry", remote, 2)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +106,7 @@ func TestSourceRefreshPreservesExactExtensionIntegers(t *testing.T) {
 		t.Fatalf("preview merged sequence = %s, want %s", got, updated)
 	}
 
-	entry, err := service.ApplySourceRefresh(context.Background(), preview, nil)
+	entry, err := service.Reconciliation.ApplySourceRefresh(context.Background(), preview, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -173,7 +173,7 @@ func TestApplySourceRefreshValidatesEveryComparedPreviewDocument(t *testing.T) {
 			local := refreshDocument()
 			repository := &memoryRepository{created: Entry{ID: "soup-entry", Recipe: local, Revision: 2}}
 
-			service, err := NewService(repository, units.DefaultCatalog())
+			service, err := NewServices(repository, units.DefaultCatalog())
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -191,7 +191,7 @@ func TestApplySourceRefreshValidatesEveryComparedPreviewDocument(t *testing.T) {
 				preview.Merged.Extensions = invalid
 			}
 
-			if _, err := service.ApplySourceRefresh(context.Background(), preview, nil); err == nil {
+			if _, err := service.Reconciliation.ApplySourceRefresh(context.Background(), preview, nil); err == nil {
 				t.Fatalf("refresh apply accepted invalid %s recipe", field)
 			}
 
@@ -250,17 +250,17 @@ func TestThreeWayRefreshReportsConflictingStableReorders(t *testing.T) {
 	remote.IngredientSections[0].Ingredients[1].Name = "source salt"
 	repository := &refreshBaselineRepository{memoryRepository: &memoryRepository{created: Entry{ID: "soup-entry", Recipe: local, Revision: 2}}, baseline: base}
 
-	service, err := NewService(repository, units.DefaultCatalog())
+	service, err := NewServices(repository, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	preview, err := service.CheckSourceUpdates(t.Context(), "soup-entry", remote, 2)
+	preview, err := service.Reconciliation.CheckSourceUpdates(t.Context(), "soup-entry", remote, 2)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	entry, err := service.ApplySourceRefresh(t.Context(), preview, []RefreshResolution{
+	entry, err := service.Reconciliation.ApplySourceRefresh(t.Context(), preview, []RefreshResolution{
 		{Path: "ingredient_sections[main].ingredients", Choice: RefreshUseRemote},
 		{Path: "ingredient_sections[main].ingredients[salt].name", Choice: RefreshUseLocal},
 	})
@@ -444,12 +444,12 @@ func TestSourceRefreshResolvesIngredientIDContainingDot(t *testing.T) {
 
 			repository := &refreshBaselineRepository{memoryRepository: &memoryRepository{created: Entry{ID: "soup-entry", Recipe: local, Revision: 2}}, baseline: base}
 
-			service, err := NewService(repository, units.DefaultCatalog())
+			service, err := NewServices(repository, units.DefaultCatalog())
 			if err != nil {
 				t.Fatal(err)
 			}
 
-			preview, err := service.CheckSourceUpdates(context.Background(), "soup-entry", remote, 2)
+			preview, err := service.Reconciliation.CheckSourceUpdates(context.Background(), "soup-entry", remote, 2)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -458,7 +458,7 @@ func TestSourceRefreshResolvesIngredientIDContainingDot(t *testing.T) {
 				t.Fatalf("conflicts=%#v", preview.Conflicts)
 			}
 
-			entry, err := service.ApplySourceRefresh(context.Background(), preview, []RefreshResolution{{Path: path, Choice: tc.choice}})
+			entry, err := service.Reconciliation.ApplySourceRefresh(context.Background(), preview, []RefreshResolution{{Path: path, Choice: tc.choice}})
 			if err != nil {
 				t.Fatal(err)
 			}
