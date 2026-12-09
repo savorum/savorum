@@ -96,8 +96,17 @@ func TestBookRevisionTracksMemberRecipeLifecycle(t *testing.T) {
 		t.Fatalf("trashed member was not retained and marked: %s", trashedBook.Body.String())
 	}
 
-	if stale := requestWithIfMatch(t, handler, http.MethodPut, bookPath, bookBody, `"1"`); stale.Code != http.StatusPreconditionFailed {
+	stale := requestWithIfMatch(t, handler, http.MethodPut, bookPath, bookBody, `"1"`)
+	if stale.Code != http.StatusPreconditionFailed {
 		t.Fatalf("stale book replacement status=%d body=%s", stale.Code, stale.Body.String())
+	}
+
+	var conflict Problem
+	if err := json.Unmarshal(stale.Body.Bytes(), &conflict); err != nil {
+		t.Fatal(err)
+	}
+	if conflict.Code != "book-revision-conflict" || conflict.Params["expected_revision"] != float64(1) || conflict.Params["current_revision"] != float64(book.Revision) {
+		t.Fatalf("stale book revision details: %s", stale.Body.String())
 	}
 
 	if newBook := request(t, handler, http.MethodPost, "/api/v1/books", bookBody); newBook.Code != http.StatusConflict || !strings.Contains(newBook.Body.String(), "organization-state-conflict") {

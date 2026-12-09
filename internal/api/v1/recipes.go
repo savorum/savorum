@@ -445,7 +445,7 @@ func mapTrashError(err error) error {
 		return problem(http.StatusConflict, "book-state-conflict", fmt.Sprintf("%q is not in the trash", book.Name()))
 	case errors.Is(err, library.ErrPreconditionFailed):
 		if precondition, ok := errors.AsType[*library.PreconditionError](err); ok {
-			return problem(http.StatusPreconditionFailed, "book-revision-conflict", fmt.Sprintf("%q changed since it was loaded. Expected revision %d, current revision is %d", book.Name(), precondition.Expected, precondition.Current))
+			return revisionProblem("book-revision-conflict", fmt.Sprintf("%q changed since it was loaded. Expected revision %d, current revision is %d", book.Name(), precondition.Expected, precondition.Current), precondition.Expected, precondition.Current)
 		}
 
 		return problem(http.StatusPreconditionFailed, "book-revision-conflict", fmt.Sprintf("%q changed since it was loaded", book.Name()))

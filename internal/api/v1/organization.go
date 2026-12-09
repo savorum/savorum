@@ -120,7 +120,7 @@ func mapOrganizationError(err error, entity string) error {
 		return problem(409, strings.ReplaceAll(entity, " ", "-")+"-conflict", "The "+entity+" conflicts with retained library data")
 	case errors.Is(err, library.ErrPreconditionFailed):
 		if p, ok := errors.AsType[*library.PreconditionError](err); ok {
-			return problem(412, strings.ReplaceAll(entity, " ", "-")+"-revision-conflict", fmt.Sprintf("The %s changed since it was loaded. Expected revision %d, current revision is %d", entity, p.Expected, p.Current))
+			return revisionProblem(strings.ReplaceAll(entity, " ", "-")+"-revision-conflict", fmt.Sprintf("The %s changed since it was loaded. Expected revision %d, current revision is %d", entity, p.Expected, p.Current), p.Expected, p.Current)
 		}
 
 		return problem(412, "revision-conflict", "The resource changed since it was loaded")
