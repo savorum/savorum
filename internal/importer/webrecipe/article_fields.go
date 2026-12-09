@@ -7,7 +7,7 @@ import (
 	"golang.org/x/net/html"
 )
 
-func (d *document) pairedRecipe(c *semanticCandidate) *Recipe {
+func (d heuristicExtractor) pairedRecipe(warnings *[]Warning, c *semanticCandidate) *Recipe {
 	root := c.root
 
 	title := d.heading
@@ -46,7 +46,7 @@ func (d *document) pairedRecipe(c *semanticCandidate) *Recipe {
 	if len(method) == 0 && len(groups) > 0 {
 		method = d.recipeParagraphs(root, title)
 		if len(method) == 0 && c.implicitMethod && !c.uncertain && c.amounts >= 3 && c.procedures >= 2 && c.procedures == countSteps(c.sections) {
-			return d.semanticReading(c)
+			return d.semanticReading(warnings, c)
 		}
 	}
 
@@ -54,13 +54,13 @@ func (d *document) pairedRecipe(c *semanticCandidate) *Recipe {
 		method = c.sections
 	}
 
-	if result := d.readFields(title, groups, method); result != nil {
+	if result := d.readFields(warnings, title, groups, method); result != nil {
 		return result
 	}
 
 	if !c.uncertain && c.listSteps && c.procedures >= 2 && c.procedures == countSteps(method) &&
 		fields["ingredients"] != nil && fields["instructions"] != nil && countIngredients(groups) >= 2 {
-		return d.semanticReading(&semanticCandidate{title: title, groups: groups, sections: method})
+		return d.semanticReading(warnings, &semanticCandidate{title: title, groups: groups, sections: method})
 	}
 
 	return nil
@@ -78,7 +78,7 @@ func (c *semanticCandidate) mixedMethod() bool {
 	return false
 }
 
-func (d *document) competingHeading(root *html.Node, title string) bool {
+func (d heuristicExtractor) competingHeading(root *html.Node, title string) bool {
 	for _, h := range d.tags(root, "h1") {
 		if d.visibleRecipeField(h, root) && !sameTitle(title, d.text(h)) {
 			return true
@@ -88,7 +88,7 @@ func (d *document) competingHeading(root *html.Node, title string) bool {
 	return false
 }
 
-func (d *document) labelledRecipe() *Recipe {
+func (d heuristicExtractor) labelledRecipe(warnings *[]Warning) *Recipe {
 	if d.root == nil {
 		return nil
 	}
@@ -97,11 +97,11 @@ func (d *document) labelledRecipe() *Recipe {
 
 	method := fields["instructions"]
 	if method == nil {
-		if multi := d.multiPartLabelledRecipe(); multi != nil {
+		if multi := d.multiPartLabelledRecipe(warnings); multi != nil {
 			return multi
 		}
 
-		return d.tabbedRecipe()
+		return d.tabbedRecipe(warnings)
 	}
 
 	var groups []IngredientGroup
@@ -133,7 +133,7 @@ func (d *document) labelledRecipe() *Recipe {
 		}
 	}
 
-	r := d.readFields(title, groups, d.visibleMethod(method, nil))
+	r := d.readFields(warnings, title, groups, d.visibleMethod(method, nil))
 	if r != nil {
 		r.scopedFields = true
 	}
@@ -141,7 +141,7 @@ func (d *document) labelledRecipe() *Recipe {
 	return r
 }
 
-func (d *document) tabbedRecipe() *Recipe {
+func (d heuristicExtractor) tabbedRecipe(warnings *[]Warning) *Recipe {
 	title := d.heading
 
 	root := d.recipeFieldRoot(&Recipe{Name: title})
@@ -192,7 +192,7 @@ func (d *document) tabbedRecipe() *Recipe {
 		return nil
 	}
 
-	r := d.readFields(title, ingredientGroups(lists), d.panelMethod(method))
+	r := d.readFields(warnings, title, ingredientGroups(lists), d.panelMethod(method))
 	if r != nil {
 		r.scopedFields = true
 	}
@@ -200,7 +200,7 @@ func (d *document) tabbedRecipe() *Recipe {
 	return r
 }
 
-func (d *document) ingredientTabPanel(root *html.Node) *html.Node {
+func (d heuristicExtractor) ingredientTabPanel(root *html.Node) *html.Node {
 	var tab *html.Node
 
 	for node := range d.descendants(root) {
@@ -239,7 +239,7 @@ func (d *document) ingredientTabPanel(root *html.Node) *html.Node {
 	return panel
 }
 
-func (d *document) readFields(title string, groups []IngredientGroup, sections []InstructionSection) *Recipe {
+func (d heuristicExtractor) readFields(warnings *[]Warning, title string, groups []IngredientGroup, sections []InstructionSection) *Recipe {
 	candidate := semanticCandidate{title: title, locale: d.language, groups: groups, sections: sections, ingredientMarkers: 1, instructionMarkers: 1}
 	for _, group := range groups {
 		for _, item := range group.Ingredients {
@@ -265,13 +265,13 @@ func (d *document) readFields(title string, groups []IngredientGroup, sections [
 		return nil
 	}
 
-	return d.semanticReading(&candidate)
+	return d.semanticReading(warnings, &candidate)
 }
 
 // splitArticleRecipe pairs an <article> holding only the recipe method with
 // an explicitly headed, measured ingredient list in a direct sibling <aside>
 // on a single-recipe page.
-func (d *document) splitArticleRecipe(c *semanticCandidate) *Recipe {
+func (d heuristicExtractor) splitArticleRecipe(warnings *[]Warning, c *semanticCandidate) *Recipe {
 	if c.root == nil || d.root == nil || d.heading == "" || d.competingHeading(d.root, d.heading) {
 		return nil
 	}
@@ -291,12 +291,12 @@ func (d *document) splitArticleRecipe(c *semanticCandidate) *Recipe {
 		return nil
 	}
 
-	return d.readFields(title, groups, inside.method)
+	return d.readFields(warnings, title, groups, inside.method)
 }
 
 // siblingAsideIngredients reads an explicitly headed, measured ingredient list
 // from a direct sibling <aside> when an <article> holds only the recipe method.
-func (d *document) siblingAsideIngredients(article *html.Node, title string) []IngredientGroup {
+func (d heuristicExtractor) siblingAsideIngredients(article *html.Node, title string) []IngredientGroup {
 	if article == nil || article.Parent == nil {
 		return nil
 	}
@@ -313,7 +313,7 @@ func (d *document) siblingAsideIngredients(article *html.Node, title string) []I
 // multiPartLabelledRecipe handles single-recipe pages that interleave multiple
 // sibling ingredients and instructions blocks (such as dish, sauce, and topping)
 // under one <main> or <article>.
-func (d *document) multiPartLabelledRecipe() *Recipe {
+func (d heuristicExtractor) multiPartLabelledRecipe(warnings *[]Warning) *Recipe {
 	if d.root == nil || d.heading == "" || d.competingHeading(d.root, d.heading) {
 		return nil
 	}
@@ -353,7 +353,7 @@ func (d *document) multiPartLabelledRecipe() *Recipe {
 		return nil
 	}
 
-	r := d.readFields(d.heading, groups, sections)
+	r := d.readFields(warnings, d.heading, groups, sections)
 	if r != nil {
 		r.scopedFields = true
 	}
@@ -361,7 +361,7 @@ func (d *document) multiPartLabelledRecipe() *Recipe {
 	return r
 }
 
-func (d *document) soleLandmark() *html.Node {
+func (d heuristicExtractor) soleLandmark() *html.Node {
 	for _, tag := range []string{"main", "article"} {
 		var scope *html.Node
 
@@ -399,7 +399,7 @@ func elementFieldClass(node *html.Node) string {
 // headinglessRecipe recognizes a single-recipe page whose title heading is
 // followed directly by a measured ingredient list and procedural paragraphs,
 // without separate "Ingredients" or "Method" headings.
-func (d *document) headinglessRecipe() *Recipe {
+func (d heuristicExtractor) headinglessRecipe(warnings *[]Warning) *Recipe {
 	if d.root == nil {
 		return nil
 	}
@@ -445,7 +445,7 @@ func (d *document) headinglessRecipe() *Recipe {
 			continue
 		}
 
-		if r := d.readFields(label, []IngredientGroup{group}, instructionSections([]listGroup{{rows: rows}})); r != nil {
+		if r := d.readFields(warnings, label, []IngredientGroup{group}, instructionSections([]listGroup{{rows: rows}})); r != nil {
 			r.scopedFields = true
 			matched = r
 		}
@@ -470,7 +470,7 @@ func hasCookingProcedure(rows []string) bool {
 	return false
 }
 
-func (d *document) pageRecipeTitle() string {
+func (d heuristicExtractor) pageRecipeTitle() string {
 	for _, key := range []string{"og:title", "twitter:title"} {
 		if value := d.semanticMetaValue(key); value != "" {
 			return value
@@ -502,7 +502,7 @@ func matchesPageRecipeTitle(pageTitle, heading string) bool {
 	return false
 }
 
-func nextNonEmptyElement(node *html.Node, d *document) *html.Node {
+func nextNonEmptyElement(node *html.Node, d heuristicExtractor) *html.Node {
 	for n := nextElement(node); n != nil; n = nextElement(n) {
 		if n.Data == "hr" || n.Data == "p" && d.text(n) == "" {
 			continue

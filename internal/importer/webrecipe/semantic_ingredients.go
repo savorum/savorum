@@ -46,7 +46,7 @@ func semanticEmphasized(block semanticBlock) bool {
 	return false
 }
 
-func (c *semanticCandidate) readIngredients(d *document, list *html.Node, title string) error {
+func (c *semanticCandidate) readIngredients(d heuristicExtractor, list *html.Node, title string) error {
 	group := IngredientGroup{Title: title}
 
 	for row := range childElements(list, "li", "ul", "ol") {
@@ -99,7 +99,7 @@ func (c *semanticCandidate) addIngredient(group *IngredientGroup, text string) {
 	}
 }
 
-func (c *semanticCandidate) readNestedOrNote(d *document, group *IngredientGroup, text, title string, nested []*html.Node) error {
+func (c *semanticCandidate) readNestedOrNote(d heuristicExtractor, group *IngredientGroup, text, title string, nested []*html.Node) error {
 	if c.statesAmount(text) {
 		if notes, ok, err := d.nestedIngredientNotes(nested); err != nil {
 			return err
@@ -122,7 +122,7 @@ func (c *semanticCandidate) readNestedOrNote(d *document, group *IngredientGroup
 	return c.readNestedIngredients(d, nested, nestedTitle)
 }
 
-func (d *document) semanticNestedLists(root *html.Node) ([]*html.Node, error) {
+func (d heuristicExtractor) semanticNestedLists(root *html.Node) ([]*html.Node, error) {
 	var (
 		lists []*html.Node
 		walk  func(*html.Node) error
@@ -156,7 +156,7 @@ func (d *document) semanticNestedLists(root *html.Node) ([]*html.Node, error) {
 	return lists, err
 }
 
-func (c *semanticCandidate) readNestedIngredients(d *document, lists []*html.Node, title string) error {
+func (c *semanticCandidate) readNestedIngredients(d heuristicExtractor, lists []*html.Node, title string) error {
 	if title == "" || semanticAmount.MatchString(title) {
 		c.uncertain = true
 	}
@@ -172,7 +172,7 @@ func (c *semanticCandidate) readNestedIngredients(d *document, lists []*html.Nod
 
 // nestedIngredientNotes returns short annotation items inside a single nested
 // list attached to a measured ingredient row (such as a prep note or swap).
-func (d *document) nestedIngredientNotes(lists []*html.Node) ([]string, bool, error) {
+func (d heuristicExtractor) nestedIngredientNotes(lists []*html.Node) ([]string, bool, error) {
 	if len(lists) != 1 {
 		return nil, false, nil
 	}
@@ -206,7 +206,7 @@ func (d *document) nestedIngredientNotes(lists []*html.Node) ([]string, bool, er
 // Allow columns for an ingredient name, amount, and unit or note.
 const maximumIngredientColumns = 3
 
-func (c *semanticCandidate) readTableIngredients(d *document, table *html.Node, title string) bool {
+func (c *semanticCandidate) readTableIngredients(d heuristicExtractor, table *html.Node, title string) bool {
 	group := IngredientGroup{Title: title}
 	read := false
 
@@ -242,7 +242,7 @@ func (c *semanticCandidate) readTableIngredients(d *document, table *html.Node, 
 	return read
 }
 
-func (d *document) ingredientTableRows(table *html.Node) [][]string {
+func (d heuristicExtractor) ingredientTableRows(table *html.Node) [][]string {
 	var rows [][]string
 
 	text := func(node *html.Node) string {
@@ -354,7 +354,7 @@ func semanticStatesAmount(line string) bool {
 	return semanticAmount.MatchString(line) || semanticTrailingAmount.MatchString(line)
 }
 
-func (d *document) boundedIngredients(c *semanticCandidate, groups []IngredientGroup, region *html.Node) []IngredientGroup {
+func (d heuristicExtractor) boundedIngredients(c *semanticCandidate, groups []IngredientGroup, region *html.Node) []IngredientGroup {
 	if len(groups) > 0 {
 		return groups
 	}
@@ -381,7 +381,7 @@ func (d *document) boundedIngredients(c *semanticCandidate, groups []IngredientG
 // measuredIngredientLists collects measured <ul> groups sharing one container
 // inside root when an article has an explicit method section but no heading
 // above its ingredients.
-func (d *document) measuredIngredientLists(root *html.Node) []IngredientGroup {
+func (d heuristicExtractor) measuredIngredientLists(root *html.Node) []IngredientGroup {
 	var (
 		groups []IngredientGroup
 		parent *html.Node
@@ -413,7 +413,7 @@ func (d *document) measuredIngredientLists(root *html.Node) []IngredientGroup {
 	return groups
 }
 
-func (d *document) nearbyIngredientLists(method *html.Node) []IngredientGroup {
+func (d heuristicExtractor) nearbyIngredientLists(method *html.Node) []IngredientGroup {
 	owner := nearestArticle(method)
 	if owner == method {
 		owner = nearestArticle(method.Parent)
@@ -451,7 +451,7 @@ func (d *document) nearbyIngredientLists(method *html.Node) []IngredientGroup {
 	return nil
 }
 
-func (d *document) nearbyMeasuredGroups(root, parent, owner *html.Node) []IngredientGroup {
+func (d heuristicExtractor) nearbyMeasuredGroups(root, parent, owner *html.Node) []IngredientGroup {
 	var groups []IngredientGroup
 
 	for _, list := range d.tags(root, "ul") {

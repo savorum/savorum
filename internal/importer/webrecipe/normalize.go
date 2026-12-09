@@ -23,9 +23,9 @@ import (
 // tolerating the shapes real pages emit: a single object for an array, a
 // number for a string, a step with no text, nested sections, and references
 // standing in for nodes.
-func (d *document) normalize(chosen candidate) (*Recipe, error) {
+func (d structuredExtractor) normalize(warnings *[]Warning, chosen candidate) (*Recipe, error) {
 	node := chosen.node
-	result := d.recipeMetadata(node)
+	result := d.recipeMetadata(warnings, node)
 
 	var err error
 
@@ -49,13 +49,13 @@ func (d *document) normalize(chosen candidate) (*Recipe, error) {
 	return result, nil
 }
 
-func (d *document) recipeMetadata(node jsonvalue.Object) *Recipe {
+func (d structuredExtractor) recipeMetadata(warnings *[]Warning, node jsonvalue.Object) *Recipe {
 	structuredID := firstString(node["@id"])
 	result := &Recipe{
 		Name:        collapseSpace(firstString(node["name"])),
 		Description: collapseSpace(firstString(node["description"])),
-		Language:    d.recipeLanguage(node),
-		Warnings:    append([]Warning(nil), d.warnings...),
+		Language:    d.recipeLanguage(warnings, node),
+		Warnings:    append([]Warning(nil), (*warnings)...),
 	}
 	// A URL-shaped @id is a provenance candidate, not an application-scoped
 	// identifier. Non-URL identifiers remain useful to deterministic import
@@ -70,14 +70,14 @@ func (d *document) recipeMetadata(node jsonvalue.Object) *Recipe {
 		provenanceCandidates = append(provenanceCandidates, structuredID)
 	}
 
-	provenanceCandidates = append(provenanceCandidates, d.canonicalURL(), d.page.URL)
+	provenanceCandidates = append(provenanceCandidates, d.canonicalURL(), d.pageURL)
 	for _, candidate := range provenanceCandidates {
-		if result.URL = safeProvenanceURL(candidate, d.page.URL); result.URL != "" {
+		if result.URL = safeProvenanceURL(candidate, d.pageURL); result.URL != "" {
 			break
 		}
 	}
 
-	result.Authors = d.normalizeAuthors(node["author"])
+	result.Authors = normalizeAuthors(d.DOMIndex, node["author"])
 	// Schema.org models all three as lists; publishers often write one
 	// delimited string.
 	result.Keywords = splitDelimitedList(flatStrings(node["keywords"]))
@@ -97,7 +97,7 @@ func (d *document) recipeMetadata(node jsonvalue.Object) *Recipe {
 		Total: firstString(node["totalTime"]),
 	}
 
-	result.Images = normalizeImages(d.resolveAll(node["image"]), d.page.URL)
+	result.Images = normalizeImages(d.resolveAll(node["image"]), d.pageURL)
 	for _, note := range flatStrings(node["recipeNotes"]) {
 		if note = collapseSpace(note); note != "" {
 			result.Notes = append(result.Notes, note)
@@ -107,7 +107,7 @@ func (d *document) recipeMetadata(node jsonvalue.Object) *Recipe {
 	return result
 }
 
-func (d *document) recipeLanguage(node jsonvalue.Object) string {
+func (d structuredExtractor) recipeLanguage(warnings *[]Warning, node jsonvalue.Object) string {
 	invalid := map[string]bool{}
 	valid := func(value string) bool {
 		if value == "" {
@@ -120,7 +120,7 @@ func (d *document) recipeLanguage(node jsonvalue.Object) string {
 			}
 
 			invalid[value] = true
-			d.warnings = append(d.warnings, Warning{
+			*warnings = append(*warnings, Warning{
 				Code:    "invalid-language-tag",
 				Message: fmt.Sprintf("The page states an invalid language tag %q; review the recipe language.", value),
 			})
@@ -216,7 +216,7 @@ func validAuthorName(name string) bool {
 	return true
 }
 
-func (d *document) normalizeAuthors(value *jsonvalue.Value) []Author {
+func normalizeAuthors(d *DOMIndex, value *jsonvalue.Value) []Author {
 	var (
 		result []Author
 		visit  func(*jsonvalue.Value)
@@ -260,9 +260,9 @@ func (d *document) normalizeAuthors(value *jsonvalue.Value) []Author {
 				author.Kind = "organization"
 			}
 
-			author.URL = safeProvenanceURL(firstString(resolved["url"]), d.page.URL)
+			author.URL = safeProvenanceURL(firstString(resolved["url"]), d.pageURL)
 			if author.URL == "" {
-				author.URL = safeProvenanceURL(firstString(resolved["@id"]), d.page.URL)
+				author.URL = safeProvenanceURL(firstString(resolved["@id"]), d.pageURL)
 			}
 
 			result = append(result, author)
@@ -317,7 +317,7 @@ func safeProvenanceURL(value, base string) string {
 
 // resolveAll follows bare @id references inside a value so that an author or a
 // tool written once and referenced here still yields its content.
-func (d *document) resolveAll(value *jsonvalue.Value) *jsonvalue.Value {
+func (d *DOMIndex) resolveAll(value *jsonvalue.Value) *jsonvalue.Value {
 	switch {
 	case value.IsArray():
 		typed := value.Elements
@@ -439,7 +439,7 @@ func looksLikeIngredientHeading(text string) bool {
 	return ingredientHeading.MatchString(text)
 }
 
-func (d *document) appendIngredientLines(lines []Ingredient, source, locale string) []Ingredient {
+func (d structuredExtractor) appendIngredientLines(lines []Ingredient, source, locale string) []Ingredient {
 	start := len(lines)
 
 	for line := range strings.SplitSeq(d.recipeProse(source), "\n") {
@@ -465,7 +465,7 @@ func (d *document) appendIngredientLines(lines []Ingredient, source, locale stri
 // normalizeIngredients reads recipeIngredient as Text, PropertyValue, ItemList,
 // arrays, or single objects. A structured interpretation is recorded only when
 // the page itself supplied one.
-func (d *document) normalizeIngredients(value *jsonvalue.Value, into *Recipe) ([]IngredientGroup, error) {
+func (d structuredExtractor) normalizeIngredients(value *jsonvalue.Value, into *Recipe) ([]IngredientGroup, error) {
 	var (
 		flat  []Ingredient
 		visit func(*jsonvalue.Value, int) error
@@ -587,7 +587,7 @@ func followedByContent(list []Ingredient, index int) bool {
 	return false
 }
 
-func (d *document) visitRecipeMember(depth int) error {
+func (d structuredExtractor) visitRecipeMember(depth int) error {
 	if depth > maximumJSONNesting {
 		return controlledExtractionError(errExtractionLimited)
 	}
@@ -615,7 +615,7 @@ func (section *InstructionSection) appendStep(step Step) {
 	last.Steps = append(last.Steps, step)
 }
 
-func (d *document) readInstructions(section *InstructionSection, value *jsonvalue.Value, into *Recipe, depth int) error {
+func (d structuredExtractor) readInstructions(section *InstructionSection, value *jsonvalue.Value, into *Recipe, depth int) error {
 	if err := d.visitRecipeMember(depth); err != nil {
 		return err
 	}
@@ -641,7 +641,7 @@ func (d *document) readInstructions(section *InstructionSection, value *jsonvalu
 	return nil
 }
 
-func (d *document) readInstructionObject(section *InstructionSection, node jsonvalue.Object, into *Recipe, depth int) error {
+func (d structuredExtractor) readInstructionObject(section *InstructionSection, node jsonvalue.Object, into *Recipe, depth int) error {
 	if literal, ok := node["@value"].AsString(); ok {
 		return d.readInstructions(section, jsonvalue.FromString(literal), into, depth+1)
 	}
@@ -679,7 +679,7 @@ func (d *document) readInstructionObject(section *InstructionSection, node jsonv
 
 // normalizeStep reads one HowToStep, whose content may be in HowToDirection and
 // HowToTip children instead of text, or missing entirely.
-func (d *document) normalizeStep(node jsonvalue.Object, into *Recipe) (Step, bool) {
+func (d structuredExtractor) normalizeStep(node jsonvalue.Object, into *Recipe) (Step, bool) {
 	step := Step{
 		Name: collapseSpace(firstString(node["name"])),
 		Text: collapseSpace(d.recipeProse(strings.Join(rawStrings(node["text"]), ", "))),
@@ -725,7 +725,7 @@ func (d *document) normalizeStep(node jsonvalue.Object, into *Recipe) (Step, boo
 
 	step.Supply = trimmedList(flatStrings(d.resolveAll(node["supply"])))
 	step.Tools = trimmedList(flatStrings(d.resolveAll(node["tool"])))
-	step.Images = normalizeImages(d.resolveAll(node["image"]), d.page.URL)
+	step.Images = normalizeImages(d.resolveAll(node["image"]), d.pageURL)
 
 	if step.Text != "" && numberingOnly.MatchString(step.Name) {
 		step.Name = ""
@@ -742,7 +742,7 @@ func (d *document) normalizeStep(node jsonvalue.Object, into *Recipe) (Step, boo
 	return step, true
 }
 
-func (d *document) recipeProse(text string) string {
+func (d structuredExtractor) recipeProse(text string) string {
 	if d.budget.spend(len(text)) != nil {
 		return ""
 	}
@@ -760,7 +760,7 @@ func (d *document) recipeProse(text string) string {
 	return d.proseLines(text, decoded)
 }
 
-func (d *document) proseLines(text string, decoded bool) string {
+func (d structuredExtractor) proseLines(text string, decoded bool) string {
 	tokens := html.NewTokenizer(strings.NewReader(text))
 	tokens.SetMaxBuf(maximumHTMLTokenBytes)
 

@@ -15,7 +15,7 @@ type pageFields struct {
 	method      []InstructionSection
 }
 
-func (d *document) headedFields(root *html.Node, title string, standalone bool) pageFields {
+func (d heuristicExtractor) headedFields(root *html.Node, title string, standalone bool) pageFields {
 	fields := map[string][]listGroup{}
 	priorities := map[string]int{}
 
@@ -105,7 +105,7 @@ func recipeTitleMethodHeading(label, title string) bool {
 	return len(words) >= 2 && len(words) <= 6 && recipetext.InstructionStart(words[len(words)-1])
 }
 
-func (d *document) fieldRows(node *html.Node, kind string, standalone bool) []listGroup {
+func (d heuristicExtractor) fieldRows(node *html.Node, kind string, standalone bool) []listGroup {
 	if standalone {
 		if groups := d.immediateLists(node, kind); len(groups) > 0 {
 			return groups
@@ -142,7 +142,7 @@ func fieldHeading(label, title string, level int, standalone bool) (string, bool
 	return kind, qualified
 }
 
-func (d *document) immediateLists(heading *html.Node, kind string) []listGroup {
+func (d heuristicExtractor) immediateLists(heading *html.Node, kind string) []listGroup {
 	var groups []listGroup
 
 	pendingTitle := ""
@@ -203,7 +203,7 @@ func (d *document) immediateLists(heading *html.Node, kind string) []listGroup {
 	return groups
 }
 
-func (d *document) ingredientSubgroupHeading(n *html.Node, kind string, existing int) string {
+func (d heuristicExtractor) ingredientSubgroupHeading(n *html.Node, kind string, existing int) string {
 	if kind != "ingredients" || existing == 0 {
 		return ""
 	}
@@ -221,7 +221,7 @@ func (d *document) ingredientSubgroupHeading(n *html.Node, kind string, existing
 	return label
 }
 
-func (d *document) siblingList(node *html.Node, kind string) (*html.Node, string) {
+func (d heuristicExtractor) siblingList(node *html.Node, kind string) (*html.Node, string) {
 	list := singleContent(node)
 	if kind == "ingredients" && (list.Data == "strong" || list.Data == "b") {
 		if next := nextElement(node); next != nil && next.Data == "ul" {
@@ -232,7 +232,7 @@ func (d *document) siblingList(node *html.Node, kind string) (*html.Node, string
 	return list, ""
 }
 
-func (d *document) controlsOnlyBlock(n *html.Node) bool {
+func (d heuristicExtractor) controlsOnlyBlock(n *html.Node) bool {
 	return (len(d.tags(n, "select")) > 0 || len(d.tags(n, "button")) > 0) && len(d.tags(n, "ul"))+len(d.tags(n, "ol")) == 0
 }
 
@@ -269,7 +269,7 @@ func consecutiveParagraphs(first *html.Node) iter.Seq[*html.Node] {
 	}
 }
 
-func (d *document) directListRows(list *html.Node, kind string) []string {
+func (d heuristicExtractor) directListRows(list *html.Node, kind string) []string {
 	var rows []string
 
 	for row := range childElements(list, list.Data, "li") {
@@ -297,7 +297,7 @@ func (d *document) directListRows(list *html.Node, kind string) []string {
 	return rows
 }
 
-func (d *document) paragraphLines(first *html.Node, kind string) []string {
+func (d heuristicExtractor) paragraphLines(first *html.Node, kind string) []string {
 	var rows []string
 
 	for p := range consecutiveParagraphs(first) {
@@ -328,7 +328,7 @@ func (d *document) paragraphLines(first *html.Node, kind string) []string {
 	return rows
 }
 
-func (d *document) numberedParagraphs(root *html.Node) []InstructionSection {
+func (d heuristicExtractor) numberedParagraphs(root *html.Node) []InstructionSection {
 	var (
 		sections []InstructionSection
 		parent   *html.Node
@@ -366,7 +366,7 @@ func (d *document) numberedParagraphs(root *html.Node) []InstructionSection {
 	return sections
 }
 
-func (d *document) paragraphRows(after *html.Node) []string {
+func (d heuristicExtractor) paragraphRows(after *html.Node) []string {
 	var rows []string
 
 	for n := nextElement(after); n != nil; n = nextElement(n) {
@@ -389,7 +389,7 @@ func (d *document) paragraphRows(after *html.Node) []string {
 	return rows
 }
 
-func (d *document) headingRows(heading *html.Node, kind string) []listGroup {
+func (d heuristicExtractor) headingRows(heading *html.Node, kind string) []listGroup {
 	var groups []listGroup
 
 	group := listGroup{}
@@ -452,7 +452,7 @@ func (d *document) headingRows(heading *html.Node, kind string) []listGroup {
 	return appendList(groups, group)
 }
 
-func (d *document) multilineHeadingRows(node *html.Node, kind string) []string {
+func (d heuristicExtractor) multilineHeadingRows(node *html.Node, kind string) []string {
 	if kind != "ingredients" || len(d.tags(node, "br")) == 0 || !d.canRead(node) {
 		return nil
 	}
@@ -473,7 +473,7 @@ func (d *document) multilineHeadingRows(node *html.Node, kind string) []string {
 	return rows
 }
 
-func (d *document) headingContainer(heading *html.Node) *html.Node {
+func (d heuristicExtractor) headingContainer(heading *html.Node) *html.Node {
 	for heading.Parent != nil && heading.Parent.Data == "div" && !semanticEntryRegion(heading.Parent) {
 		if next := nextElement(heading); next != nil && !d.controlsOnly(next) {
 			break
@@ -485,7 +485,7 @@ func (d *document) headingContainer(heading *html.Node) *html.Node {
 	return heading
 }
 
-func (d *document) ingredientParagraphTitle(node *html.Node, kind string) string {
+func (d heuristicExtractor) ingredientParagraphTitle(node *html.Node, kind string) string {
 	if kind != "ingredients" || node.Data != "p" {
 		return ""
 	}
@@ -507,7 +507,7 @@ func ingredientProse(node *html.Node, line string) bool {
 	return semanticLong(line) && (node.Data != "li" || !semanticStatesAmount(line))
 }
 
-func (d *document) endsParagraphMethod(node *html.Node, line, first string) bool {
+func (d heuristicExtractor) endsParagraphMethod(node *html.Node, line, first string) bool {
 	if line == "" {
 		return false
 	}
@@ -519,7 +519,7 @@ func (d *document) endsParagraphMethod(node *html.Node, line, first string) bool
 	return len(d.tags(node, "a")) > 0 && semanticEmphasized(semanticBlock{node: node, text: line})
 }
 
-func (d *document) paragraphHeading(node *html.Node) bool {
+func (d heuristicExtractor) paragraphHeading(node *html.Node) bool {
 	if node.Data != "p" {
 		return false
 	}
@@ -540,7 +540,7 @@ func followingElement(node, boundary *html.Node) *html.Node {
 	return nil
 }
 
-func (d *document) fieldRow(n *html.Node, kind string) (string, bool) {
+func (d heuristicExtractor) fieldRow(n *html.Node, kind string) (string, bool) {
 	var line string
 
 	switch {
@@ -563,7 +563,7 @@ func (d *document) fieldRow(n *html.Node, kind string) (string, bool) {
 	return line, true
 }
 
-func (d *document) directlyContainsProse(n *html.Node) bool {
+func (d heuristicExtractor) directlyContainsProse(n *html.Node) bool {
 	for c := n.FirstChild; c != nil; c = c.NextSibling {
 		if c.Type == html.ElementNode && !semanticInlineNode(c) {
 			return false
@@ -578,7 +578,7 @@ func (d *document) directlyContainsProse(n *html.Node) bool {
 	return semanticProcedure(text)
 }
 
-func (d *document) controlsOnly(n *html.Node) bool {
+func (d heuristicExtractor) controlsOnly(n *html.Node) bool {
 	return n != nil && nextElement(n) == nil && len(d.tags(n, "button")) > 0 && len(d.tags(n, "li")) == 0 && len(d.tags(n, "p")) == 0
 }
 

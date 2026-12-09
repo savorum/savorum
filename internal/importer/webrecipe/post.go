@@ -34,6 +34,8 @@ type Post struct {
 	Profile        string
 }
 
+type socialExtractor struct{ *DOMIndex }
+
 // ExtractPostContext reads public captions with the same parser budgets as
 // structured recipes. Links are returned as untrusted input for Fetch.
 func ExtractPostContext(ctx context.Context, page *Page) (*Post, error) {
@@ -48,16 +50,20 @@ func ExtractPostContext(ctx context.Context, page *Page) (*Post, error) {
 		return extractFeedPost(ctx, page)
 	}
 
-	parsed, err := parse(ctx, page)
+	parsed, err := parseDOM(ctx, page)
 	if err != nil {
 		return nil, err
 	}
 
-	post := &Post{Feed: alternateFeed(parsed)}
+	return socialExtractor{parsed}.post()
+}
+
+func (d socialExtractor) post() (*Post, error) {
+	post := &Post{Feed: d.alternateFeed()}
 
 	var canonical, kind, description string
 
-	for _, meta := range elementsByTag(parsed.root, "meta") {
+	for _, meta := range elementsByTag(d.root, "meta") {
 		key := strings.ToLower(attribute(meta, "property"))
 		if key == "" {
 			key = strings.ToLower(attribute(meta, "name"))
@@ -82,26 +88,26 @@ func ExtractPostContext(ctx context.Context, page *Page) (*Post, error) {
 		}
 	}
 
-	post.addLink(scriptRedirect(parsed.root, page.URL))
-	post.addLink(siblingArticleLink(page.URL))
+	post.addLink(scriptRedirect(d.root, d.pageURL))
+	post.addLink(siblingArticleLink(d.pageURL))
 
-	post.readSocialMetadata(page.URL, canonical, kind, description)
+	post.readSocialMetadata(d.pageURL, canonical, kind, description)
 
-	authors := microdataAuthors(parsed)
+	authors := d.microdataAuthors()
 	if len(authors) > 0 {
-		post.Profile = resolvedLink(page.URL, authors[0])
+		post.Profile = resolvedLink(d.pageURL, authors[0])
 	}
 
-	for _, block := range parsed.blocks {
-		walkObjects(block.value, func(object jsonvalue.Object, _ string, _ []string) { post.readObject(object, page.URL, authors) })
+	for _, block := range d.blocks {
+		walkObjects(block.value, func(object jsonvalue.Object, _ string, _ []string) { post.readObject(object, d.pageURL, authors) })
 	}
 
-	if err := post.readPageData(ctx, parsed, canonical); err != nil {
+	if err := d.readPageData(d.budget.ctx, post, canonical); err != nil {
 		return nil, err
 	}
 
 	if len(post.Images) == 0 {
-		post.Images = parsed.pageImages()
+		post.Images = d.pageImages()
 	}
 	// Open Graph descriptions are often shortened. Prefer the complete
 	// authored caption, including its links, when the page publishes it.
@@ -133,12 +139,12 @@ func ExtractPostContext(ctx context.Context, page *Page) (*Post, error) {
 		}
 	}
 
-	if err := parsed.check(); err != nil {
+	if err := d.check(); err != nil {
 		return nil, err
 	}
 
 	if post.Profile == "" {
-		post.Profile = accountPage(cmp.Or(post.URL, canonical, page.URL))
+		post.Profile = accountPage(cmp.Or(post.URL, canonical, d.pageURL))
 	}
 
 	if len(post.Texts) == 0 && len(post.Links) == 0 && len(post.Comments) == 0 && post.Feed == "" {
@@ -326,11 +332,15 @@ func validPostImage(value string) bool {
 }
 
 func postFromHTML(ctx context.Context, page *Page) (*Post, error) {
-	d, err := parse(ctx, page)
+	d, err := parseDOM(ctx, page)
 	if err != nil {
 		return nil, err
 	}
 
+	return socialExtractor{d}.fragment()
+}
+
+func (d socialExtractor) fragment() (*Post, error) {
 	if d.root == nil {
 		return nil, failuref(NoRecipeStructuredData, nil, "the post body could not be read")
 	}
@@ -345,13 +355,13 @@ func postFromHTML(ctx context.Context, page *Page) (*Post, error) {
 	post := &Post{AuthoredText: text}
 	post.addText(text)
 
-	base, err := url.Parse(page.URL)
+	base, err := url.Parse(d.pageURL)
 	if err != nil {
 		return nil, failuref(FetchRejected, nil, "that does not look like a web address")
 	}
 
 	for _, anchor := range elementsByTag(root, "a") {
-		post.addLink(resolvedLink(page.URL, attribute(anchor, "href")))
+		post.addLink(resolvedLink(d.pageURL, attribute(anchor, "href")))
 	}
 
 	for _, anchor := range elementsByTag(d.root, "a") {
@@ -479,7 +489,7 @@ func authorURLs(values ...*jsonvalue.Value) []string {
 	return urls
 }
 
-func microdataAuthors(d *document) []string {
+func (d socialExtractor) microdataAuthors() []string {
 	if d.root == nil {
 		return nil
 	}

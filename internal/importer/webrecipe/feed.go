@@ -25,10 +25,10 @@ type feedEntry struct {
 	} `xml:"http://www.w3.org/2005/Atom content"`
 }
 
-func alternateFeed(d *document) string {
+func (d socialExtractor) alternateFeed() string {
 	for _, link := range elementsByTag(d.root, "link") {
 		if attribute(link, "rel") == "alternate" && attribute(link, "type") == "application/atom+xml" {
-			return resolvedLink(d.page.URL, attribute(link, "href"))
+			return resolvedLink(d.pageURL, attribute(link, "href"))
 		}
 	}
 

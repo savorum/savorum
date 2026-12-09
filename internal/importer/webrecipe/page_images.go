@@ -11,7 +11,7 @@ import (
 // Page images are a fallback for a recipe without its own photograph. Keep
 // signed query strings for the normal image fetcher; discovery does not grant
 // permission to fetch private addresses or unvalidated image data.
-func (d *document) pageImages() []string {
+func (d *DOMIndex) pageImages() []string {
 	var images []string
 
 	for _, keys := range [][]string{{"og:image", "og:image:url", "og:image:secure_url"}, {"twitter:image", "twitter:image:src"}} {
@@ -25,7 +25,7 @@ func (d *document) pageImages() []string {
 				continue
 			}
 
-			address := pageImageURL(attribute(meta, "content"), d.page.URL)
+			address := pageImageURL(attribute(meta, "content"), d.pageURL)
 			if address == "" || slices.Contains(images, address) {
 				continue
 			}
@@ -44,10 +44,10 @@ func (d *document) pageImages() []string {
 	return images
 }
 
-func (d *document) recipePageImage(title string) []string {
+func (d heuristicExtractor) recipePageImage(title string) []string {
 	for _, link := range elementsByTag(d.root, "link") {
 		if strings.EqualFold(attribute(link, "rel"), "image_src") {
-			if image := pageImageURL(attribute(link, "href"), d.page.URL); image != "" {
+			if image := pageImageURL(attribute(link, "href"), d.pageURL); image != "" {
 				return []string{image}
 			}
 		}
@@ -59,7 +59,7 @@ func (d *document) recipePageImage(title string) []string {
 
 	for _, img := range elementsByTag(d.root, "img") {
 		if strings.EqualFold(attribute(img, "alt"), title) && visibleWithin(img, d.root) {
-			if image := pageImageURL(attribute(img, "src"), d.page.URL); image != "" {
+			if image := pageImageURL(attribute(img, "src"), d.pageURL); image != "" {
 				return []string{image}
 			}
 		}

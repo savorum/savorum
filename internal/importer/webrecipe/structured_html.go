@@ -9,7 +9,7 @@ import (
 	"golang.org/x/net/html"
 )
 
-func (d *document) structuredHTML(body []byte) (bool, error) {
+func (d *domBuilder) structuredHTML(body []byte) (bool, error) {
 	tokens := html.NewTokenizer(bytes.NewReader(body))
 	tokens.SetMaxBuf(maximumHTMLStartTagBytes)
 
@@ -33,7 +33,7 @@ func (d *document) structuredHTML(body []byte) (bool, error) {
 
 			d.index()
 
-			if len(d.candidates()) == 0 {
+			if len(structuredCandidates(d.blocks)) == 0 {
 				return false, nil
 			}
 

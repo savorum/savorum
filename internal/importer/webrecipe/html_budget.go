@@ -67,7 +67,7 @@ type subtreeSize struct {
 }
 
 // Record subtree costs once so repeated field scans charge before reading or allocating.
-func (d *document) indexDOM(node *html.Node, depth int) error {
+func (d *domBuilder) indexDOM(node *html.Node, depth int) error {
 	if d.subtrees == nil {
 		d.subtrees = make(map[*html.Node]subtreeSize)
 	}
@@ -100,12 +100,12 @@ func (d *document) indexDOM(node *html.Node, depth int) error {
 	return nil
 }
 
-func (d *document) canRead(root *html.Node) bool {
+func (d *DOMIndex) canRead(root *html.Node) bool {
 	size := d.subtrees[root]
 	return d.budget.spend(size.nodes+size.text) == nil
 }
 
-func (d *document) text(root *html.Node) string {
+func (d *DOMIndex) text(root *html.Node) string {
 	if !d.canRead(root) {
 		return ""
 	}
@@ -113,7 +113,7 @@ func (d *document) text(root *html.Node) string {
 	return textContent(root)
 }
 
-func (d *document) descendants(root *html.Node) iter.Seq[*html.Node] {
+func (d *DOMIndex) descendants(root *html.Node) iter.Seq[*html.Node] {
 	return func(yield func(*html.Node) bool) {
 		for n := range root.Descendants() {
 			if d.budget.spend(1) != nil || !yield(n) {
@@ -123,7 +123,7 @@ func (d *document) descendants(root *html.Node) iter.Seq[*html.Node] {
 	}
 }
 
-func (d *document) tags(root *html.Node, tag string) []*html.Node {
+func (d *DOMIndex) tags(root *html.Node, tag string) []*html.Node {
 	if d.budget.spend(d.subtrees[root].nodes) != nil {
 		return nil
 	}
@@ -131,7 +131,7 @@ func (d *document) tags(root *html.Node, tag string) []*html.Node {
 	return elementsByTag(root, tag)
 }
 
-func (d *document) classes(root *html.Node, class string) []*html.Node {
+func (d *DOMIndex) classes(root *html.Node, class string) []*html.Node {
 	if class == "" || d.budget.spend(d.subtrees[root].nodes) != nil {
 		return nil
 	}

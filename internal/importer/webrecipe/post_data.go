@@ -16,10 +16,10 @@ import (
 // Pages often publish their full caption in JSON used to render the page,
 // while metadata contains only a shortened teaser. Read literal data only;
 // scripts are never executed and media URLs are never requested.
-func (p *Post) readPageData(ctx context.Context, document *document, canonical string) error {
-	identifiers := postIdentifiers(document.page.URL)
+func (d socialExtractor) readPageData(ctx context.Context, p *Post, canonical string) error {
+	identifiers := postIdentifiers(d.pageURL)
 
-	story := newStoryReader(document.page.URL, canonical)
+	story := newStoryReader(d.pageURL, canonical)
 	if story != nil {
 		for _, id := range story.identifiers {
 			if !slices.Contains(identifiers, id) {
@@ -32,7 +32,7 @@ func (p *Post) readPageData(ctx context.Context, document *document, canonical s
 		return nil
 	}
 
-	if err := scanPageData(ctx, document, identifiers, func(object jsonvalue.Object) {
+	if err := d.scanPageData(ctx, identifiers, func(object jsonvalue.Object) {
 		p.readIdentifiedCaption(object, identifiers)
 
 		if story != nil {
@@ -46,21 +46,23 @@ func (p *Post) readPageData(ctx context.Context, document *document, canonical s
 		return nil
 	}
 
-	if err := scanPageData(ctx, document, []string{storyCommentType}, story.readComment); err != nil {
+	if err := d.scanPageData(ctx, []string{storyCommentType}, story.readComment); err != nil {
 		return err
 	}
 
-	story.apply(p, document.page.URL, canonical)
+	story.apply(p, d.pageURL, canonical)
 
 	return nil
 }
 
-func scanPageData(ctx context.Context, document *document, identifiers []string, visit func(jsonvalue.Object)) error {
-	for _, script := range elementsByTag(document.root, "script") {
-		body := strings.TrimSpace(scriptData(script))
-		if raw := document.scripts[script]; raw != nil {
-			body = strings.TrimSpace(string(raw))
+func (d socialExtractor) scanPageData(ctx context.Context, identifiers []string, visit func(jsonvalue.Object)) error {
+	for _, script := range elementsByTag(d.root, "script") {
+		body, retained := d.scripts[script]
+		if !retained {
+			body = scriptData(script)
 		}
+
+		body = strings.TrimSpace(body)
 
 		kind := strings.ToLower(strings.TrimSpace(strings.Split(attribute(script, "type"), ";")[0]))
 		if kind != "application/json" {
@@ -74,7 +76,7 @@ func scanPageData(ctx context.Context, document *document, identifiers []string,
 			body = body[prefix[1]-1:]
 		}
 
-		if err := visitIdentifiedJSONObjects(ctx, document.budget, body, identifiers, visit); err != nil {
+		if err := visitIdentifiedJSONObjects(ctx, d.budget, body, identifiers, visit); err != nil {
 			return controlledExtractionError(err)
 		}
 	}

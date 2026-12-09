@@ -3,9 +3,8 @@ package webrecipe
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
-
-	"github.com/savorum/savorum/internal/jsonvalue"
 )
 
 const maximumConcurrentExtractions = 2
@@ -32,7 +31,7 @@ func ExtractContext(ctx context.Context, page *Page) (*Recipe, error) {
 		return nil, ctx.Err()
 	}
 
-	parsed, err := parse(ctx, page)
+	parsed, err := parseDOM(ctx, page)
 	if err != nil {
 		return nil, err
 	}
@@ -41,82 +40,56 @@ func ExtractContext(ctx context.Context, page *Page) (*Recipe, error) {
 		return nil, err
 	}
 
-	return parsed.extract()
+	return extractRecipe(parsed)
 }
 
-func (d *document) extract() (*Recipe, error) {
-	var err error
+func extractRecipe(d *DOMIndex) (*Recipe, error) {
+	warnings := slices.Clone(d.parseWarnings)
 
-	found := d.candidates()
-	if err := d.check(); err != nil {
+	result, single, err := (structuredExtractor{d}).recipe(&warnings)
+	if err != nil {
 		return nil, err
 	}
 
-	usedMicrodata := false
+	heuristics := heuristicExtractor{d}
 
-	if len(found) == 0 {
-		var err error
+	var card recipeCard
 
-		found, usedMicrodata, err = d.markupRecipe()
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	var (
-		result *Recipe
-		card   recipeCard
-	)
-
-	if len(found) == 0 && d.root != nil {
-		card = d.findCard(d.heading)
-	}
-
-	switch {
-	case len(found) > 0:
-		chosen, _ := d.selectCandidate(found)
-
-		normalized, err := d.normalize(chosen)
-		if err != nil {
-			return nil, err
+	if result == nil {
+		if d.root != nil {
+			card = heuristics.findCard(d.heading)
 		}
 
-		result = normalized
-	case card.root != nil:
-		result = d.semanticMetadata(d.heading)
-		result.warn("recipe-card-only", "This page publishes no structured recipe data. Savorum read its recipe card instead.")
-	default:
-		result, err = d.semanticRecipe("")
-		if err != nil {
-			return nil, err
-		}
-
-		if result == nil {
-			if err := d.check(); err != nil {
+		if card.root != nil {
+			result = heuristics.semanticMetadata(&warnings, d.heading)
+			result.warn("recipe-card-only", "This page publishes no structured recipe data. Savorum read its recipe card instead.")
+		} else {
+			result, err = heuristics.semanticRecipe(&warnings, "")
+			if err != nil {
 				return nil, err
 			}
-
-			if d.allBroken() {
-				return nil, failuref(MalformedStructuredData, nil,
-					"this page's recipe data could not be read")
-			}
-
-			return nil, failuref(NoRecipeStructuredData, nil,
-				"this page does not publish a recipe Savorum can read")
 		}
 	}
 
-	if usedMicrodata {
-		result.warn("microdata-fallback", "This page describes its recipe in an older way that carries less detail, so some of it may be missing.")
+	if result == nil {
+		if err := d.check(); err != nil {
+			return nil, err
+		}
+
+		if d.allBroken() {
+			return nil, failuref(MalformedStructuredData, nil, "this page's recipe data could not be read")
+		}
+
+		return nil, failuref(NoRecipeStructuredData, nil, "this page does not publish a recipe Savorum can read")
 	}
 
 	if card.root == nil && d.root != nil {
-		card = d.findCard(result.Name)
+		card = heuristics.findCard(result.Name)
 	}
 
-	card.enrich(d, result)
+	card.enrich(heuristics, result)
 
-	if err := d.enrichFromPage(result, len(found) <= 1, card); err != nil {
+	if err := heuristics.enrichFromPage(&warnings, result, single, card); err != nil {
 		return nil, err
 	}
 
@@ -124,8 +97,8 @@ func (d *document) extract() (*Recipe, error) {
 		result.Images = d.pageImages()
 	}
 
-	if len(result.Images) == 0 && len(found) <= 1 {
-		result.Images = d.recipePageImage(result.Name)
+	if len(result.Images) == 0 && single {
+		result.Images = heuristics.recipePageImage(result.Name)
 	}
 
 	if err := d.check(); err != nil {
@@ -140,10 +113,10 @@ func (d *document) extract() (*Recipe, error) {
 	return result, nil
 }
 
-func (d *document) enrichFromPage(result *Recipe, single bool, card recipeCard) error {
+func (d heuristicExtractor) enrichFromPage(warnings *[]Warning, result *Recipe, single bool, card recipeCard) error {
 	needsArticle := !result.Usable()
 	if needsArticle {
-		if err := d.completeFromArticle(result); err != nil {
+		if err := d.completeFromArticle(warnings, result); err != nil {
 			return err
 		}
 	}
@@ -170,15 +143,15 @@ func (d *document) enrichFromPage(result *Recipe, single bool, card recipeCard) 
 		return nil
 	}
 
-	return d.completeFromArticle(result)
+	return d.completeFromArticle(warnings, result)
 }
 
-func (d *document) completeFromArticle(result *Recipe) error {
+func (d heuristicExtractor) completeFromArticle(warnings *[]Warning, result *Recipe) error {
 	if result.ReviewText != "" || result.ExtractionMethod == "semantic-html" || result.ingredientCount() > 1 && result.stepCount() > 0 && !result.methodRepeatsSummary() {
 		return nil
 	}
 
-	article, err := d.semanticRecipe(result.Name)
+	article, err := d.semanticRecipe(warnings, result.Name)
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 		return err
 	}
@@ -251,37 +224,6 @@ func (r *Recipe) withArticle(article *Recipe) {
 	if len(r.Images) == 0 {
 		r.Images, r.ImageProvenance = article.Images, article.ImageProvenance
 	}
-}
-
-func (d *document) markupRecipe() ([]candidate, bool, error) {
-	node, ok, err := d.microdataRecipe()
-
-	switch {
-	case err != nil:
-		return nil, false, err
-	case ok:
-		if recipeContent(node) == 0 {
-			if card, found := d.hRecipe(); found && sameTitle(firstString(card["name"]), firstString(node["name"])) {
-				for key, value := range card {
-					if countMembers(node[key]) == 0 {
-						node[key] = value
-					}
-				}
-			}
-		}
-
-		if firstString(node["description"]) == "" && sameTitle(firstString(node["name"]), d.heading) {
-			node["description"] = jsonvalue.FromString(d.semanticMetaValue("description", "og:description"))
-		}
-
-		return []candidate{{node: node}}, true, nil
-	}
-
-	if node, ok := d.hRecipe(); ok {
-		return []candidate{{node: node}}, false, nil
-	}
-
-	return nil, false, nil
 }
 
 func sameTitle(first, second string) bool {

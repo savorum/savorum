@@ -11,7 +11,7 @@ import (
 
 type fieldRegions map[string]*html.Node
 
-func (d *document) visibleRecipeField(node, root *html.Node) bool {
+func (d heuristicExtractor) visibleRecipeField(node, root *html.Node) bool {
 	for n := node; n != nil; n = n.Parent {
 		if n == root {
 			return true
@@ -25,7 +25,7 @@ func (d *document) visibleRecipeField(node, root *html.Node) bool {
 	return false
 }
 
-func (d *document) fieldRegions(root, scope *html.Node, standalone bool) fieldRegions {
+func (d heuristicExtractor) fieldRegions(root, scope *html.Node, standalone bool) fieldRegions {
 	fields := fieldRegions{}
 	texts := map[string]string{}
 
@@ -69,7 +69,7 @@ func (d *document) fieldRegions(root, scope *html.Node, standalone bool) fieldRe
 	return fields
 }
 
-func (d *document) recordField(fields fieldRegions, texts map[string]string, field string, node *html.Node) bool {
+func (d heuristicExtractor) recordField(fields fieldRegions, texts map[string]string, field string, node *html.Node) bool {
 	prior, seen := fields[field]
 	switch {
 	case !seen:
@@ -131,7 +131,7 @@ func fieldClassName(class string, standalone bool) string {
 	}
 }
 
-func (d *document) supplementFromVisibleFields(r *Recipe, root *html.Node) {
+func (d heuristicExtractor) supplementFromVisibleFields(r *Recipe, root *html.Node) {
 	if r.ReviewText != "" {
 		return
 	}
@@ -148,7 +148,7 @@ func (d *document) supplementFromVisibleFields(r *Recipe, root *html.Node) {
 	r.IngredientGroups = d.mergeVisibleIngredients(d.parallelMeasures(root), r.IngredientGroups)
 }
 
-func (d *document) supplementLists(r *Recipe, root *html.Node, fields fieldRegions) {
+func (d heuristicExtractor) supplementLists(r *Recipe, root *html.Node, fields fieldRegions) {
 	headed := d.headedFields(root, r.Name, false)
 	r.IngredientGroups = d.mergeVisibleIngredients(headed.ingredients, r.IngredientGroups)
 
@@ -181,7 +181,7 @@ func (r *Recipe) completeMethod(sections []InstructionSection) {
 	}
 }
 
-func (d *document) recipeFieldRoot(recipe *Recipe) *html.Node {
+func (d heuristicExtractor) recipeFieldRoot(recipe *Recipe) *html.Node {
 	var scope *html.Node
 
 	competing := map[*html.Node]bool{}
@@ -255,7 +255,7 @@ func (d *document) recipeFieldRoot(recipe *Recipe) *html.Node {
 
 // singlePageTitleMatch reports whether the page has a single visible <h1> whose
 // words match the structured recipe name in order.
-func (d *document) singlePageTitleMatch(name string) bool {
+func (d heuristicExtractor) singlePageTitleMatch(name string) bool {
 	_, ok := d.singlePageTitleRoot(name)
 	return ok
 }
@@ -263,7 +263,7 @@ func (d *document) singlePageTitleMatch(name string) bool {
 // singlePageTitleRoot returns the owning article (or d.root) when the page has
 // exactly one visible <h1> without competing headings and every word of the
 // shorter title appears in order inside the longer one.
-func (d *document) singlePageTitleRoot(name string) (*html.Node, bool) {
+func (d heuristicExtractor) singlePageTitleRoot(name string) (*html.Node, bool) {
 	if name == "" || d.root == nil {
 		return nil, false
 	}
@@ -322,7 +322,7 @@ func containsOrderedWords(haystack, needle []string) bool {
 
 // confirmStepWording decodes double-escaped HTML entities in structured steps
 // only when the visible page confirms the decoded wording.
-func (d *document) confirmStepWording(r *Recipe, root *html.Node) {
+func (d heuristicExtractor) confirmStepWording(r *Recipe, root *html.Node) {
 	if !sectionsHaveEncodedEntities(r.Sections) || !d.canRead(root) {
 		return
 	}
@@ -374,9 +374,9 @@ func confirmSectionWording(sections []InstructionSection, pageWords string) {
 	}
 }
 
-func (d *document) supplementMetadata(r *Recipe, fields fieldRegions) {
+func (d heuristicExtractor) supplementMetadata(r *Recipe, fields fieldRegions) {
 	if len(r.Authors) == 0 {
-		r.Authors = d.normalizeAuthors(jsonvalue.FromString(d.text(fields["author"])))
+		r.Authors = normalizeAuthors(d.DOMIndex, jsonvalue.FromString(d.text(fields["author"])))
 	}
 
 	if len(r.Yields) == 0 && fields["yield"] != nil {
@@ -397,7 +397,7 @@ func (d *document) supplementMetadata(r *Recipe, fields fieldRegions) {
 	}
 }
 
-func (d *document) visibleMethod(region *html.Node, existing []InstructionSection) []InstructionSection {
+func (d heuristicExtractor) visibleMethod(region *html.Node, existing []InstructionSection) []InstructionSection {
 	if len(existing) != 1 || len(existing[0].Steps) == 0 {
 		return d.methodSections(region, textContent)
 	}
@@ -418,7 +418,7 @@ func (d *document) visibleMethod(region *html.Node, existing []InstructionSectio
 	})
 }
 
-func (d *document) methodSections(region *html.Node, rowText func(*html.Node) string) []InstructionSection {
+func (d heuristicExtractor) methodSections(region *html.Node, rowText func(*html.Node) string) []InstructionSection {
 	var steps []Step
 
 	for _, node := range d.classes(region, "step") {

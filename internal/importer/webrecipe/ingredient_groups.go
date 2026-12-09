@@ -10,7 +10,7 @@ import (
 )
 
 // Accept visible rows only when they account for the structured list in order.
-func (d *document) reconcileIngredientLists(root *html.Node, groups []IngredientGroup) []IngredientGroup {
+func (d heuristicExtractor) reconcileIngredientLists(root *html.Node, groups []IngredientGroup) []IngredientGroup {
 	if len(groups) != 1 || groups[0].Title != "" || len(groups[0].Ingredients) < 2 {
 		return groups
 	}
@@ -69,7 +69,7 @@ func (d *document) reconcileIngredientLists(root *html.Node, groups []Ingredient
 // reconcileTitledIngredientSections recovers ingredient groups when structured
 // data lists only group headings (with no amounts) and the visible page has a
 // matching heading + measured rows for every entry in order.
-func (d *document) reconcileTitledIngredientSections(root *html.Node, titles []Ingredient) []IngredientGroup {
+func (d heuristicExtractor) reconcileTitledIngredientSections(root *html.Node, titles []Ingredient) []IngredientGroup {
 	if slices.ContainsFunc(titles, func(item Ingredient) bool { return item.hasParts() || semanticStatesAmount(item.Text) }) {
 		return nil
 	}
@@ -116,7 +116,7 @@ func (d *document) reconcileTitledIngredientSections(root *html.Node, titles []I
 	return nil
 }
 
-func (d *document) titledSectionItems(content *html.Node) ([]Ingredient, int) {
+func (d heuristicExtractor) titledSectionItems(content *html.Node) ([]Ingredient, int) {
 	var (
 		items   []Ingredient
 		amounts int
@@ -195,7 +195,7 @@ func checkboxIngredientContent(node *html.Node) *html.Node {
 	}
 }
 
-func (d *document) matchIngredientRows(list *html.Node, source []Ingredient) ([]IngredientGroup, int, error) {
+func (d heuristicExtractor) matchIngredientRows(list *html.Node, source []Ingredient) ([]IngredientGroup, int, error) {
 	var groups []IngredientGroup
 
 	group := IngredientGroup{Title: listTitle(list)}
@@ -563,7 +563,7 @@ func ingredientRowText(row *html.Node) string {
 	return trimRowFurniture(textContent(row))
 }
 
-func (d *document) parallelMeasures(root *html.Node) []IngredientGroup {
+func (d heuristicExtractor) parallelMeasures(root *html.Node) []IngredientGroup {
 	var found []IngredientGroup
 
 	for node := range d.descendants(root) {
@@ -624,7 +624,7 @@ func (d *document) parallelMeasures(root *html.Node) []IngredientGroup {
 	return found
 }
 
-func (d *document) mergeVisibleIngredients(groups, existing []IngredientGroup) []IngredientGroup {
+func (d heuristicExtractor) mergeVisibleIngredients(groups, existing []IngredientGroup) []IngredientGroup {
 	if len(groups) == 0 {
 		return existing
 	}
@@ -686,7 +686,7 @@ func (d *document) mergeVisibleIngredients(groups, existing []IngredientGroup) [
 	return existing
 }
 
-func (d *document) matchUnusedIngredient(rows []Ingredient, used []bool, line string) (int, Ingredient, bool) {
+func (d heuristicExtractor) matchUnusedIngredient(rows []Ingredient, used []bool, line string) (int, Ingredient, bool) {
 	for i, row := range rows {
 		if used[i] {
 			continue

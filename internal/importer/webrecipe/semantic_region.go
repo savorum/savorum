@@ -36,7 +36,7 @@ type localizedCandidate struct {
 
 // Without article markup, accept only an unambiguous region containing both section labels.
 // Use the page language to choose among multilingual candidates.
-func (d *document) headingBoundedRecipe() (*semanticCandidate, error) {
+func (d heuristicExtractor) headingBoundedRecipe() (*semanticCandidate, error) {
 	if d.root == nil {
 		return nil, nil
 	}
@@ -86,7 +86,7 @@ func (d *document) headingBoundedRecipe() (*semanticCandidate, error) {
 }
 
 // Keep labelled accordion panels together when their columns lack row markup.
-func (d *document) labelledPanelDraft() (*semanticCandidate, error) {
+func (d heuristicExtractor) labelledPanelDraft() (*semanticCandidate, error) {
 	panels := fieldRegions{}
 
 	for node := range d.descendants(d.root) {
@@ -158,7 +158,7 @@ func (d *document) labelledPanelDraft() (*semanticCandidate, error) {
 	return &candidate, nil
 }
 
-func (d *document) panelMethod(method *html.Node) []InstructionSection {
+func (d heuristicExtractor) panelMethod(method *html.Node) []InstructionSection {
 	if !d.canRead(method) {
 		return nil
 	}
@@ -182,7 +182,7 @@ func (d *document) panelMethod(method *html.Node) []InstructionSection {
 }
 
 // A shared header establishes the order and units of each repeated group of cells.
-func (d *document) ingredientGrid(panel *html.Node) []IngredientGroup {
+func (d heuristicExtractor) ingredientGrid(panel *html.Node) []IngredientGroup {
 	var groups []IngredientGroup
 
 	for header := range d.descendants(panel) {
@@ -207,7 +207,7 @@ func (d *document) ingredientGrid(panel *html.Node) []IngredientGroup {
 	return groups
 }
 
-func (d *document) ingredientGridGroup(header *html.Node) (IngredientGroup, bool) {
+func (d heuristicExtractor) ingredientGridGroup(header *html.Node) (IngredientGroup, bool) {
 	var group IngredientGroup
 
 	cell := header
@@ -271,7 +271,7 @@ func (d *document) ingredientGridGroup(header *html.Node) (IngredientGroup, bool
 	return group, true
 }
 
-func (d *document) panelSection(node *html.Node, labelID string) string {
+func (d heuristicExtractor) panelSection(node *html.Node, labelID string) string {
 	for label := node.PrevSibling; label != nil; label = label.PrevSibling {
 		if label.Type == html.ElementNode {
 			if attribute(label, "id") == labelID {
@@ -288,7 +288,7 @@ func (d *document) panelSection(node *html.Node, labelID string) string {
 
 const maximumLabelTries = 8
 
-func (d *document) labelRegion(first, second semanticLabel, visited map[*html.Node]bool) (semanticCandidate, bool, error) {
+func (d heuristicExtractor) labelRegion(first, second semanticLabel, visited map[*html.Node]bool) (semanticCandidate, bool, error) {
 	region := commonAncestor(first.node, second.node)
 	if region != nil && region.Data == "p" {
 		region = region.Parent
@@ -307,7 +307,7 @@ func (d *document) labelRegion(first, second semanticLabel, visited map[*html.No
 	return candidate, err == nil && (candidate.strong() || reviewable), err
 }
 
-func (d *document) semanticLabels() ([]semanticLabel, error) {
+func (d heuristicExtractor) semanticLabels() ([]semanticLabel, error) {
 	blocks, err := d.semanticBlocks(d.root, nil)
 	if err != nil {
 		return nil, err
@@ -328,7 +328,7 @@ func (d *document) semanticLabels() ([]semanticLabel, error) {
 	return labels, nil
 }
 
-func (d *document) regionCandidate(region *html.Node) (semanticCandidate, error) {
+func (d heuristicExtractor) regionCandidate(region *html.Node) (semanticCandidate, error) {
 	blocks, err := d.semanticBlocks(region, nil)
 	if err != nil {
 		return semanticCandidate{}, err
@@ -346,7 +346,7 @@ func (d *document) regionCandidate(region *html.Node) (semanticCandidate, error)
 	return candidate, nil
 }
 
-func (d *document) inPageLanguage(candidates []localizedCandidate) *semanticCandidate {
+func (d heuristicExtractor) inPageLanguage(candidates []localizedCandidate) *semanticCandidate {
 	if len(candidates) == 1 {
 		return &candidates[0].candidate
 	}

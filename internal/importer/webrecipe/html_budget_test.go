@@ -19,7 +19,7 @@ func TestHTMLBuilderBudgets(t *testing.T) {
 		"text":                    strings.Repeat("x", maximumStructuredBytes+1),
 	} {
 		t.Run(name, func(t *testing.T) {
-			if _, err := parse(t.Context(), &Page{Body: []byte(markup)}); err == nil {
+			if _, err := parseDOM(t.Context(), &Page{Body: []byte(markup)}); err == nil {
 				t.Fatal("budget violation accepted")
 			}
 		})
@@ -80,7 +80,7 @@ func TestHTMLBuilderMatchesPinnedParser(t *testing.T) {
 
 func TestHTMLBuilderNavigationPreservesRecipe(t *testing.T) {
 	for _, navigation := range []string{strings.Repeat(`<a href="/navigation">link</a>`, 300), strings.Repeat(`<p>ordinary paragraph</p>`, 1100)} {
-		doc, err := parse(t.Context(), &Page{Body: []byte(navigation + `<script type="application/ld+json">{"@type":"Recipe","name":"Soup","recipeIngredient":["water"]}</script>`)})
+		doc, err := parseDOM(t.Context(), &Page{Body: []byte(navigation + `<script type="application/ld+json">{"@type":"Recipe","name":"Soup","recipeIngredient":["water"]}</script>`)})
 		if err != nil {
 			t.Fatal(err)
 		}
