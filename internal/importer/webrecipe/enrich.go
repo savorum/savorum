@@ -82,7 +82,7 @@ type recipeCard struct {
 	root *html.Node
 }
 
-func (d *document) findCard(name string) recipeCard {
+func (d heuristicExtractor) findCard(name string) recipeCard {
 	var only recipeCard
 
 	count := 0
@@ -121,7 +121,7 @@ func (d *document) findCard(name string) recipeCard {
 	return recipeCard{}
 }
 
-func (c recipeCard) enrich(d *document, target *Recipe) {
+func (c recipeCard) enrich(d heuristicExtractor, target *Recipe) {
 	if c.root == nil {
 		return
 	}
@@ -141,7 +141,7 @@ func (c recipeCard) enrich(d *document, target *Recipe) {
 	}
 
 	if len(target.Authors) == 0 {
-		target.Authors = d.normalizeAuthors(jsonvalue.FromString(d.text(d.firstClass(card, c.author))))
+		target.Authors = normalizeAuthors(d.DOMIndex, jsonvalue.FromString(d.text(d.firstClass(card, c.author))))
 	}
 
 	if len(target.Yields) == 0 {
@@ -172,7 +172,7 @@ func (c recipeCard) enrich(d *document, target *Recipe) {
 	}
 }
 
-func (c recipeCard) equipmentNames(d *document) []string {
+func (c recipeCard) equipmentNames(d heuristicExtractor) []string {
 	items := d.classes(c.root, c.equipment)
 	for _, area := range d.classes(c.root, c.equipmentList) {
 		items = append(items, d.tags(area, "li")...)
@@ -192,7 +192,7 @@ func (c recipeCard) equipmentNames(d *document) []string {
 	return names
 }
 
-func (c recipeCard) ingredientGroups(d *document) []IngredientGroup {
+func (c recipeCard) ingredientGroups(d heuristicExtractor) []IngredientGroup {
 	var groups []IngredientGroup
 
 	containers := d.classes(c.root, c.ingredientGroup)
@@ -264,7 +264,7 @@ func trimNameClosing(value string) string {
 	return strings.TrimSpace(nameClosing.ReplaceAllString(value, ""))
 }
 
-func (c recipeCard) instructionSections(d *document) []InstructionSection {
+func (c recipeCard) instructionSections(d heuristicExtractor) []InstructionSection {
 	var sections []InstructionSection
 
 	containers := d.classes(c.root, c.instructionGroup)
@@ -307,7 +307,7 @@ func appendList(groups []listGroup, group listGroup) []listGroup {
 	return append(groups, group)
 }
 
-func (d *document) cardLists(root *html.Node, isRow func(*html.Node) bool, rowText func(*html.Node) string) []listGroup {
+func (d heuristicExtractor) cardLists(root *html.Node, isRow func(*html.Node) bool, rowText func(*html.Node) string) []listGroup {
 	var sections []listGroup
 
 	section := listGroup{}
@@ -359,7 +359,7 @@ func (d *document) cardLists(root *html.Node, isRow func(*html.Node) bool, rowTe
 	return appendList(sections, section)
 }
 
-func (d *document) listHeading(n *html.Node) (string, bool) {
+func (d heuristicExtractor) listHeading(n *html.Node) (string, bool) {
 	if n.Type != html.ElementNode {
 		return "", false
 	}
@@ -381,7 +381,7 @@ func (d *document) listHeading(n *html.Node) (string, bool) {
 	return strings.TrimSuffix(value, ":"), true
 }
 
-func (d *document) listSections(root *html.Node, rowText func(*html.Node) string) []InstructionSection {
+func (d heuristicExtractor) listSections(root *html.Node, rowText func(*html.Node) string) []InstructionSection {
 	return instructionSections(d.cardLists(root, func(n *html.Node) bool { return n.Data == "li" }, rowText))
 }
 
@@ -400,7 +400,7 @@ func instructionSections(lists []listGroup) []InstructionSection {
 	return sections
 }
 
-func (d *document) listIngredients(root *html.Node) []IngredientGroup {
+func (d heuristicExtractor) listIngredients(root *html.Node) []IngredientGroup {
 	return ingredientGroups(d.cardLists(root, ingredientListRow, ingredientRowText))
 }
 
@@ -564,7 +564,7 @@ func elementsWithClass(root *html.Node, class string) []*html.Node {
 	return result
 }
 
-func (d *document) firstClass(root *html.Node, class string) *html.Node {
+func (d heuristicExtractor) firstClass(root *html.Node, class string) *html.Node {
 	found := d.classes(root, class)
 	if len(found) == 0 {
 		return nil

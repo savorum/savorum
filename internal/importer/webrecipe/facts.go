@@ -84,7 +84,7 @@ func normalizeDiets(value *jsonvalue.Value) []string {
 	return result
 }
 
-func (d *document) normalizeImageProvenance(value *jsonvalue.Value) map[string]ImageProvenance {
+func (d structuredExtractor) normalizeImageProvenance(value *jsonvalue.Value) map[string]ImageProvenance {
 	result := map[string]ImageProvenance{}
 
 	var visit func(*jsonvalue.Value)
@@ -112,7 +112,7 @@ func (d *document) normalizeImageProvenance(value *jsonvalue.Value) map[string]I
 			if provenance != (ImageProvenance{}) {
 				for _, key := range []string{"url", "contentUrl"} {
 					for _, address := range structuredURLs(typed[key]) {
-						if resolved := pageImageURL(address, d.page.URL); resolved != "" {
+						if resolved := pageImageURL(address, d.pageURL); resolved != "" {
 							result[resolved] = provenance
 						}
 					}

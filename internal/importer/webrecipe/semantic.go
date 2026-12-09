@@ -11,6 +11,8 @@ import (
 	"golang.org/x/net/html"
 )
 
+type heuristicExtractor struct{ *DOMIndex }
+
 const (
 	maximumSemanticCandidates = 32
 	maximumSemanticBlocks     = 10_000
@@ -60,7 +62,7 @@ type semanticCandidate struct {
 
 // semanticRecipe assigns fields only when DOM section boundaries and repeated
 // entry evidence agree within one article. Metadata never supplies that evidence.
-func (d *document) semanticRecipe(recipeName string) (*Recipe, error) {
+func (d heuristicExtractor) semanticRecipe(warnings *[]Warning, recipeName string) (*Recipe, error) {
 	candidates, err := d.semanticCandidates()
 	if err != nil {
 		return nil, err
@@ -73,11 +75,11 @@ func (d *document) semanticRecipe(recipeName string) (*Recipe, error) {
 		}
 
 		if chosen == nil {
-			if result := d.labelledRecipe(); matchesArticle(result, recipeName) {
+			if result := d.labelledRecipe(warnings); matchesArticle(result, recipeName) {
 				return result, nil
 			}
 
-			if result := d.headinglessRecipe(); matchesArticle(result, recipeName) {
+			if result := d.headinglessRecipe(warnings); matchesArticle(result, recipeName) {
 				return result, nil
 			}
 
@@ -92,7 +94,7 @@ func (d *document) semanticRecipe(recipeName string) (*Recipe, error) {
 
 	candidates = distinct
 	if len(candidates) == 1 && (duplicate || !candidates[0].strong()) {
-		if result := d.articleFields(&candidates[0], recipeName); result != nil {
+		if result := d.articleFields(warnings, &candidates[0], recipeName); result != nil {
 			return result, nil
 		}
 	}
@@ -103,12 +105,12 @@ func (d *document) semanticRecipe(recipeName string) (*Recipe, error) {
 
 	var result *Recipe
 	if len(candidates) == 1 && candidates[0].strong() {
-		result = d.semanticReading(&candidates[0])
+		result = d.semanticReading(warnings, &candidates[0])
 		if !candidates[0].unplacedMeasure {
 			return result, nil
 		}
 	} else {
-		result = d.semanticMetadata(candidates[0].title)
+		result = d.semanticMetadata(warnings, candidates[0].title)
 		if len(candidates) == 1 {
 			result.Yields = normalizeYields(jsonvalue.FromString(candidates[0].yield))
 		}
@@ -128,16 +130,16 @@ func (d *document) semanticRecipe(recipeName string) (*Recipe, error) {
 	return result, nil
 }
 
-func (d *document) articleFields(c *semanticCandidate, name string) *Recipe {
-	result := d.pairedRecipe(c)
+func (d heuristicExtractor) articleFields(warnings *[]Warning, c *semanticCandidate, name string) *Recipe {
+	result := d.pairedRecipe(warnings, c)
 	if !matchesArticle(result, name) {
 		if name != "" && !sameTitle(name, c.title) {
 			return nil
 		}
 
-		result = d.labelledRecipe()
+		result = d.labelledRecipe(warnings)
 		if !matchesArticle(result, name) {
-			result = d.splitArticleRecipe(c)
+			result = d.splitArticleRecipe(warnings, c)
 			if !matchesArticle(result, name) {
 				return nil
 			}
@@ -213,7 +215,7 @@ func equalIngredientGroup(a, b IngredientGroup) bool {
 	return (a.Title == b.Title || b.Title == "") && slices.EqualFunc(a.Ingredients, b.Ingredients, func(x, y Ingredient) bool { return x.Text == y.Text })
 }
 
-func (d *document) semanticCandidates() ([]semanticCandidate, error) {
+func (d heuristicExtractor) semanticCandidates() ([]semanticCandidate, error) {
 	roots, err := d.semanticRoots()
 	if err != nil {
 		return nil, controlledExtractionError(err)
@@ -252,8 +254,8 @@ func (d *document) semanticCandidates() ([]semanticCandidate, error) {
 	return candidates, nil
 }
 
-func (d *document) semanticReading(chosen *semanticCandidate) *Recipe {
-	result := d.semanticMetadata(chosen.title)
+func (d heuristicExtractor) semanticReading(warnings *[]Warning, chosen *semanticCandidate) *Recipe {
+	result := d.semanticMetadata(warnings, chosen.title)
 
 	result.ExtractionMethod = "semantic-html"
 	if len(result.Yields) == 0 {
@@ -335,7 +337,7 @@ func (r *semanticReading) part(c *semanticCandidate, title string) {
 	}
 }
 
-func (c *semanticCandidate) read(d *document) error {
+func (c *semanticCandidate) read(d heuristicExtractor) error {
 	c.locale = d.language
 	reading := semanticReading{}
 
@@ -533,7 +535,7 @@ func (c *semanticCandidate) resolveTitle(markerLevel int) {
 	}
 }
 
-func (r *semanticReading) content(c *semanticCandidate, d *document, block semanticBlock) error {
+func (r *semanticReading) content(c *semanticCandidate, d heuristicExtractor, block semanticBlock) error {
 	switch block.node.Data {
 	case "ul", "ol":
 		if semanticMostlyLinked(block.node) && r.filled(c) {

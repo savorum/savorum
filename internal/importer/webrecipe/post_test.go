@@ -212,10 +212,19 @@ func TestPostChoosesLargestPublishedThumbnail(t *testing.T) {
 
 func TestPostReadsLargePlayerPage(t *testing.T) {
 	body := `<script>(function(){"` + strings.Repeat("x", 750<<10) + `";})();</script>` +
-		`<script>var ytInitialPlayerResponse = {"videoDetails":{"videoId":"recipe123","title":"Bread","shortDescription":"Ingredients:\n500 g flour\nBake until golden."}};</script>` +
+		`<script>var ytInitialPlayerResponse = {"padding":"` + strings.Repeat("x", 300<<10) + `","videoDetails":{"videoId":"recipe123","title":"Bread","shortDescription":"Ingredients:\n500 g flour\nBake until golden."}};</script>` +
 		`<script>var ytInitialData = {"padding":"` + strings.Repeat("x", 300<<10) + `"};</script>`
 
-	post, err := ExtractPostContext(t.Context(), Load([]byte(body), "text/html", "https://www.youtube.com/watch?v=recipe123"))
+	page := Load([]byte(body), "text/html", "https://www.youtube.com/watch?v=recipe123")
+
+	dom, err := parseDOM(t.Context(), page)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	clear(page.Body)
+
+	post, err := (socialExtractor{dom}).post()
 	if err != nil || post == nil || post.AuthoredText != "Ingredients:\n500 g flour\nBake until golden." {
 		t.Fatalf("player caption: %+v %v", post, err)
 	}

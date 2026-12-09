@@ -286,7 +286,16 @@ func TestMultipleRecipesSelectRatherThanMerge(t *testing.T) {
 		 "mainEntity":{"@type":"Recipe","name":"The one asked for","recipeIngredient":["flour"],
 		  "recipeInstructions":["Bake."],"url":"https://example.test/wanted"}}]}`)
 
-	result := mustExtract(t, body, "https://example.test/wanted")
+	dom, err := parseDOM(t.Context(), page(body, "https://example.test/wanted"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	result, err := extractRecipe(dom)
+	if err != nil {
+		t.Fatal(err)
+	}
+
 	if result.Name != "The one asked for" {
 		t.Fatalf("name = %q", result.Name)
 	}
@@ -299,6 +308,15 @@ func TestMultipleRecipesSelectRatherThanMerge(t *testing.T) {
 
 	if !hasWarning(result, "multiple-recipes") {
 		t.Fatalf("expected the reader to be told a choice was made: %#v", result.Warnings)
+	}
+
+	again, err := extractRecipe(dom)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !slices.Equal(again.Warnings, result.Warnings) {
+		t.Fatalf("selection warnings carried over between reads: first %v, second %v", result.Warnings, again.Warnings)
 	}
 }
 

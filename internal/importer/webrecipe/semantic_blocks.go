@@ -9,7 +9,7 @@ import (
 )
 
 // Nested article regions keep their content out of the enclosing candidate.
-func (d *document) semanticRoots() ([]*html.Node, error) {
+func (d heuristicExtractor) semanticRoots() ([]*html.Node, error) {
 	var (
 		roots []*html.Node
 		walk  func(*html.Node, bool) error
@@ -111,7 +111,7 @@ func headingLevel(node *html.Node) int {
 	return 0
 }
 
-func (d *document) semanticBlocks(root *html.Node, regions map[*html.Node]bool) ([]semanticBlock, error) {
+func (d heuristicExtractor) semanticBlocks(root *html.Node, regions map[*html.Node]bool) ([]semanticBlock, error) {
 	var blocks []semanticBlock
 
 	var walk func(*html.Node) error
@@ -154,8 +154,8 @@ func (d *document) semanticBlocks(root *html.Node, regions map[*html.Node]bool) 
 	return blocks, err
 }
 
-func (d *document) semanticChildren(node *html.Node, walk func(*html.Node) error, blocks *[]semanticBlock) error {
-	writer := semanticTextWriter{document: d, root: node}
+func (d heuristicExtractor) semanticChildren(node *html.Node, walk func(*html.Node) error, blocks *[]semanticBlock) error {
+	writer := semanticTextWriter{document: d.DOMIndex, root: node}
 	flush := func() {
 		*blocks = append(*blocks, semanticLines(node, writer.value())...)
 		writer.text.Reset()
@@ -217,7 +217,7 @@ func semanticLines(node *html.Node, text string) []semanticBlock {
 	return blocks
 }
 
-func (d *document) semanticNodeBlocks(node *html.Node) ([]semanticBlock, bool, error) {
+func (d heuristicExtractor) semanticNodeBlocks(node *html.Node) ([]semanticBlock, bool, error) {
 	if node.Data == "table" {
 		for child := range d.descendants(node) {
 			if child.Type == html.ElementNode && (headingLevel(child) > 0 || child.Data == "ol" || child.Data == "ul" || child.Data == "table") {
@@ -283,7 +283,7 @@ func semanticLinkedOnly(node *html.Node) bool {
 	return false
 }
 
-func (d *document) semanticReviewText(candidates []semanticCandidate) (string, error) {
+func (d heuristicExtractor) semanticReviewText(candidates []semanticCandidate) (string, error) {
 	var text strings.Builder
 
 	for _, candidate := range candidates {

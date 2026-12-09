@@ -9,7 +9,7 @@ import (
 	"golang.org/x/net/html"
 )
 
-func (d *document) hRecipe() (jsonvalue.Object, bool) {
+func (d structuredExtractor) hRecipe() (jsonvalue.Object, bool) {
 	if d.root == nil {
 		return nil, false
 	}
@@ -39,7 +39,7 @@ func (d *document) hRecipe() (jsonvalue.Object, bool) {
 	return nil, false
 }
 
-func (d *document) readHRecipe(root *html.Node, legacy bool) (jsonvalue.Object, bool) {
+func (d structuredExtractor) readHRecipe(root *html.Node, legacy bool) (jsonvalue.Object, bool) {
 	recipe := jsonvalue.Object{"@type": jsonvalue.FromString("Recipe")}
 
 	name, ingredient, method, yield, photo := "p-name", "p-ingredient", "e-instructions", "p-yield", "u-photo"

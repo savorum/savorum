@@ -10,13 +10,13 @@ import (
 )
 
 type semanticTextWriter struct {
-	document  *document
+	document  *DOMIndex
 	text      strings.Builder
 	root      *html.Node
 	omitLists bool
 }
 
-func (d *document) semanticText(root *html.Node, omitLists bool) (string, error) {
+func (d *DOMIndex) semanticText(root *html.Node, omitLists bool) (string, error) {
 	writer := semanticTextWriter{document: d, root: root, omitLists: omitLists}
 	if err := writer.walk(root, ""); err != nil {
 		return "", err
@@ -122,7 +122,7 @@ func (w *semanticTextWriter) close(node *html.Node) {
 
 	switch node.Data {
 	case "a":
-		if address := safeProvenanceURL(attribute(node, "href"), w.document.page.URL); address != "" && collapseSpace(textContent(node)) != "" {
+		if address := safeProvenanceURL(attribute(node, "href"), w.document.pageURL); address != "" && collapseSpace(textContent(node)) != "" {
 			w.text.WriteString(" (" + address + ")")
 		}
 	case "p", "div", "section", "ul", "ol", "tr", "dt", "dd":

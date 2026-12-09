@@ -9,11 +9,11 @@ import (
 	"github.com/savorum/savorum/internal/jsonvalue"
 )
 
-func (d *document) semanticMetadata(title string) *Recipe {
+func (d heuristicExtractor) semanticMetadata(warnings *[]Warning, title string) *Recipe {
 	metadata := d.semanticArticle(title)
 	metadata["name"] = jsonvalue.FromString(title)
 
-	result := d.recipeMetadata(metadata)
+	result := structuredExtractor(d).recipeMetadata(warnings, metadata)
 
 	result.MetadataSource = "page"
 	if len(metadata) > 1 {
@@ -42,7 +42,7 @@ func semanticArticleDate(stated string) string {
 	return stated
 }
 
-func (d *document) semanticArticle(title string) jsonvalue.Object {
+func (d heuristicExtractor) semanticArticle(title string) jsonvalue.Object {
 	var found []jsonvalue.Object
 
 	for _, block := range d.blocks {
@@ -87,27 +87,27 @@ func (d *document) semanticArticle(title string) jsonvalue.Object {
 	return metadata
 }
 
-func (d *document) semanticPageAddress(address string) bool {
-	address = normalizeURL(safeProvenanceURL(address, d.page.URL))
+func (d heuristicExtractor) semanticPageAddress(address string) bool {
+	address = normalizeURL(safeProvenanceURL(address, d.pageURL))
 	if address == "" {
 		return false
 	}
 
-	for _, pageAddress := range []string{d.page.URL, d.canonicalURL()} {
-		if normalized := normalizeURL(safeProvenanceURL(pageAddress, d.page.URL)); normalized != "" && normalized == address {
+	for _, pageAddress := range []string{d.pageURL, d.canonicalURL()} {
+		if normalized := normalizeURL(safeProvenanceURL(pageAddress, d.pageURL)); normalized != "" && normalized == address {
 			return true
 		}
 	}
 
-	return d.page.URL == "" && d.canonicalURL() == ""
+	return d.pageURL == "" && d.canonicalURL() == ""
 }
 
-func (d *document) pageAuthors(title string) []Author {
-	if authors := d.normalizeAuthors(d.semanticArticle(title)["author"]); len(authors) > 0 {
+func (d heuristicExtractor) pageAuthors(title string) []Author {
+	if authors := normalizeAuthors(d.DOMIndex, d.semanticArticle(title)["author"]); len(authors) > 0 {
 		return authors
 	}
 
-	if authors := d.normalizeAuthors(jsonvalue.FromString(d.semanticMetaValue("author"))); len(authors) > 0 {
+	if authors := normalizeAuthors(d.DOMIndex, jsonvalue.FromString(d.semanticMetaValue("author"))); len(authors) > 0 {
 		return authors
 	}
 
@@ -122,13 +122,13 @@ func (d *document) pageAuthors(title string) []Author {
 	}
 
 	if len(names) == 1 {
-		return d.normalizeAuthors(jsonvalue.FromString(names[0]))
+		return normalizeAuthors(d.DOMIndex, jsonvalue.FromString(names[0]))
 	}
 
 	return nil
 }
 
-func (d *document) semanticMetaValue(keys ...string) string {
+func (d *DOMIndex) semanticMetaValue(keys ...string) string {
 	for _, key := range keys {
 		for _, node := range elementsByTag(d.root, "meta") {
 			if strings.EqualFold(attribute(node, "name"), key) || strings.EqualFold(attribute(node, "property"), key) {

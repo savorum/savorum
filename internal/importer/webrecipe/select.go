@@ -8,6 +8,39 @@ import (
 	"github.com/savorum/savorum/internal/jsonvalue"
 )
 
+type structuredExtractor struct{ *DOMIndex }
+
+// Page-wide enrichment is ambiguous when the page describes multiple recipes.
+func (d structuredExtractor) recipe(warnings *[]Warning) (result *Recipe, single bool, err error) {
+	found := structuredCandidates(d.blocks)
+	if err := d.check(); err != nil {
+		return nil, false, err
+	}
+
+	var microdata bool
+	if len(found) == 0 {
+		found, microdata, err = d.markupRecipe()
+		if err != nil {
+			return nil, false, err
+		}
+
+		if len(found) == 0 {
+			return nil, true, nil
+		}
+	}
+
+	result, err = d.normalize(warnings, d.selectCandidate(warnings, found))
+	if err != nil {
+		return nil, false, err
+	}
+
+	if microdata {
+		result.warn("microdata-fallback", "This page describes its recipe in an older way that carries less detail, so some of it may be missing.")
+	}
+
+	return result, len(found) == 1, nil
+}
+
 // candidate is one Recipe object found on a page, together with what is known
 // about where it sat. Position is kept so that ties break deterministically in
 // document order rather than by map iteration.
@@ -19,14 +52,14 @@ type candidate struct {
 	reason     string
 }
 
-// candidates finds every Recipe object on the page by type alone; whether one
+// structuredCandidates finds every Recipe object on the page by type alone; whether one
 // is worth importing is judged after selection.
-func (d *document) candidates() []candidate {
+func structuredCandidates(blocks []block) []candidate {
 	var found []candidate
 
 	seen := map[string]int{}
 
-	for _, item := range d.blocks {
+	for _, item := range blocks {
 		if item.broken {
 			continue
 		}
@@ -99,12 +132,8 @@ func identityKey(object jsonvalue.Object) string {
 
 // selectCandidate chooses which Recipe on the page is the one that was asked
 // for. It never merges two Recipe objects into one.
-func (d *document) selectCandidate(found []candidate) (candidate, bool) {
-	if len(found) == 0 {
-		return candidate{}, false
-	}
-
-	pageURL := normalizeURL(d.page.URL)
+func (d structuredExtractor) selectCandidate(warnings *[]Warning, found []candidate) candidate {
+	pageURL := normalizeURL(d.pageURL)
 	canonical := normalizeURL(d.canonicalURL())
 	heading := normalizeTitle(d.heading)
 
@@ -128,10 +157,10 @@ func (d *document) selectCandidate(found []candidate) (candidate, bool) {
 
 	winner := ranked[0]
 	if len(ranked) > 1 {
-		d.warnAboutRunnerUp(winner, ranked[1])
+		warnAboutRunnerUp(warnings, winner, ranked[1])
 	}
 
-	return winner, true
+	return winner
 }
 
 func scoreCandidate(item *candidate, pageURL, canonical, heading string) {
@@ -186,7 +215,7 @@ func candidateTitleMatches(value *jsonvalue.Value, heading string) bool {
 	return heading != "" && name != "" && (name == heading || strings.Contains(heading, name))
 }
 
-func (d *document) warnAboutRunnerUp(winner, runnerUp candidate) {
+func warnAboutRunnerUp(warnings *[]Warning, winner, runnerUp candidate) {
 	if !usableNode(runnerUp.node) {
 		return
 	}
@@ -194,12 +223,12 @@ func (d *document) warnAboutRunnerUp(winner, runnerUp candidate) {
 	name := firstString(winner.node["name"])
 	// An indistinguishable tie is chosen and reported, not chosen silently.
 	if runnerUp.score >= winner.score && usableNode(winner.node) {
-		d.warn("multiple-recipes", "This page carries more than one recipe and does not say which it is about. Savorum imported “"+name+"”.")
+		*warnings = append(*warnings, Warning{Code: "multiple-recipes", Message: "This page carries more than one recipe and does not say which it is about. Savorum imported “" + name + "”."})
 
 		return
 	}
 
-	d.warn("multiple-recipes", "This page carries more than one recipe. Savorum imported “"+name+"” because "+winner.reason+".")
+	*warnings = append(*warnings, Warning{Code: "multiple-recipes", Message: "This page carries more than one recipe. Savorum imported “" + name + "” because " + winner.reason + "."})
 }
 
 func recipeIngredients(node jsonvalue.Object) *jsonvalue.Value {
@@ -248,7 +277,7 @@ func countMembers(value *jsonvalue.Value) int {
 
 // canonicalURL reads <link rel="canonical">, which is how a page states its own
 // address when the address that was requested is not it.
-func (d *document) canonicalURL() string {
+func (d *DOMIndex) canonicalURL() string {
 	for _, node := range elementsByTag(d.root, "link") {
 		if strings.EqualFold(strings.TrimSpace(attribute(node, "rel")), "canonical") {
 			return attribute(node, "href")
@@ -260,7 +289,7 @@ func (d *document) canonicalURL() string {
 
 // pageLanguage reads the language the document itself declares, for a recipe
 // node that omits inLanguage.
-func (d *document) readPageLanguage() string {
+func (d *DOMIndex) readPageLanguage() string {
 	for _, node := range d.tags(d.root, "html") {
 		if value := strings.TrimSpace(attribute(node, "lang")); value != "" {
 			return value
@@ -279,7 +308,7 @@ func (d *document) readPageLanguage() string {
 	return ""
 }
 
-func (d *document) readPageHeading() string {
+func (d *DOMIndex) readPageHeading() string {
 	if headings := d.tags(d.root, "h1"); len(headings) > 0 {
 		if value := d.text(headings[0]); value != "" {
 			return value

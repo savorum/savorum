@@ -67,22 +67,21 @@ func controlledExtractionError(err error) error {
 	return failuref(ExtractionLimited, err, "Savorum could not read this page. Try the recipe’s own website, or paste the recipe text.")
 }
 
-// document is one parsed page: its DOM when it had one, every structured-data
-// value that could be read out of it, and an index of everything addressable
-// by @id so that a reference to a Person or an Organization elsewhere in the
-// graph can be followed.
-type document struct {
+// DOMIndex holds the parsed HTML and structured data for one page. Readers
+// share its request-scoped work budget. Only the parser builds the index.
+type DOMIndex struct {
 	budget            *workBudget
 	subtrees          map[*html.Node]subtreeSize
 	heading, language string
 	root              *html.Node
-	page              *Page
+	pageURL           string
 	blocks            []block
-	scripts           map[*html.Node][]byte
+	scripts           map[*html.Node]string
 	byID              map[string]jsonvalue.Object
-	// warnings records what was survived rather than what stopped anything.
-	warnings []Warning
+	parseWarnings     []Warning
 }
+
+type domBuilder struct{ DOMIndex }
 
 // block is one structured-data source: usually one <script> element, or the
 // whole body when the fetched document was JSON-LD in its own right.
@@ -94,11 +93,11 @@ type block struct {
 	broken bool
 }
 
-// parse reads a page into blocks. Every structured-data block is parsed on its
+// parseDOM reads a page into blocks. Every structured-data block is parsed on its
 // own, because sites routinely ship one broken block beside a good one.
-func parse(ctx context.Context, page *Page) (*document, error) {
+func parseDOM(ctx context.Context, page *Page) (*DOMIndex, error) {
 	budget := newWorkBudget(ctx)
-	result := &document{budget: budget, page: page, byID: map[string]jsonvalue.Object{}}
+	result := domBuilder{DOMIndex{budget: budget, pageURL: page.URL, byID: map[string]jsonvalue.Object{}}}
 	bodyBytes := bytes.TrimSpace(page.Body)
 
 	if looksLikeJSONBytes(bodyBytes, page.ContentType) {
@@ -119,7 +118,7 @@ func parse(ctx context.Context, page *Page) (*document, error) {
 
 		result.index()
 
-		return result, nil
+		return &result.DOMIndex, nil
 	}
 
 	body, err := htmlBody(ctx, page)
@@ -133,7 +132,7 @@ func parse(ctx context.Context, page *Page) (*document, error) {
 	}
 
 	if root == nil {
-		return result, nil
+		return &result.DOMIndex, nil
 	}
 
 	if err := result.indexDOM(root, 1); err != nil {
@@ -168,10 +167,10 @@ func parse(ctx context.Context, page *Page) (*document, error) {
 
 	result.index()
 
-	return result, nil
+	return &result.DOMIndex, nil
 }
 
-func (d *document) readStructuredBlock(text string) error {
+func (d *domBuilder) readStructuredBlock(text string) error {
 	index := len(d.blocks)
 
 	values, broken, err := parseJSONValues(d.budget.ctx, d.budget, text)
@@ -191,7 +190,7 @@ func (d *document) readStructuredBlock(text string) error {
 	return nil
 }
 
-func (d *document) htmlTree(ctx context.Context, body []byte) (*html.Node, error) {
+func (d *domBuilder) htmlTree(ctx context.Context, body []byte) (*html.Node, error) {
 	root, err := parseHTML(ctx, body, boundedhtml.ObserveRawText(d.retainScript), boundedhtml.OmitOversizedInlineSources(maximumHTMLStartTagBytes))
 	if err != nil {
 		if errors.Is(err, boundedhtml.ErrAttributeLimit) {
@@ -217,7 +216,7 @@ func (d *document) htmlTree(ctx context.Context, body []byte) (*html.Node, error
 	return root, nil
 }
 
-func (d *document) check() error {
+func (d *DOMIndex) check() error {
 	if err := d.budget.spend(0); err != nil {
 		return controlledExtractionError(err)
 	}
@@ -225,13 +224,13 @@ func (d *document) check() error {
 	return nil
 }
 
-func (d *document) warn(code, message string) {
-	d.warnings = append(d.warnings, Warning{Code: code, Message: message})
+func (d *domBuilder) warn(code, message string) {
+	d.parseWarnings = append(d.parseWarnings, Warning{Code: code, Message: message})
 }
 
 // index records every object carrying an @id, across all blocks, so that a
 // node written once and referenced from elsewhere can be resolved.
-func (d *document) index() {
+func (d *domBuilder) index() {
 	for _, item := range d.blocks {
 		walkObjects(item.value, func(object jsonvalue.Object, _ string, _ []string) {
 			if id := strings.TrimSpace(firstString(object["@id"])); id != "" {
@@ -250,7 +249,7 @@ func referenceOnly(object jsonvalue.Object) bool {
 // resolve follows a bare {"@id": ...} reference to the node it names. A
 // reference that goes nowhere is returned unchanged rather than dropped: the
 // reference itself may still carry a usable name or url.
-func (d *document) resolve(value *jsonvalue.Value) *jsonvalue.Value {
+func (d *DOMIndex) resolve(value *jsonvalue.Value) *jsonvalue.Value {
 	object, ok := value.AsObject()
 	if !ok {
 		return value
@@ -259,7 +258,7 @@ func (d *document) resolve(value *jsonvalue.Value) *jsonvalue.Value {
 	return jsonvalue.FromObject(d.resolveObject(object))
 }
 
-func (d *document) resolveObject(object jsonvalue.Object) jsonvalue.Object {
+func (d *DOMIndex) resolveObject(object jsonvalue.Object) jsonvalue.Object {
 	if !referenceOnly(object) {
 		return object
 	}
@@ -276,7 +275,7 @@ func (d *document) resolveObject(object jsonvalue.Object) jsonvalue.Object {
 	return object
 }
 
-func (d *document) allBroken() bool {
+func (d *DOMIndex) allBroken() bool {
 	if len(d.blocks) == 0 {
 		return false
 	}
@@ -698,16 +697,16 @@ func scriptData(node *html.Node) string {
 	return text.String()
 }
 
-func (d *document) retainScript(node *html.Node, body []byte) {
+func (d *domBuilder) retainScript(node *html.Node, body []byte) {
 	if node.Data != "script" || len(body) < maximumHTMLTokenBytes {
 		return
 	}
 
 	if d.scripts == nil {
-		d.scripts = make(map[*html.Node][]byte)
+		d.scripts = make(map[*html.Node]string)
 	}
 
-	d.scripts[node] = body
+	d.scripts[node] = string(body)
 }
 
 func nextElement(n *html.Node) *html.Node {

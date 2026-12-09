@@ -9,7 +9,7 @@ import (
 	"golang.org/x/net/html"
 )
 
-func (d *document) semanticMethod(recipeName string) []InstructionSection {
+func (d heuristicExtractor) semanticMethod(recipeName string) []InstructionSection {
 	roots, err := d.semanticRoots()
 	if err != nil || len(roots) == 0 {
 		return nil
@@ -162,7 +162,7 @@ func semanticNumberedNext(following []semanticBlock) bool {
 	return false
 }
 
-func (c *semanticCandidate) readSteps(d *document, list *html.Node, title string) error {
+func (c *semanticCandidate) readSteps(d heuristicExtractor, list *html.Node, title string) error {
 	section := InstructionSection{Title: title}
 
 	for row := range childElements(list, "li") {
@@ -241,7 +241,7 @@ func semanticProseParagraph(block semanticBlock) bool {
 	return true
 }
 
-func (d *document) recipeParagraphs(root *html.Node, title string) []InstructionSection {
+func (d heuristicExtractor) recipeParagraphs(root *html.Node, title string) []InstructionSection {
 	var method []InstructionSection
 
 	for _, article := range d.tags(root, "article") {

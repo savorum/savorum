@@ -13,7 +13,7 @@ import (
 // JSON-LD produces, so that every normalization rule above applies to it
 // unchanged. Microdata is a fallback: when a page carries both, the JSON-LD is
 // the representation its author maintains and the microdata is usually older.
-func (d *document) microdataRecipe() (jsonvalue.Object, bool, error) {
+func (d structuredExtractor) microdataRecipe() (jsonvalue.Object, bool, error) {
 	if d.root == nil {
 		return nil, false, nil
 	}
@@ -74,7 +74,7 @@ func (d *document) microdataRecipe() (jsonvalue.Object, bool, error) {
 }
 
 // Recover a pair of orphaned recipe properties only inside the same article.
-func (d *document) unscopedRecipe(root *html.Node) (jsonvalue.Object, bool, error) {
+func (d structuredExtractor) unscopedRecipe(root *html.Node) (jsonvalue.Object, bool, error) {
 	ingredients, methods := d.orphanProperties(root)
 
 	if len(ingredients) == 0 || len(methods) == 0 || len(methods) > maximumSemanticCandidates {
@@ -126,7 +126,7 @@ func (d *document) unscopedRecipe(root *html.Node) (jsonvalue.Object, bool, erro
 	return result, true, nil
 }
 
-func (d *document) orphanProperties(root *html.Node) (ingredients, methods []*html.Node) {
+func (d structuredExtractor) orphanProperties(root *html.Node) (ingredients, methods []*html.Node) {
 	var visit func(*html.Node)
 
 	visit = func(node *html.Node) {
@@ -198,7 +198,7 @@ func isRecipeItemType(value string) bool {
 // microdataObject collects the itemprops belonging to one item scope. A nested
 // scope becomes a nested object rather than being flattened into its parent,
 // which is what keeps a HowToSection's steps attached to their section.
-func (d *document) microdataObject(scope *html.Node, scopeDepth int) (jsonvalue.Object, error) {
+func (d structuredExtractor) microdataObject(scope *html.Node, scopeDepth int) (jsonvalue.Object, error) {
 	if scopeDepth > maximumJSONNesting {
 		return nil, errExtractionLimited
 	}
@@ -234,7 +234,7 @@ func (d *document) microdataObject(scope *html.Node, scopeDepth int) (jsonvalue.
 }
 
 type microdataCollector struct {
-	document           *document
+	document           structuredExtractor
 	result             jsonvalue.Object
 	scopeDepth         int
 	text               strings.Builder
@@ -527,4 +527,35 @@ func visuallyHidden(n *html.Node) bool {
 	}
 
 	return false
+}
+
+func (d structuredExtractor) markupRecipe() ([]candidate, bool, error) {
+	node, ok, err := d.microdataRecipe()
+
+	switch {
+	case err != nil:
+		return nil, false, err
+	case ok:
+		if recipeContent(node) == 0 {
+			if card, found := d.hRecipe(); found && sameTitle(firstString(card["name"]), firstString(node["name"])) {
+				for key, value := range card {
+					if countMembers(node[key]) == 0 {
+						node[key] = value
+					}
+				}
+			}
+		}
+
+		if firstString(node["description"]) == "" && sameTitle(firstString(node["name"]), d.heading) {
+			node["description"] = jsonvalue.FromString(d.semanticMetaValue("description", "og:description"))
+		}
+
+		return []candidate{{node: node}}, true, nil
+	}
+
+	if node, ok := d.hRecipe(); ok {
+		return []candidate{{node: node}}, false, nil
+	}
+
+	return nil, false, nil
 }
