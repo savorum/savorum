@@ -304,7 +304,7 @@ func (s *Service) stageRemoteBatch(
 		budget.requests++
 		attempts[identity]++
 
-		fetched, err := s.fetchRemote(ctx, identity)
+		fetched, err := s.inputs.fetchRemote(ctx, identity)
 		if err != nil {
 			if ctx.Err() != nil {
 				return pending[index:], retry

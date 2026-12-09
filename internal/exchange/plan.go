@@ -105,12 +105,12 @@ type plannedResolution struct {
 // PlanPreviewImport takes the selected recipes out of a staged preview and
 // returns them as durable work. They leave the session immediately so they
 // cannot be imported twice.
-func (s *Service) PlanPreviewImport(ctx context.Context, previewID string, selections []PreviewResolution, resolved bool) (ImportPlan, error) {
+func (s *PreviewStore) PlanPreviewImport(ctx context.Context, previewID string, selections []PreviewResolution, resolved bool) (ImportPlan, error) {
 	return s.PlanPreviewImportWithOptions(ctx, previewID, selections, resolved, PreviewCommitOptions{})
 }
 
 // PlanPreviewImportWithOptions claims selected candidates and returns a durable, executable import plan.
-func (s *Service) PlanPreviewImportWithOptions(ctx context.Context, previewID string, selections []PreviewResolution, resolved bool, options PreviewCommitOptions) (ImportPlan, error) {
+func (s *PreviewStore) PlanPreviewImportWithOptions(ctx context.Context, previewID string, selections []PreviewResolution, resolved bool, options PreviewCommitOptions) (ImportPlan, error) {
 	claim, err := s.claimPreviewSelections(ctx, previewID, selections, resolved)
 	if err != nil {
 		return ImportPlan{}, err
@@ -141,7 +141,7 @@ func (s *Service) PlanPreviewImportWithOptions(ctx context.Context, previewID st
 		}
 	}
 
-	remaining := s.retirePlannedCandidates(previewID, claim)
+	remaining := s.retireSelection(previewID, claim)
 	plan.Remaining = remaining
 
 	return plan, nil
@@ -243,9 +243,9 @@ func buildPlannedImport(candidate *previewCandidate, retainedIDs []string) (Plan
 	return planned, nil
 }
 
-// retirePlannedCandidates removes the claimed candidates and releases the
+// retireSelection removes the claimed candidates and releases the
 // session, returning what is left for review.
-func (s *Service) retirePlannedCandidates(previewID string, claim claimedSelection) *ImportPreview {
+func (s *PreviewStore) retireSelection(previewID string, claim claimedSelection) *ImportPreview {
 	s.previewsMu.Lock()
 	defer s.previewsMu.Unlock()
 

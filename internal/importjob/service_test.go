@@ -133,7 +133,7 @@ func (h harness) planPackages(t *testing.T, count int) []exchange.PlannedImport 
 func (h harness) planUploads(t *testing.T, uploads []exchange.UploadedImport) []exchange.PlannedImport {
 	t.Helper()
 
-	preview, err := h.exchanger.PreviewFiles(access.SystemContext(context.Background()), uploads)
+	preview, err := h.exchanger.Previews.PreviewFiles(access.SystemContext(context.Background()), uploads)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,7 +147,7 @@ func (h harness) planUploads(t *testing.T, uploads []exchange.UploadedImport) []
 		selections = append(selections, exchange.PreviewResolution{ItemID: item.ID})
 	}
 
-	staged, err := h.exchanger.PlanPreviewImport(access.SystemContext(context.Background()), preview.ID, selections, false)
+	staged, err := h.exchanger.Previews.PlanPreviewImport(access.SystemContext(context.Background()), preview.ID, selections, false)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -485,7 +485,7 @@ func integrationServices(store IntegrationStore, service library.Catalog, exchan
 		)
 
 		if exchanger != nil {
-			exchangeAdapter = exchanger
+			exchangeAdapter = exchanger.Previews
 		}
 
 		if jobs != nil {

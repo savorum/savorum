@@ -96,7 +96,7 @@ type PreviewStats struct {
 }
 
 // PreviewStats reports resource use without exposing staged content.
-func (s *Service) PreviewStats() PreviewStats {
+func (s *PreviewStore) PreviewStats() PreviewStats {
 	s.previewsMu.Lock()
 	defer s.previewsMu.Unlock()
 
@@ -108,12 +108,12 @@ func (s *Service) PreviewStats() PreviewStats {
 }
 
 type previewReservation struct {
-	service *Service
+	service *PreviewStore
 	bytes   int64
 	done    bool
 }
 
-func (s *Service) beginPreview(bytes int64) (*previewReservation, error) {
+func (s *PreviewStore) beginPreview(bytes int64) (*previewReservation, error) {
 	if bytes < 0 || bytes > s.previewLimits.RetainedBytesPerSession {
 		s.recordPreviewRejection()
 		return nil, ErrPreviewTooLarge
@@ -145,7 +145,7 @@ func (s *Service) beginPreview(bytes int64) (*previewReservation, error) {
 	return &previewReservation{service: s, bytes: bytes}, nil
 }
 
-func (s *Service) recordPreviewRejection() {
+func (s *PreviewStore) recordPreviewRejection() {
 	s.previewsMu.Lock()
 	s.previewStats.Rejected++
 	s.previewsMu.Unlock()
@@ -284,7 +284,7 @@ func retainedResolutionPlanBytes(plan *storedResolutionPlan) int64 {
 	return 2 * int64(len(encoded))
 }
 
-func (s *Service) schedulePreviewExpiryLocked(id string, session *previewSession) {
+func (s *PreviewStore) schedulePreviewExpiryLocked(id string, session *previewSession) {
 	delay := max(time.Until(session.expiresAt), 0)
 	session.timer = time.AfterFunc(delay, func() {
 		s.previewsMu.Lock()
@@ -304,7 +304,7 @@ func (s *Service) schedulePreviewExpiryLocked(id string, session *previewSession
 	})
 }
 
-func (s *Service) removePreviewLocked(id string, session *previewSession) {
+func (s *PreviewStore) removePreviewLocked(id string, session *previewSession) {
 	if current := s.previews[id]; current != session {
 		return
 	}

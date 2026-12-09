@@ -22,7 +22,7 @@ type candidateResolutionSnapshot struct {
 	importerMetadata map[string]any
 }
 
-func (s *Service) currentResolutionPlan(ctx context.Context, previewID, planID string, expectedRevision uint64) (*previewSession, *storedResolutionPlan, error) {
+func (s *MeasurementResolver) currentResolutionPlan(ctx context.Context, previewID, planID string, expectedRevision uint64) (*previewSession, *storedResolutionPlan, error) {
 	session, ok := s.previews[previewID]
 	if !ok || session.scope != s.previewScope(ctx) {
 		return nil, nil, ErrPreviewNotFound
@@ -136,7 +136,7 @@ func installResolutionCandidates(previewID string, session *previewSession, stor
 	}
 }
 
-func (s *Service) analyzeResolvedCandidates(ctx context.Context, session *previewSession, working map[string]recipe.Document) error {
+func (s *MeasurementResolver) analyzeResolvedCandidates(ctx context.Context, session *previewSession, working map[string]recipe.Document) error {
 	ids := sortedDocumentIDs(working)
 
 	documents := make([]recipe.Document, 0, len(ids))
@@ -144,7 +144,7 @@ func (s *Service) analyzeResolvedCandidates(ctx context.Context, session *previe
 		documents = append(documents, working[id])
 	}
 
-	analyses, err := s.library.AnalyzeImportCandidates(ctx, documents)
+	analyses, err := s.analyzer.AnalyzeImportCandidates(ctx, documents)
 	if err != nil {
 		return err
 	}
@@ -160,7 +160,7 @@ func (s *Service) analyzeResolvedCandidates(ctx context.Context, session *previe
 	return nil
 }
 
-func (s *Service) finishResolutionApplication(previewID, planID string, session *previewSession, stored *storedResolutionPlan, plan MeasurementResolutionPlan, snapshots map[string]candidateResolutionSnapshot) (MeasurementResolutionPlan, error) {
+func (s *MeasurementResolver) finishResolutionApplication(previewID, planID string, session *previewSession, stored *storedResolutionPlan, plan MeasurementResolutionPlan, snapshots map[string]candidateResolutionSnapshot) (MeasurementResolutionPlan, error) {
 	previousPlans := make(map[string]*storedResolutionPlan, len(session.resolutionPlans))
 	maps.Copy(previousPlans, session.resolutionPlans)
 

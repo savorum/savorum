@@ -320,7 +320,7 @@ func TestPhotographAllowanceSurvivesRoundsAndRestarts(t *testing.T) {
 
 	body := fmt.Sprintf(`{"@type":"Recipe","name":"Many photographs","image":[%s],"recipeIngredient":["water"],"recipeInstructions":["Cook."]}`, strings.Join(urls, ","))
 
-	preview, err := service.PreviewFiles(access.SystemContext(t.Context()), []exchange.UploadedImport{{Filename: "recipe.jsonld", Data: []byte(body)}})
+	preview, err := service.Previews.PreviewFiles(access.SystemContext(t.Context()), []exchange.UploadedImport{{Filename: "recipe.jsonld", Data: []byte(body)}})
 	if err != nil {
 		t.Fatal(err)
 	}

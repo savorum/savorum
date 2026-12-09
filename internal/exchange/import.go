@@ -98,7 +98,7 @@ func (s *Service) decodeImportItems(ctx context.Context, items []ImportItem) ([]
 
 			var err error
 
-			release, err = s.acquireArchiveReader(ctx)
+			release, err = s.inputs.acquireArchiveReader(ctx)
 			if err != nil {
 				return nil, nil, nil, err
 			}

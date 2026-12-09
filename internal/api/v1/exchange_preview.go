@@ -66,7 +66,7 @@ func writeImportJSON(response http.ResponseWriter, value any) {
 	}
 }
 
-func streamImportPreview(service *exchange.Service) http.HandlerFunc {
+func streamImportPreview(service *exchange.PreviewStore) http.HandlerFunc {
 	return func(response http.ResponseWriter, request *http.Request) {
 		rawUploads, values, ok := readMultipartUploads(
 			response,
@@ -107,7 +107,7 @@ type ImportPreviewCommitInput struct {
 	RetainSourceItemIDs []string                     `json:"retain_source_item_ids,omitempty" maxItems:"500" doc:"Uploaded preview item IDs whose original files should be retained with the imported revision"`
 }
 
-func streamImportPreviewImage(service *exchange.Service) http.HandlerFunc {
+func streamImportPreviewImage(service *exchange.PreviewStore) http.HandlerFunc {
 	return func(response http.ResponseWriter, request *http.Request) {
 		asset, err := service.PreviewImage(request.Context(), request.PathValue("preview_id"), request.PathValue("item_id"))
 		if err != nil {
@@ -152,7 +152,7 @@ func registerPreview(api huma.API, service *exchange.Service) {
 		Responses: map[string]*huma.Response{"200": {Description: "The staged preview, with the candidates already imported taken out."}},
 		Errors:    withImportFailures(),
 	}, func(ctx context.Context, input *previewPath) (*bodyEnvelope[ImportPreviewResponse], error) {
-		preview, err := service.Preview(ctx, input.PreviewID)
+		preview, err := service.Previews.Preview(ctx, input.PreviewID)
 		if err != nil {
 			return nil, mapImportError(err)
 		}
@@ -175,7 +175,7 @@ func registerPreview(api huma.API, service *exchange.Service) {
 		Body      importPreviewTextInput
 	},
 	) (*bodyEnvelope[ImportPreviewResponse], error) {
-		preview, err := service.EditPreviewText(ctx, input.PreviewID, input.ItemID, input.Body.Text)
+		preview, err := service.Previews.EditPreviewText(ctx, input.PreviewID, input.ItemID, input.Body.Text)
 		if err != nil {
 			return nil, mapImportError(err)
 		}
@@ -192,7 +192,7 @@ func registerPreview(api huma.API, service *exchange.Service) {
 		Responses:   map[string]*huma.Response{"204": {Description: "The preview is gone."}},
 		Errors:      []int{404}, DefaultStatus: 204,
 	}, func(ctx context.Context, input *previewPath) (*noContentOutput, error) {
-		if err := service.CancelPreviewScoped(ctx, input.PreviewID); err != nil {
+		if err := service.Previews.CancelPreviewScoped(ctx, input.PreviewID); err != nil {
 			return nil, mapImportError(err)
 		}
 

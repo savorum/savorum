@@ -60,7 +60,7 @@ func integrationAPI(t *testing.T) (http.Handler, huma.API, *automation.Service) 
 
 	receipts := idempotency.New(store)
 
-	jobs, err := automation.New(store, recipes, exchanger, imports, exporter, receipts, t.TempDir())
+	jobs, err := automation.New(store, recipes, exchanger.Previews, imports, exporter, receipts, t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}

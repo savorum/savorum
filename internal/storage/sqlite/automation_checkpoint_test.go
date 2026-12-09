@@ -221,7 +221,7 @@ func TestCancelImportWhileWorkerPublishesReview(t *testing.T) {
 
 	t.Cleanup(imports.Close)
 
-	jobs, err := automation.New(repo, recipes, exchanger, imports, nil, idempotency.New(store), t.TempDir())
+	jobs, err := automation.New(repo, recipes, exchanger.Previews, imports, nil, idempotency.New(store), t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -697,7 +697,7 @@ func TestLinkedImportCheckpointAdvancesCommonRevision(t *testing.T) {
 
 	t.Cleanup(imports.Close)
 
-	jobs, err := automation.New(store, recipes, exchanger, imports, nil, idempotency.New(store), t.TempDir())
+	jobs, err := automation.New(store, recipes, exchanger.Previews, imports, nil, idempotency.New(store), t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}

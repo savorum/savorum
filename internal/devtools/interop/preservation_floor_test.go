@@ -68,7 +68,7 @@ func TestTheShippedMetricProfileSurvivesStorage(t *testing.T) {
 	instance := newSavorum(t)
 	ctx := access.SystemContext(context.Background())
 
-	preview, err := instance.inbound.PreviewFiles(ctx, []exchange.UploadedImport{{
+	preview, err := instance.inbound.Previews.PreviewFiles(ctx, []exchange.UploadedImport{{
 		Filename: "metric.yml",
 		Data: []byte("name: Metric storage\ningredients:\n" +
 			"  - 1 cup natural yoghurt\n  - 2 teaspoons vanilla\n  - 200 grams flour\n" +
@@ -78,7 +78,7 @@ func TestTheShippedMetricProfileSurvivesStorage(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	plan, err := instance.inbound.CreateMeasurementResolutionPlan(ctx, preview.ID,
+	plan, err := instance.inbound.Previews.Measurements.CreateMeasurementResolutionPlan(ctx, preview.ID,
 		exchange.MeasurementResolutionPlanRequest{
 			Interpretation: exchange.MeasurementResolutionInterpretation{
 				Kind: exchange.ResolutionConvention, Convention: string(units.ConventionMetric),
@@ -89,7 +89,7 @@ func TestTheShippedMetricProfileSurvivesStorage(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	applied, err := instance.inbound.ApplyMeasurementResolutionPlan(ctx, preview.ID, plan.ID, preview.Revision)
+	applied, err := instance.inbound.Previews.Measurements.ApplyMeasurementResolutionPlan(ctx, preview.ID, plan.ID, preview.Revision)
 	if err != nil {
 		t.Fatal(err)
 	}

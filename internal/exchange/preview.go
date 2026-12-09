@@ -217,7 +217,7 @@ type decodedCandidate struct {
 // PreviewFiles decodes every selected file without writing recipes or assets.
 // A bad file becomes an error item rather than preventing clean files in the
 // same selection from being reviewed and committed.
-func (s *Service) PreviewFiles(ctx context.Context, uploads []UploadedImport) (ImportPreview, error) {
+func (s *PreviewStore) PreviewFiles(ctx context.Context, uploads []UploadedImport) (ImportPreview, error) {
 	if len(uploads) == 0 {
 		return ImportPreview{}, fmt.Errorf("%w: choose at least one import file", ErrPreviewState)
 	}
@@ -275,7 +275,7 @@ func (s *Service) PreviewFiles(ctx context.Context, uploads []UploadedImport) (I
 		return ImportPreview{}, err
 	}
 
-	return s.settleSoleReadings(ctx, preview), nil
+	return s.Measurements.settleSoleReadings(ctx, preview), nil
 }
 
 // MaximumBatchURLs bounds how many URLs one batch URL import job previews.
@@ -283,7 +283,7 @@ const MaximumBatchURLs = 50
 
 // PreviewURLs stages a preview from multiple recipe URLs. Individual fetch or
 // extraction failures become error items rather than discarding other URLs.
-func (s *Service) PreviewURLs(ctx context.Context, rawURLs []string) (ImportPreview, error) {
+func (s *PreviewStore) PreviewURLs(ctx context.Context, rawURLs []string) (ImportPreview, error) {
 	if len(rawURLs) == 0 || len(rawURLs) > MaximumBatchURLs {
 		return ImportPreview{}, fmt.Errorf("%w: provide between 1 and %d recipe URLs", ErrPreviewState, MaximumBatchURLs)
 	}
@@ -304,7 +304,7 @@ func (s *Service) PreviewURLs(ctx context.Context, rawURLs []string) (ImportPrev
 			continue
 		}
 
-		batch, err := s.registry.Import(ctx, importer.Input{URL: trimmed}, options)
+		batch, err := s.inputs.registry.Import(ctx, importer.Input{URL: trimmed}, options)
 		if err != nil {
 			if errors.Is(err, archivepolicy.ErrLimit) {
 				return ImportPreview{}, ErrPreviewTooLarge
@@ -343,19 +343,19 @@ func (s *Service) PreviewURLs(ctx context.Context, rawURLs []string) (ImportPrev
 		return ImportPreview{}, err
 	}
 
-	return s.settleSoleReadings(ctx, preview), nil
+	return s.Measurements.settleSoleReadings(ctx, preview), nil
 }
 
 // PreviewURL uses the same staged result as uploaded JSON-LD and SREF. Fetch
 // failures still fail the request because there is no candidate to review.
-func (s *Service) PreviewURL(ctx context.Context, rawURL string) (ImportPreview, error) {
+func (s *PreviewStore) PreviewURL(ctx context.Context, rawURL string) (ImportPreview, error) {
 	reservation, err := s.beginPreview(0)
 	if err != nil {
 		return ImportPreview{}, err
 	}
 	defer reservation.release()
 
-	batch, err := s.registry.Import(ctx, importer.Input{URL: rawURL}, importer.Options{})
+	batch, err := s.inputs.registry.Import(ctx, importer.Input{URL: rawURL}, importer.Options{})
 	if err != nil {
 		return ImportPreview{}, err
 	}
@@ -367,13 +367,13 @@ func (s *Service) PreviewURL(ctx context.Context, rawURL string) (ImportPreview,
 		return ImportPreview{}, err
 	}
 
-	return s.assumeAddressConvention(ctx, s.settleSoleReadings(ctx, preview), rawURL), nil
+	return s.Measurements.assumeAddressConvention(ctx, s.Measurements.settleSoleReadings(ctx, preview), rawURL), nil
 }
 
 // EditPreviewText reparses corrected text through the same plain-text adapter
 // used by pasted imports. The uploaded original remains attached to the
 // candidate, so editing interpretation never changes what can be retained.
-func (s *Service) EditPreviewText(ctx context.Context, previewID, itemID, text string) (ImportPreview, error) {
+func (s *PreviewStore) EditPreviewText(ctx context.Context, previewID, itemID, text string) (ImportPreview, error) {
 	if len([]byte(text)) > 8<<20 || strings.TrimSpace(text) == "" {
 		return ImportPreview{}, fmt.Errorf("%w: enter some recipe text within the 8 MiB limit", ErrPreviewState)
 	}
@@ -448,7 +448,7 @@ func (s *Service) EditPreviewText(ctx context.Context, previewID, itemID, text s
 
 	view.CanCommit = document.ID != "" && !hasError(view.Diagnostics)
 
-	analyses, analyzeErr := s.library.AnalyzeImportCandidates(ctx, []recipe.Document{document})
+	analyses, analyzeErr := s.analyzer.AnalyzeImportCandidates(ctx, []recipe.Document{document})
 	if analyzeErr != nil {
 		s.releasePreviewClaim(previewID, session)
 		return ImportPreview{}, analyzeErr
@@ -519,7 +519,7 @@ func retainSemanticArticleMetadata(previous previewCandidate, imported *importer
 // The session outlives the page that made it, so a person can return to a
 // partly imported review. Expired, foreign, and unknown previews all return
 // ErrPreviewNotFound.
-func (s *Service) Preview(ctx context.Context, previewID string) (ImportPreview, error) {
+func (s *PreviewStore) Preview(ctx context.Context, previewID string) (ImportPreview, error) {
 	s.previewsMu.Lock()
 	defer s.previewsMu.Unlock()
 
@@ -532,7 +532,7 @@ func (s *Service) Preview(ctx context.Context, previewID string) (ImportPreview,
 }
 
 // CancelPreview releases all retained state and capacity for an unfinished preview.
-func (s *Service) CancelPreview(previewID string) {
+func (s *PreviewStore) CancelPreview(previewID string) {
 	s.previewsMu.Lock()
 	if session := s.previews[previewID]; session != nil {
 		if session.busy {
@@ -578,7 +578,7 @@ func randomPreviewID() (string, error) {
 }
 
 // CancelPreviewScoped releases a preview only for its initiating authorization scope.
-func (s *Service) CancelPreviewScoped(ctx context.Context, previewID string) error {
+func (s *PreviewStore) CancelPreviewScoped(ctx context.Context, previewID string) error {
 	s.previewsMu.Lock()
 	defer s.previewsMu.Unlock()
 

@@ -15,19 +15,19 @@ import (
 // the same outbound policy as ordinary URL imports, then hands the candidate
 // to the library's semantic refresh planner. It performs no write.
 func (s *Service) PreviewSourceRefreshURL(ctx context.Context, id library.EntryID, rawURL string, expectedRevision uint64) (library.SourceRefreshPreview, error) {
-	preview, err := s.PreviewURL(ctx, rawURL)
+	preview, err := s.Previews.PreviewURL(ctx, rawURL)
 	if err != nil {
 		return library.SourceRefreshPreview{}, err
 	}
 
 	if len(preview.Items) != 1 {
-		s.CancelPreview(preview.ID)
+		s.Previews.CancelPreview(preview.ID)
 		return library.SourceRefreshPreview{}, &webrecipe.Failure{Code: webrecipe.NoRecipeStructuredData, Message: "source refresh requires exactly one recipe on the page"}
 	}
 
 	current, err := s.library.Get(ctx, id)
 	if err != nil {
-		s.CancelPreview(preview.ID)
+		s.Previews.CancelPreview(preview.ID)
 		return library.SourceRefreshPreview{}, err
 	}
 	// A source may publish a new portable ID when it is refreshed. The local
@@ -36,31 +36,22 @@ func (s *Service) PreviewSourceRefreshURL(ctx context.Context, id library.EntryI
 
 	candidate.ID = current.Recipe.ID
 	if err := s.materializeRefreshAssets(ctx, preview.ID, &candidate); err != nil {
-		s.CancelPreview(preview.ID)
+		s.Previews.CancelPreview(preview.ID)
 		return library.SourceRefreshPreview{}, err
 	}
 
-	s.CancelPreview(preview.ID)
+	s.Previews.CancelPreview(preview.ID)
 
 	return s.library.CheckSourceUpdates(ctx, id, candidate, expectedRevision)
 }
 
 // Stored bytes are content-addressed and collectable if the caller abandons the refresh review.
 func (s *Service) materializeRefreshAssets(ctx context.Context, previewID string, document *recipe.Document) error {
-	s.previewsMu.Lock()
-	session := s.previews[previewID]
-
-	var candidate *previewCandidate
-	if session != nil && session.scope == s.previewScope(ctx) {
-		candidate = session.candidates["item-1"]
-	}
-	s.previewsMu.Unlock()
-
-	if session == nil || candidate == nil {
-		return ErrPreviewNotFound
+	item, err := s.Previews.refreshItem(ctx, previewID)
+	if err != nil {
+		return err
 	}
 
-	item := candidate.item
 	items := []ImportItem{item}
 
 	stagedOutcomes := s.stageDirectRemoteAssets(ctx, items, []bool{true})
@@ -102,4 +93,16 @@ func (s *Service) materializeRefreshAssets(ctx context.Context, previewID string
 	}
 
 	return nil
+}
+
+func (s *PreviewStore) refreshItem(ctx context.Context, previewID string) (ImportItem, error) {
+	s.previewsMu.Lock()
+	defer s.previewsMu.Unlock()
+
+	session := s.previews[previewID]
+	if session == nil || session.scope != s.previewScope(ctx) || session.candidates["item-1"] == nil {
+		return ImportItem{}, ErrPreviewNotFound
+	}
+
+	return session.candidates["item-1"].item, nil
 }

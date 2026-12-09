@@ -114,17 +114,17 @@ func registerImportRoutes(api huma.API, mux *routecatalog.Mux, service *library.
 	registerExchange(api, exchanger)
 	previewAPI := previewOperations{API: api, mux: mux}
 	registerPreview(previewAPI, exchanger)
-	registerResolution(previewAPI, exchanger)
+	registerResolution(previewAPI, exchanger.Previews.Measurements)
 	mux.Register(importRoute(http.MethodPost, "/api/v1/recipes/import-package"), importGate.limit(streamPackageImport(exchanger)))
 	mux.Register(importRoute(http.MethodPost, "/api/v1/recipes/import-external"), importGate.limit(streamExternalRecipeImport(exchanger)))
-	mux.Register(importRoute(http.MethodPost, "/api/v1/recipes/import-preview"), importGate.limit(streamImportPreview(exchanger)))
-	mux.Register(importRoute(http.MethodGet, "/api/v1/recipes/import-previews/{preview_id}/items/{item_id}/image"), streamImportPreviewImage(exchanger))
+	mux.Register(importRoute(http.MethodPost, "/api/v1/recipes/import-preview"), importGate.limit(streamImportPreview(exchanger.Previews)))
+	mux.Register(importRoute(http.MethodGet, "/api/v1/recipes/import-previews/{preview_id}/items/{item_id}/image"), streamImportPreviewImage(exchanger.Previews))
 	// Routed above, described here. Handling these bodies outside huma is
 	// no reason for the generated contract to omit them.
 	documentDirectImports(api)
 
 	if options.ImportJobs != nil {
-		registerImportJobs(api, exchanger, options.ImportJobs, options.Idempotency)
+		registerImportJobs(api, exchanger.Previews, options.ImportJobs, options.Idempotency)
 	}
 
 	return exchanger
