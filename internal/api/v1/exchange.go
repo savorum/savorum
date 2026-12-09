@@ -141,13 +141,13 @@ func registerExchange(api huma.API, exchanger *exchange.Service) {
 		)
 
 		if len(input.Body.URLs) > 0 {
-			preview, err = exchanger.PreviewURLs(ctx, input.Body.URLs)
+			preview, err = exchanger.Previews.PreviewURLs(ctx, input.Body.URLs)
 		} else {
 			if strings.TrimSpace(input.Body.URL) == "" {
 				return nil, problem(http.StatusUnprocessableEntity, "recipe-import-invalid", "Provide url or urls to preview")
 			}
 
-			preview, err = exchanger.PreviewURL(ctx, input.Body.URL)
+			preview, err = exchanger.Previews.PreviewURL(ctx, input.Body.URL)
 		}
 
 		if err != nil {

@@ -30,7 +30,7 @@ func TestPreviewURLsCollectsRecipesAndReportsPerURLFailures(t *testing.T) {
 
 	svc := exchange.NewService(&importLibrary{}, &countingAssets{}, exchange.WithPageFetcher(fetcher))
 
-	preview, err := svc.PreviewURLs(access.SystemContext(t.Context()), []string{"https://example.com/good", "https://example.com/bad"})
+	preview, err := svc.Previews.PreviewURLs(access.SystemContext(t.Context()), []string{"https://example.com/good", "https://example.com/bad"})
 	if err != nil {
 		t.Fatalf("PreviewURLs: %v", err)
 	}

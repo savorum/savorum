@@ -52,7 +52,7 @@ type claimedSelection struct {
 
 // claimPreviewSelections validates a selection against the staged preview and
 // takes the session, for both synchronous commits and background jobs.
-func (s *Service) claimPreviewSelections(ctx context.Context, previewID string, selections []PreviewResolution, resolved bool) (claimedSelection, error) {
+func (s *PreviewStore) claimPreviewSelections(ctx context.Context, previewID string, selections []PreviewResolution, resolved bool) (claimedSelection, error) {
 	var claim claimedSelection
 	if len(selections) == 0 {
 		return claim, fmt.Errorf("%w: choose at least one recipe", ErrPreviewState)
@@ -132,7 +132,7 @@ func (s *Service) claimPreviewSelections(ctx context.Context, previewID string, 
 // releasePreviewClaim gives an unfinished session back. A session that expired
 // while it was busy is removed here rather than at the timer, because the timer
 // could not take it away from work in progress.
-func (s *Service) releasePreviewClaim(previewID string, session *previewSession) {
+func (s *PreviewStore) releasePreviewClaim(previewID string, session *previewSession) {
 	s.previewsMu.Lock()
 	defer s.previewsMu.Unlock()
 
@@ -152,16 +152,16 @@ func (s *Service) releasePreviewClaim(previewID string, session *previewSession)
 }
 
 func (s *Service) commitPreviewWithOptions(ctx context.Context, previewID string, selections []PreviewResolution, policy library.DuplicatePolicy, resolved bool, options PreviewCommitOptions) (result ImportCommitResult, err error) {
-	claim, err := s.claimPreviewSelections(ctx, previewID, selections, resolved)
+	claim, err := s.Previews.claimPreviewSelections(ctx, previewID, selections, resolved)
 	if err != nil {
 		return result, err
 	}
 
-	session, selected, resolutions, seen := claim.session, claim.selected, claim.resolutions, claim.seen
+	session, selected, resolutions := claim.session, claim.selected, claim.resolutions
 
 	defer func() {
 		if err != nil {
-			s.releasePreviewClaim(previewID, session)
+			s.Previews.releasePreviewClaim(previewID, session)
 		}
 	}()
 
@@ -203,37 +203,7 @@ func (s *Service) commitPreviewWithOptions(ctx context.Context, previewID string
 
 	result.Items = results
 
-	s.previewsMu.Lock()
-	defer s.previewsMu.Unlock()
-
-	current, present := s.previews[previewID]
-	if !present || current != session {
-		return result, nil
-	}
-
-	for id := range seen {
-		delete(current.candidates, id)
-	}
-
-	current.busy = false
-	if current.expired {
-		s.removePreviewLocked(previewID, current)
-		s.previewStats.Expired++
-
-		return result, nil
-	}
-
-	previousBytes := current.retainedBytes
-	current.retainedBytes = retainedSessionBytes(current)
-	s.previewStats.RetainedBytes += current.retainedBytes - previousBytes
-
-	remaining := previewFromSession(previewID, current)
-	if len(remaining.Items) == 0 {
-		s.removePreviewLocked(previewID, current)
-		s.previewStats.Completed++
-	} else {
-		result.Remaining = &remaining
-	}
+	result.Remaining = s.Previews.retireSelection(previewID, claim)
 
 	return result, nil
 }

@@ -1,6 +1,6 @@
 package exchange
 
 var (
-	AssumeAddressConvention = (*Service).assumeAddressConvention
+	AssumeAddressConvention = (*MeasurementResolver).assumeAddressConvention
 	AddressConvention       = addressConvention
 )

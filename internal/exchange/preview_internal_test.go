@@ -54,7 +54,7 @@ func TestAPendingStandInIsNotASecondCopyOfAnAttachedPhotograph(t *testing.T) {
 func TestDecodeFailureMessageCapitalizesUnicode(t *testing.T) {
 	t.Parallel()
 
-	got := (&Service{}).decodeFailureMessage(&webrecipe.Failure{Message: "  échec de lecture  "})
+	got := (&PreviewStore{}).decodeFailureMessage(&webrecipe.Failure{Message: "  échec de lecture  "})
 	if got != "Échec de lecture" {
 		t.Fatalf("decodeFailureMessage = %q", got)
 	}

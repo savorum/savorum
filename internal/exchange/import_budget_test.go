@@ -54,7 +54,7 @@ func TestNativeFileSelectionSharesWorkingBudgetBeforePersistence(t *testing.T) {
 
 			var err error
 			if preview {
-				_, err = service.PreviewFiles(access.SystemContext(t.Context()), []exchange.UploadedImport{{Filename: "first.zip", Data: data}, {Filename: "second.zip", Data: data}})
+				_, err = service.Previews.PreviewFiles(access.SystemContext(t.Context()), []exchange.UploadedImport{{Filename: "first.zip", Data: data}, {Filename: "second.zip", Data: data}})
 				if !errors.Is(err, exchange.ErrPreviewTooLarge) {
 					t.Fatalf("preview limit: %v", err)
 				}

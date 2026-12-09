@@ -50,7 +50,7 @@ func englishOrUnstated(preview ImportPreview) bool {
 	return true
 }
 
-func (s *Service) assumeAddressConvention(ctx context.Context, preview ImportPreview, rawURL string) ImportPreview {
+func (s *MeasurementResolver) assumeAddressConvention(ctx context.Context, preview ImportPreview, rawURL string) ImportPreview {
 	convention, host := addressConvention(rawURL)
 	if convention == "" || len(preview.ResolutionDecisions) == 0 || !englishOrUnstated(preview) {
 		return preview
@@ -91,7 +91,7 @@ func (s *Service) assumeAddressConvention(ctx context.Context, preview ImportPre
 }
 
 // Resolve unique aliases without inferring US, Australian, or imperial conventions.
-func (s *Service) settleSoleReadings(ctx context.Context, preview ImportPreview) ImportPreview {
+func (s *MeasurementResolver) settleSoleReadings(ctx context.Context, preview ImportPreview) ImportPreview {
 	catalog := units.DefaultCatalog()
 
 	for _, decision := range preview.ResolutionDecisions {

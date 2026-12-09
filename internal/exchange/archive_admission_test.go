@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/savorum/savorum/internal/access"
 )
@@ -11,16 +12,16 @@ import (
 func TestArchiveReaderAdmissionIsGloballyBounded(t *testing.T) {
 	service := NewService(nil, nil, WithConcurrentArchiveReaders(1))
 
-	release, err := service.acquireArchiveReader(access.SystemContext(context.Background()))
+	release, err := service.inputs.acquireArchiveReader(access.SystemContext(context.Background()))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer release()
 
-	ctx, cancel := context.WithCancel(access.SystemContext(context.Background()))
-	cancel()
+	ctx, cancel := context.WithTimeout(access.SystemContext(t.Context()), 50*time.Millisecond)
+	defer cancel()
 
-	if _, err := service.acquireArchiveReader(ctx); !errors.Is(err, context.Canceled) {
-		t.Fatalf("second reader admission = %v, want cancellation while the only slot is held", err)
+	if _, err := service.Previews.inputs.acquireArchiveReader(ctx); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("preview reader admission = %v, want deadline exceeded while the only slot is held", err)
 	}
 }

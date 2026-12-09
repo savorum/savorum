@@ -16,7 +16,7 @@ import (
 // reviewer looks at. Each request uses the guarded transport and its limits,
 // and a per-session allowance bounds how many distinct photographs one review
 // retrieves; past it a photograph is pending, and the import fetches it.
-func (s *Service) PreviewImage(ctx context.Context, previewID, itemID string) (PreviewAsset, error) {
+func (s *PreviewStore) PreviewImage(ctx context.Context, previewID, itemID string) (PreviewAsset, error) {
 	session, identity, embedded, err := s.previewImageTarget(ctx, previewID, itemID)
 	if err != nil {
 		return PreviewAsset{}, err
@@ -47,7 +47,7 @@ func (s *Service) PreviewImage(ctx context.Context, previewID, itemID string) (P
 	fetchCtx, cancel := context.WithTimeout(ctx, s.previewLimits.ImageTimeout)
 	defer cancel()
 
-	fetched, err := s.fetchRemote(fetchCtx, identity)
+	fetched, err := s.inputs.fetchRemote(fetchCtx, identity)
 	if err == nil {
 		var data []byte
 
@@ -91,7 +91,7 @@ func (s *Service) PreviewImage(ctx context.Context, previewID, itemID string) (P
 // previewImageTarget resolves which photograph a row is asking for. A package
 // or a document that arrived with its bytes answers immediately; everything
 // else names an address.
-func (s *Service) previewImageTarget(ctx context.Context, previewID, itemID string) (*previewSession, string, *PreviewAsset, error) {
+func (s *PreviewStore) previewImageTarget(ctx context.Context, previewID, itemID string) (*previewSession, string, *PreviewAsset, error) {
 	s.previewsMu.Lock()
 	defer s.previewsMu.Unlock()
 
@@ -141,7 +141,7 @@ func leadingEmbeddedAsset(candidate *previewCandidate) *PreviewAsset {
 	return nil
 }
 
-func (s *Service) stagedPreviewImage(previewID string, session *previewSession, identity string) (PreviewAsset, remoteStagingOutcome, bool) {
+func (s *PreviewStore) stagedPreviewImage(previewID string, session *previewSession, identity string) (PreviewAsset, remoteStagingOutcome, bool) {
 	s.previewsMu.Lock()
 	defer s.previewsMu.Unlock()
 
@@ -159,7 +159,7 @@ func (s *Service) stagedPreviewImage(previewID string, session *previewSession, 
 }
 
 // reservePreviewImageFetch takes one of the session's photograph allowances.
-func (s *Service) reservePreviewImageFetch(previewID string, session *previewSession) bool {
+func (s *PreviewStore) reservePreviewImageFetch(previewID string, session *previewSession) bool {
 	s.previewsMu.Lock()
 	defer s.previewsMu.Unlock()
 
@@ -172,7 +172,7 @@ func (s *Service) reservePreviewImageFetch(previewID string, session *previewSes
 	return true
 }
 
-func (s *Service) releasePreviewImageFetch(previewID string, session *previewSession) {
+func (s *PreviewStore) releasePreviewImageFetch(previewID string, session *previewSession) {
 	s.previewsMu.Lock()
 	defer s.previewsMu.Unlock()
 
@@ -181,7 +181,7 @@ func (s *Service) releasePreviewImageFetch(previewID string, session *previewSes
 	}
 }
 
-func (s *Service) recordPreviewImageOutcome(previewID string, session *previewSession, identity string, staged stagedRemoteAsset, outcome remoteStagingOutcome) {
+func (s *PreviewStore) recordPreviewImageOutcome(previewID string, session *previewSession, identity string, staged stagedRemoteAsset, outcome remoteStagingOutcome) {
 	s.previewsMu.Lock()
 	defer s.previewsMu.Unlock()
 

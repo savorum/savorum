@@ -180,7 +180,7 @@ type importJobIDInput struct {
 // registerImportJobs puts jobs at their own resource rather than under
 // /recipes. A job is not a recipe, and Go's router cannot tell
 // /recipes/import-jobs/{id} apart from /recipes/{id}/revisions.
-func registerImportJobs(api huma.API, exchanger *exchange.Service, jobs ImportJobService, receipts *idempotency.Coordinator) {
+func registerImportJobs(api huma.API, exchanger *exchange.PreviewStore, jobs ImportJobService, receipts *idempotency.Coordinator) {
 	registerImportJobStart(api, exchanger, jobs, receipts)
 
 	huma.Register(api, huma.Operation{
@@ -419,7 +419,7 @@ func mapImportJobError(err error) error {
 	}
 }
 
-func registerImportJobStart(api huma.API, exchanger *exchange.Service, jobs ImportJobService, receipts *idempotency.Coordinator) {
+func registerImportJobStart(api huma.API, exchanger *exchange.PreviewStore, jobs ImportJobService, receipts *idempotency.Coordinator) {
 	huma.Register(api, huma.Operation{
 		OperationID: "start-import-job", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), Method: http.MethodPost,
 		Path:          "/api/v1/recipes/import-previews/{preview_id}/jobs",

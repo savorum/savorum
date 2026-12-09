@@ -270,7 +270,7 @@ func (record MeasurementResolutionRecord) Replayable() bool {
 // MeasurementResolutionGroup lists the occurrences in a group within the caller's
 // preview scope. Missing previews, inaccessible previews, and unknown groups all
 // return ErrPreviewNotFound.
-func (s *Service) MeasurementResolutionGroup(ctx context.Context, previewID, groupID string) (MeasurementResolutionGroupDetail, error) {
+func (s *MeasurementResolver) MeasurementResolutionGroup(ctx context.Context, previewID, groupID string) (MeasurementResolutionGroupDetail, error) {
 	s.previewsMu.Lock()
 	defer s.previewsMu.Unlock()
 
@@ -301,7 +301,7 @@ func (s *Service) MeasurementResolutionGroup(ctx context.Context, previewID, gro
 // the session revision or it returns ErrResolutionPlanStale. A plan exceeding
 // retained-memory limits is not retained and returns ErrPreviewTooLarge.
 // ValidationFailures describes candidate changes that would prevent application.
-func (s *Service) CreateMeasurementResolutionPlan(ctx context.Context, previewID string, request MeasurementResolutionPlanRequest) (MeasurementResolutionPlan, error) {
+func (s *MeasurementResolver) CreateMeasurementResolutionPlan(ctx context.Context, previewID string, request MeasurementResolutionPlanRequest) (MeasurementResolutionPlan, error) {
 	s.previewsMu.Lock()
 	defer s.previewsMu.Unlock()
 
@@ -347,7 +347,7 @@ func (s *Service) CreateMeasurementResolutionPlan(ctx context.Context, previewID
 }
 
 // ApplyMeasurementResolutionPlan atomically applies a still-current plan to every affected candidate.
-func (s *Service) ApplyMeasurementResolutionPlan(ctx context.Context, previewID, planID string, expectedRevision uint64) (MeasurementResolutionPlan, error) {
+func (s *MeasurementResolver) ApplyMeasurementResolutionPlan(ctx context.Context, previewID, planID string, expectedRevision uint64) (MeasurementResolutionPlan, error) {
 	s.previewsMu.Lock()
 	defer s.previewsMu.Unlock()
 
@@ -403,7 +403,7 @@ func (s *Service) ApplyMeasurementResolutionPlan(ctx context.Context, previewID,
 }
 
 // RevertMeasurementResolutionPlan restores the candidate snapshots captured by an applied plan.
-func (s *Service) RevertMeasurementResolutionPlan(ctx context.Context, previewID, planID string, expectedRevision uint64) (ImportPreview, error) {
+func (s *MeasurementResolver) RevertMeasurementResolutionPlan(ctx context.Context, previewID, planID string, expectedRevision uint64) (ImportPreview, error) {
 	s.previewsMu.Lock()
 	defer s.previewsMu.Unlock()
 

@@ -11,7 +11,6 @@ import (
 	"fmt"
 	"io"
 	"iter"
-	"sync"
 	"time"
 
 	"github.com/savorum/savorum/internal/access"
@@ -26,16 +25,15 @@ import (
 
 // Library is the part of the library service exchange needs.
 type Library interface {
+	CandidateAnalyzer
 	ImportRecipesWithSources(context.Context, []recipe.Document, library.DuplicatePolicy, [][]library.SourceAttachment) ([]library.ImportResult, error)
 	ReconcileImportRecipesWithSources(context.Context, []recipe.Document, []library.ImportResolution, [][]library.SourceAttachment) ([]library.ImportResult, error)
 	ApplyImportedLibraryMetadata(context.Context, string, library.ImportedLibraryMetadata) error
 	CheckSourceUpdates(context.Context, library.EntryID, recipe.Document, uint64) (library.SourceRefreshPreview, error)
 	PendingPhotographs(ctx context.Context, after library.EntryID, limit int) ([]library.PendingPhotographs, error)
 	CompletePendingPhotographs(ctx context.Context, id library.EntryID, expectedRevision uint64, document recipe.Document) (library.Entry, error)
-	AnalyzeImportCandidates(context.Context, []recipe.Document) ([]library.ImportAnalysis, error)
 	ReconcileImportRecipes(context.Context, []recipe.Document, []library.ImportResolution) ([]library.ImportResult, error)
 	Get(ctx context.Context, id library.EntryID) (library.Entry, error)
-	PreflightImportIdentities(ctx context.Context, documents []recipe.Document, policy library.DuplicatePolicy) ([]bool, error)
 	ImportRecipes(ctx context.Context, documents []recipe.Document, policy library.DuplicatePolicy) ([]library.ImportResult, error)
 }
 
@@ -55,27 +53,36 @@ type Assets interface {
 
 // Service coordinates importer adapters, library mutations, and staged recipe assets.
 type Service struct {
-	library             Library
-	assets              Assets
-	sources             SourceAttachments
-	registry            importer.Registry
-	pageFetcher         importer.PageFetcher
-	limits              sref.Limits
-	bundleLimits        bundle.Limits
-	fetcher             RemoteAssetFetcher
-	previewsMu          sync.Mutex
-	previews            map[string]*previewSession
-	previewLimits       PreviewLimits
-	previewSlots        chan struct{}
-	archiveSlots        chan struct{}
-	remoteSlots         chan struct{}
-	remoteLimits        RemoteImportLimits
-	previewStats        PreviewStats
-	pendingPreviewBytes int64
-	previewScope        func(context.Context) string
-	ingestAttempts      int
-	ingestRetryDelay    time.Duration
-	pending             pendingPhotographs
+	Previews         *PreviewStore
+	inputs           *importInputs
+	library          Library
+	assets           Assets
+	sources          SourceAttachments
+	limits           sref.Limits
+	remoteLimits     RemoteImportLimits
+	ingestAttempts   int
+	ingestRetryDelay time.Duration
+	pending          pendingPhotographs
+}
+
+type importInputs struct {
+	registry     importer.Registry
+	fetcher      RemoteAssetFetcher
+	archiveSlots chan struct{}
+	remoteSlots  chan struct{}
+}
+
+type settings struct {
+	importInputs
+	sources          SourceAttachments
+	pageFetcher      importer.PageFetcher
+	limits           sref.Limits
+	bundleLimits     bundle.Limits
+	remoteLimits     RemoteImportLimits
+	ingestAttempts   int
+	ingestRetryDelay time.Duration
+	previewLimits    PreviewLimits
+	previewScope     func(context.Context) string
 }
 
 // ImportItem is one bare recipe document or self-contained package in a batch.
@@ -97,13 +104,13 @@ type ImportItem struct {
 
 // WithRemoteImportLimits replaces the resource policy used for remote recipe and asset fetches.
 func WithRemoteImportLimits(limits RemoteImportLimits) Option {
-	return func(service *Service) { service.remoteLimits = limits }
+	return func(cfg *settings) { cfg.remoteLimits = limits }
 }
 
 // WithIngestRetry replaces how long an import waits when asset storage is momentarily busy.
 func WithIngestRetry(attempts int, delay time.Duration) Option {
-	return func(service *Service) {
-		service.ingestAttempts, service.ingestRetryDelay = attempts, delay
+	return func(cfg *settings) {
+		cfg.ingestAttempts, cfg.ingestRetryDelay = attempts, delay
 	}
 }
 
@@ -116,117 +123,127 @@ const (
 )
 
 // Option configures an exchange Service before it begins serving requests.
-type Option func(*Service)
+type Option func(*settings)
 
 // WithSourceAttachments enables explicit retention of uploaded originals.
 // Without it imports continue to work and no source file is retained.
 func WithSourceAttachments(store SourceAttachments) Option {
-	return func(service *Service) { service.sources = store }
+	return func(cfg *settings) { cfg.sources = store }
 }
 
 // WithPreviewScopeResolver binds staged previews to the current library and
 // principal. The default is the single local scope; authenticated deployments
 // can provide their stable authorization scope without changing preview data.
 func WithPreviewScopeResolver(resolve func(context.Context) string) Option {
-	return func(service *Service) { service.previewScope = resolve }
+	return func(cfg *settings) { cfg.previewScope = resolve }
 }
 
 // WithRemoteAssetFetcher supplies the policy-enforcing fetcher used for referenced remote assets.
 func WithRemoteAssetFetcher(fetcher RemoteAssetFetcher) Option {
-	return func(service *Service) { service.fetcher = fetcher }
+	return func(cfg *settings) { cfg.fetcher = fetcher }
 }
 
 // WithPageFetcher replaces how recipe pages are retrieved by address.
 func WithPageFetcher(fetch importer.PageFetcher) Option {
-	return func(s *Service) { s.pageFetcher = fetch }
+	return func(cfg *settings) { cfg.pageFetcher = fetch }
 }
 
 // WithImporterRegistry replaces the compiled adapter registry; adapters receive no persistence handles.
 func WithImporterRegistry(registry importer.Registry) Option {
-	return func(service *Service) { service.registry = registry }
+	return func(cfg *settings) { cfg.registry = registry }
 }
 
 // WithSREFPackageLimits replaces the default package reader resource policy.
 func WithSREFPackageLimits(limits sref.Limits) Option {
-	return func(service *Service) { service.limits = limits }
+	return func(cfg *settings) { cfg.limits = limits }
 }
 
 // WithSREFBundleLimits replaces the default bundle reader resource policy.
 func WithSREFBundleLimits(limits bundle.Limits) Option {
-	return func(service *Service) { service.bundleLimits = limits }
+	return func(cfg *settings) { cfg.bundleLimits = limits }
 }
 
 // WithPreviewLimits replaces the default import-preview resource policy.
 func WithPreviewLimits(limits PreviewLimits) Option {
-	return func(service *Service) { service.previewLimits = limits }
+	return func(cfg *settings) { cfg.previewLimits = limits }
 }
 
 // WithConcurrentArchiveReaders bounds simultaneous package and bundle parsing (default 2).
 func WithConcurrentArchiveReaders(readers int) Option {
-	return func(service *Service) {
+	return func(cfg *settings) {
 		if readers > 0 {
-			service.archiveSlots = make(chan struct{}, readers)
+			cfg.archiveSlots = make(chan struct{}, readers)
 		}
 	}
 }
 
 // NewService creates an exchange coordinator backed by the provided library and asset stores.
 func NewService(recipes Library, blobs Assets, options ...Option) *Service {
-	service := &Service{
-		library: recipes, assets: blobs, limits: sref.DefaultLimits(), bundleLimits: bundle.DefaultLimits(),
-		fetcher: newHTTPRemoteAssetFetcher(), previews: map[string]*previewSession{}, previewLimits: DefaultPreviewLimits(),
-		previewScope:   func(context.Context) string { return "local" },
-		remoteLimits:   DefaultRemoteImportLimits(),
-		ingestAttempts: defaultIngestAttempts, ingestRetryDelay: defaultIngestRetryDelay,
-	}
-
+	cfg := configure(options)
 	lifetime, stop := context.WithCancel(access.SystemContext(context.Background()))
-	service.pending = pendingPhotographs{lifetime: lifetime, stop: stop, queued: map[library.PendingPhotographs]bool{}}
 
-	service.archiveSlots = make(chan struct{}, 2)
+	return &Service{
+		Previews:         newPreviewStore(recipes, cfg),
+		inputs:           &cfg.importInputs,
+		library:          recipes,
+		assets:           blobs,
+		sources:          cfg.sources,
+		limits:           cfg.limits,
+		remoteLimits:     cfg.remoteLimits,
+		ingestAttempts:   cfg.ingestAttempts,
+		ingestRetryDelay: cfg.ingestRetryDelay,
+		pending:          pendingPhotographs{lifetime: lifetime, stop: stop, queued: map[library.PendingPhotographs]bool{}},
+	}
+}
+
+func configure(options []Option) *settings {
+	cfg := &settings{
+		fetcher: newHTTPRemoteAssetFetcher(), archiveSlots: make(chan struct{}, 2),
+		limits: sref.DefaultLimits(), bundleLimits: bundle.DefaultLimits(), previewLimits: DefaultPreviewLimits(),
+		remoteLimits: DefaultRemoteImportLimits(), ingestAttempts: defaultIngestAttempts, ingestRetryDelay: defaultIngestRetryDelay,
+	}
 	for _, option := range options {
-		option(service)
+		option(cfg)
 	}
 
-	if len(service.registry.Formats()) == 0 {
-		service.registry = importer.DefaultRegistryWithSREFLimits(service.limits, service.bundleLimits)
+	if len(cfg.registry.Formats()) == 0 {
+		cfg.registry = importer.DefaultRegistryWithSREFLimits(cfg.limits, cfg.bundleLimits)
 	}
 
-	if service.pageFetcher != nil {
-		service.registry = service.registry.WithPageFetcher(service.pageFetcher)
+	if cfg.pageFetcher != nil {
+		cfg.registry = cfg.registry.WithPageFetcher(cfg.pageFetcher)
 	}
 
-	if service.previewScope == nil {
-		service.previewScope = func(context.Context) string { return "local" }
+	if cfg.previewScope == nil {
+		cfg.previewScope = func(context.Context) string { return "local" }
 	}
 
-	service.previewLimits = service.previewLimits.normalized()
-	service.previewSlots = make(chan struct{}, service.previewLimits.ConcurrentPreviews)
+	cfg.previewLimits = cfg.previewLimits.normalized()
 
 	defaults := DefaultRemoteImportLimits()
-	if service.remoteLimits.AssetsPerRecipe <= 0 {
-		service.remoteLimits.AssetsPerRecipe = defaults.AssetsPerRecipe
+	if cfg.remoteLimits.AssetsPerRecipe <= 0 {
+		cfg.remoteLimits.AssetsPerRecipe = defaults.AssetsPerRecipe
 	}
 
-	if service.remoteLimits.Requests <= 0 {
-		service.remoteLimits.Requests = defaults.Requests
+	if cfg.remoteLimits.Requests <= 0 {
+		cfg.remoteLimits.Requests = defaults.Requests
 	}
 
-	if service.remoteLimits.Bytes <= 0 {
-		service.remoteLimits.Bytes = defaults.Bytes
+	if cfg.remoteLimits.Bytes <= 0 {
+		cfg.remoteLimits.Bytes = defaults.Bytes
 	}
 
-	if service.remoteLimits.Concurrent <= 0 {
-		service.remoteLimits.Concurrent = defaults.Concurrent
+	if cfg.remoteLimits.Concurrent <= 0 {
+		cfg.remoteLimits.Concurrent = defaults.Concurrent
 	}
 
-	if service.remoteLimits.Duration <= 0 {
-		service.remoteLimits.Duration = defaults.Duration
+	if cfg.remoteLimits.Duration <= 0 {
+		cfg.remoteLimits.Duration = defaults.Duration
 	}
 
-	service.remoteSlots = make(chan struct{}, service.remoteLimits.Concurrent)
+	cfg.remoteSlots = make(chan struct{}, cfg.remoteLimits.Concurrent)
 
-	return service
+	return cfg
 }
 
 // ImportExternal brings decoded third-party exports through the same
@@ -306,7 +323,7 @@ func (s *Service) ImportSourceSequence(ctx context.Context, inputs iter.Seq2[imp
 			return nil, fmt.Errorf("an import carries between 1 and %d sources", library.MaximumImportRecipes)
 		}
 
-		batch, err := s.decodeSource(ctx, input, options)
+		batch, err := s.inputs.decodeSource(ctx, input, options)
 		if err != nil {
 			return nil, err
 		}
@@ -331,7 +348,7 @@ func (s *Service) ImportSourceSequence(ctx context.Context, inputs iter.Seq2[imp
 func (s *Service) ProbeSources(ctx context.Context, inputs []importer.Input) ([]importer.Format, error) {
 	formats := make([]importer.Format, 0, len(inputs))
 	for _, input := range inputs {
-		format, _, err := s.registry.Probe(ctx, input)
+		format, _, err := s.inputs.registry.Probe(ctx, input)
 		if err != nil {
 			return nil, err
 		}
@@ -342,7 +359,7 @@ func (s *Service) ProbeSources(ctx context.Context, inputs []importer.Input) ([]
 	return formats, nil
 }
 
-func (s *Service) decodeSource(ctx context.Context, input importer.Input, options importer.Options) (importer.ImportBatch, error) {
+func (s *importInputs) decodeSource(ctx context.Context, input importer.Input, options importer.Options) (importer.ImportBatch, error) {
 	archive := len(input.Data) >= 4 && bytes.Equal(input.Data[:4], []byte("PK\x03\x04"))
 	if !archive {
 		return s.registry.Import(ctx, input, options)
@@ -412,7 +429,7 @@ func (s *Service) ImportDocuments(ctx context.Context, documents [][]byte, polic
 	return s.ImportSources(ctx, inputs, importer.Options{}, policy)
 }
 
-func (s *Service) acquireArchiveReader(ctx context.Context) (func(), error) {
+func (s *importInputs) acquireArchiveReader(ctx context.Context) (func(), error) {
 	select {
 	case s.archiveSlots <- struct{}{}:
 		return func() { <-s.archiveSlots }, nil
@@ -429,4 +446,4 @@ func (s *Service) ImportPackage(ctx context.Context, data []byte, policy library
 }
 
 // Formats returns the same registered adapters used by preview and commit.
-func (s *Service) Formats() []importer.Format { return s.registry.Formats() }
+func (s *Service) Formats() []importer.Format { return s.inputs.registry.Formats() }

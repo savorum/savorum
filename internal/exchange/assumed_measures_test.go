@@ -11,7 +11,7 @@ import (
 func TestAPageAddressSuppliesAConventionThatCanBeWithdrawn(t *testing.T) {
 	t.Parallel()
 
-	service := exchange.NewService(&importLibrary{}, &countingAssets{})
+	service := exchange.NewPreviewStore(candidateAnalysis{})
 	ctx := access.SystemContext(context.Background())
 
 	preview, err := service.PreviewFiles(ctx, []exchange.UploadedImport{{
@@ -22,14 +22,14 @@ func TestAPageAddressSuppliesAConventionThatCanBeWithdrawn(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	assumed := exchange.AssumeAddressConvention(service, ctx, preview, "https://www.kingarthurbaking.com/recipes/loaf")
+	assumed := exchange.AssumeAddressConvention(service.Measurements, ctx, preview, "https://www.kingarthurbaking.com/recipes/loaf")
 	if len(assumed.ResolutionDecisions) != 0 || assumed.AssumedConvention == nil ||
 		assumed.AssumedConvention.Convention != "us" || assumed.AssumedConvention.Host != "kingarthurbaking.com" ||
 		!assumed.AssumedConvention.Revertible {
 		t.Fatalf("assumed = %#v", assumed.AssumedConvention)
 	}
 
-	reverted, err := service.RevertMeasurementResolutionPlan(ctx, preview.ID, assumed.AssumedConvention.PlanID, assumed.Revision)
+	reverted, err := service.Measurements.RevertMeasurementResolutionPlan(ctx, preview.ID, assumed.AssumedConvention.PlanID, assumed.Revision)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +56,7 @@ func TestAnAddressWithoutAUsualConventionAssumesNothing(t *testing.T) {
 func TestAStepPhotographStillToBeFetchedDoesNotRefuseAnAnswer(t *testing.T) {
 	t.Parallel()
 
-	service := exchange.NewService(&importLibrary{}, &countingAssets{})
+	service := exchange.NewPreviewStore(candidateAnalysis{})
 	ctx := access.SystemContext(context.Background())
 
 	preview, err := service.PreviewFiles(ctx, []exchange.UploadedImport{{
@@ -69,7 +69,7 @@ func TestAStepPhotographStillToBeFetchedDoesNotRefuseAnAnswer(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	assumed := exchange.AssumeAddressConvention(service, ctx, preview, "https://loaves.example.com/loaf")
+	assumed := exchange.AssumeAddressConvention(service.Measurements, ctx, preview, "https://loaves.example.com/loaf")
 	if assumed.AssumedConvention == nil || len(assumed.ResolutionDecisions) != 0 {
 		t.Fatalf("assumed = %#v, decisions %d", assumed.AssumedConvention, len(assumed.ResolutionDecisions))
 	}
@@ -78,7 +78,7 @@ func TestAStepPhotographStillToBeFetchedDoesNotRefuseAnAnswer(t *testing.T) {
 func TestAFormWithOneMeaningInTheRegistryIsNotAsked(t *testing.T) {
 	t.Parallel()
 
-	service := exchange.NewService(&importLibrary{}, &countingAssets{})
+	service := exchange.NewPreviewStore(candidateAnalysis{})
 
 	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{
 		Filename: "suppe.json",
@@ -102,7 +102,7 @@ func TestAFormWithOneMeaningInTheRegistryIsNotAsked(t *testing.T) {
 func TestSoleReadingsSettleALineThatNeedsTwoAnswers(t *testing.T) {
 	t.Parallel()
 
-	service := exchange.NewService(&importLibrary{}, &countingAssets{})
+	service := exchange.NewPreviewStore(candidateAnalysis{})
 
 	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{
 		Filename: "burger.json",
@@ -127,7 +127,7 @@ func TestSoleReadingsSettleALineThatNeedsTwoAnswers(t *testing.T) {
 func TestAnAddressSaysNothingAboutAPageInAnotherLanguage(t *testing.T) {
 	t.Parallel()
 
-	service := exchange.NewService(&importLibrary{}, &countingAssets{})
+	service := exchange.NewPreviewStore(candidateAnalysis{})
 	ctx := access.SystemContext(context.Background())
 
 	preview, err := service.PreviewFiles(ctx, []exchange.UploadedImport{{
@@ -143,7 +143,7 @@ func TestAnAddressSaysNothingAboutAPageInAnotherLanguage(t *testing.T) {
 		t.Fatalf("no question to answer: %#v", preview.Items[0].Recipe.SourceLocale)
 	}
 
-	if assumed := exchange.AssumeAddressConvention(service, ctx, preview, "https://www.example.com/pita"); assumed.AssumedConvention != nil {
+	if assumed := exchange.AssumeAddressConvention(service.Measurements, ctx, preview, "https://www.example.com/pita"); assumed.AssumedConvention != nil {
 		t.Fatalf("assumed %#v for a Hebrew page", assumed.AssumedConvention)
 	}
 }

@@ -82,7 +82,7 @@ func importJobAPI(t *testing.T, fetcher exchange.RemoteAssetFetcher) http.Handle
 
 	receipts := idempotency.New(store)
 
-	automationJobs, err := automation.New(store, service, exchanger, jobs, exporter, receipts, t.TempDir())
+	automationJobs, err := automation.New(store, service, exchanger.Previews, jobs, exporter, receipts, t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}

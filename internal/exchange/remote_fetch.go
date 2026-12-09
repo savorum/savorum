@@ -36,7 +36,7 @@ type RemoteAssetFetcher interface {
 	Fetch(ctx context.Context, rawURL string) (FetchedAsset, error)
 }
 
-func (s *Service) fetchRemote(ctx context.Context, rawURL string) (FetchedAsset, error) {
+func (s *importInputs) fetchRemote(ctx context.Context, rawURL string) (FetchedAsset, error) {
 	select {
 	case s.remoteSlots <- struct{}{}:
 		defer func() { <-s.remoteSlots }()

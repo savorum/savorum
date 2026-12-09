@@ -74,7 +74,7 @@ func imagePreview(t *testing.T, service *exchange.Service, count int) exchange.I
 		}
 	}
 
-	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), uploads)
+	preview, err := service.Previews.PreviewFiles(access.SystemContext(context.Background()), uploads)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -257,7 +257,7 @@ func TestOneRecipeCannotExceedItsPerRecipeAssetAllowance(t *testing.T) {
 	body := fmt.Sprintf(`{"@type":"Recipe","name":"Greedy","image":[%s],"recipeIngredient":["water"],"recipeInstructions":["Cook."]}`,
 		strings.Join(urls, ","))
 
-	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{Filename: "greedy.jsonld", Data: []byte(body)}})
+	preview, err := service.Previews.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{Filename: "greedy.jsonld", Data: []byte(body)}})
 	if err != nil {
 		t.Fatal(err)
 	}

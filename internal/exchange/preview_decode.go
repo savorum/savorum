@@ -20,7 +20,7 @@ import (
 
 // decodeFailureMessage says what went wrong with a chosen file, in the terms of
 // the person who chose it, without the Go error chain's prefixes and codes.
-func (s *Service) decodeFailureMessage(err error) string {
+func (s *PreviewStore) decodeFailureMessage(err error) string {
 	var failure *webrecipe.Failure
 	if errors.As(err, &failure) && strings.TrimSpace(failure.Message) != "" {
 		return recipetext.Capitalize(strings.TrimSpace(failure.Message))
@@ -38,11 +38,11 @@ func (s *Service) decodeFailureMessage(err error) string {
 	return recipetext.Capitalize(strings.TrimSpace(err.Error()))
 }
 
-func (s *Service) readableFormats() string {
-	names := make([]string, 0, len(s.registry.Formats()))
+func (s *PreviewStore) readableFormats() string {
+	names := make([]string, 0, len(s.inputs.registry.Formats()))
 
 	seen := map[string]bool{}
-	for _, format := range s.registry.Formats() {
+	for _, format := range s.inputs.registry.Formats() {
 		if format.Name != "" && !seen[format.Name] {
 			seen[format.Name] = true
 			names = append(names, format.Name)
@@ -59,13 +59,13 @@ func (s *Service) readableFormats() string {
 	}
 }
 
-func (s *Service) decodeUpload(ctx context.Context, upload UploadedImport, options importer.Options) ([]decodedCandidate, error) {
+func (s *PreviewStore) decodeUpload(ctx context.Context, upload UploadedImport, options importer.Options) ([]decodedCandidate, error) {
 	filename := filepath.Base(upload.Filename)
 	if upload.OCRLanguage != "" {
 		options.OCRLanguage = upload.OCRLanguage
 	}
 
-	batch, err := s.decodeSource(ctx, importer.Input{Name: filename, Data: upload.Data}, options)
+	batch, err := s.inputs.decodeSource(ctx, importer.Input{Name: filename, Data: upload.Data}, options)
 	if err != nil {
 		return nil, err
 	}
@@ -134,7 +134,7 @@ func sourceMediaType(filename string, data []byte) string {
 	return "application/octet-stream"
 }
 
-func (s *Service) createPreview(ctx context.Context, decoded []decodedCandidate, reservation *previewReservation) (ImportPreview, error) {
+func (s *PreviewStore) createPreview(ctx context.Context, decoded []decodedCandidate, reservation *previewReservation) (ImportPreview, error) {
 	if len(decoded) == 0 {
 		return ImportPreview{}, fmt.Errorf("%w: no recipes were found", ErrPreviewState)
 	}
@@ -154,7 +154,7 @@ func (s *Service) createPreview(ctx context.Context, decoded []decodedCandidate,
 		documents[index] = decoded[index].document
 	}
 
-	analyses, err := s.library.AnalyzeImportCandidates(ctx, documents)
+	analyses, err := s.analyzer.AnalyzeImportCandidates(ctx, documents)
 	if err != nil {
 		return ImportPreview{}, fmt.Errorf("analyze import candidates: %w", err)
 	}
@@ -206,7 +206,7 @@ func (s *Service) createPreview(ctx context.Context, decoded []decodedCandidate,
 		} else if decoded.document.ID != "" {
 			seenRecipes[decoded.document.ID] = true
 
-			decisions, preflightErr := s.library.PreflightImportIdentities(ctx, []recipe.Document{decoded.document}, library.DuplicateSkip)
+			decisions, preflightErr := s.analyzer.PreflightImportIdentities(ctx, []recipe.Document{decoded.document}, library.DuplicateSkip)
 			if preflightErr != nil {
 				view.Diagnostics = append(view.Diagnostics, ImportDiagnostic{
 					Code: "candidate-invalid", Class: importer.DiagnosticBlocking, Severity: SeverityError, Area: "content", Message: preflightErr.Error(), Count: 1,
@@ -280,7 +280,7 @@ func aggregatedPreviewDiagnostics(values []ImportDiagnostic) []ImportDiagnostic 
 
 // inspectAssets records what photographs a candidate names. It fetches
 // nothing; see PreviewImage.
-func (*Service) inspectAssets(decoded decodedCandidate, view *ImportPreviewItem) {
+func (*PreviewStore) inspectAssets(decoded decodedCandidate, view *ImportPreviewItem) {
 	if decoded.item.Package {
 		view.Assets.Discovered = len(decoded.document.Assets)
 		view.Assets.Available = len(decoded.document.Assets)

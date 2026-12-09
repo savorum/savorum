@@ -26,13 +26,17 @@ import (
 	"github.com/savorum/savorum/internal/units"
 )
 
-type importLibrary struct {
+type candidateAnalysis struct {
 	decisions []bool
-	results   []library.ImportResult
-	imported  []recipe.Document
 }
 
-func (*importLibrary) AnalyzeImportCandidates(_ context.Context, documents []recipe.Document) ([]library.ImportAnalysis, error) {
+type importLibrary struct {
+	candidateAnalysis
+	results  []library.ImportResult
+	imported []recipe.Document
+}
+
+func (candidateAnalysis) AnalyzeImportCandidates(_ context.Context, documents []recipe.Document) ([]library.ImportAnalysis, error) {
 	analyses := make([]library.ImportAnalysis, len(documents))
 	for i := range analyses {
 		analyses[i] = library.ImportAnalysis{Status: library.ImportDefinitelyNew, Matches: []library.ImportMatch{}}
@@ -49,7 +53,7 @@ func (*importLibrary) Get(context.Context, library.EntryID) (library.Entry, erro
 	return library.Entry{}, library.ErrNotFound
 }
 
-func (f *importLibrary) PreflightImportIdentities(_ context.Context, documents []recipe.Document, _ library.DuplicatePolicy) ([]bool, error) {
+func (f candidateAnalysis) PreflightImportIdentities(_ context.Context, documents []recipe.Document, _ library.DuplicatePolicy) ([]bool, error) {
 	if f.decisions != nil {
 		return append([]bool(nil), f.decisions...), nil
 	}
@@ -302,7 +306,7 @@ func TestPreviewReportsWarningsWithoutWritingOrFetching(t *testing.T) {
 			"recipeIngredient":["2 cups flour"],"recipeInstructions":["Bake."]
 		}</script></head></html>`
 
-	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{Filename: "cake.html", Data: []byte(body)}})
+	preview, err := service.Previews.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{Filename: "cake.html", Data: []byte(body)}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -331,7 +335,7 @@ func TestPreviewReportsWarningsWithoutWritingOrFetching(t *testing.T) {
 		}
 	}
 
-	if _, err := service.PreviewImage(access.SystemContext(context.Background()), preview.ID, item.ID); !errors.Is(err, exchange.ErrPreviewImageUnavailable) {
+	if _, err := service.Previews.PreviewImage(access.SystemContext(context.Background()), preview.ID, item.ID); !errors.Is(err, exchange.ErrPreviewImageUnavailable) {
 		t.Fatalf("unreachable preview image error = %v", err)
 	}
 
@@ -340,7 +344,7 @@ func TestPreviewReportsWarningsWithoutWritingOrFetching(t *testing.T) {
 	}
 	// A settled answer is remembered, so scrolling past the same row twice does
 	// not reach out to the same server twice.
-	if _, err := service.PreviewImage(access.SystemContext(context.Background()), preview.ID, item.ID); !errors.Is(err, exchange.ErrPreviewImageUnavailable) {
+	if _, err := service.Previews.PreviewImage(access.SystemContext(context.Background()), preview.ID, item.ID); !errors.Is(err, exchange.ErrPreviewImageUnavailable) {
 		t.Fatalf("repeat preview image error = %v", err)
 	}
 
@@ -362,7 +366,7 @@ func TestPreviewSeparatesUnavailablePhotographsFromUnfetchedOnes(t *testing.T) {
 	fetcher := &staticFetcher{}
 	service := exchange.NewService(&importLibrary{}, &countingAssets{}, exchange.WithRemoteAssetFetcher(fetcher))
 
-	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{Filename: "recipe.json", Data: encoded}})
+	preview, err := service.Previews.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{Filename: "recipe.json", Data: encoded}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -388,7 +392,7 @@ func TestPreviewDeduplicatesFragmentsAndCommitUsesPreviewedBytes(t *testing.T) {
 	service := exchange.NewService(recipes, blobs, exchange.WithRemoteAssetFetcher(fetcher))
 	body := `{"@type":"Recipe","name":"Bound image","image":["https://IMG.example/photo.jpg#one","https://img.example/photo.jpg#two"],"recipeIngredient":["water"],"recipeInstructions":[{"@type":"HowToStep","text":"Cook.","image":"https://img.example/photo.jpg#step"}]}`
 
-	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{Filename: "bound.jsonld", Data: []byte(body)}})
+	preview, err := service.Previews.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{Filename: "bound.jsonld", Data: []byte(body)}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -401,12 +405,12 @@ func TestPreviewDeduplicatesFragmentsAndCommitUsesPreviewedBytes(t *testing.T) {
 		t.Fatalf("asset summary = %#v", preview.Items[0].Assets)
 	}
 
-	image, err := service.PreviewImage(access.SystemContext(context.Background()), preview.ID, preview.Items[0].ID)
+	image, err := service.Previews.PreviewImage(access.SystemContext(context.Background()), preview.ID, preview.Items[0].ID)
 	if err != nil || image.MediaType != "image/jpeg" || !bytes.Equal(image.Bytes, fetcher.first) {
 		t.Fatalf("preview image=%#v error=%v", image, err)
 	}
 
-	if _, err := service.PreviewImage(access.SystemContext(context.Background()), preview.ID, "missing"); !errors.Is(err, exchange.ErrPreviewNotFound) {
+	if _, err := service.Previews.PreviewImage(access.SystemContext(context.Background()), preview.ID, "missing"); !errors.Is(err, exchange.ErrPreviewNotFound) {
 		t.Fatalf("missing preview image error=%v", err)
 	}
 
@@ -436,7 +440,7 @@ func TestFatalCandidateDoesNotInspectItsRemoteAssets(t *testing.T) {
 	plain := `{"@type":"Recipe","name":"Duplicate","recipeIngredient":["water"],"recipeInstructions":["Cook."]}`
 	withImage := `{"@type":"Recipe","name":"Duplicate","image":"https://images.example/photo.jpg","recipeIngredient":["water"],"recipeInstructions":["Cook."]}`
 
-	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{Filename: "one.jsonld", Data: []byte(plain)}, {Filename: "two.jsonld", Data: []byte(withImage)}})
+	preview, err := service.Previews.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{Filename: "one.jsonld", Data: []byte(plain)}, {Filename: "two.jsonld", Data: []byte(withImage)}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -463,13 +467,13 @@ func TestPreviewImageTimeoutReportsOutstandingWorkRatherThanLoss(t *testing.T) {
 	service := exchange.NewService(&importLibrary{}, &countingAssets{}, exchange.WithRemoteAssetFetcher(fetcher), exchange.WithPreviewLimits(limits))
 	body := `{"@type":"Recipe","name":"Slow","image":"https://images.example/slow.jpg","recipeIngredient":["water"],"recipeInstructions":["Cook."]}`
 
-	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{Filename: "slow.jsonld", Data: []byte(body)}})
+	preview, err := service.Previews.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{Filename: "slow.jsonld", Data: []byte(body)}})
 	if err != nil || len(preview.Items) != 1 || !preview.Items[0].CanCommit || fetcher.calls != 0 {
 		t.Fatalf("preview=%#v error=%v calls=%d", preview, err, fetcher.calls)
 	}
 	// A server that does not answer in time has said nothing about whether the
 	// photograph exists, so the import will ask again.
-	if _, err := service.PreviewImage(access.SystemContext(context.Background()), preview.ID, preview.Items[0].ID); !errors.Is(err, exchange.ErrPreviewImagePending) {
+	if _, err := service.Previews.PreviewImage(access.SystemContext(context.Background()), preview.ID, preview.Items[0].ID); !errors.Is(err, exchange.ErrPreviewImagePending) {
 		t.Fatalf("slow preview image error=%v", err)
 	}
 
@@ -491,16 +495,16 @@ func TestPreviewImageAllowanceBoundsOutboundWorkWithoutBlockingRecipes(t *testin
 		{Filename: "two.jsonld", Data: []byte(`{"@type":"Recipe","name":"Two","image":"https://two.example/b.jpg","recipeIngredient":["water"],"recipeInstructions":["Cook."]}`)},
 	}
 
-	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), uploads)
+	preview, err := service.Previews.PreviewFiles(access.SystemContext(context.Background()), uploads)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err := service.PreviewImage(access.SystemContext(context.Background()), preview.ID, preview.Items[0].ID); err != nil {
+	if _, err := service.Previews.PreviewImage(access.SystemContext(context.Background()), preview.ID, preview.Items[0].ID); err != nil {
 		t.Fatalf("first preview image: %v", err)
 	}
 
-	if _, err := service.PreviewImage(access.SystemContext(context.Background()), preview.ID, preview.Items[1].ID); !errors.Is(err, exchange.ErrPreviewImagePending) {
+	if _, err := service.Previews.PreviewImage(access.SystemContext(context.Background()), preview.ID, preview.Items[1].ID); !errors.Is(err, exchange.ErrPreviewImagePending) {
 		t.Fatalf("second preview image error=%v", err)
 	}
 
@@ -532,7 +536,7 @@ func TestLargePreviewFetchesNothingAndCommitsEveryRecipeWithItsPhotograph(t *tes
 		}
 	}
 
-	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), uploads)
+	preview, err := service.Previews.PreviewFiles(access.SystemContext(context.Background()), uploads)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -601,7 +605,7 @@ func TestRemoteAdmissionCancellationStopsQueuedWork(t *testing.T) {
 		return exchange.UploadedImport{Filename: name + ".jsonld", Data: fmt.Appendf(nil, `{"@type":"Recipe","name":%q,"image":"https://images.example/%s.jpg","recipeIngredient":["water"],"recipeInstructions":["Cook."]}`, name, name)}
 	}
 
-	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{body("first"), body("second")})
+	preview, err := service.Previews.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{body("first"), body("second")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -609,7 +613,7 @@ func TestRemoteAdmissionCancellationStopsQueuedWork(t *testing.T) {
 	firstDone := make(chan error, 1)
 
 	go func() {
-		_, err := service.PreviewImage(access.SystemContext(context.Background()), preview.ID, preview.Items[0].ID)
+		_, err := service.Previews.PreviewImage(access.SystemContext(context.Background()), preview.ID, preview.Items[0].ID)
 		firstDone <- err
 	}()
 
@@ -619,7 +623,7 @@ func TestRemoteAdmissionCancellationStopsQueuedWork(t *testing.T) {
 	secondDone := make(chan error, 1)
 
 	go func() {
-		_, err := service.PreviewImage(ctx, preview.ID, preview.Items[1].ID)
+		_, err := service.Previews.PreviewImage(ctx, preview.ID, preview.Items[1].ID)
 		secondDone <- err
 	}()
 
@@ -647,7 +651,7 @@ func TestPreviewCommitsSelectedRecipesAndKeepsFailuresForReview(t *testing.T) {
 	service := exchange.NewService(recipes, &countingAssets{})
 	good := `{"@type":"Recipe","name":"Clean soup","recipeIngredient":["water"],"recipeInstructions":["Simmer."]}`
 
-	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{
+	preview, err := service.Previews.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{
 		{Filename: "soup.jsonld", Data: []byte(good)},
 		{Filename: "broken.html", Data: []byte("not a recipe")},
 	})
@@ -691,7 +695,7 @@ func TestMeasurementResolutionPlansGroupByAliasAndApplyAtomically(t *testing.T) 
 		return exchange.UploadedImport{Filename: "rights-clean.yml", Data: []byte(lines.String())}
 	}
 
-	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{
+	preview, err := service.Previews.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{
 		yaml("One", "1 Tbsp olive oil", "1 cup flour", "1 US tablespoon vinegar", "4 8 oz pork chops"),
 		yaml("Two", "1 ½ Tbsp olive oil", "1 cup sugar"),
 		yaml("Three", "1 Tbsp olive oil", "1 T molasses", "1 t salt"),
@@ -724,7 +728,7 @@ func TestMeasurementResolutionPlansGroupByAliasAndApplyAtomically(t *testing.T) 
 		t.Fatalf("case-sensitive groups were merged: %#v %#v", groups["T"], groups["t"])
 	}
 
-	detail, err := service.MeasurementResolutionGroup(access.SystemContext(context.Background()), preview.ID, tablespoons.ID)
+	detail, err := service.Previews.Measurements.MeasurementResolutionGroup(access.SystemContext(context.Background()), preview.ID, tablespoons.ID)
 	if err != nil || len(detail.Occurrences) != 3 {
 		t.Fatalf("detail = %#v, err = %v", detail, err)
 	}
@@ -742,7 +746,7 @@ func TestMeasurementResolutionPlansGroupByAliasAndApplyAtomically(t *testing.T) 
 		t.Fatal("missing occurrence for Three")
 	}
 
-	if _, err := service.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, exchange.MeasurementResolutionPlanRequest{
+	if _, err := service.Previews.Measurements.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, exchange.MeasurementResolutionPlanRequest{
 		GroupIDs:         []string{tablespoons.ID},
 		Interpretation:   exchange.MeasurementResolutionInterpretation{Kind: exchange.ResolutionCanonicalUnit, UnitID: "mass.gram"},
 		ExpectedRevision: preview.Revision,
@@ -750,11 +754,11 @@ func TestMeasurementResolutionPlansGroupByAliasAndApplyAtomically(t *testing.T) 
 		t.Fatalf("uncontrolled unit error = %v", err)
 	}
 
-	if current, err := service.MeasurementResolutionGroup(access.SystemContext(context.Background()), preview.ID, tablespoons.ID); err != nil || len(current.Occurrences) != 3 {
+	if current, err := service.Previews.Measurements.MeasurementResolutionGroup(access.SystemContext(context.Background()), preview.ID, tablespoons.ID); err != nil || len(current.Occurrences) != 3 {
 		t.Fatalf("failed plan mutated preview: detail=%#v err=%v", current, err)
 	}
 
-	plan, err := service.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, exchange.MeasurementResolutionPlanRequest{
+	plan, err := service.Previews.Measurements.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, exchange.MeasurementResolutionPlanRequest{
 		GroupIDs:              []string{tablespoons.ID, cups.ID},
 		Interpretation:        exchange.MeasurementResolutionInterpretation{Kind: exchange.ResolutionConvention, Convention: "au"},
 		ExcludedOccurrenceIDs: []string{excluded}, ExpectedRevision: preview.Revision,
@@ -769,7 +773,7 @@ func TestMeasurementResolutionPlansGroupByAliasAndApplyAtomically(t *testing.T) 
 		t.Fatalf("plan = %#v", plan)
 	}
 
-	stale, err := service.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, exchange.MeasurementResolutionPlanRequest{
+	stale, err := service.Previews.Measurements.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, exchange.MeasurementResolutionPlanRequest{
 		GroupIDs:         []string{tablespoons.ID},
 		Interpretation:   exchange.MeasurementResolutionInterpretation{Kind: exchange.ResolutionKeepWritten},
 		ExpectedRevision: preview.Revision,
@@ -778,7 +782,7 @@ func TestMeasurementResolutionPlansGroupByAliasAndApplyAtomically(t *testing.T) 
 		t.Fatal(err)
 	}
 
-	applied, err := service.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plan.ID, preview.Revision)
+	applied, err := service.Previews.Measurements.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plan.ID, preview.Revision)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -787,11 +791,11 @@ func TestMeasurementResolutionPlansGroupByAliasAndApplyAtomically(t *testing.T) 
 		t.Fatalf("applied = %#v", applied)
 	}
 
-	if _, err := service.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, stale.ID, preview.Revision); !errors.Is(err, exchange.ErrResolutionPlanStale) {
+	if _, err := service.Previews.Measurements.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, stale.ID, preview.Revision); !errors.Is(err, exchange.ErrResolutionPlanStale) {
 		t.Fatalf("stale plan error = %v", err)
 	}
 
-	reverted, err := service.RevertMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plan.ID, 2)
+	reverted, err := service.Previews.Measurements.RevertMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plan.ID, 2)
 	if err != nil || reverted.Revision != 3 || reverted.ResolutionGroups[0].Occurrences == 0 {
 		t.Fatalf("reverted = %#v, err = %v", reverted, err)
 	}
@@ -803,7 +807,7 @@ func TestAppliedMeasurementResolutionRoundTripsCanonicalIdentityAndProvenance(t 
 	recipes := &importLibrary{}
 	service := exchange.NewService(recipes, &countingAssets{})
 
-	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{
+	preview, err := service.Previews.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{
 		Filename: "review.yml",
 		Data:     []byte("name: Reviewed\ningredients:\n  - 1 Tbsp oil\ndirections:\n  - Mix.\n"),
 	}})
@@ -813,7 +817,7 @@ func TestAppliedMeasurementResolutionRoundTripsCanonicalIdentityAndProvenance(t 
 
 	group := preview.ResolutionGroups[0]
 
-	plan, err := service.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, exchange.MeasurementResolutionPlanRequest{
+	plan, err := service.Previews.Measurements.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, exchange.MeasurementResolutionPlanRequest{
 		GroupIDs: []string{group.ID}, Interpretation: exchange.MeasurementResolutionInterpretation{
 			Kind: exchange.ResolutionCanonicalUnit, UnitID: "volume.tablespoon.au",
 		}, ExpectedRevision: preview.Revision,
@@ -822,7 +826,7 @@ func TestAppliedMeasurementResolutionRoundTripsCanonicalIdentityAndProvenance(t 
 		t.Fatal(err)
 	}
 
-	applied, err := service.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plan.ID, preview.Revision)
+	applied, err := service.Previews.Measurements.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plan.ID, preview.Revision)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -854,7 +858,7 @@ func TestAppliedMeasurementResolutionRoundTripsCanonicalIdentityAndProvenance(t 
 func TestMeasurementResolutionKeepWrittenClearsCurrentActionability(t *testing.T) {
 	t.Parallel()
 
-	service := exchange.NewService(&importLibrary{}, &countingAssets{})
+	service := exchange.NewPreviewStore(candidateAnalysis{})
 
 	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{
 		Filename: "review.yml",
@@ -866,7 +870,7 @@ func TestMeasurementResolutionKeepWrittenClearsCurrentActionability(t *testing.T
 
 	group := preview.ResolutionGroups[0]
 
-	plan, err := service.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, exchange.MeasurementResolutionPlanRequest{
+	plan, err := service.Measurements.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, exchange.MeasurementResolutionPlanRequest{
 		GroupIDs: []string{group.ID}, Interpretation: exchange.MeasurementResolutionInterpretation{Kind: exchange.ResolutionKeepWritten},
 		ExpectedRevision: preview.Revision,
 	})
@@ -874,7 +878,7 @@ func TestMeasurementResolutionKeepWrittenClearsCurrentActionability(t *testing.T
 		t.Fatal(err)
 	}
 
-	applied, err := service.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plan.ID, preview.Revision)
+	applied, err := service.Measurements.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plan.ID, preview.Revision)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -896,7 +900,7 @@ func TestMeasurementResolutionKeepWrittenClearsCurrentActionability(t *testing.T
 func TestMeasurementResolutionUSConventionPreservesTableSpoonAmounts(t *testing.T) {
 	t.Parallel()
 
-	service := exchange.NewService(&importLibrary{}, &countingAssets{})
+	service := exchange.NewPreviewStore(candidateAnalysis{})
 
 	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{
 		Filename: "measurements.yml",
@@ -918,7 +922,7 @@ func TestMeasurementResolutionUSConventionPreservesTableSpoonAmounts(t *testing.
 		}
 	}
 
-	plan, err := service.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, exchange.MeasurementResolutionPlanRequest{
+	plan, err := service.Measurements.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, exchange.MeasurementResolutionPlanRequest{
 		Interpretation:   exchange.MeasurementResolutionInterpretation{Kind: exchange.ResolutionConvention, Convention: "us"},
 		ExpectedRevision: preview.Revision,
 	})
@@ -926,7 +930,7 @@ func TestMeasurementResolutionUSConventionPreservesTableSpoonAmounts(t *testing.
 		t.Fatalf("plan = %#v, err = %v", plan, err)
 	}
 
-	applied, err := service.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plan.ID, preview.Revision)
+	applied, err := service.Measurements.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plan.ID, preview.Revision)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -947,7 +951,7 @@ func TestMeasurementResolutionConventionSettlesEveryMeasureOnALine(t *testing.T)
 
 	// An ingredient convention answers every applicable measure of the
 	// ingredient it is submitted for, including each term of a compound amount.
-	service := exchange.NewService(&importLibrary{}, &countingAssets{})
+	service := exchange.NewPreviewStore(candidateAnalysis{})
 
 	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{
 		Filename: "compound.yml",
@@ -957,7 +961,7 @@ func TestMeasurementResolutionConventionSettlesEveryMeasureOnALine(t *testing.T)
 		t.Fatal(err)
 	}
 
-	plan, err := service.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, exchange.MeasurementResolutionPlanRequest{
+	plan, err := service.Measurements.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, exchange.MeasurementResolutionPlanRequest{
 		Interpretation:   exchange.MeasurementResolutionInterpretation{Kind: exchange.ResolutionConvention, Convention: "us"},
 		ExpectedRevision: preview.Revision,
 	})
@@ -972,7 +976,7 @@ func TestMeasurementResolutionConventionSettlesEveryMeasureOnALine(t *testing.T)
 		t.Fatalf("plan = %#v", plan)
 	}
 
-	applied, err := service.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plan.ID, preview.Revision)
+	applied, err := service.Measurements.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plan.ID, preview.Revision)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -995,7 +999,7 @@ func TestMeasurementResolutionConventionSettlesEveryMeasureOnALine(t *testing.T)
 		t.Fatalf("compound amount = %#v", compound)
 	}
 
-	reverted, err := service.RevertMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plan.ID, applied.Preview.Revision)
+	reverted, err := service.Measurements.RevertMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plan.ID, applied.Preview.Revision)
 	if err != nil || reverted.Revision != 3 {
 		t.Fatalf("reverted = %#v, err = %v", reverted, err)
 	}
@@ -1012,7 +1016,7 @@ func TestMeasurementResolutionReadsTheLineTheWayItWasAsked(t *testing.T) {
 
 	// A CookbookManager export states no locale. The answer must be applied
 	// under the same English reading that found the ambiguity.
-	service := exchange.NewService(&importLibrary{}, &countingAssets{})
+	service := exchange.NewPreviewStore(candidateAnalysis{})
 
 	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{
 		Filename: "dual.yml",
@@ -1026,7 +1030,7 @@ func TestMeasurementResolutionReadsTheLineTheWayItWasAsked(t *testing.T) {
 		t.Fatalf("source locale = %q, want none stated", preview.Items[0].Recipe.SourceLocale)
 	}
 
-	plan, err := service.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, exchange.MeasurementResolutionPlanRequest{
+	plan, err := service.Measurements.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, exchange.MeasurementResolutionPlanRequest{
 		Interpretation:   exchange.MeasurementResolutionInterpretation{Kind: exchange.ResolutionConvention, Convention: "us"},
 		ExpectedRevision: preview.Revision,
 	})
@@ -1034,7 +1038,7 @@ func TestMeasurementResolutionReadsTheLineTheWayItWasAsked(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	applied, err := service.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plan.ID, preview.Revision)
+	applied, err := service.Measurements.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plan.ID, preview.Revision)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1049,7 +1053,7 @@ func TestMeasurementResolutionReadsTheLineTheWayItWasAsked(t *testing.T) {
 func TestMeasurementResolutionUnsupportedOnlyCannotApplyEmptyPlan(t *testing.T) {
 	for _, kind := range []string{exchange.ResolutionConvention, exchange.ResolutionCanonicalUnit} {
 		t.Run(kind, func(t *testing.T) {
-			service := exchange.NewService(&importLibrary{}, &countingAssets{})
+			service := exchange.NewPreviewStore(candidateAnalysis{})
 
 			preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{
 				Filename: "compound.yml",
@@ -1059,7 +1063,7 @@ func TestMeasurementResolutionUnsupportedOnlyCannotApplyEmptyPlan(t *testing.T) 
 				t.Fatal(err)
 			}
 
-			plan, err := service.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, exchange.MeasurementResolutionPlanRequest{
+			plan, err := service.Measurements.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, exchange.MeasurementResolutionPlanRequest{
 				GroupIDs:         []string{preview.ResolutionGroups[0].ID},
 				Interpretation:   exchange.MeasurementResolutionInterpretation{Kind: kind, Convention: "us", UnitID: "volume.tablespoon.us.customary"},
 				ExpectedRevision: preview.Revision,
@@ -1077,7 +1081,7 @@ func TestMeasurementResolutionUnsupportedOnlyCannotApplyEmptyPlan(t *testing.T) 
 				t.Fatalf("plan = %#v", plan)
 			}
 
-			if _, err := service.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plan.ID, preview.Revision); !errors.Is(err, exchange.ErrResolutionPlanInvalid) {
+			if _, err := service.Measurements.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plan.ID, preview.Revision); !errors.Is(err, exchange.ErrResolutionPlanInvalid) {
 				t.Fatalf("apply = %v", err)
 			}
 		})
@@ -1095,7 +1099,7 @@ func TestSREFAndJSONLDUseTheSamePreviewModel(t *testing.T) {
 
 	web := `{"@type":"Recipe","name":"Web stew","recipeIngredient":["beans"],"recipeInstructions":["Cook."]}`
 
-	preview, err := exchange.NewService(&importLibrary{}, &countingAssets{}).PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{
+	preview, err := exchange.NewService(&importLibrary{}, &countingAssets{}).Previews.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{
 		{Filename: "portable.json", Data: encoded},
 		{Filename: "web.jsonld", Data: []byte(web)},
 	})
@@ -1165,7 +1169,7 @@ func TestBundlePreviewValidatesMembersAndUsesConfiguredLimits(t *testing.T) {
 	}
 
 	t.Run("valid member", func(t *testing.T) {
-		preview, err := exchange.NewService(&importLibrary{}, &countingAssets{}).PreviewFiles(
+		preview, err := exchange.NewService(&importLibrary{}, &countingAssets{}).Previews.PreviewFiles(
 			access.SystemContext(context.Background()), []exchange.UploadedImport{{
 				Filename: "recipes.srefbundle", Data: makeBundle(t, "portable-recipe", "portable-recipe"),
 			}})
@@ -1179,7 +1183,7 @@ func TestBundlePreviewValidatesMembersAndUsesConfiguredLimits(t *testing.T) {
 	})
 
 	t.Run("recipe identity disagreement", func(t *testing.T) {
-		preview, err := exchange.NewService(&importLibrary{}, &countingAssets{}).PreviewFiles(
+		preview, err := exchange.NewService(&importLibrary{}, &countingAssets{}).Previews.PreviewFiles(
 			access.SystemContext(context.Background()), []exchange.UploadedImport{{
 				Filename: "recipes.srefbundle", Data: makeBundle(t, "declared-recipe", "actual-recipe"),
 			}})
@@ -1194,7 +1198,7 @@ func TestBundlePreviewValidatesMembersAndUsesConfiguredLimits(t *testing.T) {
 	})
 
 	t.Run("unreadable file reports only why", func(t *testing.T) {
-		preview, err := exchange.NewService(&importLibrary{}, &countingAssets{}).PreviewFiles(
+		preview, err := exchange.NewService(&importLibrary{}, &countingAssets{}).Previews.PreviewFiles(
 			access.SystemContext(context.Background()), []exchange.UploadedImport{{Filename: "empty.txt", Data: []byte{}}})
 		if err != nil {
 			t.Fatal(err)
@@ -1212,7 +1216,7 @@ func TestBundlePreviewValidatesMembersAndUsesConfiguredLimits(t *testing.T) {
 		limits.ArchiveBytes = 1
 		service := exchange.NewService(&importLibrary{}, &countingAssets{}, exchange.WithSREFBundleLimits(limits))
 
-		preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{
+		preview, err := service.Previews.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{
 			Filename: "recipes.srefbundle", Data: makeBundle(t, "portable-recipe", "portable-recipe"),
 		}})
 		if err != nil {
@@ -1235,7 +1239,7 @@ func TestPreviewKeepsFileOrderAndBlocksRepeatedPortableRecipes(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	preview, err := exchange.NewService(&importLibrary{}, &countingAssets{}).PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{
+	preview, err := exchange.NewService(&importLibrary{}, &countingAssets{}).Previews.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{
 		{Filename: "broken.html", Data: []byte("not a recipe")},
 		{Filename: "first.json", Data: encoded},
 		{Filename: "second.json", Data: encoded},
@@ -1281,7 +1285,7 @@ func TestCookbookManagerCompoundAndAlternativeAmountsSurviveReview(t *testing.T)
 		"directions:\n" +
 		"  - Mix.\n"
 
-	service := exchange.NewService(&importLibrary{}, &countingAssets{})
+	service := exchange.NewPreviewStore(candidateAnalysis{})
 
 	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{
 		Filename: "Compound amounts_178793999229158.yml", Data: []byte(export),
@@ -1320,7 +1324,7 @@ func TestCookbookManagerCompoundAndAlternativeAmountsSurviveReview(t *testing.T)
 		t.Fatalf("measures offered for review = %d: %#v", occurrences, preview.ResolutionGroups)
 	}
 
-	plan, err := service.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, exchange.MeasurementResolutionPlanRequest{
+	plan, err := service.Measurements.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, exchange.MeasurementResolutionPlanRequest{
 		Interpretation:   exchange.MeasurementResolutionInterpretation{Kind: exchange.ResolutionConvention, Convention: "us"},
 		ExpectedRevision: preview.Revision,
 	})
@@ -1332,7 +1336,7 @@ func TestCookbookManagerCompoundAndAlternativeAmountsSurviveReview(t *testing.T)
 		t.Fatalf("plan = %#v", plan)
 	}
 
-	applied, err := service.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plan.ID, preview.Revision)
+	applied, err := service.Measurements.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plan.ID, preview.Revision)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1437,7 +1441,7 @@ func assertAlternatives(t *testing.T, name string, quantity *recipe.Quantity, fi
 func TestTheShippedMetricProfileResolvesThroughTheRealReviewPath(t *testing.T) {
 	t.Parallel()
 
-	service := exchange.NewService(&importLibrary{}, &countingAssets{})
+	service := exchange.NewPreviewStore(candidateAnalysis{})
 
 	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{
 		Filename: "metric.yml",
@@ -1480,7 +1484,7 @@ func TestTheShippedMetricProfileResolvesThroughTheRealReviewPath(t *testing.T) {
 		}
 	}
 
-	plan, err := service.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID,
+	plan, err := service.Measurements.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID,
 		exchange.MeasurementResolutionPlanRequest{
 			Interpretation: exchange.MeasurementResolutionInterpretation{
 				Kind: exchange.ResolutionConvention, Convention: string(units.ConventionMetric),
@@ -1497,7 +1501,7 @@ func TestTheShippedMetricProfileResolvesThroughTheRealReviewPath(t *testing.T) {
 		t.Fatalf("plan = %#v", plan)
 	}
 
-	applied, err := service.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plan.ID, preview.Revision)
+	applied, err := service.Measurements.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plan.ID, preview.Revision)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1606,7 +1610,7 @@ func TestALegacyDecisionRecordEstablishesNoScope(t *testing.T) {
 func TestACurrentDecisionRecordCarriesItsScope(t *testing.T) {
 	t.Parallel()
 
-	service := exchange.NewService(&importLibrary{}, &countingAssets{})
+	service := exchange.NewPreviewStore(candidateAnalysis{})
 
 	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{
 		Filename: "scope.yml",
@@ -1616,7 +1620,7 @@ func TestACurrentDecisionRecordCarriesItsScope(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	plan, err := service.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID,
+	plan, err := service.Measurements.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID,
 		exchange.MeasurementResolutionPlanRequest{
 			Interpretation: exchange.MeasurementResolutionInterpretation{
 				Kind: exchange.ResolutionConvention, Convention: string(units.ConventionUS),
@@ -1627,7 +1631,7 @@ func TestACurrentDecisionRecordCarriesItsScope(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	applied, err := service.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plan.ID, preview.Revision)
+	applied, err := service.Measurements.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plan.ID, preview.Revision)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1664,13 +1668,13 @@ func TestACurrentDecisionRecordCarriesItsScope(t *testing.T) {
 
 // occurrenceIDsByForm maps each ambiguous measure's authored word to its
 // occurrence ID, which is how a review action addresses one.
-func occurrenceIDsByForm(t *testing.T, service *exchange.Service, previewID string, groups []exchange.MeasurementResolutionGroup) map[string]string {
+func occurrenceIDsByForm(t *testing.T, service *exchange.PreviewStore, previewID string, groups []exchange.MeasurementResolutionGroup) map[string]string {
 	t.Helper()
 
 	found := map[string]string{}
 
 	for _, group := range groups {
-		detail, err := service.MeasurementResolutionGroup(access.SystemContext(context.Background()), previewID, group.ID)
+		detail, err := service.Measurements.MeasurementResolutionGroup(access.SystemContext(context.Background()), previewID, group.ID)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1683,7 +1687,7 @@ func occurrenceIDsByForm(t *testing.T, service *exchange.Service, previewID stri
 	return found
 }
 
-func compoundOilPreview(t *testing.T, service *exchange.Service) exchange.ImportPreview {
+func compoundOilPreview(t *testing.T, service *exchange.PreviewStore) exchange.ImportPreview {
 	t.Helper()
 
 	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{
@@ -1697,7 +1701,7 @@ func compoundOilPreview(t *testing.T, service *exchange.Service) exchange.Import
 	return preview
 }
 
-func cupAndFluidOuncesPreview(t *testing.T, service *exchange.Service) exchange.ImportPreview {
+func cupAndFluidOuncesPreview(t *testing.T, service *exchange.PreviewStore) exchange.ImportPreview {
 	t.Helper()
 
 	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{
@@ -1718,11 +1722,11 @@ func cupAndFluidOuncesPreview(t *testing.T, service *exchange.Service) exchange.
 func TestAConventionCannotReachAnExcludedMeasurement(t *testing.T) {
 	t.Parallel()
 
-	service := exchange.NewService(&importLibrary{}, &countingAssets{})
+	service := exchange.NewPreviewStore(candidateAnalysis{})
 	preview := compoundOilPreview(t, service)
 	byForm := occurrenceIDsByForm(t, service, preview.ID, preview.ResolutionGroups)
 
-	_, err := service.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID,
+	_, err := service.Measurements.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID,
 		exchange.MeasurementResolutionPlanRequest{
 			Interpretation: exchange.MeasurementResolutionInterpretation{
 				Kind: exchange.ResolutionConvention, Convention: string(units.ConventionUS),
@@ -1749,7 +1753,7 @@ func TestAConventionCannotReachAnExcludedMeasurement(t *testing.T) {
 func TestAnOccurrenceExclusionStillMeansOneMeasurement(t *testing.T) {
 	t.Parallel()
 
-	service := exchange.NewService(&importLibrary{}, &countingAssets{})
+	service := exchange.NewPreviewStore(candidateAnalysis{})
 
 	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{
 		Filename: "spoons.yml",
@@ -1768,7 +1772,7 @@ func TestAnOccurrenceExclusionStillMeansOneMeasurement(t *testing.T) {
 		}
 	}
 
-	detail, err := service.MeasurementResolutionGroup(access.SystemContext(context.Background()), preview.ID, group.ID)
+	detail, err := service.Measurements.MeasurementResolutionGroup(access.SystemContext(context.Background()), preview.ID, group.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1779,7 +1783,7 @@ func TestAnOccurrenceExclusionStillMeansOneMeasurement(t *testing.T) {
 
 	// Excluding the only occurrence of the only selected group leaves nothing,
 	// which is refused for the ordinary reason rather than the convention one.
-	_, err = service.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID,
+	_, err = service.Measurements.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID,
 		exchange.MeasurementResolutionPlanRequest{
 			GroupIDs: []string{group.ID},
 			Interpretation: exchange.MeasurementResolutionInterpretation{
@@ -1796,7 +1800,7 @@ func TestAnOccurrenceExclusionStillMeansOneMeasurement(t *testing.T) {
 // answerOneMeasure applies a canonical-unit decision to the single group whose
 // authored word is given, which is what the individual-review control does.
 func answerOneMeasure(
-	t *testing.T, service *exchange.Service, previewID string,
+	t *testing.T, service *exchange.PreviewStore, previewID string,
 	view exchange.ImportPreview, form, unitID string,
 ) exchange.MeasurementResolutionPlan {
 	t.Helper()
@@ -1813,7 +1817,7 @@ func answerOneMeasure(
 		t.Fatalf("no group for %q among %#v", form, view.ResolutionGroups)
 	}
 
-	plan, err := service.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), previewID,
+	plan, err := service.Measurements.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), previewID,
 		exchange.MeasurementResolutionPlanRequest{
 			GroupIDs: []string{group.ID},
 			Interpretation: exchange.MeasurementResolutionInterpretation{
@@ -1825,7 +1829,7 @@ func answerOneMeasure(
 		t.Fatalf("plan %q: %v", form, err)
 	}
 
-	applied, err := service.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), previewID, plan.ID, view.Revision)
+	applied, err := service.Measurements.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), previewID, plan.ID, view.Revision)
 	if err != nil {
 		t.Fatalf("apply %q: %v", form, err)
 	}
@@ -1852,13 +1856,13 @@ func TestACompoundAmountIsFinishedOneMeasureAtATime(t *testing.T) {
 			}
 
 			service := exchange.NewService(&importLibrary{}, &countingAssets{})
-			preview := compoundOilPreview(t, service)
+			preview := compoundOilPreview(t, service.Previews)
 
 			if len(preview.ResolutionGroups) != 2 {
 				t.Fatalf("groups = %#v", preview.ResolutionGroups)
 			}
 
-			first := answerOneMeasure(t, service, preview.ID, preview, order[0], units[order[0]])
+			first := answerOneMeasure(t, service.Previews, preview.ID, preview, order[0], units[order[0]])
 
 			// Nothing is stored yet, and the answer is not lost: the measure
 			// just answered has stopped being asked about.
@@ -1876,7 +1880,7 @@ func TestACompoundAmountIsFinishedOneMeasureAtATime(t *testing.T) {
 				t.Fatalf("the answer was not retained: %#v", first.PendingOccurrences)
 			}
 
-			second := answerOneMeasure(t, service, preview.ID, *first.Preview, order[1], units[order[1]])
+			second := answerOneMeasure(t, service.Previews, preview.ID, *first.Preview, order[1], units[order[1]])
 
 			// Both answers together complete the expression, so now it stores.
 			quantity := second.Preview.Items[0].Recipe.IngredientSections[0].Ingredients[0].Quantity
@@ -1902,10 +1906,10 @@ func TestACompoundAmountIsFinishedOneMeasureAtATime(t *testing.T) {
 func TestAPartlyCoveredConventionIsCompletedByAnInterpretation(t *testing.T) {
 	t.Parallel()
 
-	service := exchange.NewService(&importLibrary{}, &countingAssets{})
+	service := exchange.NewPreviewStore(candidateAnalysis{})
 	preview := cupAndFluidOuncesPreview(t, service)
 
-	plan, err := service.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID,
+	plan, err := service.Measurements.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID,
 		exchange.MeasurementResolutionPlanRequest{
 			Interpretation: exchange.MeasurementResolutionInterpretation{
 				Kind: exchange.ResolutionConvention, Convention: string(units.ConventionImperial),
@@ -1916,7 +1920,7 @@ func TestAPartlyCoveredConventionIsCompletedByAnInterpretation(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	applied, err := service.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plan.ID, preview.Revision)
+	applied, err := service.Measurements.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plan.ID, preview.Revision)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1949,10 +1953,10 @@ func TestAPartlyCoveredConventionIsCompletedByAnInterpretation(t *testing.T) {
 func TestTwoConventionsForOneIngredientAreAConflict(t *testing.T) {
 	t.Parallel()
 
-	service := exchange.NewService(&importLibrary{}, &countingAssets{})
+	service := exchange.NewPreviewStore(candidateAnalysis{})
 	preview := cupAndFluidOuncesPreview(t, service)
 
-	imperial, err := service.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID,
+	imperial, err := service.Measurements.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID,
 		exchange.MeasurementResolutionPlanRequest{
 			Interpretation: exchange.MeasurementResolutionInterpretation{
 				Kind: exchange.ResolutionConvention, Convention: string(units.ConventionImperial),
@@ -1963,7 +1967,7 @@ func TestTwoConventionsForOneIngredientAreAConflict(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	applied, err := service.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, imperial.ID, preview.Revision)
+	applied, err := service.Measurements.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, imperial.ID, preview.Revision)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1974,7 +1978,7 @@ func TestTwoConventionsForOneIngredientAreAConflict(t *testing.T) {
 		t.Fatalf("pending = %#v", applied.PendingOccurrences)
 	}
 
-	australian, err := service.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID,
+	australian, err := service.Measurements.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID,
 		exchange.MeasurementResolutionPlanRequest{
 			Interpretation: exchange.MeasurementResolutionInterpretation{
 				Kind: exchange.ResolutionConvention, Convention: string(units.ConventionAU),
@@ -1991,7 +1995,7 @@ func TestTwoConventionsForOneIngredientAreAConflict(t *testing.T) {
 		t.Fatalf("a second convention was accepted for the same ingredient: %#v", australian)
 	}
 
-	if _, err := service.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID,
+	if _, err := service.Measurements.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID,
 		australian.ID, applied.Preview.Revision); err == nil {
 		t.Fatal("a conflicting convention was applied")
 	}
@@ -2000,7 +2004,7 @@ func TestTwoConventionsForOneIngredientAreAConflict(t *testing.T) {
 func TestMeasurementResolutionDecisionsCollectSpellingsWithinASource(t *testing.T) {
 	t.Parallel()
 
-	service := exchange.NewService(&importLibrary{}, &countingAssets{})
+	service := exchange.NewPreviewStore(candidateAnalysis{})
 	yaml := func(filename, name string, ingredients ...string) exchange.UploadedImport {
 		var lines strings.Builder
 		fmt.Fprintf(&lines, "name: %s\ningredients:\n", name)
@@ -2065,7 +2069,7 @@ func TestMeasurementResolutionDecisionsCollectSpellingsWithinASource(t *testing.
 	}
 
 	// One answer settles every spelling the decision covers.
-	plan, err := service.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, exchange.MeasurementResolutionPlanRequest{
+	plan, err := service.Measurements.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, exchange.MeasurementResolutionPlanRequest{
 		GroupIDs:         cups.GroupIDs,
 		Interpretation:   exchange.MeasurementResolutionInterpretation{Kind: exchange.ResolutionCanonicalUnit, UnitID: "volume.cup.us.customary"},
 		ExpectedRevision: preview.Revision,
@@ -2078,7 +2082,7 @@ func TestMeasurementResolutionDecisionsCollectSpellingsWithinASource(t *testing.
 		t.Fatalf("plan = %#v", plan)
 	}
 
-	applied, err := service.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plan.ID, preview.Revision)
+	applied, err := service.Measurements.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plan.ID, preview.Revision)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2097,7 +2101,7 @@ func TestMeasurementResolutionDecisionsCollectSpellingsWithinASource(t *testing.
 func TestMeasurementResolutionKeepsUnreadableAmountsOutOfTheWayOfTheRest(t *testing.T) {
 	t.Parallel()
 
-	service := exchange.NewService(&importLibrary{}, &countingAssets{})
+	service := exchange.NewPreviewStore(candidateAnalysis{})
 
 	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{
 		Filename: "wings.yml",
@@ -2110,7 +2114,7 @@ func TestMeasurementResolutionKeepsUnreadableAmountsOutOfTheWayOfTheRest(t *test
 
 	decision := preview.ResolutionDecisions[0]
 
-	plan, err := service.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, exchange.MeasurementResolutionPlanRequest{
+	plan, err := service.Measurements.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, exchange.MeasurementResolutionPlanRequest{
 		GroupIDs:         decision.GroupIDs,
 		Interpretation:   exchange.MeasurementResolutionInterpretation{Kind: exchange.ResolutionCanonicalUnit, UnitID: "volume.cup.us.customary"},
 		ExpectedRevision: preview.Revision,
@@ -2130,7 +2134,7 @@ func TestMeasurementResolutionKeepsUnreadableAmountsOutOfTheWayOfTheRest(t *test
 		t.Fatalf("unresolvable = %#v", plan.UnresolvableOccurrences[0])
 	}
 
-	if _, err := service.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plan.ID, preview.Revision); err != nil {
+	if _, err := service.Measurements.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plan.ID, preview.Revision); err != nil {
 		t.Fatalf("apply = %v", err)
 	}
 }
@@ -2138,7 +2142,7 @@ func TestMeasurementResolutionKeepsUnreadableAmountsOutOfTheWayOfTheRest(t *test
 func TestMeasurementResolutionStopsReportingReviewItRetainedAnAnswerFor(t *testing.T) {
 	t.Parallel()
 
-	service := exchange.NewService(&importLibrary{}, &countingAssets{})
+	service := exchange.NewPreviewStore(candidateAnalysis{})
 
 	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{
 		Filename: "compound.yml",
@@ -2181,7 +2185,7 @@ func TestMeasurementResolutionStopsReportingReviewItRetainedAnAnswerFor(t *testi
 			t.Fatalf("no decision offers %s: %#v", unitID, current.ResolutionDecisions)
 		}
 
-		plan, err := service.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), current.ID, exchange.MeasurementResolutionPlanRequest{
+		plan, err := service.Measurements.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), current.ID, exchange.MeasurementResolutionPlanRequest{
 			GroupIDs:         decision.GroupIDs,
 			Interpretation:   exchange.MeasurementResolutionInterpretation{Kind: exchange.ResolutionCanonicalUnit, UnitID: unitID},
 			ExpectedRevision: current.Revision,
@@ -2190,7 +2194,7 @@ func TestMeasurementResolutionStopsReportingReviewItRetainedAnAnswerFor(t *testi
 			t.Fatal(err)
 		}
 
-		applied, err := service.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), current.ID, plan.ID, current.Revision)
+		applied, err := service.Measurements.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), current.ID, plan.ID, current.Revision)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -2215,7 +2219,7 @@ func TestMeasurementResolutionStopsReportingReviewItRetainedAnAnswerFor(t *testi
 func TestMeasurementDecisionsFollowTheWorkThatIsLeftBehind(t *testing.T) {
 	t.Parallel()
 
-	service := exchange.NewService(&importLibrary{}, &countingAssets{})
+	service := exchange.NewPreviewStore(candidateAnalysis{})
 	yaml := func(name string, ingredients ...string) exchange.UploadedImport {
 		var lines strings.Builder
 		fmt.Fprintf(&lines, "name: %s\ningredients:\n", name)
@@ -2267,7 +2271,7 @@ func TestMeasurementDecisionsFollowTheWorkThatIsLeftBehind(t *testing.T) {
 	// The remainder is still answerable, against its own revision.
 	answered := plan.Remaining.ResolutionDecisions[0]
 
-	resolution, err := service.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, exchange.MeasurementResolutionPlanRequest{
+	resolution, err := service.Measurements.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, exchange.MeasurementResolutionPlanRequest{
 		GroupIDs:         answered.GroupIDs,
 		Interpretation:   exchange.MeasurementResolutionInterpretation{Kind: exchange.ResolutionCanonicalUnit, UnitID: answered.Choices[0].UnitID},
 		ExpectedRevision: plan.Remaining.Revision,
@@ -2276,7 +2280,7 @@ func TestMeasurementDecisionsFollowTheWorkThatIsLeftBehind(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := service.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, resolution.ID, plan.Remaining.Revision); err != nil {
+	if _, err := service.Measurements.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, resolution.ID, plan.Remaining.Revision); err != nil {
 		t.Fatalf("apply = %v", err)
 	}
 }
@@ -2284,7 +2288,7 @@ func TestMeasurementDecisionsFollowTheWorkThatIsLeftBehind(t *testing.T) {
 func TestAnsweringOneDecisionMakesTheOthersStale(t *testing.T) {
 	t.Parallel()
 
-	service := exchange.NewService(&importLibrary{}, &countingAssets{})
+	service := exchange.NewPreviewStore(candidateAnalysis{})
 
 	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{
 		Filename: "book.yml",
@@ -2297,7 +2301,7 @@ func TestAnsweringOneDecisionMakesTheOthersStale(t *testing.T) {
 	plans := make([]exchange.MeasurementResolutionPlan, 0, 2)
 
 	for _, decision := range preview.ResolutionDecisions {
-		plan, err := service.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, exchange.MeasurementResolutionPlanRequest{
+		plan, err := service.Measurements.CreateMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, exchange.MeasurementResolutionPlanRequest{
 			GroupIDs:         decision.GroupIDs,
 			Interpretation:   exchange.MeasurementResolutionInterpretation{Kind: exchange.ResolutionCanonicalUnit, UnitID: decision.Choices[0].UnitID},
 			ExpectedRevision: preview.Revision,
@@ -2309,13 +2313,13 @@ func TestAnsweringOneDecisionMakesTheOthersStale(t *testing.T) {
 		plans = append(plans, plan)
 	}
 
-	if _, err := service.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plans[0].ID, preview.Revision); err != nil {
+	if _, err := service.Measurements.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plans[0].ID, preview.Revision); err != nil {
 		t.Fatal(err)
 	}
 
 	// The second dry run described a preview that no longer exists, so it is
 	// refused rather than applied against a moved revision.
-	if _, err := service.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plans[1].ID,
+	if _, err := service.Measurements.ApplyMeasurementResolutionPlan(access.SystemContext(context.Background()), preview.ID, plans[1].ID,
 		preview.Revision+1); !errors.Is(err, exchange.ErrResolutionPlanStale) {
 		t.Fatalf("stale plan error = %v", err)
 	}
@@ -2326,7 +2330,7 @@ type previewOwnerKey struct{}
 func TestMeasurementDecisionsAreScopedToTheirOwner(t *testing.T) {
 	t.Parallel()
 
-	service := exchange.NewService(&importLibrary{}, &countingAssets{},
+	service := exchange.NewPreviewStore(candidateAnalysis{},
 		exchange.WithPreviewScopeResolver(func(ctx context.Context) string {
 			owner, _ := ctx.Value(previewOwnerKey{}).(string)
 			return owner
@@ -2344,11 +2348,11 @@ func TestMeasurementDecisionsAreScopedToTheirOwner(t *testing.T) {
 	decision := preview.ResolutionDecisions[0]
 	stranger := context.WithValue(access.SystemContext(context.Background()), previewOwnerKey{}, "stranger")
 
-	if _, err := service.MeasurementResolutionGroup(stranger, preview.ID, decision.GroupIDs[0]); !errors.Is(err, exchange.ErrPreviewNotFound) {
+	if _, err := service.Measurements.MeasurementResolutionGroup(stranger, preview.ID, decision.GroupIDs[0]); !errors.Is(err, exchange.ErrPreviewNotFound) {
 		t.Fatalf("group read by another owner = %v", err)
 	}
 
-	if _, err := service.CreateMeasurementResolutionPlan(stranger, preview.ID, exchange.MeasurementResolutionPlanRequest{
+	if _, err := service.Measurements.CreateMeasurementResolutionPlan(stranger, preview.ID, exchange.MeasurementResolutionPlanRequest{
 		GroupIDs:         decision.GroupIDs,
 		Interpretation:   exchange.MeasurementResolutionInterpretation{Kind: exchange.ResolutionCanonicalUnit, UnitID: decision.Choices[0].UnitID},
 		ExpectedRevision: preview.Revision,
@@ -2366,7 +2370,7 @@ func TestACandidateTheLibraryCouldNotStoreIsBlockedAtReviewRatherThanAtImport(t 
 	body := fmt.Sprintf(`{"@type":"Recipe","name":%q,"recipeIngredient":["water"],"recipeInstructions":["Cook."]}`,
 		strings.Repeat("long ", 400))
 
-	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{Filename: "wide.jsonld", Data: []byte(body)}})
+	preview, err := service.Previews.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{Filename: "wide.jsonld", Data: []byte(body)}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2402,7 +2406,7 @@ func TestAPhotographNotAttachedYetDoesNotBlockReview(t *testing.T) {
 	body := `{"@type":"Recipe","name":"Pictured","image":["https://img.example/photo.jpg"],
 		"recipeIngredient":["water"],"recipeInstructions":[{"@type":"HowToStep","text":"Cook.","image":"https://img.example/step.jpg"}]}`
 
-	preview, err := service.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{Filename: "pictured.jsonld", Data: []byte(body)}})
+	preview, err := service.Previews.PreviewFiles(access.SystemContext(context.Background()), []exchange.UploadedImport{{Filename: "pictured.jsonld", Data: []byte(body)}})
 	if err != nil {
 		t.Fatal(err)
 	}
