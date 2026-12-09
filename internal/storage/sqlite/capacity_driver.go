@@ -14,6 +14,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/savorum/savorum/internal/resource"
+
 	"github.com/savorum/savorum/internal/storagebudget"
 )
 
@@ -654,7 +656,7 @@ func (c *capacityConn) translate(err error) error {
 
 	var coded interface{ Code() int }
 	if errors.As(err, &coded) && coded.Code()&255 == 7 {
-		return fmt.Errorf("%w: %w", ErrMemoryCapacity, err)
+		return fmt.Errorf("%w: %w", resource.ErrMemory, err)
 	}
 
 	if (c.policy.budget != nil || c.policy.headroom) && errors.As(err, &coded) && coded.Code()&255 == 13 {

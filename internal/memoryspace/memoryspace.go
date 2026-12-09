@@ -2,13 +2,11 @@
 package memoryspace
 
 import (
-	"errors"
 	"fmt"
 	"sync"
-)
 
-// ErrResourceMemory identifies a recoverable physical-memory refusal.
-var ErrResourceMemory = errors.New("operation memory capacity is exhausted")
+	"github.com/savorum/savorum/internal/resource"
+)
 
 // Space describes physical capacity and an availability snapshot, never swap.
 // Darwin availability includes a conservative reclaimable file-cache estimate.
@@ -35,14 +33,14 @@ var Shared = NewManager()
 func (m *Manager) Reserve(bytes, floor uint64) (func(), error) {
 	s, err := m.inspect()
 	if err != nil {
-		return nil, fmt.Errorf("%w: memory capacity unavailable: %w", ErrResourceMemory, err)
+		return nil, fmt.Errorf("%w: memory capacity unavailable: %w", resource.ErrMemory, err)
 	}
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	if s.TotalBytes == 0 || s.AvailableBytes > s.TotalBytes || bytes > ^uint64(0)-floor || m.reserved > ^uint64(0)-bytes-floor || bytes+floor > s.TotalBytes || m.reserved+bytes+floor > s.AvailableBytes {
-		return nil, fmt.Errorf("%w: need %d bytes plus %d safety bytes; available %d of %d physical bytes (%d reserved)", ErrResourceMemory, bytes, floor, s.AvailableBytes, s.TotalBytes, m.reserved)
+		return nil, fmt.Errorf("%w: need %d bytes plus %d safety bytes; available %d of %d physical bytes (%d reserved)", resource.ErrMemory, bytes, floor, s.AvailableBytes, s.TotalBytes, m.reserved)
 	}
 
 	m.reserved += bytes

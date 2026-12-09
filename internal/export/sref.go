@@ -8,6 +8,9 @@ import (
 	"github.com/savorum/savorum/internal/sref/bundle"
 )
 
+// ErrInvalidBundle reports a collection that cannot be written as a bundle.
+var ErrInvalidBundle = bundle.ErrInvalidBundle
+
 func (s *Service) writeRecipe(ctx context.Context, snapshot RecipeSnapshot, destination io.Writer) error {
 	contents, err := s.assets.resolve(ctx, snapshot)
 	if err != nil {

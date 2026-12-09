@@ -12,9 +12,10 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/savorum/savorum/internal/resource"
+
 	"github.com/savorum/savorum/internal/diskspace"
 	"github.com/savorum/savorum/internal/identity"
-	"github.com/savorum/savorum/internal/memoryspace"
 	"github.com/savorum/savorum/internal/storagebudget"
 )
 
@@ -91,7 +92,7 @@ func operatorError(w http.ResponseWriter, err error) {
 	status := http.StatusInternalServerError
 
 	switch {
-	case errors.Is(err, memoryspace.ErrResourceMemory):
+	case errors.Is(err, resource.ErrMemory):
 		status = http.StatusServiceUnavailable
 	case errors.Is(err, storagebudget.ErrCapacity), errors.Is(err, diskspace.ErrCapacity):
 		status = http.StatusInsufficientStorage

@@ -58,7 +58,7 @@ func (h recipeHead) state() library.State {
 // wrote, which it can neither read nor faithfully replace.
 func (h recipeHead) requireSupportedSchema() error {
 	if h.schemaVersion > recipecodec.CurrentVersion {
-		return &recipecodec.UnsupportedSchemaVersionError{Version: h.schemaVersion, SupportedThrough: recipecodec.CurrentVersion}
+		return &recipe.UnsupportedSchemaVersionError{Version: h.schemaVersion, SupportedThrough: recipecodec.CurrentVersion}
 	}
 
 	return nil

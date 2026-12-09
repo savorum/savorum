@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"sync"
 	"syscall"
+
+	"github.com/savorum/savorum/internal/resource"
 )
 
 // Safety reserves leave room for filesystem metadata and recovery work.
@@ -17,7 +19,7 @@ const (
 )
 
 // ErrCapacity reports an exhausted byte or inode safety reserve.
-var ErrCapacity = errors.New("filesystem safety capacity is exhausted")
+var ErrCapacity = resource.CapacityError("filesystem safety capacity is exhausted")
 
 // Space describes capacity available to the current process. TotalInodes is
 // zero on file systems without inode accounting.

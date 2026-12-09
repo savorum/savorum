@@ -82,6 +82,7 @@ var packages = map[string]layer{
 	"library":                        model,
 	"pantry":                         model,
 	"preferences":                    model,
+	"resource":                       model,
 	"recipe":                         model,
 	"recipecodec":                    model,
 	"recipecodec/v1":                 model,

@@ -12,20 +12,19 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/savorum/savorum/internal/routecatalog"
-
 	"github.com/danielgtaylor/huma/v2"
-
+	api "github.com/savorum/savorum/internal/api/v1"
 	"github.com/savorum/savorum/internal/automation"
+	"github.com/savorum/savorum/internal/devtools/codegen"
 	"github.com/savorum/savorum/internal/devtools/contracttest"
 	"github.com/savorum/savorum/internal/event"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/meal"
 	"github.com/savorum/savorum/internal/pantry"
+	"github.com/savorum/savorum/internal/routecatalog"
+	"github.com/savorum/savorum/internal/transport/accounthttp"
+	"github.com/savorum/savorum/internal/transport/federationhttp"
 	"github.com/savorum/savorum/internal/webhook"
-
-	api "github.com/savorum/savorum/internal/api/v1"
-	"github.com/savorum/savorum/internal/devtools/codegen"
 )
 
 func main() {
@@ -101,6 +100,10 @@ func schemaRoutes() (*routecatalog.Mux, huma.API, error) {
 	if err != nil {
 		return nil, nil, fmt.Errorf("construct API schema: %w", err)
 	}
+
+	accounthttp.RegisterOpenAPI(definition)
+	federationhttp.RegisterOpenAPI(definition)
+	api.FinalizeOpenAPI(definition)
 
 	api.RegisterStorageStatus(definition, nil)
 	api.RegisterConnect(definition, nil, true)

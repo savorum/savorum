@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/savorum/savorum/internal/contextkey"
@@ -16,6 +17,7 @@ import (
 	"github.com/savorum/savorum/internal/identity"
 	"github.com/savorum/savorum/internal/importer"
 	"github.com/savorum/savorum/internal/library"
+	"github.com/savorum/savorum/internal/recipetext"
 )
 
 var (
@@ -32,6 +34,18 @@ var (
 	// The recipes are not gone; the uploaded file has to be chosen again.
 	ErrNotResumable = errors.New("no unfinished item in this import can be resumed")
 )
+
+// StateErrorDetail returns the specific reason a job transition was refused.
+func StateErrorDetail(err error) string {
+	message := err.Error()
+
+	prefix := ErrJobState.Error() + ": "
+	if len(message) > len(prefix) {
+		message = strings.TrimPrefix(message, prefix)
+	}
+
+	return recipetext.Capitalize(message)
+}
 
 // State is the job's own lifecycle. `interrupted` marks a job whose process
 // stopped mid-import; it is not `failed`, because nothing was decided.

@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/savorum/savorum/internal/resource"
+
 	"github.com/savorum/savorum/internal/diskspace"
 	"github.com/savorum/savorum/internal/storagebudget"
 )
@@ -16,8 +18,8 @@ func operationError(operation string, err error) error {
 	}
 
 	var coded interface{ Code() int }
-	if errors.As(err, &coded) && coded.Code()&255 == 7 && !errors.Is(err, ErrMemoryCapacity) {
-		err = fmt.Errorf("%w: %w", ErrMemoryCapacity, err)
+	if errors.As(err, &coded) && coded.Code()&255 == 7 && !errors.Is(err, resource.ErrMemory) {
+		err = fmt.Errorf("%w: %w", resource.ErrMemory, err)
 	}
 
 	return fmt.Errorf("%s: %w", operation, err)

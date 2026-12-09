@@ -3,6 +3,7 @@ package v1
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"image"
@@ -10,25 +11,54 @@ import (
 	"image/png"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
-	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/assets"
-	"github.com/savorum/savorum/internal/imaging"
-	"github.com/savorum/savorum/internal/library"
+	"github.com/savorum/savorum/internal/devtools/testfixture"
 )
 
 func TestAssetDerivativeRouteScopeAndHTTPMetadata(t *testing.T) {
 	data := derivativeTestPNG(t)
-	digest := strings.Repeat("d", 64)
-	service := &derivativeAssetService{blob: assets.Blob{ID: assets.ID("sha256:" + digest), ContentHash: digest, MediaType: "image/png", Size: int64(len(data))}, data: data}
-	references := headAssetReferences{entry: library.Entry{ID: "r1", Recipe: recipeWithAsset(digest)}}
-	server := newRealAPIServer(t, func(api huma.API) { registerAssets(api, references, service) })
-	path := "/api/v1/recipes/r1/assets/sha256:" + digest + "/derivatives/card"
+	handler, _, _ := testAPI(t)
+	server := httptest.NewServer(handler)
+	t.Cleanup(server.Close)
+
+	upload, err := http.NewRequestWithContext(t.Context(), http.MethodPost, server.URL+"/api/v1/assets", bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	upload.Header.Set("Content-Type", "application/octet-stream")
+	upload.Header.Set("X-Asset-Media-Type", "image/png")
+
+	result, err := server.Client().Do(upload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer result.Body.Close()
+
+	if result.StatusCode != http.StatusCreated {
+		t.Fatalf("upload status %d", result.StatusCode)
+	}
+
+	var blob assetBlob
+	if err := json.NewDecoder(result.Body).Decode(&blob); err != nil {
+		t.Fatal(err)
+	}
+
+	digest := blob.SHA256
+	doc := testfixture.Document()
+	doc.Assets[0].SHA256 = digest
+	doc.Assets[0].Size = int64(len(data))
+	doc.Assets[0].MediaType = "image/png"
+	doc.Assets[0].Path = "assets/derivative.png"
+	entry := createRecipe(t, handler, doc)
+	path := "/api/v1/recipes/" + entry.ID + "/assets/" + blob.ID + "/derivatives/card"
 	get := doServerRequest(t, server, http.MethodGet, path, "")
 	body, err := io.ReadAll(get.Body)
 	_ = get.Body.Close()
@@ -41,8 +71,17 @@ func TestAssetDerivativeRouteScopeAndHTTPMetadata(t *testing.T) {
 		t.Fatalf("GET status=%d bytes=%d headers=%v", get.StatusCode, len(body), get.Header)
 	}
 
-	if bytes.Equal(body, data) {
-		t.Fatal("derivative returned original bytes")
+	size, _, err := image.DecodeConfig(bytes.NewReader(body))
+	if err != nil || size.Width != 640 || size.Height != 320 {
+		t.Fatalf("card derivative dimensions = %dx%d, err = %v", size.Width, size.Height, err)
+	}
+
+	original := doServerRequest(t, server, http.MethodGet, strings.TrimSuffix(path, "/derivatives/card"), "")
+	originalBytes, readErr := io.ReadAll(original.Body)
+
+	_ = original.Body.Close()
+	if readErr != nil || original.StatusCode != http.StatusOK || !bytes.Equal(originalBytes, data) {
+		t.Fatalf("original after rendering: status %d, read error %v", original.StatusCode, readErr)
 	}
 
 	head := doServerRequest(t, server, http.MethodHead, path, "")
@@ -101,59 +140,38 @@ func TestAssetDerivativeRouteScopeAndHTTPMetadata(t *testing.T) {
 	}
 }
 
-func TestDerivativeCacheEvictionRegeneratesWithoutChangingOriginal(t *testing.T) {
-	data := derivativeTestPNG(t)
-	digest := strings.Repeat("e", 64)
-	service := &derivativeAssetService{blob: assets.Blob{ID: assets.ID("sha256:" + digest), ContentHash: digest, MediaType: "image/png", Size: int64(len(data))}, data: data}
-	presentationImages = derivativeCache{entries: make(map[string][]byte)}
+func TestDerivativeCacheEvictionRegenerates(t *testing.T) {
+	cache := derivativeCache{}
+	// Three results of this size exceed the cache budget.
+	data := make([]byte, derivativeCacheBytes/2)
 
-	first, err := presentationImages.getOrCreate(access.SystemContext(context.Background()), service, service.blob.ID, imaging.DerivativeCard)
-	if err != nil {
-		t.Fatal(err)
+	service := &derivativeAssetService{data: data}
+	for _, id := range []assets.ID{"first", "second", "first", "third", "first"} {
+		service.blob.ID = id
+		if _, err := cache.getOrCreate(t.Context(), service, id, "card"); err != nil {
+			t.Fatal(err)
+		}
 	}
 
-	presentationImages = derivativeCache{entries: make(map[string][]byte)} // simulate disposable cache deletion
-
-	second, err := presentationImages.getOrCreate(access.SystemContext(context.Background()), service, service.blob.ID, imaging.DerivativeCard)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if !bytes.Equal(first, second) || service.opens != 2 {
-		t.Fatalf("regeneration opens=%d equal=%t", service.opens, bytes.Equal(first, second))
-	}
-
-	if !bytes.Equal(data, service.data) {
-		t.Fatal("original bytes changed")
+	if service.calls != 4 {
+		t.Fatalf("render calls = %d, want 4", service.calls)
 	}
 }
 
 type derivativeAssetService struct {
 	blob  assets.Blob
 	data  []byte
-	opens int
+	calls int
 }
 
-func (*derivativeAssetService) Ingest(context.Context, io.Reader, assets.IngestOptions) (assets.Blob, error) {
-	return assets.Blob{}, nil
-}
-
-func (s *derivativeAssetService) Metadata(_ context.Context, id assets.ID) (assets.Blob, error) {
+func (s *derivativeAssetService) Derivative(_ context.Context, id assets.ID, _ string) ([]byte, error) {
 	if id != s.blob.ID {
-		return assets.Blob{}, assets.ErrNotFound
+		return nil, assets.ErrNotFound
 	}
 
-	return s.blob, nil
-}
+	s.calls++
 
-func (s *derivativeAssetService) Open(_ context.Context, id assets.ID) (assets.Blob, io.ReadCloser, error) {
-	if id != s.blob.ID {
-		return assets.Blob{}, nil, assets.ErrNotFound
-	}
-
-	s.opens++
-
-	return s.blob, io.NopCloser(bytes.NewReader(s.data)), nil
+	return s.data, nil
 }
 
 func derivativeTestPNG(t *testing.T) []byte {
@@ -182,9 +200,7 @@ func TestDerivativeErrorsKeepUnsupportedFormatsApartFromStoreFailures(t *testing
 		err    error
 		status int
 	}{
-		{fmt.Errorf("decode derivative image: %w", imaging.ErrInvalid), http.StatusUnsupportedMediaType},
-		{imaging.ErrUnsupported, http.StatusUnsupportedMediaType},
-		{imaging.ErrTooLarge, http.StatusRequestEntityTooLarge},
+		{fmt.Errorf("decode derivative image: %w", assets.ErrDerivativeUnavailable), http.StatusUnsupportedMediaType},
 		{assets.ErrNotFound, http.StatusNotFound},
 		{fmt.Errorf("%w: stored bytes exceed their recorded size", assets.ErrIntegrity), http.StatusInternalServerError},
 		{assets.ErrTooLarge, http.StatusRequestEntityTooLarge},
@@ -203,14 +219,14 @@ type waitingDerivativeService struct {
 	release chan struct{}
 }
 
-func (s *waitingDerivativeService) Open(ctx context.Context, id assets.ID) (assets.Blob, io.ReadCloser, error) {
+func (s *waitingDerivativeService) Derivative(ctx context.Context, id assets.ID, preset string) ([]byte, error) {
 	close(s.entered)
 
 	select {
 	case <-s.release:
-		return s.derivativeAssetService.Open(ctx, id)
+		return s.derivativeAssetService.Derivative(ctx, id, preset)
 	case <-ctx.Done():
-		return assets.Blob{}, nil, ctx.Err()
+		return nil, ctx.Err()
 	}
 }
 
@@ -219,7 +235,7 @@ func TestCachedImagesAndCancelledWaitersDoNotWaitForAnotherDecode(t *testing.T) 
 	warm := &derivativeAssetService{blob: assets.Blob{ID: "sha256:warm", Size: int64(len(data))}, data: data}
 
 	cache := derivativeCache{entries: make(map[string][]byte)}
-	if _, err := cache.getOrCreate(access.SystemContext(t.Context()), warm, warm.blob.ID, imaging.DerivativeCard); err != nil {
+	if _, err := cache.getOrCreate(access.SystemContext(t.Context()), warm, warm.blob.ID, "card"); err != nil {
 		t.Fatal(err)
 	}
 
@@ -227,7 +243,7 @@ func TestCachedImagesAndCancelledWaitersDoNotWaitForAnotherDecode(t *testing.T) 
 	finished := make(chan error, 1)
 
 	go func() {
-		_, err := cache.getOrCreate(access.SystemContext(t.Context()), cold, cold.blob.ID, imaging.DerivativeCard)
+		_, err := cache.getOrCreate(access.SystemContext(t.Context()), cold, cold.blob.ID, "card")
 		finished <- err
 	}()
 
@@ -243,14 +259,14 @@ func TestCachedImagesAndCancelledWaitersDoNotWaitForAnotherDecode(t *testing.T) 
 	ctx, cancel := context.WithCancel(access.SystemContext(t.Context()))
 	cancel()
 
-	if _, err := cache.getOrCreate(ctx, cold, cold.blob.ID, imaging.DerivativeCard); !errors.Is(err, context.Canceled) {
+	if _, err := cache.getOrCreate(ctx, cold, cold.blob.ID, "card"); !errors.Is(err, context.Canceled) {
 		t.Fatalf("cancelled duplicate: %v", err)
 	}
 
 	cached := make(chan error, 1)
 
 	go func() {
-		_, err := cache.getOrCreate(access.SystemContext(t.Context()), warm, warm.blob.ID, imaging.DerivativeCard)
+		_, err := cache.getOrCreate(access.SystemContext(t.Context()), warm, warm.blob.ID, "card")
 		cached <- err
 	}()
 
@@ -270,17 +286,17 @@ type cancelFirstDerivativeService struct {
 	entered chan struct{}
 }
 
-func (s *cancelFirstDerivativeService) Open(ctx context.Context, id assets.ID) (assets.Blob, io.ReadCloser, error) {
+func (s *cancelFirstDerivativeService) Derivative(ctx context.Context, id assets.ID, preset string) ([]byte, error) {
 	first := false
 
 	s.once.Do(func() { first = true; close(s.entered) })
 
 	if first {
 		<-ctx.Done()
-		return assets.Blob{}, nil, ctx.Err()
+		return nil, ctx.Err()
 	}
 
-	return s.derivativeAssetService.Open(ctx, id)
+	return s.derivativeAssetService.Derivative(ctx, id, preset)
 }
 
 type observedWaitContext struct {
@@ -305,7 +321,7 @@ func TestCancelledImageGenerationDoesNotCancelAnotherCaller(t *testing.T) {
 	firstResult := make(chan error, 1)
 
 	go func() {
-		_, err := cache.getOrCreate(first, service, service.blob.ID, imaging.DerivativeCard)
+		_, err := cache.getOrCreate(first, service, service.blob.ID, "card")
 		firstResult <- err
 	}()
 
@@ -315,7 +331,7 @@ func TestCancelledImageGenerationDoesNotCancelAnotherCaller(t *testing.T) {
 	secondResult := make(chan error, 1)
 
 	go func() {
-		_, err := cache.getOrCreate(second, service, service.blob.ID, imaging.DerivativeCard)
+		_, err := cache.getOrCreate(second, service, service.blob.ID, "card")
 		secondResult <- err
 	}()
 

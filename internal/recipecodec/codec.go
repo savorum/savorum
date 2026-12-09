@@ -15,30 +15,13 @@ import (
 // CurrentVersion is the recipe document schema written by this build.
 const CurrentVersion = recipe.CurrentDocumentSchemaVersion
 
-// Recipe codec errors distinguish unknown schemas from discriminator mismatches.
-var (
-	ErrUnsupportedSchemaVersion = errors.New("unsupported recipe document schema version")
-	ErrSchemaVersionMismatch    = errors.New("recipe document schema version does not match its storage discriminator")
-)
-
-// UnsupportedSchemaVersionError records the unknown recipe schema version.
-type UnsupportedSchemaVersionError struct {
-	Version          int
-	SupportedThrough int
-}
-
-func (e *UnsupportedSchemaVersionError) Error() string {
-	return fmt.Sprintf("recipe requires document schema version %d; this Savorum version supports through version %d", e.Version, e.SupportedThrough)
-}
-
-func (*UnsupportedSchemaVersionError) Unwrap() error {
-	return ErrUnsupportedSchemaVersion
-}
+// ErrSchemaVersionMismatch reports inconsistent schema versions in a stored document and its row.
+var ErrSchemaVersionMismatch = errors.New("recipe document schema version does not match its storage discriminator")
 
 // Encode returns canonical document bytes and their schema version.
 func Encode(document recipe.Document) ([]byte, int, error) {
 	if document.SchemaVersion != CurrentVersion {
-		return nil, 0, &UnsupportedSchemaVersionError{Version: document.SchemaVersion, SupportedThrough: CurrentVersion}
+		return nil, 0, &recipe.UnsupportedSchemaVersionError{Version: document.SchemaVersion, SupportedThrough: CurrentVersion}
 	}
 
 	encoded, err := json.Marshal(fromDomain(document))
@@ -52,7 +35,7 @@ func Encode(document recipe.Document) ([]byte, int, error) {
 // Decode reads a schema-versioned document into the current domain model.
 func Decode(data []byte, schemaVersion int) (recipe.Document, error) {
 	if schemaVersion != CurrentVersion {
-		return recipe.Document{}, &UnsupportedSchemaVersionError{Version: schemaVersion, SupportedThrough: CurrentVersion}
+		return recipe.Document{}, &recipe.UnsupportedSchemaVersionError{Version: schemaVersion, SupportedThrough: CurrentVersion}
 	}
 
 	stored, err := codecV1.Decode(data)

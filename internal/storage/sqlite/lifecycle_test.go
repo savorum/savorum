@@ -53,7 +53,7 @@ func TestCollectionReadsDoNotDecodeRecipeDocuments(t *testing.T) {
 		t.Fatalf("unexpected projected summary: %#v", summaries)
 	}
 
-	if _, err := store.Get(ctx, entry.ID, library.StateActive); !errors.Is(err, recipecodec.ErrUnsupportedSchemaVersion) {
+	if _, err := store.Get(ctx, entry.ID, library.StateActive); !errors.Is(err, recipe.ErrUnsupportedSchemaVersion) {
 		t.Fatalf("full detail did not decode document discriminator: %v", err)
 	}
 
@@ -66,7 +66,7 @@ func TestCollectionReadsDoNotDecodeRecipeDocuments(t *testing.T) {
 		t.Fatalf("unexpected revision summaries: %#v", revisions)
 	}
 
-	if _, err := store.GetRevision(ctx, entry.ID, 2); !errors.Is(err, recipecodec.ErrUnsupportedSchemaVersion) {
+	if _, err := store.GetRevision(ctx, entry.ID, 2); !errors.Is(err, recipe.ErrUnsupportedSchemaVersion) {
 		t.Fatalf("revision detail did not decode document discriminator: %v", err)
 	}
 }

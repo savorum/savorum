@@ -31,7 +31,7 @@ func registerStorageStatus(definition huma.API, stores Stores, options Options) 
 	physicalWarning := false
 
 	api.RegisterStorageStatus(definition, func(ctx context.Context) api.CustomerStorageStatus {
-		report := api.CustomerStorageStatus{Status: options.DurableBudget.Status(ctx)}
+		report := api.CustomerStorageStatus{StorageStatus: options.DurableBudget.Status(ctx)}
 		if options.StoragePath != "" {
 			if space, err := diskspace.Inspect(options.StoragePath); err == nil {
 				if report.AvailableBytes == nil || space.AvailableBytes < *report.AvailableBytes {

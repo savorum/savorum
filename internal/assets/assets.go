@@ -9,6 +9,8 @@ import (
 	"io"
 	"strings"
 	"time"
+
+	"github.com/savorum/savorum/internal/resource"
 )
 
 // Asset errors distinguish validation, integrity, capacity, and lookup failures.
@@ -22,7 +24,7 @@ var (
 	ErrTooLarge   = errors.New("asset exceeds the configured size limit")
 	ErrStillInUse = errors.New("asset is still in use")
 	ErrIntegrity  = errors.New("stored asset integrity failure")
-	ErrCapacity   = errors.New("asset storage capacity is exhausted")
+	ErrCapacity   = resource.CapacityError("asset storage capacity is exhausted")
 	ErrBusy       = errors.New("asset upload admission is busy")
 )
 

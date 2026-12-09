@@ -11,22 +11,13 @@ import (
 	"time"
 
 	"github.com/savorum/savorum/internal/diskspace"
+	"github.com/savorum/savorum/internal/resource"
 )
-
-// Status is a fresh observation, never an admission decision. Unknown values
-// are omitted so a failed probe cannot be mistaken for zero usage.
-type Status struct {
-	State           string  `json:"state" enum:"normal,warning,limited,unknown"`
-	UsedBytes       *int64  `json:"used_bytes,omitempty"`
-	LimitBytes      *int64  `json:"limit_bytes,omitempty"`
-	AvailableBytes  *uint64 `json:"available_bytes,omitempty"`
-	AvailableInodes *uint64 `json:"available_inodes,omitempty"`
-}
 
 // Status bounds inventory work and shares the mutation lease for a coherent
 // combined database/original observation. It starts no background work.
-func (c *Coordinator) Status(ctx context.Context) Status {
-	status := Status{State: "unknown"}
+func (c *Coordinator) Status(ctx context.Context) resource.StorageStatus {
+	status := resource.StorageStatus{State: "unknown"}
 	if c == nil {
 		return status
 	}

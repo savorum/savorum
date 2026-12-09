@@ -9,10 +9,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/savorum/savorum/internal/recipe"
+
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/devtools/testfixture"
 	"github.com/savorum/savorum/internal/print"
-	"github.com/savorum/savorum/internal/recipecodec"
 	"github.com/savorum/savorum/internal/units"
 )
 
@@ -57,7 +58,7 @@ func TestRecipeAPIEndToEnd(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if created.Recipe.SchemaVersion != recipecodec.CurrentVersion {
+	if created.Recipe.SchemaVersion != recipe.CurrentDocumentSchemaVersion {
 		t.Fatalf("created recipe schema version = %d", created.Recipe.SchemaVersion)
 	}
 
@@ -172,9 +173,9 @@ func TestRecipeAPIEndToEnd(t *testing.T) {
 func TestUnsupportedStoredSchemaErrorIsExplicit(t *testing.T) {
 	t.Parallel()
 
-	mapped := mapError(fmt.Errorf("read recipe: %w", &recipecodec.UnsupportedSchemaVersionError{
-		Version:          recipecodec.CurrentVersion + 1,
-		SupportedThrough: recipecodec.CurrentVersion,
+	mapped := mapError(fmt.Errorf("read recipe: %w", &recipe.UnsupportedSchemaVersionError{
+		Version:          recipe.CurrentDocumentSchemaVersion + 1,
+		SupportedThrough: recipe.CurrentDocumentSchemaVersion,
 	}))
 
 	var problem *huma.ErrorModel
@@ -186,7 +187,7 @@ func TestUnsupportedStoredSchemaErrorIsExplicit(t *testing.T) {
 		t.Fatalf("unsupported schema problem = %#v", problem)
 	}
 
-	want := fmt.Sprintf("recipe requires document schema version %d; this Savorum version supports through version %d", recipecodec.CurrentVersion+1, recipecodec.CurrentVersion)
+	want := fmt.Sprintf("recipe requires document schema version %d; this Savorum version supports through version %d", recipe.CurrentDocumentSchemaVersion+1, recipe.CurrentDocumentSchemaVersion)
 	if problem.Detail != want {
 		t.Fatalf("unsupported schema detail = %q", problem.Detail)
 	}

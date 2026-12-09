@@ -10,6 +10,8 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/savorum/savorum/internal/resource"
+
 	sqliteDriver "modernc.org/sqlite"
 )
 
@@ -71,7 +73,7 @@ func translateMemoryError(err error) error {
 
 	var coded interface{ Code() int }
 	if errors.As(err, &coded) && coded.Code()&255 == 7 {
-		return fmt.Errorf("%w: %w", ErrMemoryCapacity, err)
+		return fmt.Errorf("%w: %w", resource.ErrMemory, err)
 	}
 
 	return err

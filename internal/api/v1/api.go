@@ -11,7 +11,6 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
-
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/automation"
@@ -24,8 +23,6 @@ import (
 	"github.com/savorum/savorum/internal/pantry"
 	"github.com/savorum/savorum/internal/recipe"
 	"github.com/savorum/savorum/internal/routecatalog"
-	"github.com/savorum/savorum/internal/transport/accounthttp"
-	"github.com/savorum/savorum/internal/transport/federationhttp"
 	"github.com/savorum/savorum/internal/webhook"
 )
 
@@ -39,6 +36,7 @@ type HealthChecker interface {
 
 // AssetService provides asset operations to API handlers.
 type AssetService interface {
+	Derivative(ctx context.Context, id assets.ID, preset string) ([]byte, error)
 	Ingest(ctx context.Context, source io.Reader, options assets.IngestOptions) (assets.Blob, error)
 	Metadata(ctx context.Context, id assets.ID) (assets.Blob, error)
 	Open(ctx context.Context, id assets.ID) (assets.Blob, io.ReadCloser, error)
@@ -209,8 +207,6 @@ func New(service *library.Services, health HealthChecker, printer PrintService, 
 	describeTags(api.OpenAPI())
 
 	registerHealth(api, health)
-	accounthttp.RegisterOpenAPI(api)
-	federationhttp.RegisterOpenAPI(api)
 
 	if options.Preferences != nil {
 		registerPreferences(api, options.Preferences)
@@ -294,9 +290,6 @@ func New(service *library.Services, health HealthChecker, printer PrintService, 
 
 	registerCapabilities(api, options, printRecipeLimit(printer))
 	documentProblemExtensions(api)
-	documentResponseCompatibility(api)
-	documentBodyDecoding(api.OpenAPI())
-	describeSecurity(api.OpenAPI())
 
 	operations := wrapped(humaMux, options.Wrap)
 
@@ -306,6 +299,14 @@ func New(service *library.Services, health HealthChecker, printer PrintService, 
 	describeRetry(api)
 
 	return mux, api, nil
+}
+
+// FinalizeOpenAPI applies the shared response, request-body, and credential contracts
+// after the application registers the transport operations.
+func FinalizeOpenAPI(api huma.API) {
+	documentResponseCompatibility(api)
+	documentBodyDecoding(api.OpenAPI())
+	describeSecurity(api.OpenAPI())
 }
 
 type getBookAssetDerivativeInput struct {

@@ -79,6 +79,8 @@ func integrationAPI(t *testing.T) (http.Handler, huma.API, *automation.Service) 
 		t.Fatal(err)
 	}
 
+	FinalizeOpenAPI(definition)
+
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("X-Test-Anonymous") == "true" {
 			raw.ServeHTTP(w, r)

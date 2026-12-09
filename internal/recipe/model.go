@@ -2,6 +2,7 @@ package recipe
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 )
 
@@ -714,4 +715,21 @@ func (d Document) IngredientUnits() []string {
 	}
 
 	return out
+}
+
+// ErrUnsupportedSchemaVersion reports an unreadable document version.
+var ErrUnsupportedSchemaVersion = errors.New("unsupported recipe document schema version")
+
+// UnsupportedSchemaVersionError records the unknown recipe schema version.
+type UnsupportedSchemaVersionError struct {
+	Version          int
+	SupportedThrough int
+}
+
+func (e *UnsupportedSchemaVersionError) Error() string {
+	return fmt.Sprintf("recipe requires document schema version %d; this Savorum version supports through version %d", e.Version, e.SupportedThrough)
+}
+
+func (*UnsupportedSchemaVersionError) Unwrap() error {
+	return ErrUnsupportedSchemaVersion
 }

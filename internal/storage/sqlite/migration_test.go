@@ -15,6 +15,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/recipe"
+
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/devtools/testfixture"
 	"github.com/savorum/savorum/internal/library"
@@ -498,7 +500,7 @@ func TestStoreFailsSafelyWithoutOverwritingFutureSchema(t *testing.T) {
 
 	future := appendStoredRevision(ctx, t, store, entry.ID, string(encoded), recipecodec.CurrentVersion+1, timestamp.Add(time.Minute))
 
-	if _, err := store.Get(ctx, entry.ID, library.StateActive); !errors.Is(err, recipecodec.ErrUnsupportedSchemaVersion) {
+	if _, err := store.Get(ctx, entry.ID, library.StateActive); !errors.Is(err, recipe.ErrUnsupportedSchemaVersion) {
 		t.Fatalf("future-schema read error = %v", err)
 	}
 
@@ -509,7 +511,7 @@ func TestStoreFailsSafelyWithoutOverwritingFutureSchema(t *testing.T) {
 		CurrentState: library.StateActive, TargetState: library.StateActive,
 		Timestamp: timestamp.Add(2 * time.Minute),
 	})
-	if !errors.Is(err, recipecodec.ErrUnsupportedSchemaVersion) {
+	if !errors.Is(err, recipe.ErrUnsupportedSchemaVersion) {
 		t.Fatalf("future-schema overwrite error = %v", err)
 	}
 

@@ -15,10 +15,10 @@ import (
 
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/contextkey"
+	"github.com/savorum/savorum/internal/discovery"
 	"github.com/savorum/savorum/internal/httpsecurity"
 	"github.com/savorum/savorum/internal/identity"
 	"github.com/savorum/savorum/internal/routecatalog"
-	"github.com/savorum/savorum/internal/transport/discoveryhttp"
 )
 
 // Options controls authentication deployment policy.
@@ -261,7 +261,7 @@ func (h *Gate) resolveBrowser(w http.ResponseWriter, r *http.Request) (browser, 
 			return b, false
 		}
 
-		if token.Audience != "" && token.Audience != discoveryhttp.Origin(r.Context())+"/mcp" {
+		if token.Audience != "" && token.Audience != discovery.Origin(r.Context())+"/mcp" {
 			challenge(w, problemInvalidCredentials, "This connection belongs to another Savorum address.")
 			return b, false
 		}
