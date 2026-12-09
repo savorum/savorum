@@ -25,7 +25,7 @@ func TestTokenScopesFailClosedAtAccountBoundary(t *testing.T) {
 		routes.Register(route, func(http.ResponseWriter, *http.Request) {})
 	}
 
-	h := New(nil, Options{Enabled: true, Routes: routes}, nil)
+	h := New(nil, nil, nil, nil, Options{Enabled: true, Routes: routes}, nil)
 
 	for _, test := range []struct {
 		method, path string
@@ -63,7 +63,7 @@ func TestTokenScopesFailClosedAtAccountBoundary(t *testing.T) {
 func TestTokensReachNothingWithoutRouteRequirements(t *testing.T) {
 	t.Parallel()
 
-	h := New(nil, Options{Enabled: true}, nil)
+	h := New(nil, nil, nil, nil, Options{Enabled: true}, nil)
 
 	r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/v1/recipes", nil)
 	if h.tokenAllows(r, identity.PersonalToken{Scopes: []string{"recipes:read"}}) {

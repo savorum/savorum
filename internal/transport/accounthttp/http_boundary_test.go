@@ -115,7 +115,7 @@ func TestHandlerBindsAuthenticatedIdentityAndSelectedLibrary(t *testing.T) {
 		w.WriteHeader(http.StatusNoContent)
 	})
 
-	handler := New(fake, Options{Enabled: true}, next)
+	handler := New(fake, fake, fake, fake, Options{Enabled: true}, next)
 
 	r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/v1/recipes", nil)
 	r.AddCookie(&http.Cookie{Name: sessionCookie, Value: "session-token", Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode})
@@ -158,7 +158,7 @@ func TestHandlerRequiresCSRFAndEditorOnlyForSharedUnsafeChanges(t *testing.T) {
 		"POST /api/v1/books/lookup",
 		"POST /api/v1/ingredient-lines/parse",
 	)
-	handler := New(fake, Options{Enabled: true, Routes: routes}, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := New(fake, fake, fake, fake, Options{Enabled: true, Routes: routes}, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls++
 
 		w.WriteHeader(http.StatusNoContent)
@@ -278,7 +278,7 @@ func TestLoginRotatesAnExistingSessionAndSetsOnlySafeCookies(t *testing.T) {
 		},
 	}
 
-	handler := New(fake, Options{
+	handler := New(fake, fake, fake, fake, Options{
 		Enabled:   true,
 		PublicURL: func(context.Context) (string, error) { return "https://savorum.example", nil },
 	}, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -339,7 +339,7 @@ func TestLoginRejectsInvalidCredentialsWithoutCreatingASession(t *testing.T) {
 
 	fake := &boundaryRepository{authErr: identity.ErrCredentials}
 
-	handler := New(fake, Options{Enabled: true}, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := New(fake, fake, fake, fake, Options{Enabled: true}, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		t.Error("login leaked into the protected handler")
 	}))
 
@@ -360,7 +360,7 @@ func TestLoginRejectsInvalidCredentialsWithoutCreatingASession(t *testing.T) {
 
 func TestLoginPasswordOverloadDoesNotCreateSession(t *testing.T) {
 	fake := &boundaryRepository{authErr: identity.ErrPasswordBusy}
-	handler := New(fake, Options{Enabled: true}, http.HandlerFunc(func(http.ResponseWriter, *http.Request) { t.Error("unexpected next handler") }))
+	handler := New(fake, fake, fake, fake, Options{Enabled: true}, http.HandlerFunc(func(http.ResponseWriter, *http.Request) { t.Error("unexpected next handler") }))
 	request := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/v1/account/login", strings.NewReader(`{"login":"reader","password":"wrong"}`))
 	request.Header.Set("Content-Type", "application/json")
 

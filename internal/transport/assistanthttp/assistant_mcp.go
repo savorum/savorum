@@ -1,4 +1,4 @@
-package accounthttp
+package assistanthttp
 
 import (
 	"bytes"
@@ -237,18 +237,9 @@ func (h *Handler) handleAssistantHelp(origin string, in assistantHelp) (*mcp.Cal
 		return mcpText(discovery.AssistantGuide(origin), false), nil, nil
 	}
 
-	if h.options.Schema == nil {
+	spec := h.schema
+	if spec.Paths == nil {
 		return nil, nil, fmt.Errorf("API schema unavailable")
-	}
-
-	encoded, err := json.Marshal(h.options.Schema())
-	if err != nil {
-		return nil, nil, fmt.Errorf("read API schema: %w", err)
-	}
-
-	var spec openAPIIndex
-	if err = json.Unmarshal(encoded, &spec); err != nil {
-		return nil, nil, fmt.Errorf("read API schema: %w", err)
 	}
 
 	if in.Query != "" && in.Path == "" && in.Schema == "" {
@@ -316,7 +307,7 @@ func (h *Handler) assistantAPI(ctx context.Context, outer *http.Request, method,
 		req.Header.Set("Idempotency-Key", idempotencyKey)
 	}
 
-	if h.tokenScope(req) == "" {
+	if h.api.TokenScope(req) == "" {
 		return mcpText("This operation is unavailable to assistant connections.", true)
 	}
 	// Streaming subscriptions and binary exports are accessed through the HTTP API.
@@ -325,7 +316,7 @@ func (h *Handler) assistantAPI(ctx context.Context, outer *http.Request, method,
 	}
 
 	out := &assistantResponse{header: make(http.Header), status: 200}
-	h.ServeHTTP(out, req)
+	h.api.ServeHTTP(out, req)
 
 	if out.truncated {
 		return mcpText("Response exceeds 1 MiB. Narrow the query or use the HTTP API.", true)

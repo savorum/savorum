@@ -185,8 +185,6 @@ func (unexpectedRepository) DeleteGroupMapping(context.Context, string) error {
 	panic(unexpectedRepositoryCall)
 }
 
-var _ Repository = unexpectedRepository{}
-
 func (unexpectedRepository) CreatePersonalToken(context.Context, identity.TokenRequest, identity.TokenPolicy) (identity.TokenGrant, error) {
 	panic(unexpectedRepositoryCall)
 }
@@ -203,27 +201,11 @@ func (unexpectedRepository) ResolvePersonalToken(context.Context, string) (ident
 	panic(unexpectedRepositoryCall)
 }
 
-func (unexpectedRepository) RegisterAssistantClient(context.Context, identity.OAuthClient, string) (identity.OAuthClient, error) {
-	panic(unexpectedRepositoryCall)
-}
-
-func (unexpectedRepository) AssistantClient(context.Context, string) (identity.OAuthClient, error) {
-	panic(unexpectedRepositoryCall)
-}
-
-func (unexpectedRepository) CreateAssistantRequest(context.Context, identity.AuthorizationRequest) (identity.AuthorizationRequest, string, error) {
-	panic(unexpectedRepositoryCall)
-}
-
 func (unexpectedRepository) AssistantRequest(context.Context, string) (identity.AuthorizationRequest, error) {
 	panic(unexpectedRepositoryCall)
 }
 
 func (unexpectedRepository) ApproveAssistantRequest(context.Context, string, string, bool, bool, bool, identity.TokenPolicy) (identity.AuthorizationRequest, string, error) {
-	panic(unexpectedRepositoryCall)
-}
-
-func (unexpectedRepository) ExchangeAssistantCredential(context.Context, string, string, string, string, string, string) (identity.ConnectionCredentials, string, error) {
 	panic(unexpectedRepositoryCall)
 }
 

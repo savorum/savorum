@@ -1,30 +1,71 @@
-package accounthttp
+// Package assistanthttp serves assistant OAuth and MCP requests.
+package assistanthttp
 
 import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/netip"
 	"net/url"
 	"slices"
 	"strings"
-	"time"
+
+	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/savorum/savorum/internal/httpsecurity"
 	"github.com/savorum/savorum/internal/identity"
+	"github.com/savorum/savorum/internal/routecatalog"
 	"github.com/savorum/savorum/internal/transport/discoveryhttp"
 )
 
-type assistantRepository interface {
+// Repository persists OAuth grants and resolves assistant credentials.
+type Repository interface {
+	ResolvePersonalToken(context.Context, string) (identity.Principal, identity.PersonalToken, error)
 	RegisterAssistantClient(context.Context, identity.OAuthClient, string) (identity.OAuthClient, error)
 	AssistantClient(context.Context, string) (identity.OAuthClient, error)
 	CreateAssistantRequest(context.Context, identity.AuthorizationRequest) (identity.AuthorizationRequest, string, error)
-	AssistantRequest(context.Context, string) (identity.AuthorizationRequest, error)
-	ApproveAssistantRequest(context.Context, string, string, bool, bool, bool, identity.TokenPolicy) (identity.AuthorizationRequest, string, error)
 	ExchangeAssistantCredential(context.Context, string, string, string, string, string, string) (identity.ConnectionCredentials, string, error)
-	AssistantConnections(context.Context) ([]identity.Connection, error)
 	CredentialRateLimit(context.Context, string, string, int) error
+}
+
+// API dispatches internal requests through the application authorization gate.
+type API interface {
+	http.Handler
+	TokenScope(*http.Request) routecatalog.TokenScope
+}
+
+// Options controls assistant endpoint availability and allowed origins.
+type Options struct {
+	Enabled      bool
+	AllowLANHTTP bool
+}
+
+// Handler serves OAuth and MCP endpoints.
+type Handler struct {
+	store   Repository
+	api     API
+	schema  openAPIIndex
+	options Options
+}
+
+// New indexes the application schema for MCP help requests.
+func New(store Repository, api API, schema *huma.OpenAPI, options Options) (*Handler, error) {
+	h := &Handler{store: store, api: api, options: options}
+
+	if schema != nil {
+		data, err := json.Marshal(schema)
+		if err != nil {
+			return nil, fmt.Errorf("encode assistant API schema: %w", err)
+		}
+
+		if err := json.Unmarshal(data, &h.schema); err != nil {
+			return nil, fmt.Errorf("index assistant API schema: %w", err)
+		}
+	}
+
+	return h, nil
 }
 
 func oauthError(w http.ResponseWriter, status int, code string) {
@@ -37,17 +78,18 @@ func oauthError(w http.ResponseWriter, status int, code string) {
 	}
 }
 
-func (h *Handler) assistantPublic(w http.ResponseWriter, r *http.Request) bool {
+func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	path := r.URL.Path
 	if path != "/oauth/register" && path != "/oauth/authorize" && path != "/oauth/device" && path != "/oauth/token" && path != "/.well-known/oauth-authorization-server" && path != "/.well-known/oauth-protected-resource/mcp" && path != "/.well-known/oauth-protected-resource" && path != "/mcp" {
-		return false
+		h.api.ServeHTTP(w, r)
+		return
 	}
 
 	w.Header().Set("Cache-Control", "no-store")
 
 	if !h.options.Enabled {
 		oauthError(w, 404, "unavailable")
-		return true
+		return
 	}
 
 	origin := discoveryhttp.Origin(r.Context())
@@ -55,27 +97,27 @@ func (h *Handler) assistantPublic(w http.ResponseWriter, r *http.Request) bool {
 	u, err := url.Parse(httpsecurity.PublicOrigin(r, ""))
 	if err != nil || !assistantOriginAllowed(u, h.options.AllowLANHTTP) {
 		oauthError(w, 400, "https_required")
-		return true
+		return
 	}
 
 	if path == "/mcp" {
 		h.serveMCP(w, r, origin)
-		return true
+		return
 	}
 
 	if strings.HasPrefix(path, "/.well-known/") {
 		if r.Method != http.MethodGet {
 			oauthError(w, 405, "invalid_request")
-			return true
+			return
 		}
 
 		if path == "/.well-known/oauth-authorization-server" {
-			respond(w, map[string]any{"issuer": origin, "authorization_response_iss_parameter_supported": true, "authorization_endpoint": origin + "/oauth/authorize", "token_endpoint": origin + "/oauth/token", "device_authorization_endpoint": origin + "/oauth/device", "registration_endpoint": origin + "/oauth/register", "response_types_supported": []string{"code"}, "grant_types_supported": []string{"authorization_code", "refresh_token", "urn:ietf:params:oauth:grant-type:device_code"}, "code_challenge_methods_supported": []string{"S256"}, "token_endpoint_auth_methods_supported": []string{"none"}, "scopes_supported": []string{"read", "write", "offline_access"}})
+			_ = httpsecurity.WriteJSON(w, http.StatusOK, map[string]any{"issuer": origin, "authorization_response_iss_parameter_supported": true, "authorization_endpoint": origin + "/oauth/authorize", "token_endpoint": origin + "/oauth/token", "device_authorization_endpoint": origin + "/oauth/device", "registration_endpoint": origin + "/oauth/register", "response_types_supported": []string{"code"}, "grant_types_supported": []string{"authorization_code", "refresh_token", "urn:ietf:params:oauth:grant-type:device_code"}, "code_challenge_methods_supported": []string{"S256"}, "token_endpoint_auth_methods_supported": []string{"none"}, "scopes_supported": []string{"read", "write", "offline_access"}})
 		} else {
-			respond(w, map[string]any{"resource": origin + "/mcp", "authorization_servers": []string{origin}, "scopes_supported": []string{"read", "write"}, "bearer_methods_supported": []string{"header"}, "resource_documentation": origin + "/llms.txt"})
+			_ = httpsecurity.WriteJSON(w, http.StatusOK, map[string]any{"resource": origin + "/mcp", "authorization_servers": []string{origin}, "scopes_supported": []string{"read", "write"}, "bearer_methods_supported": []string{"header"}, "resource_documentation": origin + "/llms.txt"})
 		}
 
-		return true
+		return
 	}
 
 	expected := "POST"
@@ -85,7 +127,7 @@ func (h *Handler) assistantPublic(w http.ResponseWriter, r *http.Request) bool {
 
 	if r.Method != expected {
 		oauthError(w, 405, "invalid_request")
-		return true
+		return
 	}
 
 	clientKey := httpsecurity.CredentialClientKey(r)
@@ -99,31 +141,29 @@ func (h *Handler) assistantPublic(w http.ResponseWriter, r *http.Request) bool {
 		w.Header().Set("Retry-After", "60")
 		oauthError(w, 429, "slow_down")
 
-		return true
+		return
 	}
 
 	r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
 	if path == "/oauth/register" {
 		registerOAuthClient(w, r, h.store, clientKey)
-		return true
+		return
 	}
 
 	if err := r.ParseForm(); err != nil {
 		oauthError(w, 400, "invalid_request")
-		return true
+		return
 	}
 
 	if path == "/oauth/token" {
 		exchangeAssistant(w, r, h.store, origin)
-		return true
+		return
 	}
 
 	beginAssistantAuthorization(w, r, h.store, origin)
-
-	return true
 }
 
-func beginAssistantAuthorization(w http.ResponseWriter, r *http.Request, store assistantRepository, origin string) {
+func beginAssistantAuthorization(w http.ResponseWriter, r *http.Request, store Repository, origin string) {
 	path := r.URL.Path
 
 	client := r.Form.Get("client_id")
@@ -187,7 +227,7 @@ func beginAssistantAuthorization(w http.ResponseWriter, r *http.Request, store a
 	if path == "/oauth/authorize" {
 		http.Redirect(w, r, approval, http.StatusSeeOther)
 	} else {
-		respond(w, map[string]any{"device_code": secret, "user_code": in.UserCode, "verification_uri": origin + "/account/authorize", "verification_uri_complete": approval, "expires_in": 600, "interval": 5})
+		_ = httpsecurity.WriteJSON(w, http.StatusOK, map[string]any{"device_code": secret, "user_code": in.UserCode, "verification_uri": origin + "/account/authorize", "verification_uri_complete": approval, "expires_in": 600, "interval": 5})
 	}
 }
 
@@ -209,7 +249,7 @@ func validChallenge(value string) bool {
 	return true
 }
 
-func registerOAuthClient(w http.ResponseWriter, r *http.Request, store assistantRepository, clientKey string) {
+func registerOAuthClient(w http.ResponseWriter, r *http.Request, store Repository, clientKey string) {
 	var in struct {
 		ClientName              string   `json:"client_name"`
 		RedirectURIs            []string `json:"redirect_uris"`
@@ -255,7 +295,7 @@ func registerOAuthClient(w http.ResponseWriter, r *http.Request, store assistant
 	}
 }
 
-func exchangeAssistant(w http.ResponseWriter, r *http.Request, store assistantRepository, origin string) {
+func exchangeAssistant(w http.ResponseWriter, r *http.Request, store Repository, origin string) {
 	kind := r.Form.Get("grant_type")
 
 	secret := r.Form.Get("code")
@@ -298,101 +338,7 @@ func exchangeAssistant(w http.ResponseWriter, r *http.Request, store assistantRe
 		return
 	}
 
-	respond(w, out)
-}
-
-func (h *Handler) connectionList(w http.ResponseWriter, r *http.Request) {
-	if !h.options.Enabled {
-		problem(w, 409, problemTokensUnavailable)
-		return
-	}
-
-	rows, err := h.store.AssistantConnections(r.Context())
-	if err != nil {
-		operationError(w, err)
-		return
-	}
-
-	response := assistantConnectionsResponse{Connections: make([]connection, 0, len(rows))}
-	for _, row := range rows {
-		response.Connections = append(response.Connections, connection{PersonalToken: personalTokenResponse(row.PersonalToken), ClientID: row.ClientID})
-	}
-
-	respond(w, response)
-}
-
-func (h *Handler) authorizationDetails(w http.ResponseWriter, r *http.Request) {
-	if !h.options.Enabled {
-		problem(w, 409, problemTokensUnavailable)
-		return
-	}
-
-	in, err := h.store.AssistantRequest(r.Context(), r.URL.Query().Get("code"))
-	if err != nil || in.Status != "pending" {
-		problem(w, 404, problemInvalidCredentials)
-		return
-	}
-
-	days := h.options.TokenPolicy.ConnectionDays()
-
-	clientOrigin := ""
-	if u, err := url.Parse(in.RedirectURI); err == nil && u.Host != "" {
-		clientOrigin = u.Scheme + "://" + u.Host
-	}
-
-	respond(w, assistantApprovalDetails{ReauthRequired: !identity.RecentlyAuthenticated(getBrowser(r).session, time.Now()), ClientOrigin: clientOrigin, ClientName: in.Name, Scope: in.Scope, UserCode: in.UserCode, RememberDays: days, VerificationRequired: in.Kind == "device"})
-}
-
-func (h *Handler) authorizationApprove(w http.ResponseWriter, r *http.Request) {
-	if !h.options.Enabled {
-		problem(w, 409, problemTokensUnavailable)
-		return
-	}
-
-	if !recentAuthentication(w, r) {
-		return
-	}
-
-	var in assistantApprovalRequest
-	if !decode(w, r, &in) {
-		return
-	}
-
-	if !in.Deny && in.Access != "read" && in.Access != "write" {
-		problem(w, 400, problemInvalidRequest)
-		return
-	}
-
-	approval, code, err := h.store.ApproveAssistantRequest(r.Context(), in.Code, in.LibraryID, in.Access == "write", in.Remember, in.Deny, h.options.TokenPolicy)
-	if err != nil {
-		operationError(w, err)
-		return
-	}
-
-	redirect := ""
-
-	if approval.Kind == "code" {
-		u, err := url.Parse(approval.RedirectURI)
-		if err != nil {
-			problem(w, 500, problemAccountUnavailable)
-			return
-		}
-
-		query := u.Query()
-		query.Set("state", approval.State)
-		query.Set("iss", discoveryhttp.Origin(r.Context()))
-
-		if in.Deny {
-			query.Set("error", "access_denied")
-		} else {
-			query.Set("code", code)
-		}
-
-		u.RawQuery = query.Encode()
-		redirect = u.String()
-	}
-
-	respond(w, assistantApprovalResponse{RedirectURI: redirect})
+	_ = httpsecurity.WriteJSON(w, http.StatusOK, out)
 }
 
 func assistantOriginAllowed(u *url.URL, allowLAN bool) bool {

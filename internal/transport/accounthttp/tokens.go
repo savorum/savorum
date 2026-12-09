@@ -5,14 +5,12 @@ import (
 	"net/http"
 
 	"github.com/savorum/savorum/internal/identity"
-	"github.com/savorum/savorum/internal/routecatalog"
 )
 
 type tokenRepository interface {
 	CreatePersonalToken(context.Context, identity.TokenRequest, identity.TokenPolicy) (identity.TokenGrant, error)
 	PersonalTokens(context.Context) ([]identity.PersonalToken, error)
 	RevokePersonalToken(context.Context, string) error
-	ResolvePersonalToken(context.Context, string) (identity.Principal, identity.PersonalToken, error)
 }
 
 func (h *Handler) tokenList(w http.ResponseWriter, r *http.Request) {
@@ -80,15 +78,3 @@ func (h *Handler) tokenRevoke(w http.ResponseWriter, r *http.Request) {
 // tokenScope is the scope a personal API token needs for r. Account and
 // administration routes declare none, so an administrator's token gains no
 // account or administration authority.
-func (h *Handler) tokenScope(r *http.Request) routecatalog.TokenScope {
-	route, found := h.matchRoute(r)
-	if !found {
-		return ""
-	}
-
-	return route.Scope
-}
-
-func (h *Handler) tokenAllows(r *http.Request, t identity.PersonalToken) bool {
-	return h.tokenScope(r).Admits(t.Scopes)
-}

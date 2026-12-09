@@ -1,4 +1,4 @@
-package accounthttp_test
+package assistanthttp_test
 
 import (
 	"context"
@@ -21,8 +21,10 @@ import (
 	"github.com/savorum/savorum/internal/routecatalog"
 	"github.com/savorum/savorum/internal/storage/sqlite/sqlitetest"
 	"github.com/savorum/savorum/internal/transport/accounthttp"
+	"github.com/savorum/savorum/internal/transport/assistanthttp"
 	"github.com/savorum/savorum/internal/transport/discoveryhttp"
 
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -79,7 +81,21 @@ func TestAssistantOAuthApprovalAndMCPBoundary(t *testing.T) {
 		routes.Register(route, func(http.ResponseWriter, *http.Request) {})
 	}
 
-	handler := discoveryhttp.Handler(accounthttp.New(store, accounthttp.Options{Enabled: true, Routes: routes}, next), discoveryhttp.Options{})
+	newAssistant := func(allowLAN bool) http.Handler {
+		gate := accounthttp.New(store, store, store, store, accounthttp.Options{Enabled: true, Routes: routes}, next)
+
+		schema := &huma.OpenAPI{Paths: map[string]*huma.PathItem{"/api/v1/recipes": {Get: &huma.Operation{OperationID: "list-recipes"}}}}
+
+		handler, err := assistanthttp.New(store, gate, schema, assistanthttp.Options{Enabled: true, AllowLANHTTP: allowLAN})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		delete(schema.Paths, "/api/v1/recipes")
+
+		return handler
+	}
+	handler := discoveryhttp.Handler(newAssistant(false), discoveryhttp.Options{})
 
 	call := func(method, path, body, auth string, browser, csrf bool) *httptest.ResponseRecorder {
 		t.Helper()
@@ -118,7 +134,7 @@ func TestAssistantOAuthApprovalAndMCPBoundary(t *testing.T) {
 		t.Fatal("renewable authorization allowed insecure LAN HTTP")
 	}
 
-	configured := discoveryhttp.Handler(accounthttp.New(store, accounthttp.Options{Enabled: true}, next), discoveryhttp.Options{PublicURL: func(context.Context) string { return "https://recipes.example" }})
+	configured := discoveryhttp.Handler(newAssistant(false), discoveryhttp.Options{PublicURL: func(context.Context) string { return "https://recipes.example" }})
 	insecureResponse = httptest.NewRecorder()
 	configured.ServeHTTP(insecureResponse, httptest.NewRequestWithContext(t.Context(), "POST", "http://192.168.1.20/oauth/device", strings.NewReader("client_id=savorum-device")))
 
@@ -126,7 +142,7 @@ func TestAssistantOAuthApprovalAndMCPBoundary(t *testing.T) {
 		t.Fatal("configured HTTPS origin masked insecure request transport")
 	}
 
-	optedIn := discoveryhttp.Handler(accounthttp.New(store, accounthttp.Options{Enabled: true, AllowLANHTTP: true}, next), discoveryhttp.Options{})
+	optedIn := discoveryhttp.Handler(newAssistant(true), discoveryhttp.Options{})
 	lanRequest := httptest.NewRequestWithContext(t.Context(), "POST", "http://192.168.1.20/oauth/device", strings.NewReader("client_id=savorum-device"))
 	lanRequest.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 
@@ -269,6 +285,15 @@ func TestAssistantOAuthApprovalAndMCPBoundary(t *testing.T) {
 		if text, ok := help.Content[0].(*mcp.TextContent); !ok || strings.Contains(text.Text, "/oauth/device") != want {
 			t.Fatalf("savorum_help topic %q returned the wrong guide", topic)
 		}
+	}
+
+	help, err := sdkSession.CallTool(t.Context(), &mcp.CallToolParams{Name: "savorum_help", Arguments: map[string]any{"path": "/api/v1/recipes"}})
+	if err != nil || help.IsError {
+		t.Fatalf("schema lookup: %v, %v", help, err)
+	}
+
+	if text, ok := help.Content[0].(*mcp.TextContent); !ok || !strings.Contains(text.Text, "list-recipes") {
+		t.Fatalf("missing cached operation: %v", help.Content)
 	}
 
 	result, err := sdkSession.CallTool(t.Context(), &mcp.CallToolParams{Name: "savorum_read", Arguments: map[string]any{"path": "/api/v1/recipes"}})

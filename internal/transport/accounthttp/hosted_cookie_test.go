@@ -67,7 +67,7 @@ func TestHostedCookiesRejectLegacyAndAmbiguousCredentials(t *testing.T) {
 		{"__Host-savorum_session=valid; __Host-savorum_library=one; __Host-savorum_library=two", 401},
 	} {
 		fake := &boundaryRepository{acceptedCSRF: "csrf", principal: identity.Principal{UserID: "user"}, session: identity.Session{ID: "session", UserID: "user"}, libraries: []access.Library{{ID: "library"}}}
-		handler := New(fake, Options{Enabled: true, Cookies: httpsecurity.BrowserCookies{HostPrefix: true}}, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) }))
+		handler := New(fake, fake, fake, fake, Options{Enabled: true, Cookies: httpsecurity.BrowserCookies{HostPrefix: true}}, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) }))
 		r := httptest.NewRequestWithContext(t.Context(), "GET", "/api/v1/recipes", nil)
 		r.Header.Set("Cookie", test.cookie)
 
@@ -82,7 +82,7 @@ func TestHostedCookiesRejectLegacyAndAmbiguousCredentials(t *testing.T) {
 
 func TestHostedLoginRotationAndLogoutUseOneNamespace(t *testing.T) {
 	fake := &boundaryRepository{acceptedCSRF: "csrf", principal: identity.Principal{UserID: "user"}, session: identity.Session{ID: "old", UserID: "user"}, authenticate: identity.Principal{UserID: "user"}, credentials: identity.SessionCredentials{Session: identity.Session{ID: "new", AbsoluteExpires: time.Now().Add(time.Hour)}, Token: "fresh", CSRF: "csrf"}}
-	h := New(fake, Options{Enabled: true, Cookies: httpsecurity.BrowserCookies{HostPrefix: true}, PublicURL: func(context.Context) (string, error) { return "https://tenant.example", nil }}, http.NotFoundHandler())
+	h := New(fake, fake, fake, fake, Options{Enabled: true, Cookies: httpsecurity.BrowserCookies{HostPrefix: true}, PublicURL: func(context.Context) (string, error) { return "https://tenant.example", nil }}, http.NotFoundHandler())
 	r := httptest.NewRequestWithContext(t.Context(), "POST", "/api/v1/account/login", strings.NewReader(`{"login":"reader","password":"password"}`))
 	r.Header.Set("Content-Type", "application/json")
 	r.Header.Set("Cookie", "savorum_session=parent; __Host-savorum_session=old")

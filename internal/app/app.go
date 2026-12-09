@@ -42,8 +42,10 @@ import (
 	"github.com/savorum/savorum/internal/preferences"
 	"github.com/savorum/savorum/internal/print"
 	"github.com/savorum/savorum/internal/render/typst"
+	"github.com/savorum/savorum/internal/routecatalog"
 	"github.com/savorum/savorum/internal/shopping"
 	"github.com/savorum/savorum/internal/transport/accounthttp"
+	"github.com/savorum/savorum/internal/transport/assistanthttp"
 	"github.com/savorum/savorum/internal/transport/discoveryhttp"
 	"github.com/savorum/savorum/internal/transport/federationhttp"
 	"github.com/savorum/savorum/internal/units"
@@ -80,7 +82,11 @@ type LibraryStore interface {
 
 // AccountStore persists accounts, sessions, federation, and preferences.
 type AccountStore interface {
-	accounthttp.Repository
+	accounthttp.SessionAuthenticator
+	accounthttp.AccountStore
+	accounthttp.AdminUserStore
+	accounthttp.LibraryMembershipStore
+	assistanthttp.Repository
 	federationhttp.Repository
 	preferences.Repository
 }
@@ -313,28 +319,50 @@ func New(stores Stores, catalog units.Catalog, options Options) (*Application, e
 	cookies := httpsecurity.BrowserCookies{HostPrefix: hosted}
 	openAPI.OpenAPI().Components.SecuritySchemes["browserSession"].Name = cookies.Name(httpsecurity.SessionCookie)
 
-	var handler http.Handler = accounthttp.New(stores.Accounts, accounthttp.Options{Routes: mux, Schema: func() any { return openAPI.OpenAPI() }, Cookies: cookies, TokenPolicy: options.TokenPolicy, Enabled: options.AuthEnabled, AllowLANHTTP: options.AssistantAllowLANHTTP, IdleLifetime: options.SessionIdle, AbsoluteLifetime: options.SessionAbsolute, ConnectOrigin: options.ConnectOrigin, ResolveConnectOrigin: options.ResolveConnectOrigin, PublicURL: func(ctx context.Context) (string, error) {
-		if options.Configuration == nil {
-			return "", nil
-		}
+	handler, err := accountTransport(stores.Accounts, mux, openAPI, cookies, options, publicURL)
+	if err != nil {
+		return nil, err
+	}
 
-		settings, err := options.Configuration.Current(ctx)
+	ready = true
 
-		return settings.PublicURL, err
-	}}, mux)
+	return &Application{workerErrors: make(chan error, 1), automation: automationService, webhooks: webhooks, Handler: handler, OpenAPI: openAPI, renderer: renderer, importJobs: jobs, exchange: exchanger, printing: printer}, nil
+}
+
+func accountTransport(accounts AccountStore, mux *routecatalog.Mux, openAPI huma.API, cookies httpsecurity.BrowserCookies, options Options, publicURL string) (http.Handler, error) {
+	gate := accounthttp.New(accounts, accounts, accounts, accounts, accounthttp.Options{
+		Routes: mux, Cookies: cookies, TokenPolicy: options.TokenPolicy, Enabled: options.AuthEnabled,
+		IdleLifetime: options.SessionIdle, AbsoluteLifetime: options.SessionAbsolute,
+		ConnectOrigin: options.ConnectOrigin, ResolveConnectOrigin: options.ResolveConnectOrigin,
+		PublicURL: func(ctx context.Context) (string, error) {
+			if options.Configuration == nil {
+				return "", nil
+			}
+
+			settings, err := options.Configuration.Current(ctx)
+
+			return settings.PublicURL, err
+		},
+	}, mux)
+
+	var (
+		handler http.Handler
+		err     error
+	)
+
+	handler, err = assistanthttp.New(accounts, gate, openAPI.OpenAPI(), assistanthttp.Options{Enabled: options.AuthEnabled, AllowLANHTTP: options.AssistantAllowLANHTTP})
+	if err != nil {
+		return nil, err
+	}
 
 	if options.AuthEnabled {
-		handler, err = federationhttp.New(stores.Accounts, options.Providers, federationhttp.Options{Cookies: cookies, PublicURL: publicURL, AllowConnect: options.Connect != nil, IdleLifetime: options.SessionIdle, AbsoluteLifetime: options.SessionAbsolute}, handler)
+		handler, err = federationhttp.New(accounts, options.Providers, federationhttp.Options{Cookies: cookies, PublicURL: publicURL, AllowConnect: options.Connect != nil, IdleLifetime: options.SessionIdle, AbsoluteLifetime: options.SessionAbsolute}, handler)
 		if err != nil {
 			return nil, err
 		}
 	}
 
-	handler = discoveryhttp.Handler(handler, discoveryhttp.Options{Spec: openAPI.OpenAPI, PublicURL: publicURLFor(options.Configuration)})
-
-	ready = true
-
-	return &Application{workerErrors: make(chan error, 1), automation: automationService, webhooks: webhooks, Handler: handler, OpenAPI: openAPI, renderer: renderer, importJobs: jobs, exchange: exchanger, printing: printer}, nil
+	return discoveryhttp.Handler(handler, discoveryhttp.Options{Spec: openAPI.OpenAPI, PublicURL: publicURLFor(options.Configuration)}), nil
 }
 
 func publicURLFor(settings api.ConfigurationService) func(context.Context) string {

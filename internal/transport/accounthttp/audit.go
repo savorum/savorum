@@ -32,7 +32,7 @@ func (h *Handler) audit(w http.ResponseWriter, r *http.Request) {
 		f.Before = value
 	}
 
-	events, err := h.store.AuditEvents(r.Context(), f)
+	events, err := h.admin.AuditEvents(r.Context(), f)
 	if err != nil {
 		operationError(w, err)
 		return
