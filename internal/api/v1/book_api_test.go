@@ -105,6 +105,7 @@ func TestBookRevisionTracksMemberRecipeLifecycle(t *testing.T) {
 	if err := json.Unmarshal(stale.Body.Bytes(), &conflict); err != nil {
 		t.Fatal(err)
 	}
+
 	if conflict.Code != "book-revision-conflict" || conflict.Params["expected_revision"] != float64(1) || conflict.Params["current_revision"] != float64(book.Revision) {
 		t.Fatalf("stale book revision details: %s", stale.Body.String())
 	}
