@@ -13,6 +13,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/savorum/savorum/internal/resource"
+
 	"modernc.org/libc"
 	sqliteDriver "modernc.org/sqlite"
 	sqlite3 "modernc.org/sqlite/lib"
@@ -195,11 +197,11 @@ func TestSQLiteAllocatorChild(t *testing.T) {
 			_, failure = tx.ExecContext(ctx, update)
 		}
 
-		if _, err = tx.ExecContext(ctx, "UPDATE payload SET v=randomblob(3072) WHERE id=2"); !errors.Is(err, ErrMemoryCapacity) {
+		if _, err = tx.ExecContext(ctx, "UPDATE payload SET v=randomblob(3072) WHERE id=2"); !errors.Is(err, resource.ErrMemory) {
 			t.Fatalf("poisoned write: %v", err)
 		}
 
-		if err = tx.Commit(); !errors.Is(err, ErrMemoryCapacity) {
+		if err = tx.Commit(); !errors.Is(err, resource.ErrMemory) {
 			t.Fatalf("poisoned commit: %v", err)
 		}
 	case "delayed-next", "delayed-close":
@@ -226,7 +228,7 @@ func TestSQLiteAllocatorChild(t *testing.T) {
 			rows := &transactionRows{Rows: &memoryFailureRows{closeFailure: mode == "delayed-close"}, c: capacity}
 			if mode == "delayed-next" {
 				failure = rows.Next(make([]driver.Value, 1))
-				if err := rows.Close(); !errors.Is(err, ErrMemoryCapacity) {
+				if err := rows.Close(); !errors.Is(err, resource.ErrMemory) {
 					return fmt.Errorf("close failed memory rows: %w", err)
 				}
 			} else {
@@ -238,7 +240,7 @@ func TestSQLiteAllocatorChild(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		if err = tx.Commit(); !errors.Is(err, ErrMemoryCapacity) {
+		if err = tx.Commit(); !errors.Is(err, resource.ErrMemory) {
 			t.Fatalf("delayed failed commit: %v", err)
 		}
 
@@ -260,11 +262,11 @@ func TestSQLiteAllocatorChild(t *testing.T) {
 		}
 
 		_, failure = conn.ExecContext(ctx, update)
-		if _, err = conn.ExecContext(ctx, "UPDATE payload SET v=randomblob(3072) WHERE id=2"); !errors.Is(err, ErrMemoryCapacity) {
+		if _, err = conn.ExecContext(ctx, "UPDATE payload SET v=randomblob(3072) WHERE id=2"); !errors.Is(err, resource.ErrMemory) {
 			t.Fatalf("poisoned manual write: %v", err)
 		}
 
-		if _, err = conn.ExecContext(ctx, "COMMIT"); !errors.Is(err, ErrMemoryCapacity) {
+		if _, err = conn.ExecContext(ctx, "COMMIT"); !errors.Is(err, resource.ErrMemory) {
 			t.Fatalf("poisoned manual commit: %v", err)
 		}
 
@@ -274,7 +276,7 @@ func TestSQLiteAllocatorChild(t *testing.T) {
 	}
 
 	var coded interface{ Code() int }
-	if !errors.Is(failure, ErrMemoryCapacity) || !errors.As(failure, &coded) || coded.Code()&255 != 7 {
+	if !errors.Is(failure, resource.ErrMemory) || !errors.As(failure, &coded) || coded.Code()&255 != 7 {
 		t.Fatalf("want recoverable SQLITE_NOMEM, got %v", failure)
 	}
 
@@ -403,7 +405,7 @@ func TestSQLiteCommitAccountingNoMemoryDiscardsUncertainConnection(t *testing.T)
 	err := tx.Commit()
 
 	var coded interface{ Code() int }
-	if !errors.Is(err, ErrMemoryCapacity) || !errors.As(err, &coded) || coded.Code() != 7 {
+	if !errors.Is(err, resource.ErrMemory) || !errors.As(err, &coded) || coded.Code() != 7 {
 		t.Fatalf("commit accounting refusal: %v", err)
 	}
 
@@ -437,7 +439,7 @@ func TestSQLiteManualCommitAccountingNoMemoryIsRecoverable(t *testing.T) {
 			_, handled, err := conn.controlExec(access.SystemContext(context.Background()), command, command, nil)
 
 			var coded interface{ Code() int }
-			if !handled || !errors.Is(err, ErrMemoryCapacity) || !errors.As(err, &coded) || coded.Code() != 7 {
+			if !handled || !errors.Is(err, resource.ErrMemory) || !errors.As(err, &coded) || coded.Code() != 7 {
 				t.Fatalf("manual commit accounting refusal: %v", err)
 			}
 

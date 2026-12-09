@@ -14,9 +14,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/savorum/savorum/internal/storage/sqlite"
-	"github.com/savorum/savorum/internal/storagebudget"
-
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/access"
 	api "github.com/savorum/savorum/internal/api/v1"
@@ -44,6 +41,8 @@ import (
 	"github.com/savorum/savorum/internal/render/typst"
 	"github.com/savorum/savorum/internal/routecatalog"
 	"github.com/savorum/savorum/internal/shopping"
+	"github.com/savorum/savorum/internal/storage/sqlite"
+	"github.com/savorum/savorum/internal/storagebudget"
 	"github.com/savorum/savorum/internal/transport/accounthttp"
 	"github.com/savorum/savorum/internal/transport/assistanthttp"
 	"github.com/savorum/savorum/internal/transport/discoveryhttp"
@@ -289,6 +288,10 @@ func New(stores Stores, catalog units.Catalog, options Options) (*Application, e
 	if err != nil {
 		return nil, err
 	}
+
+	accounthttp.RegisterOpenAPI(openAPI)
+	federationhttp.RegisterOpenAPI(openAPI)
+	api.FinalizeOpenAPI(openAPI)
 
 	registerBootstrap(mux, stores.Instance, options)
 	registerStorageStatus(openAPI, stores, options)

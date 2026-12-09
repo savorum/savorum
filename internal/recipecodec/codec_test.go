@@ -273,7 +273,7 @@ func TestDecodeRejectsMismatchedAndUnsupportedVersions(t *testing.T) {
 	}
 
 	_, err = Decode(encoded, CurrentVersion+1)
-	if !errors.Is(err, ErrUnsupportedSchemaVersion) {
+	if !errors.Is(err, recipe.ErrUnsupportedSchemaVersion) {
 		t.Fatalf("unsupported version error = %v", err)
 	}
 
@@ -314,7 +314,7 @@ func TestEncodeRejectsNonCurrentDomainDocument(t *testing.T) {
 	document := testfixture.Document()
 
 	document.SchemaVersion = recipe.CurrentDocumentSchemaVersion + 1
-	if _, _, err := Encode(document); !errors.Is(err, ErrUnsupportedSchemaVersion) {
+	if _, _, err := Encode(document); !errors.Is(err, recipe.ErrUnsupportedSchemaVersion) {
 		t.Fatalf("encode error = %v", err)
 	}
 }

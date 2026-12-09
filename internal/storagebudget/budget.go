@@ -14,6 +14,7 @@ import (
 
 	"github.com/savorum/savorum/internal/contextkey"
 	"github.com/savorum/savorum/internal/diskspace"
+	"github.com/savorum/savorum/internal/resource"
 )
 
 // Backup byte bounds include the instance data ceiling and metadata allowance.
@@ -26,7 +27,7 @@ const (
 const OriginalsReconcileInterval = 5 * time.Minute
 
 // ErrCapacity reports a durable or native-format admission rejection.
-var ErrCapacity = errors.New("instance durable storage capacity exhausted")
+var ErrCapacity = resource.CapacityError("instance durable storage capacity exhausted")
 
 // Coordinator owns the shared database and retained-file writer fence.
 type Coordinator struct {

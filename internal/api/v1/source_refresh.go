@@ -3,15 +3,13 @@ package v1
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"net/http"
 
-	"github.com/savorum/savorum/internal/routecatalog"
-
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/savorum/savorum/internal/importer/webrecipe"
+	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
+	"github.com/savorum/savorum/internal/routecatalog"
 )
 
 // SourceRefreshService previews and applies refreshes from retained source data.
@@ -108,7 +106,7 @@ func registerSourceRefreshURL(api huma.API, service SourceRefreshURLService) {
 	huma.Register(api, huma.Operation{OperationID: "preview-recipe-source-refresh", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), Method: http.MethodPost, Path: "/api/v1/recipes/{id}/source-refresh/preview-url", Summary: "Check a source URL", Tags: []string{"Recipes"}, Errors: []int{404, 409, 422, 502, 504}}, func(ctx context.Context, input *sourceRefreshURLInput) (*bodyEnvelope[sourceRefreshPreviewWire], error) {
 		preview, err := service.PreviewSourceRefreshURL(ctx, library.EntryID(input.ID), input.Body.URL, input.Body.ExpectedRevision)
 		if err != nil {
-			if _, fetch := errors.AsType[*webrecipe.Failure](err); fetch {
+			if _, fetch := exchange.ClassifyWebFailure(err); fetch {
 				return nil, mapImportError(err)
 			}
 

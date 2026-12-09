@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/savorum/savorum/internal/resource"
+
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/memoryspace"
 )
@@ -31,7 +33,7 @@ func TestSealedMemoryRefusalLeavesFilesUntouched(t *testing.T) {
 	}
 
 	output := filepath.Join(root, "sealed.age")
-	if err := Seal(access.SystemContext(t.Context()), archive, "", output, "password", time.Now()); !errors.Is(err, ErrResourceMemory) {
+	if err := Seal(access.SystemContext(t.Context()), archive, "", output, "password", time.Now()); !errors.Is(err, resource.ErrMemory) {
 		t.Fatalf("seal refusal: %v", err)
 	}
 
@@ -59,7 +61,7 @@ func TestSealedMemoryRefusalLeavesFilesUntouched(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := OpenSealed(access.SystemContext(t.Context()), input, "password", DefaultLimits()); !errors.Is(err, ErrResourceMemory) {
+	if _, err := OpenSealed(access.SystemContext(t.Context()), input, "password", DefaultLimits()); !errors.Is(err, resource.ErrMemory) {
 		t.Fatalf("open refusal: %v", err)
 	}
 
@@ -106,7 +108,7 @@ func TestSealedMemoryWorkFactorBounds(t *testing.T) {
 		return memoryspace.Space{TotalBytes: 4 << 30, AvailableBytes: 4 << 30}, nil
 	})
 
-	if _, err := reserveSealedMemory(maximumSealedWorkFactor); !errors.Is(err, ErrResourceMemory) {
+	if _, err := reserveSealedMemory(maximumSealedWorkFactor); !errors.Is(err, resource.ErrMemory) {
 		t.Fatalf("4GiB KDF plus safety must not fit 4GiB: %v", err)
 	}
 

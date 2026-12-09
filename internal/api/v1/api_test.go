@@ -18,7 +18,6 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
-
 	"github.com/savorum/savorum/internal/access"
 	"github.com/savorum/savorum/internal/assets"
 	"github.com/savorum/savorum/internal/configuration"
@@ -141,6 +140,8 @@ func testAPI(t *testing.T) (*routecatalog.Mux, *sqlitetest.Stores, huma.API) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	FinalizeOpenAPI(definition)
 
 	return handler, store, definition
 }

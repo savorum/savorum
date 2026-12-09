@@ -229,6 +229,10 @@ func recipeWithAsset(digest string) recipe.Document {
 	return recipe.Document{Assets: []recipe.Asset{{SHA256: digest}}}
 }
 
+func (*headAssetService) Derivative(context.Context, assets.ID, string) ([]byte, error) {
+	return nil, errors.New("unexpected derivative request")
+}
+
 func (*headAssetService) Ingest(context.Context, io.Reader, assets.IngestOptions) (assets.Blob, error) {
 	return assets.Blob{}, errors.New("not used")
 }

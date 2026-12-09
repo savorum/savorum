@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/danielgtaylor/huma/v2"
-
 	"github.com/savorum/savorum/internal/discovery"
 	"github.com/savorum/savorum/internal/transport/discoveryhttp"
 )
@@ -30,7 +29,7 @@ func handler(publicURL string) http.Handler {
 
 	return discoveryhttp.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusUnauthorized)
-		_, _ = w.Write([]byte(discoveryhttp.Origin(r.Context())))
+		_, _ = w.Write([]byte(discovery.Origin(r.Context())))
 	}), discoveryhttp.Options{Spec: func() *huma.OpenAPI { return spec }, PublicURL: func(context.Context) string { return publicURL }})
 }
 

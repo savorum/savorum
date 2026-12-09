@@ -12,15 +12,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/savorum/savorum/internal/routecatalog"
-
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/assets"
-	"github.com/savorum/savorum/internal/diskspace"
 	"github.com/savorum/savorum/internal/httpsecurity"
-	"github.com/savorum/savorum/internal/imaging"
 	"github.com/savorum/savorum/internal/library"
-	"github.com/savorum/savorum/internal/storagebudget"
+	"github.com/savorum/savorum/internal/resource"
+	"github.com/savorum/savorum/internal/routecatalog"
 )
 
 func streamAssetUpload(service AssetService) http.HandlerFunc {
@@ -85,7 +82,7 @@ func assetHTTPError(err error) (int, string, string) {
 		return http.StatusRequestEntityTooLarge, "asset-too-large", "The asset exceeds the configured size limit"
 	case errors.Is(err, assets.ErrBusy):
 		return http.StatusTooManyRequests, "asset-upload-busy", "Asset upload capacity is temporarily busy"
-	case errors.Is(err, assets.ErrCapacity), errors.Is(err, diskspace.ErrCapacity), errors.Is(err, storagebudget.ErrCapacity):
+	case errors.Is(err, resource.ErrCapacity):
 		return http.StatusInsufficientStorage, "asset-capacity-exhausted", "This upload needs more storage than is safely available"
 	case errors.Is(err, assets.ErrDigest), errors.Is(err, assets.ErrSize), errors.Is(err, assets.ErrMediaType):
 		return http.StatusUnprocessableEntity, "asset-verification-failed", "The asset metadata does not match its bytes"
@@ -342,12 +339,12 @@ func registerRecipeAssetDerivatives(api huma.API, references AssetReferenceServi
 			return nil, err
 		}
 
-		etag := `"` + derivativeKey(assets.ID(input.ID), imaging.DerivativePreset(input.Preset)) + `"`
+		etag := `"` + derivativeKey(assets.ID(input.ID), input.Preset) + `"`
 		if matchesETag(input.IfNoneMatch, etag) {
 			return derivativeNotModified(etag), nil
 		}
 
-		value, err := presentationImages.getOrCreate(ctx, service, assets.ID(input.ID), imaging.DerivativePreset(input.Preset))
+		value, err := presentationImages.getOrCreate(ctx, service, assets.ID(input.ID), input.Preset)
 		if err != nil {
 			return nil, derivativeError(err)
 		}
@@ -422,12 +419,12 @@ func registerBookAssets(api huma.API, books *library.OrganizationService, servic
 			return nil, err
 		}
 
-		etag := `"` + derivativeKey(assets.ID(input.ID), imaging.DerivativePreset(input.Preset)) + `"`
+		etag := `"` + derivativeKey(assets.ID(input.ID), input.Preset) + `"`
 		if matchesETag(input.IfNoneMatch, etag) {
 			return derivativeNotModified(etag), nil
 		}
 
-		value, err := presentationImages.getOrCreate(ctx, service, assets.ID(input.ID), imaging.DerivativePreset(input.Preset))
+		value, err := presentationImages.getOrCreate(ctx, service, assets.ID(input.ID), input.Preset)
 		if err != nil {
 			return nil, derivativeError(err)
 		}
@@ -448,11 +445,7 @@ func derivativeError(err error) error {
 		return denied
 	}
 
-	if errors.Is(err, imaging.ErrTooLarge) {
-		return problem(http.StatusRequestEntityTooLarge, "asset-too-large", "The asset exceeds the configured size limit")
-	}
-
-	if errors.Is(err, imaging.ErrInvalid) || errors.Is(err, imaging.ErrUnsupported) {
+	if errors.Is(err, assets.ErrDerivativeUnavailable) {
 		return problem(http.StatusUnsupportedMediaType, "asset-derivative-unavailable", "The asset format cannot produce a safe presentation image")
 	}
 

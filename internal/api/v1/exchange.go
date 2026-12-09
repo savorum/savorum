@@ -10,15 +10,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/savorum/savorum/internal/routecatalog"
-
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/httpsecurity"
 	"github.com/savorum/savorum/internal/importer"
-	"github.com/savorum/savorum/internal/importer/webrecipe"
 	"github.com/savorum/savorum/internal/library"
-	"github.com/savorum/savorum/internal/recipetext"
+	"github.com/savorum/savorum/internal/routecatalog"
 	"github.com/savorum/savorum/internal/sref"
 )
 
@@ -269,15 +266,24 @@ func mapImportError(err error) *Problem {
 		return denied
 	}
 
-	if failure, ok := errors.AsType[*webrecipe.Failure](err); ok {
-		if problemKind, known := webImportProblems[failure.Code]; known {
-			return problem(problemKind.status, problemKind.kind, recipetext.Capitalize(failure.Message))
+	if failure, ok := exchange.ClassifyWebFailure(err); ok {
+		var status int
+
+		switch failure.Kind {
+		case exchange.ImportURLBlocked:
+			status = http.StatusBadGateway
+		case exchange.ImportURLTimeout:
+			status = http.StatusGatewayTimeout
+		case exchange.ImportURLRejected, exchange.ImportURLTooLarge, exchange.ImportURLUnsupportedType,
+			exchange.ImportNoRecipeFound, exchange.ImportRecipeUnreadable, exchange.ImportRecipeTooComplex,
+			exchange.ImportRecipeIncomplete, exchange.ImportInvalid:
+			status = http.StatusUnprocessableEntity
 		}
 
-		message := recipetext.Capitalize(failure.Message)
-
-		p := problem(http.StatusUnprocessableEntity, "import-invalid", message)
-		p.Params = map[string]any{"diagnostic": message}
+		p := problem(status, string(failure.Kind), failure.Message)
+		if failure.Kind == exchange.ImportInvalid {
+			p.Params = map[string]any{"diagnostic": failure.Message}
+		}
 
 		return p
 	}
@@ -322,20 +328,4 @@ func mapImportError(err error) *Problem {
 	default:
 		return problem(http.StatusUnprocessableEntity, "import-invalid", err.Error())
 	}
-}
-
-var webImportProblems = map[webrecipe.FailureCode]struct {
-	status int
-	kind   string
-}{
-	webrecipe.FetchRejected:           {422, "import-url-rejected"},
-	webrecipe.FetchBlocked:            {502, "import-url-blocked"},
-	webrecipe.FetchTimeout:            {504, "import-url-timeout"},
-	webrecipe.FetchTooLarge:           {422, "import-url-too-large"},
-	webrecipe.UnsupportedContentType:  {422, "import-url-unsupported-type"},
-	webrecipe.NoRecipeStructuredData:  {422, "import-no-recipe-found"},
-	webrecipe.MalformedStructuredData: {422, "import-recipe-unreadable"},
-	webrecipe.ExtractionLimited:       {422, "import-recipe-too-complex"},
-	webrecipe.RecipeIncomplete:        {422, "import-recipe-incomplete"},
-	webrecipe.NormalizationFailed:     {422, "import-recipe-unreadable"},
 }

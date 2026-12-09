@@ -8,12 +8,10 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
-
 	"github.com/savorum/savorum/internal/exchange"
 	"github.com/savorum/savorum/internal/idempotency"
 	"github.com/savorum/savorum/internal/importjob"
 	"github.com/savorum/savorum/internal/library"
-	"github.com/savorum/savorum/internal/recipetext"
 	"github.com/savorum/savorum/internal/routecatalog"
 )
 
@@ -415,21 +413,10 @@ func mapImportJobError(err error) error {
 
 	switch {
 	case errors.Is(err, importjob.ErrJobState):
-		return problem(http.StatusConflict, "import-job-state", recipetext.Capitalize(unwrapJobState(err)))
+		return problem(http.StatusConflict, "import-job-state", importjob.StateErrorDetail(err))
 	default:
 		return mapImportError(err)
 	}
-}
-
-// unwrapJobState keeps the specific sentence and drops the sentinel's prefix,
-// which says nothing a reader did not already know from the status.
-func unwrapJobState(err error) string {
-	message := err.Error()
-	if prefix := importjob.ErrJobState.Error() + ": "; len(message) > len(prefix) && message[:len(prefix)] == prefix {
-		return message[len(prefix):]
-	}
-
-	return message
 }
 
 func registerImportJobStart(api huma.API, exchanger *exchange.Service, jobs ImportJobService, receipts *idempotency.Coordinator) {

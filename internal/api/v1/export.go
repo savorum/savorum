@@ -8,12 +8,10 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/savorum/savorum/internal/routecatalog"
-
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/export"
 	"github.com/savorum/savorum/internal/library"
-	"github.com/savorum/savorum/internal/sref/bundle"
+	"github.com/savorum/savorum/internal/routecatalog"
 )
 
 // ExportService produces portable artifacts. Preparing and writing are
@@ -207,7 +205,7 @@ func mapExportError(err error) error {
 		return problem(http.StatusRequestEntityTooLarge, "export-too-large", err.Error())
 	case errors.Is(err, export.ErrUnsupportedFormat):
 		return problem(http.StatusUnprocessableEntity, "export-format-unsupported", err.Error())
-	case errors.Is(err, bundle.ErrInvalidBundle):
+	case errors.Is(err, export.ErrInvalidBundle):
 		return problem(http.StatusUnprocessableEntity, "export-bundle-invalid", err.Error())
 	default:
 		return problem(http.StatusUnprocessableEntity, "export-failed", err.Error())

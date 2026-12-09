@@ -5,12 +5,12 @@ import (
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/savorum/savorum/internal/storagebudget"
+	"github.com/savorum/savorum/internal/resource"
 )
 
 // CustomerStorageStatus exposes measurements without internal paths or diagnostics.
 type CustomerStorageStatus struct {
-	storagebudget.Status
+	resource.StorageStatus
 	SupportURL string `json:"support_url,omitempty"`
 	Hosted     bool   `json:"hosted"`
 }

@@ -4,6 +4,8 @@ import (
 	"errors"
 	"sync"
 	"testing"
+
+	"github.com/savorum/savorum/internal/resource"
 )
 
 func TestReservationsRefuseUnknownOverflowAnd512MiB(t *testing.T) {
@@ -22,7 +24,7 @@ func TestReservationsRefuseUnknownOverflowAnd512MiB(t *testing.T) {
 			m := NewManager()
 
 			m.inspect = func() (Space, error) { return test.space, test.err }
-			if _, err := m.Reserve(test.bytes, test.floor); !errors.Is(err, ErrResourceMemory) {
+			if _, err := m.Reserve(test.bytes, test.floor); !errors.Is(err, resource.ErrMemory) {
 				t.Fatalf("expected resource memory refusal: %v", err)
 			}
 
@@ -45,7 +47,7 @@ func TestConcurrentReservationsAndIdempotentRelease(t *testing.T) {
 	var wg sync.WaitGroup
 	for range 8 {
 		wg.Go(func() {
-			if _, err := m.Reserve(400, 100); !errors.Is(err, ErrResourceMemory) {
+			if _, err := m.Reserve(400, 100); !errors.Is(err, resource.ErrMemory) {
 				t.Errorf("concurrent reservation: %v", err)
 			}
 		})

@@ -43,9 +43,6 @@ const (
 	maximumSealedWorkFactor   = 22
 )
 
-// ErrResourceMemory is a recoverable refusal before expensive encryption work.
-var ErrResourceMemory = memoryspace.ErrResourceMemory
-
 const (
 	sealedMemorySafetyBytes   uint64 = 256 << 20
 	sealedMemoryOverheadBytes uint64 = 16 << 20

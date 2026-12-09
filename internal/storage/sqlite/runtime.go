@@ -8,6 +8,8 @@ import (
 	"net/url"
 	"time"
 
+	"github.com/savorum/savorum/internal/resource"
+
 	sqliteDriver "modernc.org/sqlite"
 )
 
@@ -22,7 +24,7 @@ func IsBusy(err error) bool {
 
 // IsCapacity identifies exhausted durable, disk, or SQLite memory capacity.
 func IsCapacity(err error) bool {
-	return isCapacityError(err) || errors.Is(err, ErrMemoryCapacity)
+	return isCapacityError(err) || errors.Is(err, resource.ErrMemory)
 }
 
 // runtimeDSN applies connection-scoped policy to every replacement writer

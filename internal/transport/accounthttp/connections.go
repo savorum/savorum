@@ -5,8 +5,8 @@ import (
 	"net/url"
 	"time"
 
+	"github.com/savorum/savorum/internal/discovery"
 	"github.com/savorum/savorum/internal/identity"
-	"github.com/savorum/savorum/internal/transport/discoveryhttp"
 )
 
 func (h *Handler) connectionList(w http.ResponseWriter, r *http.Request) {
@@ -88,7 +88,7 @@ func (h *Handler) authorizationApprove(w http.ResponseWriter, r *http.Request) {
 
 		query := u.Query()
 		query.Set("state", approval.State)
-		query.Set("iss", discoveryhttp.Origin(r.Context()))
+		query.Set("iss", discovery.Origin(r.Context()))
 
 		if in.Deny {
 			query.Set("error", "access_denied")

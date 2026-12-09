@@ -3,11 +3,26 @@
 package discovery
 
 import (
+	"context"
 	_ "embed"
 	"strings"
 
 	"github.com/savorum/savorum/internal/buildinfo"
+	"github.com/savorum/savorum/internal/contextkey"
 )
+
+var originKey contextkey.Key[string]
+
+// Origin returns the public origin the discovery handler resolved for this request.
+func Origin(ctx context.Context) string {
+	origin, _ := originKey.Get(ctx)
+	return origin
+}
+
+// WithOrigin records the public origin resolved for this request.
+func WithOrigin(ctx context.Context, origin string) context.Context {
+	return originKey.With(ctx, origin)
+}
 
 // Paths of the discovery documents.
 const (

@@ -13,11 +13,10 @@ import (
 	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
-
+	"github.com/savorum/savorum/internal/discovery"
 	"github.com/savorum/savorum/internal/httpsecurity"
 	"github.com/savorum/savorum/internal/identity"
 	"github.com/savorum/savorum/internal/routecatalog"
-	"github.com/savorum/savorum/internal/transport/discoveryhttp"
 )
 
 // Repository persists OAuth grants and resolves assistant credentials.
@@ -92,7 +91,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	origin := discoveryhttp.Origin(r.Context())
+	origin := discovery.Origin(r.Context())
 	// Private-address HTTP requires an explicit development opt-in.
 	u, err := url.Parse(httpsecurity.PublicOrigin(r, ""))
 	if err != nil || !assistantOriginAllowed(u, h.options.AllowLANHTTP) {

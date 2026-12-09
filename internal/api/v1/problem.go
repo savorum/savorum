@@ -7,13 +7,9 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/savorum/savorum/internal/access"
-	"github.com/savorum/savorum/internal/assets"
-	"github.com/savorum/savorum/internal/diskspace"
 	"github.com/savorum/savorum/internal/library"
-	"github.com/savorum/savorum/internal/memoryspace"
 	"github.com/savorum/savorum/internal/recipe"
-	"github.com/savorum/savorum/internal/recipecodec"
-	"github.com/savorum/savorum/internal/storagebudget"
+	"github.com/savorum/savorum/internal/resource"
 )
 
 // Problem preserves RFC 9457 compatibility while exposing presentation-independent codes.
@@ -74,11 +70,11 @@ func documentBodyDecoding(document *huma.OpenAPI) {
 }
 
 func storageProblem(err error) *Problem {
-	if errors.Is(err, memoryspace.ErrResourceMemory) {
+	if errors.Is(err, resource.ErrMemory) {
 		return problem(http.StatusServiceUnavailable, "operation-memory-exhausted", "This operation needs more memory than is safely available. Try a smaller operation or contact support.")
 	}
 
-	if errors.Is(err, diskspace.ErrCapacity) || errors.Is(err, storagebudget.ErrCapacity) || errors.Is(err, assets.ErrCapacity) {
+	if errors.Is(err, resource.ErrCapacity) {
 		return problem(http.StatusInsufficientStorage, "storage-capacity-exhausted", "This operation needs more storage than is safely available")
 	}
 
@@ -135,7 +131,7 @@ func mapError(err error) error {
 
 	var (
 		validation        *recipe.ValidationError
-		unsupportedSchema *recipecodec.UnsupportedSchemaVersionError
+		unsupportedSchema *recipe.UnsupportedSchemaVersionError
 	)
 	if errors.As(err, &validation) {
 		details := make([]error, 0, len(validation.Violations))

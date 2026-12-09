@@ -90,6 +90,13 @@ func TestAssetIngestionServingAndSummaryImage(t *testing.T) {
 
 	deliveryURL := "/api/v1/recipes/" + entry.ID + "/assets/" + assetID
 
+	derivative := request(t, handler, http.MethodGet, deliveryURL+"/derivatives/card", nil)
+
+	var failure Problem
+	if err := json.Unmarshal(derivative.Body.Bytes(), &failure); err != nil || derivative.Code != http.StatusUnsupportedMediaType || failure.Code != "asset-derivative-unavailable" {
+		t.Fatalf("derivative of invalid PNG: status=%d body=%s", derivative.Code, derivative.Body.String())
+	}
+
 	listed := request(t, handler, http.MethodGet, "/api/v1/recipes?limit=10", nil)
 	if !strings.Contains(listed.Body.String(), `"url":"`+deliveryURL+`"`) || strings.Contains(listed.Body.String(), `"recipe"`) {
 		t.Fatalf("summary image missing or full recipe leaked: %s", listed.Body.String())

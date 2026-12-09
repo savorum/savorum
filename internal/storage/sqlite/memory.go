@@ -6,14 +6,10 @@ import (
 	"sync"
 	"unsafe"
 
-	"github.com/savorum/savorum/internal/memoryspace"
 	"modernc.org/libc"
 	"modernc.org/libc/sys/types"
 	sqlite3 "modernc.org/sqlite/lib"
 )
-
-// ErrMemoryCapacity is a recoverable refusal by the process SQLite allocator.
-var ErrMemoryCapacity = memoryspace.ErrResourceMemory
 
 type allocatorState struct {
 	sync.Mutex
