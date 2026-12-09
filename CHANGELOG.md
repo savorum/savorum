@@ -4,46 +4,44 @@ Notable changes to Savorum Core. Each release publishes
 `ghcr.io/savorum/savorum` and, with PDF and photo import,
 `ghcr.io/savorum/savorum` with a `-documents` tag.
 
-## Unreleased
+## 0.11.0
 
 ### Added
 
-- Scale and convert mass and volume amounts in recipe steps across the reader, cooking mode, and print.
-- Highlight inferred step ingredients in cooking mode when steps lack authored ingredient links.
-- Follow share links through pages that link or redirect to the recipe.
+- Add scaling and unit conversion for mass and volume amounts in recipe steps in the reader, cooking mode, and print.
+- Add ingredient highlights in cooking mode for steps without authored ingredient links.
+- Add support for shared links that redirect or link to a recipe page.
 
 ### Changed
 
-- Accept the response `ETag` directly in `If-Match` for meals and saved meals, alongside the quoted body revision.
-- Use kebab-case problem codes in federation responses to match the rest of the API.
-- Replace `'unsafe-inline'` in the web Content-Security-Policy with script and style hashes.
-- Keep one job ID through automated import review and commit, advancing the job ETag as progress updates.
-- Speed up first PDF generation after a cold start.
-- Lead an empty recipe library with app imports before manual entry and URL import.
-- Refine the recipe scaling bar, cooking options, step timers, and print metadata line.
-- Recognize more cooking verbs and longer clauses when inferring step timings.
+- Improve the empty library import options, recipe scaling controls, step timers, and print layout.
+- Improve step timing suggestions for more cooking verbs and longer clauses.
+- Improve first PDF generation time after a cold start.
+- Preserve the job ID through automated import review and commit. The job ETag advances with progress.
+- Add support for the response `ETag` in meal and saved-meal `If-Match` requests. Clients can also send the quoted body revision.
+- Fix federation error responses to use kebab-case problem codes. Update clients that match these codes by name.
 
 ### Fixed
 
-- Return HTTP 422 instead of 500 for invalid library, organization, and taxonomy requests.
-- Report the actual current revision on book update conflicts, and resolve Norwegian OCR language codes deterministically.
-- Preserve source order and author/timestamp metadata in Crouton and Cooklang imports, and report unreadable native fields.
-- Preserve web recipe step order, serving-sized nutrition statements, referenced ingredients and yields, author comments, and photograph credits.
-- Keep SREF extensions and future fields attached across variant reorders and separate from recipe IDs, and reject nulls or empty arrays in required standard fields.
-- Preserve unreadable deferred photograph records while fetching other photographs, and apply the shared import byte limit to standalone SREF documents.
-- Allow import jobs to be cancelled while the worker publishes their review.
-- Preserve both endpoints of localized step quantity ranges with spaced fractions.
-- Validate import preview commit and measurement-plan requests against their documented schemas.
-- Recover recipe-card notes, ingredient groups, graph-referenced authors, and missing fields from structured and labelled recipe pages.
-- Import exact worded durations, duration ranges, and hyphenated mixed quantities such as `1-1/2 cups`, keeping unclear package sizes for review.
-- Require the library read scope to create and retrieve book PDFs with a personal token.
-- Reject RecipeKeeper archives that exceed HTML parsing limits.
-- Limit pending OAuth registrations and expire them after 24 hours.
-- Isolate authentication rate-limit capacity so one operation cannot block unrelated sign-ins.
-- Restrict OIDC and SAML requests to public HTTPS addresses and explicitly configured private networks.
-  For a private identity provider, add its CIDRs to the provider's `private_networks` setting.
-- Remove the duplicate authored-unit option from the per-ingredient unit menu.
-- Include the Mela, Crouton, Recipe Keeper, and Cooklang importers in the server.
+- Fix missing Mela, Crouton, Recipe Keeper, and Cooklang importers in the server.
+- Preserve source order and author and timestamp metadata in Crouton and Cooklang imports, and report unreadable fields.
+- Improve web imports from recipe cards, structured data, and labelled sections, including notes, ingredient groups, and referenced authors.
+- Preserve step order, serving-sized nutrition statements, ingredient and yield references, author comments, and photo credits in web imports.
+- Improve import of worded durations, duration ranges, mixed quantities, and localized quantity ranges. Ambiguous package sizes remain available for review.
+- Preserve SREF extensions and future fields across variant reordering and keep them separate from recipe IDs.
+- Fix SREF validation for required fields and enforce the import byte limit on standalone documents.
+- Preserve unreadable photo records while fetching other photos.
+- Fix import cancellation during review publication and enforce the documented schemas for preview commits and measurement plans.
+- Fix invalid library, organization, and taxonomy requests returning HTTP 500. These requests return HTTP 422.
+- Fix book revision conflicts to report the expected and current revisions.
+- Fix inconsistent Norwegian OCR language selection and duplicate authored units in the ingredient unit menu.
+
+### Security
+
+- Require the library read scope for personal tokens that create or retrieve book PDFs.
+- Require public HTTPS addresses for OIDC and SAML requests unless the provider allows a private network. For a private identity provider, add its CIDRs to the provider’s `private_networks` setting.
+- Improve sign-in availability by isolating rate limits by operation and limiting pending OAuth registrations to 24 hours and a bounded count.
+- Require script and style hashes for inline web content and enforce HTML parsing limits on Recipe Keeper archives.
 
 ## 0.10.0
 
