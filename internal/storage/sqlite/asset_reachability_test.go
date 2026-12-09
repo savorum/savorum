@@ -23,7 +23,7 @@ const reachabilityGracePeriod = 24 * time.Hour
 type reachabilityFixture struct {
 	store   *sqlite.Store
 	assets  *assets.Service
-	library *library.Service
+	library *library.Services
 	now     time.Time
 }
 
@@ -51,7 +51,7 @@ func newReachabilityFixture(t *testing.T) *reachabilityFixture {
 		t.Fatal(err)
 	}
 
-	if fixture.library, err = library.NewService(store, units.DefaultCatalog(), library.WithClock(clock)); err != nil {
+	if fixture.library, err = library.NewServices(store, units.DefaultCatalog(), library.WithClock(clock)); err != nil {
 		t.Fatal(err)
 	}
 

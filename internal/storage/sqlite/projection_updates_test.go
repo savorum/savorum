@@ -16,7 +16,7 @@ func TestProjectionUpgradeOnlyWritesChangedValues(t *testing.T) {
 	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
-	service, err := library.NewService(store, units.DefaultCatalog())
+	service, err := library.NewRecipeService(store, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}

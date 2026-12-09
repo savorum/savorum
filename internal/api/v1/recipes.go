@@ -54,7 +54,7 @@ type listRecipesOutput struct {
 	}
 }
 
-func registerRecipes(api *retryAPI, service *library.Service) {
+func registerRecipes(api *retryAPI, service *library.RecipeService) {
 	huma.Register(api, huma.Operation{
 		OperationID: "create-recipe", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite),
 		Method:          http.MethodPost,
@@ -154,8 +154,6 @@ func registerRecipes(api *retryAPI, service *library.Service) {
 	})
 
 	registerRecipeLifecycle(api, service)
-
-	registerTranslations(api, service)
 }
 
 type listRecipeReferencesInput struct {
@@ -164,7 +162,7 @@ type listRecipeReferencesInput struct {
 
 type listRecipeReferencesOutput itemsEnvelope[library.RecipeReference]
 
-func readRecipePage(ctx context.Context, service *library.Service, options library.ListOptions) (*listRecipesOutput, error) {
+func readRecipePage(ctx context.Context, service *library.RecipeService, options library.ListOptions) (*listRecipesOutput, error) {
 	entries, total, err := service.ListPage(ctx, options)
 	if err != nil {
 		return nil, mapError(err)
@@ -226,13 +224,13 @@ type emptyTrashInput struct {
 	}
 }
 
-func registerRecipeLifecycle(api huma.API, service *library.Service) {
+func registerRecipeLifecycle(api huma.API, service *library.RecipeService) {
 	registerRecipeMutations(api, service)
 	registerRecipeHistory(api, service)
 	registerTrash(api, service)
 }
 
-func registerRecipeMutations(api huma.API, service *library.Service) {
+func registerRecipeMutations(api huma.API, service *library.RecipeService) {
 	huma.Register(api, huma.Operation{
 		OperationID: "replace-recipe", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite),
 		Method:       http.MethodPut,
@@ -312,7 +310,7 @@ func registerRecipeMutations(api huma.API, service *library.Service) {
 	})
 }
 
-func registerRecipeHistory(api huma.API, service *library.Service) {
+func registerRecipeHistory(api huma.API, service *library.RecipeService) {
 	huma.Register(api, huma.Operation{
 		OperationID: "list-recipe-revisions", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead),
 		Method:  http.MethodGet,
@@ -379,7 +377,7 @@ func registerRecipeHistory(api huma.API, service *library.Service) {
 	})
 }
 
-func registerTrash(api huma.API, service *library.Service) {
+func registerTrash(api huma.API, service *library.RecipeService) {
 	huma.Register(api, huma.Operation{
 		OperationID: "delete-trashed-recipe", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite),
 		Method:        http.MethodDelete,
@@ -456,7 +454,7 @@ func mapTrashError(err error) error {
 	}
 }
 
-func linkRecipeDependencies(ctx context.Context, service *library.Service, document *RecipeDocument) error {
+func linkRecipeDependencies(ctx context.Context, service *library.RecipeService, document *RecipeDocument) error {
 	entries := map[recipe.RecipeID]string{}
 	link := func(dependency *RecipeDependency) error {
 		if dependency == nil || dependency.RecipeID == "" {

@@ -103,7 +103,7 @@ type Options struct {
 
 // registerImportRoutes registers every recipe import route and returns the
 // exchange service they share.
-func registerImportRoutes(api huma.API, mux *routecatalog.Mux, service *library.Service, options Options) *exchange.Service {
+func registerImportRoutes(api huma.API, mux *routecatalog.Mux, service *library.ReconciliationService, options Options) *exchange.Service {
 	exchanger := options.Exchange
 	if exchanger == nil {
 		exchanger = exchange.NewService(service, options.Assets)
@@ -157,7 +157,7 @@ func importRoute(method, path string) routecatalog.Route {
 // New registers every supported route. Printing is registered whenever a print
 // service is supplied; an instance without one simply has no print routes
 // rather than routes that fail only when called.
-func New(service *library.Service, health HealthChecker, printer PrintService, options Options) (*routecatalog.Mux, huma.API, error) {
+func New(service *library.Services, health HealthChecker, printer PrintService, options Options) (*routecatalog.Mux, huma.API, error) {
 	if service == nil {
 		return nil, nil, errors.New("recipe service is required")
 	}
@@ -201,7 +201,7 @@ func New(service *library.Service, health HealthChecker, printer PrintService, o
 	config.CreateHooks = nil
 	config.Transformers = append(config.Transformers, contractErrors)
 	baseAPI := humago.New(humaMux, config)
-	api := &retryAPI{API: baseAPI, receipts: options.Idempotency, recipes: service, authority: options.CreationAuthority, cooking: options.Cookings}
+	api := &retryAPI{API: baseAPI, receipts: options.Idempotency, recipes: service.RecipeService, authority: options.CreationAuthority, cooking: options.Cookings}
 	api.UseMiddleware(func(ctx huma.Context, next func(huma.Context)) {
 		next(huma.WithContext(ctx, retryKeyContext.With(ctx.Context(), ctx.Header("Idempotency-Key"))))
 	})
@@ -220,13 +220,14 @@ func New(service *library.Service, health HealthChecker, printer PrintService, o
 		registerConfiguration(api, options.Configuration, options.AuthEnabled)
 	}
 
-	registerRecipes(api, service)
+	registerRecipes(api, service.RecipeService)
+	registerTranslations(api, service.Reconciliation)
 
 	if options.Selection != nil {
 		registerSelections(api, options.Selection, options)
 	}
 
-	registerRecipeAuthors(api, service)
+	registerRecipeAuthors(api, service.RecipeService)
 
 	registerIngredientLines(api)
 
@@ -248,19 +249,19 @@ func New(service *library.Service, health HealthChecker, printer PrintService, o
 		registerShoppingListManagement(api, options.Shopping)
 	}
 
-	registerSourceRefresh(api, service)
+	registerSourceRefresh(api, service.Reconciliation)
 
-	registerRecipeMerge(api, service)
+	registerRecipeMerge(api, service.Reconciliation)
 
-	registerImportHistory(api, service)
+	registerImportHistory(api, service.Reconciliation)
 
 	if options.Assets != nil {
-		registerAssets(api, service, options.Assets, options.SourceAttachments)
-		registerBookAssets(api, service, options.Assets)
+		registerAssets(api, service.RecipeService, options.Assets, options.SourceAttachments)
+		registerBookAssets(api, service.OrganizationService, options.Assets)
 		mux.Register(routecatalog.Route{Method: http.MethodPost, Path: "/api/v1/assets", Scope: routecatalog.ScopeRecipesWrite}, streamAssetUpload(options.Assets))
 	}
 
-	registerOrganization(api, service)
+	registerOrganization(api, service.OrganizationService)
 
 	if printer != nil {
 		registerPrintWithSources(api, printer, options.Shopping, options.Meals)
@@ -268,11 +269,11 @@ func New(service *library.Service, health HealthChecker, printer PrintService, o
 	// Recipe import needs the asset store as well as the library, because a
 	// package carries the bytes of the photographs its recipe declares.
 	if options.Assets != nil {
-		options.Exchange = registerImportRoutes(api, mux, service, options)
+		options.Exchange = registerImportRoutes(api, mux, service.Reconciliation, options)
 	}
 
 	// Export is registered whether or not this instance stores files.
-	exporter, err := export.NewService(service, options.Assets)
+	exporter, err := export.NewService(service.Catalog, options.Assets)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -280,7 +281,7 @@ func New(service *library.Service, health HealthChecker, printer PrintService, o
 	registerExport(api, exporter)
 
 	if options.Automation != nil {
-		registerAutomation(api, service, options)
+		registerAutomation(api, service.Catalog, options)
 	}
 
 	if options.Events != nil {

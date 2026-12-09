@@ -20,7 +20,7 @@ func TestIngredientFiltersUseLeafNamesBeforePaginationAndGrouping(t *testing.T) 
 	ctx := access.SystemContext(t.Context())
 	store := openStore(ctx, t)
 
-	service, err := library.NewService(store, units.DefaultCatalog())
+	service, err := library.NewServices(store, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,7 +91,7 @@ func TestIngredientFiltersUseLeafNamesBeforePaginationAndGrouping(t *testing.T) 
 		}
 	}
 
-	if _, err := service.LinkTranslation(ctx, entries[0].ID, entries[2].ID, recipe.TranslationOriginal); err != nil {
+	if _, err := service.Reconciliation.LinkTranslation(ctx, entries[0].ID, entries[2].ID, recipe.TranslationOriginal); err != nil {
 		t.Fatal(err)
 	}
 
@@ -207,7 +207,7 @@ func TestIngredientMigrationBackfillsRetainedNamesWithoutNewRevisions(t *testing
 
 	t.Cleanup(func() { _ = store.Close() })
 
-	service, err := library.NewService(store, units.DefaultCatalog())
+	service, err := library.NewRecipeService(store, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}

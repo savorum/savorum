@@ -50,7 +50,7 @@ type OrganizationInput struct {
 
 type noContentOutput struct{}
 
-func registerOrganization(api *retryAPI, service *library.Service) {
+func registerOrganization(api *retryAPI, service *library.OrganizationService) {
 	registerTaxonomy(api, service)
 	registerCookings(api, service)
 	registerRecipeOrganization(api, service)
@@ -58,7 +58,7 @@ func registerOrganization(api *retryAPI, service *library.Service) {
 	registerSavedViews(api, service)
 }
 
-func registerRecipeOrganization(api huma.API, service *library.Service) {
+func registerRecipeOrganization(api huma.API, service *library.OrganizationService) {
 	huma.Register(api, huma.Operation{OperationID: "get-recipe-organization", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeLibraryRead), Method: http.MethodGet, Path: "/api/v1/recipes/{id}/organization", Summary: "Get recipe organization", Tags: []string{"Organization"}, Errors: []int{404, 409}}, func(ctx context.Context, input *idInput) (*etagOutput[RecipeOrganization], error) {
 		value, err := service.GetOrganization(ctx, input.ID)
 		if err != nil {

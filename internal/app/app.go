@@ -188,7 +188,7 @@ func New(stores Stores, catalog units.Catalog, options Options) (*Application, e
 		return nil, errors.New("every application store is required")
 	}
 
-	service, err := library.NewService(stores.Library, catalog)
+	service, err := library.NewServices(stores.Library, catalog)
 	if err != nil {
 		return nil, err
 	}
@@ -202,7 +202,7 @@ func New(stores Stores, catalog units.Catalog, options Options) (*Application, e
 		opener = options.Assets
 	}
 
-	printer, err := print.NewService(renderer, catalog, opener, service, service,
+	printer, err := print.NewService(renderer, catalog, opener, service.Catalog, service.OrganizationService,
 		print.WithWorkloadLimits(print.WorkloadLimitsFor(options.PrintRecipeLimit)))
 	if err != nil {
 		return nil, err
@@ -231,7 +231,7 @@ func New(stores Stores, catalog units.Catalog, options Options) (*Application, e
 		Configuration:     options.Configuration,
 		Preferences:       preferences.NewService(stores.Accounts, options.Configuration),
 		Meals:             mealService,
-		Shopping:          shopping.NewService(stores.Planning).WithSources(service, mealService),
+		Shopping:          shopping.NewService(stores.Planning).WithSources(service.RecipeService, mealService),
 		MealCalendar:      feeds,
 	}
 
@@ -252,7 +252,7 @@ func New(stores Stores, catalog units.Catalog, options Options) (*Application, e
 
 	// The job service shares the exchange service that holds staged previews.
 	if options.Assets != nil {
-		exchanger = exchange.NewService(service, options.Assets, exchange.WithSourceAttachments(stores.Library), exchange.WithPageFetcher(options.PageFetcher), exchange.WithPreviewScopeResolver(func(ctx context.Context) string {
+		exchanger = exchange.NewService(service.Reconciliation, options.Assets, exchange.WithSourceAttachments(stores.Library), exchange.WithPageFetcher(options.PageFetcher), exchange.WithPreviewScopeResolver(func(ctx context.Context) string {
 			p, ok := identity.FromContext(ctx)
 			if !ok {
 				return "offline"
@@ -270,7 +270,7 @@ func New(stores Stores, catalog units.Catalog, options Options) (*Application, e
 		apiOptions.ImportJobs = jobs
 	}
 
-	automationService, webhooks, err := integrationServices(stores.Integrations, service, exchanger, jobs, apiOptions.Idempotency, options)
+	automationService, webhooks, err := integrationServices(stores.Integrations, service.Catalog, exchanger, jobs, apiOptions.Idempotency, options)
 	if err != nil {
 		return nil, err
 	}
@@ -459,7 +459,7 @@ func registerBootstrap(mux interface {
 	})
 }
 
-func integrationServices(store IntegrationStore, service *library.Service, exchanger *exchange.Service, jobs *importjob.Service, receipts *idempotency.Coordinator, options Options) (*automation.Service, *webhook.Service, error) {
+func integrationServices(store IntegrationStore, service library.Catalog, exchanger *exchange.Service, jobs *importjob.Service, receipts *idempotency.Coordinator, options Options) (*automation.Service, *webhook.Service, error) {
 	var (
 		err               error
 		automationService *automation.Service

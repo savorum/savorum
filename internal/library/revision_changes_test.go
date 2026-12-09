@@ -144,7 +144,7 @@ func TestListRevisionsSaysWhatEachRevisionChanged(t *testing.T) {
 		},
 	}
 
-	service, err := NewService(repository, units.DefaultCatalog())
+	service, err := NewRecipeService(repository, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -196,7 +196,7 @@ func TestListRevisionsReadsEachPageWithItsPredecessorOnce(t *testing.T) {
 		revisions:        documents,
 	}
 
-	service, err := NewService(repository, units.DefaultCatalog())
+	service, err := NewRecipeService(repository, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -247,7 +247,7 @@ func TestListRevisionsKeepsAnUnchangedRevisionDistinctFromTheFirst(t *testing.T)
 		},
 	}
 
-	service, err := NewService(repository, units.DefaultCatalog())
+	service, err := NewRecipeService(repository, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}

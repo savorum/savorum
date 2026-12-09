@@ -36,7 +36,7 @@ func TestLibrariesIsolateContentPersonalStateAndAuthority(t *testing.T) {
 
 	otherCtx := access.WithLibrary(ownerCtx, second.ID)
 
-	service, err := library.NewService(store, units.DefaultCatalog())
+	service, err := library.NewServices(store, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -40,7 +40,7 @@ import (
 // savorum is one complete instance over a database and asset store that exist
 // for the length of one test. Nothing here is a stub.
 type savorum struct {
-	recipes  *library.Service
+	recipes  *library.Services
 	blobs    *assets.Service
 	inbound  *exchange.Service
 	outbound *export.Service
@@ -73,7 +73,7 @@ func newSavorum(t *testing.T) *savorum {
 
 	t.Cleanup(func() { _ = store.Close() })
 
-	recipes, err := library.NewService(store, units.DefaultCatalog())
+	recipes, err := library.NewServices(store, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +93,7 @@ func newSavorum(t *testing.T) *savorum {
 		t.Fatal(err)
 	}
 
-	return &savorum{recipes: recipes, blobs: blobs, inbound: exchange.NewService(recipes, blobs), outbound: outbound}
+	return &savorum{recipes: recipes, blobs: blobs, inbound: exchange.NewService(recipes.Reconciliation, blobs), outbound: outbound}
 }
 
 func TestFixturesKeepRecipesIndependent(t *testing.T) {

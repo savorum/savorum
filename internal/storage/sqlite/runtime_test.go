@@ -60,7 +60,7 @@ func TestRuntimeReadersAndBoundedExternalWriter(t *testing.T) {
 	}
 	defer reader.Close()
 
-	service, _ := library.NewService(writer, units.DefaultCatalog())
+	service, _ := library.NewRecipeService(writer, units.DefaultCatalog())
 
 	entry, err := service.Create(ctx, testfixture.Document())
 	if err != nil {
@@ -125,7 +125,7 @@ func TestRuntimeConcurrentRecipes(t *testing.T) {
 	}
 	defer store.Close()
 
-	service, _ := library.NewService(store, units.DefaultCatalog())
+	service, _ := library.NewRecipeService(store, units.DefaultCatalog())
 
 	var wg sync.WaitGroup
 	for i := range 20 {

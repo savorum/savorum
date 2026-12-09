@@ -15,7 +15,7 @@ type PendingPhotographs struct {
 
 // PendingPhotographs lists up to limit recipes with deferred photographs after
 // the given entry ID.
-func (s *Service) PendingPhotographs(ctx context.Context, after EntryID, limit int) ([]PendingPhotographs, error) {
+func (s *ReconciliationService) PendingPhotographs(ctx context.Context, after EntryID, limit int) ([]PendingPhotographs, error) {
 	if limit <= 0 {
 		return nil, nil
 	}
@@ -30,8 +30,8 @@ func (s *Service) PendingPhotographs(ctx context.Context, after EntryID, limit i
 
 // CompletePendingPhotographs stores photographs an import deferred, recorded as
 // part of the import. Unlike Update, it writes extensions as given.
-func (s *Service) CompletePendingPhotographs(ctx context.Context, id EntryID, expectedRevision uint64, document recipe.Document) (Entry, error) {
-	entry, err := s.getForTransition(ctx, id, StateActive, expectedRevision)
+func (s *ReconciliationService) CompletePendingPhotographs(ctx context.Context, id EntryID, expectedRevision uint64, document recipe.Document) (Entry, error) {
+	entry, err := s.recipes.getForTransition(ctx, id, StateActive, expectedRevision)
 	if err != nil {
 		return Entry{}, err
 	}
@@ -40,11 +40,11 @@ func (s *Service) CompletePendingPhotographs(ctx context.Context, id EntryID, ex
 		return Entry{}, ErrDocumentIdentityChange
 	}
 
-	if err := s.validate(document, s.units); err != nil {
+	if err := s.recipes.validate(document, s.recipes.units); err != nil {
 		return Entry{}, err
 	}
 
-	return s.revise(ctx, RevisionCommand{
+	return s.recipes.revise(ctx, RevisionCommand{
 		ID:               id,
 		ExpectedRevision: expectedRevision,
 		Recipe:           document,

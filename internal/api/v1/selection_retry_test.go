@@ -223,7 +223,7 @@ func TestCalendarCreationRetryOmitsCredential(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	recipes, err := library.NewService(store, units.DefaultCatalog())
+	recipes, err := library.NewServices(store, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}

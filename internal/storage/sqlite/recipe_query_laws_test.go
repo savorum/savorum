@@ -28,7 +28,7 @@ func TestRecipeQueryLaws(t *testing.T) {
 	}
 	defer store.Close()
 
-	service, err := library.NewService(store, units.DefaultCatalog())
+	service, err := library.NewServices(store, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}

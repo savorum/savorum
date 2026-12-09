@@ -63,7 +63,7 @@ func TestLibrarySortsKeepTheirOrderAcrossFilteredPages(t *testing.T) {
 		}
 	}
 
-	service, err := library.NewService(store, units.DefaultCatalog())
+	service, err := library.NewRecipeService(store, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,7 +120,7 @@ func TestShuffleIsStableAcrossPagesAndChangesWithItsSeed(t *testing.T) {
 		seedRecipe(ctx, t, store, library.EntryID(fmt.Sprintf("shuffle-%02d", index)))
 	}
 
-	service, err := library.NewService(store, units.DefaultCatalog())
+	service, err := library.NewRecipeService(store, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}

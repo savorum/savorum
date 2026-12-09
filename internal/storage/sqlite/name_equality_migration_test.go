@@ -80,7 +80,7 @@ func TestNameEqualityMigrationRefoldsNamesAndIndexesTrash(t *testing.T) {
 		}
 	}
 
-	earlier, err := library.NewService(partial, units.DefaultCatalog())
+	earlier, err := library.NewServices(partial, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +100,7 @@ func TestNameEqualityMigrationRefoldsNamesAndIndexesTrash(t *testing.T) {
 
 	t.Cleanup(func() { _ = store.Close() })
 
-	service, err := library.NewService(store, units.DefaultCatalog())
+	service, err := library.NewServices(store, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}

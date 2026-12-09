@@ -25,7 +25,7 @@ const (
 
 // ListCookings returns a recipe's remembered cookings, most recent first, with
 // the count and most recent date derived from them.
-func (s *Service) ListCookings(ctx context.Context, recipeID string, options CookingListOptions) (CookingHistory, error) {
+func (s *OrganizationService) ListCookings(ctx context.Context, recipeID string, options CookingListOptions) (CookingHistory, error) {
 	if options.Limit <= 0 {
 		options.Limit = DefaultCookingListLimit
 	}
@@ -38,7 +38,7 @@ func (s *Service) ListCookings(ctx context.Context, recipeID string, options Coo
 		options.Offset = 0
 	}
 
-	history, err := s.repository.ListCookings(ctx, strings.TrimSpace(recipeID), principalUserID(ctx), options)
+	history, err := s.cookings.ListCookings(ctx, strings.TrimSpace(recipeID), principalUserID(ctx), options)
 	if err != nil {
 		return CookingHistory{}, fmt.Errorf("list cookings: %w", err)
 	}
@@ -48,7 +48,7 @@ func (s *Service) ListCookings(ctx context.Context, recipeID string, options Coo
 
 // RecordCooking remembers that a recipe was cooked. An absent date means today,
 // because the ordinary use is marking a recipe made after making it.
-func (s *Service) RecordCooking(ctx context.Context, recipeID string, record CookingRecord) (CookingRecord, error) {
+func (s *OrganizationService) RecordCooking(ctx context.Context, recipeID string, record CookingRecord) (CookingRecord, error) {
 	prepared, err := s.prepareCooking(record)
 	if err != nil {
 		return CookingRecord{}, err
@@ -62,7 +62,7 @@ func (s *Service) RecordCooking(ctx context.Context, recipeID string, record Coo
 	prepared.ID = id
 	prepared.CreatedAt = s.now().UTC()
 
-	created, err := s.repository.RecordCooking(ctx, strings.TrimSpace(recipeID), principalUserID(ctx), prepared)
+	created, err := s.cookings.RecordCooking(ctx, strings.TrimSpace(recipeID), principalUserID(ctx), prepared)
 	if err != nil {
 		return CookingRecord{}, fmt.Errorf("record cooking: %w", err)
 	}
@@ -72,7 +72,7 @@ func (s *Service) RecordCooking(ctx context.Context, recipeID string, record Coo
 
 // ReplaceCooking corrects one remembered cooking. Correcting a date or a note
 // is ordinary; the count and the most recent date follow from the result.
-func (s *Service) ReplaceCooking(ctx context.Context, recipeID, cookingID string, record CookingRecord) (CookingRecord, error) {
+func (s *OrganizationService) ReplaceCooking(ctx context.Context, recipeID, cookingID string, record CookingRecord) (CookingRecord, error) {
 	prepared, err := s.prepareCooking(record)
 	if err != nil {
 		return CookingRecord{}, err
@@ -83,7 +83,7 @@ func (s *Service) ReplaceCooking(ctx context.Context, recipeID, cookingID string
 		return CookingRecord{}, invalidOrganization("a cooking identifier is required")
 	}
 
-	updated, err := s.repository.ReplaceCooking(ctx, strings.TrimSpace(recipeID), principalUserID(ctx), prepared)
+	updated, err := s.cookings.ReplaceCooking(ctx, strings.TrimSpace(recipeID), principalUserID(ctx), prepared)
 	if err != nil {
 		return CookingRecord{}, fmt.Errorf("replace cooking: %w", err)
 	}
@@ -92,15 +92,15 @@ func (s *Service) ReplaceCooking(ctx context.Context, recipeID, cookingID string
 }
 
 // DeleteCooking forgets one remembered cooking.
-func (s *Service) DeleteCooking(ctx context.Context, recipeID, cookingID string) error {
-	if err := s.repository.DeleteCooking(ctx, strings.TrimSpace(recipeID), principalUserID(ctx), strings.TrimSpace(cookingID)); err != nil {
+func (s *OrganizationService) DeleteCooking(ctx context.Context, recipeID, cookingID string) error {
+	if err := s.cookings.DeleteCooking(ctx, strings.TrimSpace(recipeID), principalUserID(ctx), strings.TrimSpace(cookingID)); err != nil {
 		return fmt.Errorf("delete cooking: %w", err)
 	}
 
 	return nil
 }
 
-func (s *Service) prepareCooking(record CookingRecord) (CookingRecord, error) {
+func (s *OrganizationService) prepareCooking(record CookingRecord) (CookingRecord, error) {
 	if record.CookedOn == "" {
 		// A cooking is a calendar day, so "today" is the day where the cooking
 		// happened. UTC is not that day for most of the world for part of every

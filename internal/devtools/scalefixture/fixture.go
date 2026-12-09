@@ -161,7 +161,7 @@ func Seed(ctx context.Context, db *sqlite.DB, files assets.BlobStore, count int)
 		return err
 	}
 
-	service, err := library.NewService(store, units.DefaultCatalog())
+	service, err := library.NewServices(store, units.DefaultCatalog())
 	if err != nil {
 		return fmt.Errorf("create scale fixture library service: %w", err)
 	}

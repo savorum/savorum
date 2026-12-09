@@ -68,7 +68,7 @@ func TestSeededBrowseWorkload(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	service, err := library.NewService(store, units.DefaultCatalog())
+	service, err := library.NewServices(store, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}

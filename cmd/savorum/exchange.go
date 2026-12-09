@@ -328,7 +328,7 @@ func (s *exchangeInputFiles) read(ctx context.Context, name string, maximum int6
 // exchangeServices are the services recipe exchange needs together, because a
 // recipe travels with its photographs.
 type exchangeServices struct {
-	recipes  *library.Service
+	recipes  *library.RecipeService
 	exchange *exchange.Service
 	export   *export.Service
 	close    func()
@@ -352,22 +352,22 @@ func (a *application) openExchange(ctx context.Context, databasePath, assetPath 
 	principal.Method = "cli"
 	ctx = access.WithLibrary(identity.WithPrincipal(ctx, principal), "default")
 
-	recipes, err := library.NewService(sqlite.NewLibraryStore(store), units.DefaultCatalog())
+	recipes, err := library.NewServices(sqlite.NewLibraryStore(store), units.DefaultCatalog())
 	if err != nil {
 		closeStore()
 		return nil, nil, err
 	}
 
-	exporter, err := export.NewService(recipes, blobs)
+	exporter, err := export.NewService(recipes.Catalog, blobs)
 	if err != nil {
 		closeStore()
 		return nil, nil, err
 	}
 
-	exchanger := exchange.NewService(recipes, blobs)
+	exchanger := exchange.NewService(recipes.Reconciliation, blobs)
 
 	return ctx, &exchangeServices{
-		recipes: recipes, exchange: exchanger, export: exporter, close: func() {
+		recipes: recipes.RecipeService, exchange: exchanger, export: exporter, close: func() {
 			exchanger.Close()
 			closeStore()
 		},

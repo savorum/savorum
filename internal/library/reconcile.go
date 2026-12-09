@@ -65,7 +65,7 @@ type RefreshResolution struct {
 }
 
 // CheckSourceUpdates previews upstream changes against the expected local revision.
-func (s *Service) CheckSourceUpdates(ctx context.Context, id EntryID, remote recipe.Document, expectedRevision uint64) (SourceRefreshPreview, error) {
+func (s *ReconciliationService) CheckSourceUpdates(ctx context.Context, id EntryID, remote recipe.Document, expectedRevision uint64) (SourceRefreshPreview, error) {
 	entry, err := s.repository.Get(ctx, id, StateActive)
 	if err != nil {
 		return SourceRefreshPreview{}, err
@@ -135,7 +135,7 @@ func (s *Service) CheckSourceUpdates(ctx context.Context, id EntryID, remote rec
 }
 
 // ApplySourceRefresh commits resolved upstream changes after checking the preview's revision.
-func (s *Service) ApplySourceRefresh(ctx context.Context, preview SourceRefreshPreview, resolutions []RefreshResolution) (Entry, error) {
+func (s *ReconciliationService) ApplySourceRefresh(ctx context.Context, preview SourceRefreshPreview, resolutions []RefreshResolution) (Entry, error) {
 	entry, err := s.repository.Get(ctx, preview.EntryID, StateActive)
 	if err != nil {
 		return Entry{}, err
@@ -159,13 +159,13 @@ func (s *Service) ApplySourceRefresh(ctx context.Context, preview SourceRefreshP
 		return Entry{}, err
 	}
 
-	if err := s.validate(document, s.units); err != nil {
+	if err := s.recipes.validate(document, s.recipes.units); err != nil {
 		return Entry{}, err
 	}
 
 	snapshot := preview.Remote
 	expected := preview.Local
-	mut := ImportMutation{ID: preview.EntryID, ExpectedRevision: preview.ExpectedRevision, ExpectedRecipe: &expected, Recipe: document, SourceSnapshot: &snapshot, Timestamp: s.now().UTC()}
+	mut := ImportMutation{ID: preview.EntryID, ExpectedRevision: preview.ExpectedRevision, ExpectedRecipe: &expected, Recipe: document, SourceSnapshot: &snapshot, Timestamp: s.recipes.now().UTC()}
 	mut.History = ImportContext{InputKind: "source-refresh", DisplayName: string(preview.EntryID), Importer: "savorum-refresh", ImporterVersion: "1"}
 
 	changed, err := s.repository.ImportMany(ctx, []ImportMutation{mut})

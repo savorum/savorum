@@ -99,7 +99,7 @@ func testAPI(t *testing.T) (*routecatalog.Mux, *sqlitetest.Stores, huma.API) {
 
 	store := testAPIStore(t)
 
-	service, err := library.NewService(
+	service, err := library.NewServices(
 		store,
 		units.DefaultCatalog(),
 		library.WithClock(func() time.Time { return time.Date(2026, time.August, 26, 0, 0, 0, 0, time.UTC) }),

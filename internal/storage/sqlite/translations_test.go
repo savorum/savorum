@@ -22,7 +22,7 @@ func TestTranslationsAreSeparateRecipesGroupedBySearch(t *testing.T) {
 	}
 	defer store.Close()
 
-	service, err := library.NewService(store, units.DefaultCatalog())
+	service, err := library.NewServices(store, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,11 +45,11 @@ func TestTranslationsAreSeparateRecipesGroupedBySearch(t *testing.T) {
 	arabic := create("mint-tea-ar", "شاي بالنعناع", "ar")
 	unrelated := create("green-tea", "Green tea", "en")
 
-	if _, err := service.LinkTranslation(ctx, english.ID, arabic.ID, recipe.TranslationOriginal); err != nil {
+	if _, err := service.Reconciliation.LinkTranslation(ctx, english.ID, arabic.ID, recipe.TranslationOriginal); err != nil {
 		t.Fatal(err)
 	}
 
-	set, err := service.Translations(ctx, english.ID)
+	set, err := service.Reconciliation.Translations(ctx, english.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -128,11 +128,11 @@ func TestTranslationsAreSeparateRecipesGroupedBySearch(t *testing.T) {
 		t.Fatalf("without a matching preference the original is presented: %+v", got)
 	}
 
-	if _, err := service.UnlinkTranslation(ctx, arabic.ID, english.ID); err != nil {
+	if _, err := service.Reconciliation.UnlinkTranslation(ctx, arabic.ID, english.ID); err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err := service.UnlinkTranslation(ctx, arabic.ID, english.ID); !errors.Is(err, library.ErrTranslationNotLinked) {
+	if _, err := service.Reconciliation.UnlinkTranslation(ctx, arabic.ID, english.ID); !errors.Is(err, library.ErrTranslationNotLinked) {
 		t.Fatalf("second unlink = %v", err)
 	}
 
@@ -150,7 +150,7 @@ func TestANewTranslationStartsFromAnUnboundCopy(t *testing.T) {
 	}
 	defer store.Close()
 
-	service, err := library.NewService(store, units.DefaultCatalog())
+	service, err := library.NewServices(store, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -163,7 +163,7 @@ func TestANewTranslationStartsFromAnUnboundCopy(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	draft, err := service.DraftTranslation(ctx, original.ID, library.TranslationDraft{Language: "fr", Title: "Recette", CopyContent: true})
+	draft, err := service.Reconciliation.DraftTranslation(ctx, original.ID, library.TranslationDraft{Language: "fr", Title: "Recette", CopyContent: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -176,7 +176,7 @@ func TestANewTranslationStartsFromAnUnboundCopy(t *testing.T) {
 		t.Fatal("a draft was stored")
 	}
 
-	created, err := service.CreateTranslation(ctx, original.ID, draft)
+	created, err := service.Reconciliation.CreateTranslation(ctx, original.ID, draft)
 	if err != nil {
 		t.Fatal(err)
 	}

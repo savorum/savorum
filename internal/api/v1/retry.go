@@ -27,7 +27,7 @@ type (
 		huma.API
 		authority CreationAuthority
 		receipts  *idempotency.Coordinator
-		recipes   *library.Service
+		recipes   *library.RecipeService
 		cooking   CookingReader
 	}
 )

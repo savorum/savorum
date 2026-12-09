@@ -83,7 +83,7 @@ func schemaDefinition() (huma.API, error) {
 
 // schemaRoutes is schemaDefinition with the route catalog that serves it.
 func schemaRoutes() (*routecatalog.Mux, huma.API, error) {
-	routes, definition, err := api.New(&library.Service{}, schemaHealth{}, &schemaPrinter{}, api.Options{
+	routes, definition, err := api.New(&library.Services{}, schemaHealth{}, &schemaPrinter{}, api.Options{
 		Selection:         schemaSelections{},
 		Automation:        &automation.Service{},
 		Webhooks:          &webhook.Service{},

@@ -46,12 +46,12 @@ func TestPublicExchangeFixtures(t *testing.T) {
 
 			t.Cleanup(func() { _ = store.Close() })
 
-			recipes, err := library.NewService(store, units.DefaultCatalog())
+			recipes, err := library.NewServices(store, units.DefaultCatalog())
 			if err != nil {
 				t.Fatal(err)
 			}
 
-			service := exchange.NewService(recipes, corpusNoAssets{})
+			service := exchange.NewService(recipes.Reconciliation, corpusNoAssets{})
 			inputs := []importer.Input{{Name: tc.file, Data: data}}
 
 			formats, err := service.ProbeSources(ctx, inputs)

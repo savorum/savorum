@@ -392,12 +392,12 @@ func TestPinnedRecipeCorpusSavorumSlice(t *testing.T) {
 
 	t.Cleanup(func() { _ = store.Close() })
 
-	recipes, err := library.NewService(store, units.DefaultCatalog())
+	recipes, err := library.NewServices(store, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	service := exchange.NewService(recipes, corpusNoAssets{})
+	service := exchange.NewService(recipes.Reconciliation, corpusNoAssets{})
 
 	formats, err := service.ProbeSources(ctx, inputs)
 	if err != nil {

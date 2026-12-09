@@ -179,7 +179,7 @@ type SourceImportBaseline struct {
 }
 
 // ListImportEvents returns a bounded provenance log for an active or trashed entry.
-func (s *Service) ListImportEvents(ctx context.Context, id EntryID, options RevisionListOptions) ([]ImportEvent, error) {
+func (s *ReconciliationService) ListImportEvents(ctx context.Context, id EntryID, options RevisionListOptions) ([]ImportEvent, error) {
 	if _, err := s.repository.Get(ctx, id, StateActive); err != nil {
 		if _, trashErr := s.repository.Get(ctx, id, StateTrash); trashErr != nil {
 			return nil, err

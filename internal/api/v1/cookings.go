@@ -51,7 +51,7 @@ type replaceCookingInput struct {
 }
 
 // Cookings carry no revision ETag; entries are added, replaced, or deleted individually.
-func registerCookings(api *retryAPI, service *library.Service) {
+func registerCookings(api *retryAPI, service *library.OrganizationService) {
 	huma.Register(api, huma.Operation{OperationID: "list-recipe-cookings", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesRead), Method: http.MethodGet, Path: "/api/v1/recipes/{id}/cookings", Summary: "List cookings", Description: "Returns the remembered cookings, most recent first, with the count and most recent date derived from them.", Tags: []string{"Cooking history"}, Errors: []int{404}}, func(ctx context.Context, input *listCookingsInput) (*bodyEnvelope[CookingHistory], error) {
 		history, err := service.ListCookings(ctx, input.ID, library.CookingListOptions{Limit: input.Limit, Offset: input.Offset})
 		if err != nil {

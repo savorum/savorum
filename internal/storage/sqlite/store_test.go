@@ -33,7 +33,7 @@ func TestStoreRoundTripsRecipeSemanticsAcrossReopen(t *testing.T) {
 
 	timestamp := time.Date(2026, time.August, 26, 20, 0, 0, 123456789, time.UTC)
 
-	service, err := library.NewService(
+	service, err := library.NewRecipeService(
 		store,
 		units.DefaultCatalog(),
 		library.WithIDGenerator(func() (library.EntryID, error) { return "rroundtrip", nil }),
@@ -754,7 +754,7 @@ func TestPartialRecipesAndLocalStubs(t *testing.T) {
 	}
 	defer store.Close()
 
-	service, err := library.NewService(store, units.DefaultCatalog())
+	service, err := library.NewRecipeService(store, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -812,7 +812,7 @@ func TestMicrowaveReanalysisPersistsThroughTheRealStore(t *testing.T) {
 
 	t.Cleanup(func() { _ = store.Close() })
 
-	service, err := library.NewService(store, units.DefaultCatalog())
+	service, err := library.NewServices(store, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -86,7 +86,7 @@ type (
 	facetsOutput itemsEnvelope[Facet]
 )
 
-func registerTaxonomy(api *retryAPI, service *library.Service) {
+func registerTaxonomy(api *retryAPI, service *library.OrganizationService) {
 	registerTaxonomyResource(api, taxonomyResource[TagInput, library.Tag, Tag]{
 		name: "tag", label: "Tags", decode: toTag, encode: fromTag,
 		identity: func(v library.Tag) (string, uint64) { return v.ID, v.Revision },

@@ -110,7 +110,7 @@ func TestHostedMemberErasurePurgesPrivateLibrary(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	service, err := library.NewService(s, units.DefaultCatalog())
+	service, err := library.NewRecipeService(s, units.DefaultCatalog())
 	if err != nil {
 		t.Fatal(err)
 	}

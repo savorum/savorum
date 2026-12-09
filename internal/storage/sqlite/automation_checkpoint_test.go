@@ -65,7 +65,7 @@ func (r *checkpointRepository) FinishAutomationItem(ctx context.Context, record 
 }
 
 type hookedLibrary struct {
-	*library.Service
+	*library.Services
 
 	calls map[library.EntryID]int
 	trash func(context.Context, library.EntryID, uint64) (library.Entry, error)
@@ -77,10 +77,10 @@ func (l *hookedLibrary) Trash(ctx context.Context, id library.EntryID, revision 
 		return l.trash(ctx, id, revision)
 	}
 
-	return l.Service.Trash(ctx, id, revision)
+	return l.Services.Trash(ctx, id, revision)
 }
 
-func checkpointRecipes(ctx context.Context, t *testing.T, recipes *library.Service, count int) []library.Entry {
+func checkpointRecipes(ctx context.Context, t *testing.T, recipes *library.Services, count int) []library.Entry {
 	t.Helper()
 
 	entries := make([]library.Entry, 0, count)
@@ -127,7 +127,7 @@ func targetCount(ctx context.Context, t *testing.T, s *Store, id string) int {
 	return count
 }
 
-func active(ctx context.Context, t *testing.T, recipes *library.Service, id library.EntryID) bool {
+func active(ctx context.Context, t *testing.T, recipes *library.Services, id library.EntryID) bool {
 	t.Helper()
 
 	_, err := recipes.Get(ctx, id)
@@ -212,7 +212,7 @@ func TestBulkCheckpointsKeepAConstantSize(t *testing.T) {
 func TestCancelImportWhileWorkerPublishesReview(t *testing.T) {
 	store, ctx, recipes := integrationFixture(t)
 	repo := &checkpointRepository{Store: store}
-	exchanger := exchange.NewService(recipes, nil)
+	exchanger := exchange.NewService(recipes.Reconciliation, nil)
 
 	imports, err := importjob.NewService(store, exchanger)
 	if err != nil {
@@ -280,7 +280,7 @@ func TestBulkCancellationAroundAnItemMutation(t *testing.T) {
 			s, ctx, recipes := integrationFixture(t)
 			entries := checkpointRecipes(ctx, t, recipes, 3)
 			repository := &checkpointRepository{Store: s}
-			hooked := &hookedLibrary{Service: recipes, calls: map[library.EntryID]int{}}
+			hooked := &hookedLibrary{Services: recipes, calls: map[library.EntryID]int{}}
 
 			jobs, err := automation.New(repository, hooked, nil, nil, nil, idempotency.New(s), t.TempDir())
 			if err != nil {
@@ -371,7 +371,7 @@ func TestBulkRestartAroundAnItemMutation(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			s, ctx, recipes := integrationFixture(t)
 			entries := checkpointRecipes(ctx, t, recipes, 3)
-			hooked := &hookedLibrary{Service: recipes, calls: map[library.EntryID]int{}}
+			hooked := &hookedLibrary{Services: recipes, calls: map[library.EntryID]int{}}
 
 			jobs, err := automation.New(s, hooked, nil, nil, nil, idempotency.New(s), t.TempDir())
 			if err != nil {
@@ -688,7 +688,7 @@ func TestAutomationTargetsUpgradeMovesBulkInput(t *testing.T) {
 
 func TestLinkedImportCheckpointAdvancesCommonRevision(t *testing.T) {
 	store, ctx, recipes := integrationFixture(t)
-	exchanger := exchange.NewService(recipes, nil)
+	exchanger := exchange.NewService(recipes.Reconciliation, nil)
 
 	imports, err := importjob.NewService(store, exchanger)
 	if err != nil {

@@ -59,7 +59,7 @@ type ImportAnalysis struct {
 // AnalyzeImportCandidates applies deterministic evidence before fuzzy
 // similarity. Similarity is suggestion-only and requires corroboration beyond
 // the title, so two unrelated recipes with the same name remain independent.
-func (s *Service) AnalyzeImportCandidates(ctx context.Context, candidates []recipe.Document) ([]ImportAnalysis, error) {
+func (s *ReconciliationService) AnalyzeImportCandidates(ctx context.Context, candidates []recipe.Document) ([]ImportAnalysis, error) {
 	tokens := tokenTable{}
 
 	existing, err := s.activeImportFingerprints(ctx, tokens)
@@ -79,7 +79,7 @@ func (s *Service) AnalyzeImportCandidates(ctx context.Context, candidates []reci
 	return result, nil
 }
 
-func (s *Service) activeImportFingerprints(ctx context.Context, tokens tokenTable) ([]importFingerprint, error) {
+func (s *ReconciliationService) activeImportFingerprints(ctx context.Context, tokens tokenTable) ([]importFingerprint, error) {
 	const pageSize = 200
 
 	var entries []importFingerprint

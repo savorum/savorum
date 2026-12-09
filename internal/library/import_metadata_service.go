@@ -9,9 +9,9 @@ import (
 // ApplyImportedLibraryMetadata is the shared policy point for deciding which
 // decoded fields become Savorum-local facts. It never writes extensions into
 // the portable document and never creates synthetic cooking records.
-func (s *Service) ApplyImportedLibraryMetadata(ctx context.Context, recipeID string, metadata ImportedLibraryMetadata) error {
+func (s *ReconciliationService) ApplyImportedLibraryMetadata(ctx context.Context, recipeID string, metadata ImportedLibraryMetadata) error {
 	if metadata.Favorite != nil || metadata.Rating != nil || metadata.PersonalNote != nil {
-		organization, err := s.GetOrganization(ctx, recipeID)
+		organization, err := s.organization.GetOrganization(ctx, recipeID)
 		if err != nil {
 			return err
 		}
@@ -28,7 +28,7 @@ func (s *Service) ApplyImportedLibraryMetadata(ctx context.Context, recipeID str
 			organization.State.PersonalNote = *metadata.PersonalNote
 		}
 
-		if _, err := s.ReplaceOrganization(ctx, recipeID, organization.Revision, organization, nil); err != nil {
+		if _, err := s.organization.ReplaceOrganization(ctx, recipeID, organization.Revision, organization, nil); err != nil {
 			return err
 		}
 	}
