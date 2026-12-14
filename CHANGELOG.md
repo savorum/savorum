@@ -4,25 +4,26 @@ Notable changes to Savorum Core. Each release publishes
 `ghcr.io/savorum/savorum` and, with PDF and photo import,
 `ghcr.io/savorum/savorum` with a `-documents` tag.
 
-## Unreleased
+## 0.12.0
 
 ### Added
 
-- Copy or share unbought shopping items as plain text with optional aisle headings.
-- Highlight unscaled step measurements inline when scaling a recipe, with an option to view original wording in the reader and cooking options.
-- Link ambiguous step measurements to recipe ingredients during import review so they scale reliably.
+- Add plain-text shopping list copying and sharing with optional aisle headings.
+- Add inline highlighting for unscaled step measurements when scaling a recipe, with an option to view original wording in the reader and cooking options.
+- Add step measurement linking to recipe ingredients during import review so ambiguous step amounts scale reliably.
 
 ### Changed
 
 - Require ML-DSA-65 signatures for managed sign-in and backup collection.
 - Require TLS 1.3 for Connect and request P-384 certificates during automatic issuance.
-- Offer ML-DSA before classical algorithms for new passkey registrations.
-- Require Go 1.27.5 or later, Node 26.15.0 and pnpm 12.29.0 for source builds.
+- Add preference for ML-DSA before classical algorithms in new passkey registrations.
+- Require Go 1.27.5 or later, Node 26.15.0, and pnpm 12.29.0 for source builds.
 
 ### Fixed
 
 - Improve inline step scaling across languages by grounding amounts against the ingredient list, supporting written quantities and related measurement groups, and keeping fixed amounts such as pan sizes, per-serving portions, and cooking water unchanged.
 - Fix fractional unit pluralization, localized thousands separators, and parsing of fractional and suffixed ingredient amounts.
+- Fix unit conversion and display exactness for same-unit culinary measures and small amounts that avoid rounding to zero, and preserve Norwegian Bokmål unit resolution on web imports tagged `no`.
 
 ## 0.11.0
 
