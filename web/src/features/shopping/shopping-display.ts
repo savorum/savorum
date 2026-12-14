@@ -49,7 +49,7 @@ function roundedNeed(text: string, sources: ShoppingItem["sources"]): string {
 }
 
 /** The note a row shows: what someone wrote for the list, not notes copied from recipes. */
-export function rowNote(item: ShoppingItem): string {
+export function rowNote(item: ShoppingItem, separator = " · "): string {
   const fromRecipes = new Set(
     (item.sources ?? []).flatMap(
       (source) => source.note?.split("\n").map((line) => line.trim()) ?? [],
@@ -59,7 +59,7 @@ export function rowNote(item: ShoppingItem): string {
     .split("\n")
     .map((line) => line.trim())
     .filter((line) => line && !fromRecipes.has(line))
-    .join(" · ")
+    .join(separator)
 }
 
 export type ShoppingSection = {

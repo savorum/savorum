@@ -2671,6 +2671,8 @@
   "shopping_combine_hint": "Mục đã gộp vẫn giữ thông tin về nguồn của từng lượng.",
   "shopping_combine_confirm": "Gộp",
   "shopping_separate": "Tách theo công thức",
+  "shopping_share_text": "Chia sẻ dưới dạng văn bản",
+  "shopping_include_headings": "Bao gồm tiêu đề lối đi",
   "shopping_other_section": "Khác",
   "shopping_activity": "Hoạt động",
   "shopping_activity_empty": "Chưa có thay đổi nào.",

@@ -2572,6 +2572,8 @@
   "shopping_combine_hint": "統合後の項目でも、それぞれの数量の追加元は保持されます。",
   "shopping_combine_confirm": "統合",
   "shopping_separate": "レシピごとに分ける",
+  "shopping_share_text": "テキストで共有",
+  "shopping_include_headings": "売り場の見出しを含める",
   "shopping_other_section": "その他",
   "shopping_activity": "アクティビティ",
   "shopping_activity_empty": "変更はまだありません。",

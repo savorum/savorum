@@ -3230,6 +3230,8 @@
   "shopping_combine_hint": "Sloučená položka si zachová informaci o původu každého množství.",
   "shopping_combine_confirm": "Sloučit",
   "shopping_separate": "Rozdělit podle receptu",
+  "shopping_share_text": "Sdílet jako text",
+  "shopping_include_headings": "Zahrnout názvy uliček",
   "shopping_other_section": "Jiné",
   "shopping_activity": "Aktivita",
   "shopping_activity_empty": "Zatím žádné změny.",

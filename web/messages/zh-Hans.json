@@ -2674,6 +2674,8 @@
   "shopping_combine_hint": "合并后的条目会保留每项数量的来源。",
   "shopping_combine_confirm": "合并",
   "shopping_separate": "按食谱拆分",
+  "shopping_share_text": "以文本形式分享",
+  "shopping_include_headings": "包含货架区标题",
   "shopping_other_section": "其他",
   "shopping_activity": "活动",
   "shopping_activity_empty": "暂无更改。",

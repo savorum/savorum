@@ -2815,6 +2815,8 @@
   "shopping_combine_hint": "Το συνδυασμένο είδος διατηρεί την προέλευση κάθε ποσότητας.",
   "shopping_combine_confirm": "Συγχώνευση",
   "shopping_separate": "Διαχωρισμός ανά συνταγή",
+  "shopping_share_text": "Κοινοποίηση ως κείμενο",
+  "shopping_include_headings": "Συμπερίληψη τίτλων διαδρόμων",
   "shopping_other_section": "Άλλο",
   "shopping_activity": "Δραστηριότητα",
   "shopping_activity_empty": "Δεν υπάρχουν ακόμη αλλαγές.",

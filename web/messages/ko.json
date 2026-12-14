@@ -2674,6 +2674,8 @@
   "shopping_combine_hint": "병합된 항목에는 각 수량의 출처가 유지됩니다.",
   "shopping_combine_confirm": "병합",
   "shopping_separate": "레시피별로 분리",
+  "shopping_share_text": "텍스트로 공유",
+  "shopping_include_headings": "매장 구역 제목 포함",
   "shopping_other_section": "기타",
   "shopping_activity": "활동",
   "shopping_activity_empty": "아직 변경 사항이 없습니다.",

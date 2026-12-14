@@ -2823,6 +2823,8 @@
   "shopping_combine_hint": "L’élément fusionné conserve la provenance de chaque quantité.",
   "shopping_combine_confirm": "Fusionner",
   "shopping_separate": "Séparer par recette",
+  "shopping_share_text": "Partager au format texte",
+  "shopping_include_headings": "Inclure les noms des rayons",
   "shopping_other_section": "Autre",
   "shopping_activity": "Activité",
   "shopping_activity_empty": "Aucune modification pour le moment.",

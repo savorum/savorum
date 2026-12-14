@@ -2671,6 +2671,8 @@
   "shopping_combine_hint": "Item gabungan tetap menyimpan asal setiap jumlah.",
   "shopping_combine_confirm": "Gabungkan",
   "shopping_separate": "Pisahkan menurut resep",
+  "shopping_share_text": "Bagikan sebagai teks",
+  "shopping_include_headings": "Sertakan judul lorong",
   "shopping_other_section": "Lainnya",
   "shopping_activity": "Aktivitas",
   "shopping_activity_empty": "Belum ada perubahan.",

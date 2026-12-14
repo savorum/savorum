@@ -3243,6 +3243,8 @@
   "shopping_combine_hint": "Об’єднана позиція зберігає джерело кожної кількості.",
   "shopping_combine_confirm": "Об'єднати",
   "shopping_separate": "Розділити за рецептами",
+  "shopping_share_text": "Поділитися текстом",
+  "shopping_include_headings": "Додати назви відділів",
   "shopping_other_section": "Інше",
   "shopping_activity": "Дії",
   "shopping_activity_empty": "Змін поки немає.",

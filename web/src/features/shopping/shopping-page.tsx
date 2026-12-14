@@ -46,12 +46,14 @@ import { ShoppingConflict } from "./shopping-conflict"
 import { displayName, neededText, rowNote, shoppingSections } from "./shopping-display"
 import { ShoppingListHeading } from "./shopping-list-picker"
 import { SourceHeading } from "./shopping-review"
+import { ShoppingShareDialog } from "./shopping-share-dialog"
 import {
   createShoppingStore,
   shoppingScope,
   selectShoppingList,
   type ShoppingItem,
 } from "./shopping-store"
+import { canShareItem } from "./shopping-text"
 
 const layout = pageShell({ width: "list" })
 
@@ -665,12 +667,15 @@ function ShoppingListView(props: { owner: string; view: ShoppingView }) {
       </div>
     </>
   )
+  const [sharing, setSharing] = createSignal(false)
+  const shareable = () => rows().some(canShareItem)
   const printable = () =>
     (store.list()?.items ?? []).some((item) => !item.deleted && !item.merged_into)
   const more = () => (
-    <Show when={canEdit() || printable()}>
+    <Show when={canEdit() || printable() || shareable()}>
       <Menu
         onSelect={({ value }) => {
+          if (value === "share") setSharing(true)
           if (value === "arrange") setArranging(true)
         }}
         trigger={(trigger) => (
@@ -695,6 +700,9 @@ function ShoppingListView(props: { owner: string; view: ShoppingView }) {
           />
           <MenuItem value="arrange">{m.shopping_arrange()}</MenuItem>
         </Show>
+        <Show when={shareable()}>
+          <MenuItem value="share">{m.shopping_share_text()}</MenuItem>
+        </Show>
         <Show when={printable()}>
           <MenuItem
             value="print"
@@ -710,6 +718,13 @@ function ShoppingListView(props: { owner: string; view: ShoppingView }) {
   )
   return (
     <main class={`${layout.page} ${styles.page}`}>
+      <Show when={sharing()}>
+        <ShoppingShareDialog
+          items={rows()}
+          name={store.list()?.name ?? m.shopping_groceries()}
+          close={() => setSharing(false)}
+        />
+      </Show>
       <Show
         when={view() === "pantry"}
         fallback={

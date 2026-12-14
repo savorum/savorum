@@ -2670,6 +2670,8 @@
   "shopping_combine_hint": "The combined item keeps where each quantity came from.",
   "shopping_combine_confirm": "Combine",
   "shopping_separate": "Separate by recipe",
+  "shopping_share_text": "Share as text",
+  "shopping_include_headings": "Include aisle headings",
   "shopping_other_section": "Other",
   "shopping_activity": "Activity",
   "shopping_activity_empty": "No changes yet.",
