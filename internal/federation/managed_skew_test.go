@@ -1,7 +1,7 @@
 package federation_test
 
 import (
-	"crypto/ed25519"
+	"crypto/mldsa"
 	"crypto/rand"
 	"strings"
 	"testing"
@@ -18,19 +18,21 @@ import (
 func TestSessionGrantsFromASkewedCloudClock(t *testing.T) {
 	const origin = "https://household.example"
 
-	public, private, err := ed25519.GenerateKey(rand.Reader)
+	private, err := mldsa.GenerateKey(mldsa.MLDSA65())
 	if err != nil {
 		t.Fatal(err)
 	}
 
+	public := private.PublicKey()
+
 	provider := federation.Provider{ID: "cloud", Managed: &federation.ManagedConfig{Issuer: "https://cloud.example", Audience: "hh_skew"}}
-	keys := map[string]ed25519.PublicKey{"cloud-1": public}
+	keys := map[string]*mldsa.PublicKey{"cloud-1": public}
 	core := time.Date(2026, 10, 6, 12, 0, 0, 0, time.UTC)
 
 	grant := func(t *testing.T, signed time.Time) string {
 		t.Helper()
 
-		signer, err := jose.NewSigner(jose.SigningKey{Algorithm: jose.EdDSA, Key: private}, (&jose.SignerOptions{}).WithType(federation.ManagedGrantType).WithHeader("kid", "cloud-1"))
+		signer, err := jose.NewSigner(jose.SigningKey{Algorithm: jose.MLDSA65, Key: private}, (&jose.SignerOptions{}).WithType(federation.ManagedGrantType).WithHeader("kid", "cloud-1"))
 		if err != nil {
 			t.Fatal(err)
 		}

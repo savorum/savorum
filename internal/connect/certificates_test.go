@@ -99,7 +99,7 @@ func TestCertificateAndKeyReadiness(t *testing.T) {
 	}
 
 	a := Agent{KeyFile: keyPath, CertificateFile: certPath, trustRoots: roots}
-	if _, _, err = a.certificateConfig(host); err == nil || !strings.Contains(err.Error(), "owner-only") {
+	if _, _, err = a.certificateConfig(t.Context(), host); err == nil || !strings.Contains(err.Error(), "owner-only") {
 		t.Fatalf("world-readable key accepted: %v", err)
 	}
 
@@ -107,18 +107,18 @@ func TestCertificateAndKeyReadiness(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, _, err = a.certificateConfig(host); err != nil {
+	if _, _, err = a.certificateConfig(t.Context(), host); err != nil {
 		t.Fatal(err)
 	}
 
 	a.trustRoots = nil
-	if _, _, err = a.certificateConfig(host); err == nil {
+	if _, _, err = a.certificateConfig(t.Context(), host); err == nil {
 		t.Fatal("untrusted certificate chain accepted")
 	}
 
 	a.trustRoots = roots
 
-	if _, _, err = a.certificateConfig("other.connect.test"); err == nil {
+	if _, _, err = a.certificateConfig(t.Context(), "other.connect.test"); err == nil {
 		t.Fatal("mismatched certificate accepted")
 	}
 }
@@ -150,7 +150,7 @@ func TestACMECacheAndLocalCAFailure(t *testing.T) {
 	client := &acme.Client{DirectoryURL: localCA.URL, RetryBackoff: func(int, *http.Request, *http.Response) time.Duration { return 0 }}
 	a := Agent{StateDirectory: state, acmeClient: client}
 
-	config, challenge, err := a.certificateConfig(host)
+	config, challenge, err := a.certificateConfig(t.Context(), host)
 	if err != nil || challenge == nil {
 		t.Fatalf("ACME setup: %v", err)
 	}
@@ -173,13 +173,13 @@ func TestACMECacheAndLocalCAFailure(t *testing.T) {
 
 	missing := Agent{StateDirectory: missingState, acmeClient: &acme.Client{DirectoryURL: localCA.URL, RetryBackoff: func(int, *http.Request, *http.Response) time.Duration { return 0 }}}
 
-	failed, _, err := missing.certificateConfig(host)
+	failed, _, err := missing.certificateConfig(t.Context(), host)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err = failed.GetCertificate(hello); err == nil {
-		t.Fatal("local CA failure did not block initial issuance")
+	if _, err = failed.GetCertificate(hello); err == nil || !strings.Contains(err.Error(), "register ACME account") {
+		t.Fatalf("local CA failure did not report ACME error: %v", err)
 	}
 
 	soon, _ := disposableCertificateAt(t, host, time.Now().Add(-90*24*time.Hour), time.Now().Add(time.Hour))
@@ -209,7 +209,7 @@ func TestACMECacheAndLocalCAFailure(t *testing.T) {
 
 	renewAgent := Agent{StateDirectory: renewState, acmeClient: &acme.Client{DirectoryURL: renewCA.URL, RetryBackoff: func(int, *http.Request, *http.Response) time.Duration { return 0 }}}
 
-	renewConfig, _, err := renewAgent.certificateConfig(host)
+	renewConfig, _, err := renewAgent.certificateConfig(t.Context(), host)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,8 +1,7 @@
 package app_test
 
 import (
-	"crypto/ed25519"
-	"crypto/rand"
+	"crypto/mldsa"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -40,12 +39,14 @@ func TestManagedWebAndNativeSignInUseOrdinaryLocalSessions(t *testing.T) {
 
 	t.Cleanup(func() { _ = db.Close() })
 
-	public, key, err := ed25519.GenerateKey(rand.Reader)
+	key, err := mldsa.GenerateKey(mldsa.MLDSA65())
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	signer, err := jose.NewSigner(jose.SigningKey{Algorithm: jose.EdDSA, Key: key}, (&jose.SignerOptions{}).WithType(federation.ManagedGrantType).WithHeader("kid", "key"))
+	public := key.PublicKey()
+
+	signer, err := jose.NewSigner(jose.SigningKey{Algorithm: jose.MLDSA65, Key: key}, (&jose.SignerOptions{}).WithType(federation.ManagedGrantType).WithHeader("kid", "key"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,7 +125,7 @@ func TestManagedWebAndNativeSignInUseOrdinaryLocalSessions(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	keys, err := json.Marshal(jose.JSONWebKeySet{Keys: []jose.JSONWebKey{{Key: public, KeyID: "key", Algorithm: "EdDSA", Use: "sig"}}})
+	keys, err := json.Marshal(jose.JSONWebKeySet{Keys: []jose.JSONWebKey{{Key: public, KeyID: "key", Algorithm: "ML-DSA-65", Use: "sig"}}})
 	if err != nil {
 		t.Fatal(err)
 	}

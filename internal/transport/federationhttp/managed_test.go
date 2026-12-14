@@ -1,8 +1,7 @@
 package federationhttp
 
 import (
-	"crypto/ed25519"
-	"crypto/rand"
+	"crypto/mldsa"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -17,15 +16,19 @@ import (
 )
 
 func TestManagedGrantTrustBoundariesAndRotation(t *testing.T) {
-	public, key, err := ed25519.GenerateKey(rand.Reader)
+	key, err := mldsa.GenerateKey(mldsa.MLDSA65())
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	overlapPublic, other, err := ed25519.GenerateKey(rand.Reader)
+	public := key.PublicKey()
+
+	other, err := mldsa.GenerateKey(mldsa.MLDSA65())
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	overlapPublic := other.PublicKey()
 
 	exchangeEndpoint := "https://cloud.example/redeem"
 	p := federation.Provider{ID: "cloud", Kind: "managed", DisplayName: "Hosting", Managed: &federation.ManagedConfig{Issuer: "https://cloud.example", Audience: "tenant", AuthorizeURL: "https://cloud.example/authorize", TokenURL: exchangeEndpoint, KeysFile: "keys.json"}}
@@ -77,7 +80,7 @@ func TestManagedGrantTrustBoundariesAndRotation(t *testing.T) {
 				signingKey = other
 			}
 
-			signer, err := jose.NewSigner(jose.SigningKey{Algorithm: jose.EdDSA, Key: signingKey}, (&jose.SignerOptions{}).WithType(jose.ContentType(kind)).WithHeader("kid", kid))
+			signer, err := jose.NewSigner(jose.SigningKey{Algorithm: jose.MLDSA65, Key: signingKey}, (&jose.SignerOptions{}).WithType(jose.ContentType(kind)).WithHeader("kid", kid))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -87,7 +90,7 @@ func TestManagedGrantTrustBoundariesAndRotation(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			keys := map[string]ed25519.PublicKey{"current": public, "overlap": overlapPublic}
+			keys := map[string]*mldsa.PublicKey{"current": public, "overlap": overlapPublic}
 
 			_, err = federation.VerifyManagedGrant(raw, p, keys, "https://tenant.example", now)
 			if name == "valid" || name == "overlap-key" || name == "replay" || name == "skew-issued" || name == "skew-expired" {
@@ -102,7 +105,7 @@ func TestManagedGrantTrustBoundariesAndRotation(t *testing.T) {
 				return
 			}
 
-			h := &Handler{store: &fakeStore{}, options: Options{PublicURL: "https://tenant.example"}, managedKeys: map[string]map[string]ed25519.PublicKey{"cloud": keys}}
+			h := &Handler{store: &fakeStore{}, options: Options{PublicURL: "https://tenant.example"}, managedKeys: map[string]map[string]*mldsa.PublicKey{"cloud": keys}}
 			if _, err = h.redeemManagedGrant(t.Context(), p, raw, verifier); err != nil {
 				t.Fatal(err)
 			}
@@ -126,7 +129,7 @@ func TestManagedGrantTrustBoundariesAndRotation(t *testing.T) {
 
 	path := filepath.Join(t.TempDir(), "keys.json")
 
-	data, err := json.Marshal(jose.JSONWebKeySet{Keys: []jose.JSONWebKey{{Key: public, KeyID: "current", Algorithm: "EdDSA", Use: "sig"}}})
+	data, err := json.Marshal(jose.JSONWebKeySet{Keys: []jose.JSONWebKey{{Key: public, KeyID: "current", Algorithm: "ML-DSA-65", Use: "sig"}}})
 	if err != nil {
 		t.Fatal(err)
 	}

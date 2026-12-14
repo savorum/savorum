@@ -1,7 +1,7 @@
 package federation
 
 import (
-	"crypto/ed25519"
+	"crypto/mldsa"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -75,9 +75,9 @@ func (p Provider) validateManaged() error {
 	return nil
 }
 
-// LoadManagedKeys reads a JSON Web Key Set of Ed25519 public keys, each with a
+// LoadManagedKeys reads a JSON Web Key Set of ML-DSA-65 public keys, each with a
 // unique key ID.
-func LoadManagedKeys(path string) (map[string]ed25519.PublicKey, error) {
+func LoadManagedKeys(path string) (map[string]*mldsa.PublicKey, error) {
 	//nolint:gosec // The keys file is owner-supplied deployment configuration.
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -93,13 +93,13 @@ func LoadManagedKeys(path string) (map[string]ed25519.PublicKey, error) {
 		return nil, fmt.Errorf("decode managed provider keys: %w", err)
 	}
 
-	keys := map[string]ed25519.PublicKey{}
+	keys := map[string]*mldsa.PublicKey{}
 
 	for _, key := range set.Keys {
-		public, ok := key.Key.(ed25519.PublicKey)
-		if !ok || !key.IsPublic() || key.KeyID == "" || keys[key.KeyID] != nil ||
-			(key.Algorithm != "" && key.Algorithm != string(jose.EdDSA)) || (key.Use != "" && key.Use != "sig") {
-			return nil, errors.New("managed provider keys must be Ed25519 public signing keys with unique key IDs")
+		public, ok := key.Key.(*mldsa.PublicKey)
+		if !ok || public.Parameters() != mldsa.MLDSA65() || !key.IsPublic() || key.KeyID == "" || keys[key.KeyID] != nil ||
+			key.Algorithm != string(jose.MLDSA65) || (key.Use != "" && key.Use != "sig") {
+			return nil, errors.New("managed provider keys must be ML-DSA-65 public signing keys with unique key IDs")
 		}
 
 		keys[key.KeyID] = public
@@ -114,14 +114,14 @@ func LoadManagedKeys(path string) (map[string]ed25519.PublicKey, error) {
 
 // VerifyManagedGrant checks a grant's signature and claims for provider p at
 // the instance's public origin. It does not record the grant as used.
-func VerifyManagedGrant(raw string, p Provider, keys map[string]ed25519.PublicKey, origin string, now time.Time) (ManagedGrant, error) {
+func VerifyManagedGrant(raw string, p Provider, keys map[string]*mldsa.PublicKey, origin string, now time.Time) (ManagedGrant, error) {
 	var grant ManagedGrant
 
 	if len(raw) > ManagedMaxGrant {
 		return grant, identity.ErrCredentials
 	}
 
-	token, err := jwt.ParseSigned(raw, []jose.SignatureAlgorithm{jose.EdDSA})
+	token, err := jwt.ParseSigned(raw, []jose.SignatureAlgorithm{jose.MLDSA65})
 	if err != nil || len(token.Headers) != 1 {
 		return grant, identity.ErrCredentials
 	}

@@ -14,6 +14,9 @@ Notable changes to Savorum Core. Each release publishes
 
 ### Changed
 
+- Require ML-DSA-65 signatures for managed sign-in and backup collection.
+- Require TLS 1.3 for Connect and request P-384 certificates during automatic issuance.
+- Offer ML-DSA before classical algorithms for new passkey registrations.
 - Require Go 1.27.5 or later, Node 26.15.0 and pnpm 12.29.0 for source builds.
 
 ### Fixed

@@ -181,7 +181,7 @@ func (h *Handler) beginPasskeyRegistration(w http.ResponseWriter, r *http.Reques
 		exclusions = append(exclusions, c.Descriptor())
 	}
 
-	options, data, err := wa.BeginRegistration(u, webauthn.WithExclusions(exclusions))
+	options, data, err := wa.BeginRegistration(u, webauthn.WithExclusions(exclusions), webauthn.WithCredentialParameters(webauthn.CredentialParametersPQCRecommendedL3()))
 	if err != nil {
 		operationError(w, err)
 		return
