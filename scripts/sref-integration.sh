@@ -55,8 +55,11 @@ mkdir -p bin
 rm -f bin/srefadapter
 go build -o bin/srefadapter ./cmd/srefadapter
 savorum_adapter="$repository_root/bin/srefadapter"
+python_reader="python3 $scratch/sref-reader/tools/adapter.py"
 python_writer="python3 $scratch/sref-writer/tools/adapter.py --reader $scratch/sref-reader"
 python3 "$scratch/sref/conformance/runner.py" --adversarial --adapter "$savorum_adapter"
+python3 "$scratch/sref/conformance/law_diff.py" \
+    --adapter "$python_reader" --adapter "$savorum_adapter"
 
 # Recipe documents, packages, and bundles each pass from Go to Python and from
 # Python to Go.

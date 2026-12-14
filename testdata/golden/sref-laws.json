@@ -1,0 +1,1250 @@
+{
+  "rationals": [
+    {
+      "input": "0",
+      "valid": true
+    },
+    {
+      "input": "1",
+      "valid": true
+    },
+    {
+      "input": "3/2",
+      "valid": true
+    },
+    {
+      "input": "1/1000",
+      "valid": true
+    },
+    {
+      "input": "-40",
+      "valid": true
+    },
+    {
+      "input": "-1/2",
+      "valid": true
+    },
+    {
+      "input": "18446744073709551615",
+      "valid": true
+    },
+    {
+      "input": "-0",
+      "valid": false
+    },
+    {
+      "input": "2/4",
+      "valid": false
+    },
+    {
+      "input": "3/1",
+      "valid": false
+    },
+    {
+      "input": "01",
+      "valid": false
+    },
+    {
+      "input": "+1",
+      "valid": false
+    },
+    {
+      "input": "18446744073709551616",
+      "valid": false
+    }
+  ],
+  "conversions": [
+    {
+      "amount": "1",
+      "from": "volume.cup.us.culinary",
+      "to": "volume.cup.us.culinary",
+      "expected": "1"
+    },
+    {
+      "amount": "1",
+      "from": "volume.tablespoon.us.culinary",
+      "to": "volume.tablespoon.us.culinary",
+      "expected": "1"
+    },
+    {
+      "amount": "1",
+      "from": "volume.teaspoon.us.culinary",
+      "to": "volume.teaspoon.us.culinary",
+      "expected": "1"
+    },
+    {
+      "amount": "1",
+      "from": "mass.gram",
+      "to": "mass.gram",
+      "expected": "1"
+    },
+    {
+      "amount": "1",
+      "from": "temperature.celsius",
+      "to": "temperature.celsius",
+      "expected": "1"
+    },
+    {
+      "amount": "9",
+      "from": "volume.teaspoon.us.culinary",
+      "to": "volume.tablespoon.us.culinary",
+      "expected": "3",
+      "approximate": true
+    },
+    {
+      "amount": "-40",
+      "from": "temperature.celsius",
+      "to": "temperature.fahrenheit",
+      "expected": "-40"
+    },
+    {
+      "amount": "-1",
+      "from": "mass.gram",
+      "to": "mass.kilogram",
+      "error": "negative-amount"
+    },
+    {
+      "amount": "-1/2",
+      "from": "volume.milliliter",
+      "to": "volume.liter",
+      "error": "negative-amount"
+    },
+    {
+      "amount": "1",
+      "from": "mass.gram",
+      "to": "volume.milliliter",
+      "error": "incompatible-dimension"
+    },
+    {
+      "amount": "2",
+      "from": "container.bag",
+      "to": "mass.gram",
+      "error": "nonphysical-unit"
+    },
+    {
+      "amount": "1",
+      "from": "mass.unknown",
+      "to": "mass.gram",
+      "error": "unknown-unit"
+    },
+    {
+      "amount": "9",
+      "from": "length.inch.international",
+      "to": "length.millimeter",
+      "expected": "1143/5"
+    },
+    {
+      "amount": "3/2",
+      "from": "length.inch.international",
+      "to": "length.centimeter",
+      "expected": "381/100"
+    },
+    {
+      "amount": "9",
+      "from": "length.inch.international",
+      "to": "length.inch.international",
+      "expected": "9"
+    },
+    {
+      "amount": "125/16",
+      "from": "length.inch.international",
+      "to": "length.millimeter",
+      "expected": "3175/16"
+    },
+    {
+      "amount": "1/3",
+      "from": "length.inch.international",
+      "to": "length.millimeter",
+      "expected": "127/15"
+    },
+    {
+      "amount": "1/2",
+      "from": "length.inch.international",
+      "to": "length.millimeter",
+      "expected": "127/10"
+    },
+    {
+      "amount": "125/16",
+      "from": "length.millimeter",
+      "to": "length.millimeter",
+      "expected": "125/16"
+    },
+    {
+      "amount": "1",
+      "from": "length.millimeter",
+      "to": "length.millimeter",
+      "expected": "1"
+    },
+    {
+      "amount": "1/3",
+      "from": "length.centimeter",
+      "to": "length.millimeter",
+      "expected": "10/3"
+    },
+    {
+      "amount": "1",
+      "from": "length.inch.international",
+      "to": "length.millimeter",
+      "expected": "127/5"
+    },
+    {
+      "amount": "1/8",
+      "from": "length.inch.international",
+      "to": "length.centimeter",
+      "expected": "127/400"
+    },
+    {
+      "amount": "1",
+      "from": "length.inch.international",
+      "to": "length.inch.international",
+      "expected": "1"
+    },
+    {
+      "amount": "1/3",
+      "from": "length.centimeter",
+      "to": "length.centimeter",
+      "expected": "1/3"
+    },
+    {
+      "amount": "1/3",
+      "from": "length.centimeter",
+      "to": "length.centimeter",
+      "expected": "1/3"
+    },
+    {
+      "amount": "3/2",
+      "from": "length.inch.international",
+      "to": "length.inch.international",
+      "expected": "3/2"
+    },
+    {
+      "amount": "0",
+      "from": "length.centimeter",
+      "to": "length.centimeter",
+      "expected": "0"
+    },
+    {
+      "amount": "125/16",
+      "from": "length.centimeter",
+      "to": "length.millimeter",
+      "expected": "625/8"
+    },
+    {
+      "amount": "3/2",
+      "from": "length.millimeter",
+      "to": "length.millimeter",
+      "expected": "3/2"
+    },
+    {
+      "amount": "125/16",
+      "from": "length.millimeter",
+      "to": "length.millimeter",
+      "expected": "125/16"
+    },
+    {
+      "amount": "1/3",
+      "from": "length.millimeter",
+      "to": "length.centimeter",
+      "expected": "1/30"
+    },
+    {
+      "amount": "3/2",
+      "from": "mass.gram",
+      "to": "mass.ounce.avoirdupois",
+      "expected": "2400000/45359237"
+    },
+    {
+      "amount": "0",
+      "from": "mass.pound.avoirdupois",
+      "to": "mass.gram",
+      "expected": "0"
+    },
+    {
+      "amount": "1/8",
+      "from": "mass.decagram",
+      "to": "mass.hectogram",
+      "expected": "1/80"
+    },
+    {
+      "amount": "0",
+      "from": "mass.ounce.avoirdupois",
+      "to": "mass.pound.avoirdupois",
+      "expected": "0"
+    },
+    {
+      "amount": "1/3",
+      "from": "mass.ounce.avoirdupois",
+      "to": "mass.gram",
+      "expected": "45359237/4800000"
+    },
+    {
+      "amount": "125/16",
+      "from": "mass.kilogram",
+      "to": "mass.pound.avoirdupois",
+      "expected": "781250000/45359237"
+    },
+    {
+      "amount": "1/3",
+      "from": "mass.ounce.avoirdupois",
+      "to": "mass.kilogram",
+      "expected": "45359237/4800000000"
+    },
+    {
+      "amount": "1/3",
+      "from": "mass.kilogram",
+      "to": "mass.gram",
+      "expected": "1000/3"
+    },
+    {
+      "amount": "3/2",
+      "from": "mass.pound.avoirdupois",
+      "to": "mass.hectogram",
+      "expected": "136077711/20000000"
+    },
+    {
+      "amount": "0",
+      "from": "mass.ounce.avoirdupois",
+      "to": "mass.gram",
+      "expected": "0"
+    },
+    {
+      "amount": "125/16",
+      "from": "mass.gram",
+      "to": "mass.kilogram",
+      "expected": "1/128"
+    },
+    {
+      "amount": "9",
+      "from": "mass.kilogram",
+      "to": "mass.kilogram",
+      "expected": "9"
+    },
+    {
+      "amount": "0",
+      "from": "mass.gram",
+      "to": "mass.kilogram",
+      "expected": "0"
+    },
+    {
+      "amount": "9",
+      "from": "mass.decagram",
+      "to": "mass.pound.avoirdupois",
+      "expected": "9000000/45359237"
+    },
+    {
+      "amount": "9",
+      "from": "mass.decagram",
+      "to": "mass.kilogram",
+      "expected": "9/100"
+    },
+    {
+      "amount": "1/8",
+      "from": "mass.pound.avoirdupois",
+      "to": "mass.ounce.avoirdupois",
+      "expected": "2"
+    },
+    {
+      "amount": "9",
+      "from": "mass.ounce.avoirdupois",
+      "to": "mass.kilogram",
+      "expected": "408233133/1600000000"
+    },
+    {
+      "amount": "125/16",
+      "from": "mass.pound.avoirdupois",
+      "to": "mass.hectogram",
+      "expected": "45359237/1280000"
+    },
+    {
+      "amount": "1/2",
+      "from": "mass.gram",
+      "to": "mass.gram",
+      "expected": "1/2"
+    },
+    {
+      "amount": "1/8",
+      "from": "mass.kilogram",
+      "to": "mass.hectogram",
+      "expected": "5/4"
+    },
+    {
+      "amount": "0",
+      "from": "temperature.fahrenheit",
+      "to": "temperature.fahrenheit",
+      "expected": "0"
+    },
+    {
+      "amount": "1",
+      "from": "temperature.celsius",
+      "to": "temperature.fahrenheit",
+      "expected": "169/5"
+    },
+    {
+      "amount": "1/3",
+      "from": "temperature.fahrenheit",
+      "to": "temperature.fahrenheit",
+      "expected": "1/3"
+    },
+    {
+      "amount": "-1/2",
+      "from": "temperature.celsius",
+      "to": "temperature.fahrenheit",
+      "expected": "311/10"
+    },
+    {
+      "amount": "1",
+      "from": "temperature.celsius",
+      "to": "temperature.celsius",
+      "expected": "1"
+    },
+    {
+      "amount": "3/2",
+      "from": "temperature.fahrenheit",
+      "to": "temperature.fahrenheit",
+      "expected": "3/2"
+    },
+    {
+      "amount": "-1",
+      "from": "temperature.celsius",
+      "to": "temperature.celsius",
+      "expected": "-1"
+    },
+    {
+      "amount": "9",
+      "from": "temperature.celsius",
+      "to": "temperature.fahrenheit",
+      "expected": "241/5"
+    },
+    {
+      "amount": "1",
+      "from": "temperature.celsius",
+      "to": "temperature.fahrenheit",
+      "expected": "169/5"
+    },
+    {
+      "amount": "-1/3",
+      "from": "temperature.celsius",
+      "to": "temperature.celsius",
+      "expected": "-1/3"
+    },
+    {
+      "amount": "1/3",
+      "from": "temperature.celsius",
+      "to": "temperature.celsius",
+      "expected": "1/3"
+    },
+    {
+      "amount": "3/2",
+      "from": "temperature.fahrenheit",
+      "to": "temperature.fahrenheit",
+      "expected": "3/2"
+    },
+    {
+      "amount": "-1",
+      "from": "temperature.celsius",
+      "to": "temperature.celsius",
+      "expected": "-1"
+    },
+    {
+      "amount": "125/16",
+      "from": "temperature.celsius",
+      "to": "temperature.celsius",
+      "expected": "125/16"
+    },
+    {
+      "amount": "125/16",
+      "from": "temperature.celsius",
+      "to": "temperature.celsius",
+      "expected": "125/16"
+    },
+    {
+      "amount": "-1/8",
+      "from": "temperature.celsius",
+      "to": "temperature.celsius",
+      "expected": "-1/8"
+    },
+    {
+      "amount": "125/16",
+      "from": "temperature.fahrenheit",
+      "to": "temperature.fahrenheit",
+      "expected": "125/16"
+    },
+    {
+      "amount": "1/8",
+      "from": "temperature.fahrenheit",
+      "to": "temperature.celsius",
+      "expected": "-425/24"
+    },
+    {
+      "amount": "-3/2",
+      "from": "temperature.celsius",
+      "to": "temperature.celsius",
+      "expected": "-3/2"
+    },
+    {
+      "amount": "1/2",
+      "from": "temperature.fahrenheit",
+      "to": "temperature.fahrenheit",
+      "expected": "1/2"
+    },
+    {
+      "amount": "3/2",
+      "from": "volume.quart.imperial",
+      "to": "volume.teaspoon.us.customary",
+      "expected": "54553080000/157725491"
+    },
+    {
+      "amount": "3/2",
+      "from": "volume.tablespoon.au",
+      "to": "volume.cup.au",
+      "expected": "3/25"
+    },
+    {
+      "amount": "0",
+      "from": "volume.gallon.us.liquid",
+      "to": "volume.cup.jp",
+      "expected": "0"
+    },
+    {
+      "amount": "0",
+      "from": "volume.tablespoon.us.culinary",
+      "to": "volume.fluidounce.imperial",
+      "expected": "0",
+      "approximate": true
+    },
+    {
+      "amount": "125/16",
+      "from": "volume.tablespoon.us.culinary",
+      "to": "volume.tablespoon.metric.culinary",
+      "expected": "125/16",
+      "approximate": true
+    },
+    {
+      "amount": "0",
+      "from": "volume.fluidounce.us",
+      "to": "volume.tablespoon.us.culinary",
+      "expected": "0",
+      "approximate": true
+    },
+    {
+      "amount": "125/16",
+      "from": "volume.pint.us.liquid",
+      "to": "volume.cup.jp",
+      "expected": "473176473/25600000"
+    },
+    {
+      "amount": "3/2",
+      "from": "volume.cup.us.legal",
+      "to": "volume.tablespoon.us.culinary",
+      "expected": "24",
+      "approximate": true
+    },
+    {
+      "amount": "1/2",
+      "from": "volume.centiliter",
+      "to": "volume.pint.us.liquid",
+      "expected": "5000000/473176473"
+    },
+    {
+      "amount": "1",
+      "from": "volume.pint.imperial",
+      "to": "volume.tablespoon.us.customary",
+      "expected": "18184360000/473176473"
+    },
+    {
+      "amount": "9",
+      "from": "volume.cup.us.legal",
+      "to": "volume.teaspoon.au",
+      "expected": "432"
+    },
+    {
+      "amount": "9",
+      "from": "volume.cup.us.legal",
+      "to": "volume.tablespoon.us.culinary",
+      "expected": "144",
+      "approximate": true
+    },
+    {
+      "amount": "0",
+      "from": "volume.pint.imperial",
+      "to": "volume.go.jp",
+      "expected": "0"
+    },
+    {
+      "amount": "3/2",
+      "from": "volume.go.jp",
+      "to": "volume.go.jp",
+      "expected": "3/2"
+    },
+    {
+      "amount": "1/3",
+      "from": "volume.tablespoon.us.culinary",
+      "to": "volume.cup.metric.culinary",
+      "expected": "1/50",
+      "approximate": true
+    },
+    {
+      "amount": "0",
+      "from": "volume.quart.us.liquid",
+      "to": "volume.cup.us.culinary",
+      "expected": "0",
+      "approximate": true
+    },
+    {
+      "amount": "0",
+      "from": "volume.pint.imperial",
+      "to": "volume.tablespoon.us.culinary",
+      "expected": "0",
+      "approximate": true
+    },
+    {
+      "amount": "1/2",
+      "from": "volume.cup.jp",
+      "to": "volume.teaspoon.us.legal",
+      "expected": "20"
+    },
+    {
+      "amount": "125/16",
+      "from": "volume.teaspoon.us.culinary",
+      "to": "volume.tablespoon.us.culinary",
+      "expected": "125/48",
+      "approximate": true
+    },
+    {
+      "amount": "125/16",
+      "from": "volume.cup.us.customary",
+      "to": "volume.go.jp",
+      "expected": "89971126509/8780800000"
+    }
+  ],
+  "triples": [
+    {
+      "amount": "1/8",
+      "a": "length.millimeter",
+      "b": "length.millimeter",
+      "c": "length.millimeter"
+    },
+    {
+      "amount": "1/2",
+      "a": "length.centimeter",
+      "b": "length.centimeter",
+      "c": "length.millimeter"
+    },
+    {
+      "amount": "125/16",
+      "a": "length.centimeter",
+      "b": "length.millimeter",
+      "c": "length.centimeter"
+    },
+    {
+      "amount": "1/2",
+      "a": "length.centimeter",
+      "b": "length.inch.international",
+      "c": "length.millimeter"
+    },
+    {
+      "amount": "0",
+      "a": "length.inch.international",
+      "b": "length.millimeter",
+      "c": "length.millimeter"
+    },
+    {
+      "amount": "1/3",
+      "a": "length.inch.international",
+      "b": "length.inch.international",
+      "c": "length.millimeter"
+    },
+    {
+      "amount": "1/3",
+      "a": "length.millimeter",
+      "b": "length.millimeter",
+      "c": "length.centimeter"
+    },
+    {
+      "amount": "1/2",
+      "a": "length.millimeter",
+      "b": "length.centimeter",
+      "c": "length.centimeter"
+    },
+    {
+      "amount": "1",
+      "a": "length.centimeter",
+      "b": "length.inch.international",
+      "c": "length.inch.international"
+    },
+    {
+      "amount": "9",
+      "a": "length.millimeter",
+      "b": "length.inch.international",
+      "c": "length.centimeter"
+    },
+    {
+      "amount": "125/16",
+      "a": "length.centimeter",
+      "b": "length.centimeter",
+      "c": "length.centimeter"
+    },
+    {
+      "amount": "1",
+      "a": "length.inch.international",
+      "b": "length.inch.international",
+      "c": "length.centimeter"
+    },
+    {
+      "amount": "125/16",
+      "a": "mass.pound.avoirdupois",
+      "b": "mass.gram",
+      "c": "mass.ounce.avoirdupois"
+    },
+    {
+      "amount": "1/8",
+      "a": "mass.pound.avoirdupois",
+      "b": "mass.gram",
+      "c": "mass.hectogram"
+    },
+    {
+      "amount": "125/16",
+      "a": "mass.decagram",
+      "b": "mass.ounce.avoirdupois",
+      "c": "mass.ounce.avoirdupois"
+    },
+    {
+      "amount": "1/3",
+      "a": "mass.kilogram",
+      "b": "mass.pound.avoirdupois",
+      "c": "mass.gram"
+    },
+    {
+      "amount": "0",
+      "a": "mass.decagram",
+      "b": "mass.pound.avoirdupois",
+      "c": "mass.pound.avoirdupois"
+    },
+    {
+      "amount": "1/3",
+      "a": "mass.hectogram",
+      "b": "mass.ounce.avoirdupois",
+      "c": "mass.hectogram"
+    },
+    {
+      "amount": "1/8",
+      "a": "mass.pound.avoirdupois",
+      "b": "mass.ounce.avoirdupois",
+      "c": "mass.ounce.avoirdupois"
+    },
+    {
+      "amount": "1/8",
+      "a": "mass.ounce.avoirdupois",
+      "b": "mass.hectogram",
+      "c": "mass.kilogram"
+    },
+    {
+      "amount": "1/2",
+      "a": "mass.ounce.avoirdupois",
+      "b": "mass.decagram",
+      "c": "mass.gram"
+    },
+    {
+      "amount": "1",
+      "a": "mass.gram",
+      "b": "mass.hectogram",
+      "c": "mass.gram"
+    },
+    {
+      "amount": "125/16",
+      "a": "mass.hectogram",
+      "b": "mass.decagram",
+      "c": "mass.gram"
+    },
+    {
+      "amount": "125/16",
+      "a": "mass.kilogram",
+      "b": "mass.gram",
+      "c": "mass.hectogram"
+    },
+    {
+      "amount": "1/8",
+      "a": "temperature.fahrenheit",
+      "b": "temperature.fahrenheit",
+      "c": "temperature.fahrenheit"
+    },
+    {
+      "amount": "1/3",
+      "a": "temperature.celsius",
+      "b": "temperature.celsius",
+      "c": "temperature.celsius"
+    },
+    {
+      "amount": "1/8",
+      "a": "temperature.fahrenheit",
+      "b": "temperature.celsius",
+      "c": "temperature.fahrenheit"
+    },
+    {
+      "amount": "0",
+      "a": "temperature.celsius",
+      "b": "temperature.celsius",
+      "c": "temperature.fahrenheit"
+    },
+    {
+      "amount": "1/3",
+      "a": "temperature.fahrenheit",
+      "b": "temperature.fahrenheit",
+      "c": "temperature.celsius"
+    },
+    {
+      "amount": "1/2",
+      "a": "temperature.celsius",
+      "b": "temperature.celsius",
+      "c": "temperature.celsius"
+    },
+    {
+      "amount": "125/16",
+      "a": "temperature.celsius",
+      "b": "temperature.fahrenheit",
+      "c": "temperature.celsius"
+    },
+    {
+      "amount": "3/2",
+      "a": "temperature.celsius",
+      "b": "temperature.celsius",
+      "c": "temperature.fahrenheit"
+    },
+    {
+      "amount": "0",
+      "a": "temperature.celsius",
+      "b": "temperature.fahrenheit",
+      "c": "temperature.fahrenheit"
+    },
+    {
+      "amount": "0",
+      "a": "temperature.fahrenheit",
+      "b": "temperature.fahrenheit",
+      "c": "temperature.celsius"
+    },
+    {
+      "amount": "0",
+      "a": "temperature.celsius",
+      "b": "temperature.celsius",
+      "c": "temperature.celsius"
+    },
+    {
+      "amount": "125/16",
+      "a": "temperature.fahrenheit",
+      "b": "temperature.fahrenheit",
+      "c": "temperature.fahrenheit"
+    },
+    {
+      "amount": "1",
+      "a": "volume.teaspoon.au",
+      "b": "volume.fluidounce.us",
+      "c": "volume.teaspoon.metric.culinary"
+    },
+    {
+      "amount": "1/2",
+      "a": "volume.fluidounce.us",
+      "b": "volume.fluidounce.us",
+      "c": "volume.cup.metric.culinary"
+    },
+    {
+      "amount": "0",
+      "a": "volume.tablespoon.us.customary",
+      "b": "volume.teaspoon.au",
+      "c": "volume.cup.us.customary"
+    },
+    {
+      "amount": "1/3",
+      "a": "volume.gallon.us.liquid",
+      "b": "volume.tablespoon.us.customary",
+      "c": "volume.go.jp"
+    },
+    {
+      "amount": "125/16",
+      "a": "volume.quart.imperial",
+      "b": "volume.cup.us.legal",
+      "c": "volume.cup.metric.culinary"
+    },
+    {
+      "amount": "3/2",
+      "a": "volume.milliliter",
+      "b": "volume.cup.metric.culinary",
+      "c": "volume.tablespoon.au"
+    },
+    {
+      "amount": "1",
+      "a": "volume.cup.us.legal",
+      "b": "volume.teaspoon.us.legal",
+      "c": "volume.teaspoon.us.customary"
+    },
+    {
+      "amount": "1/8",
+      "a": "volume.deciliter",
+      "b": "volume.cup.us.customary",
+      "c": "volume.tablespoon.metric.culinary"
+    },
+    {
+      "amount": "1/2",
+      "a": "volume.cup.kr",
+      "b": "volume.pint.imperial",
+      "c": "volume.teaspoon.us.legal"
+    },
+    {
+      "amount": "1/8",
+      "a": "volume.tablespoon.us.customary",
+      "b": "volume.tablespoon.us.culinary",
+      "c": "volume.cup.us.legal"
+    },
+    {
+      "amount": "125/16",
+      "a": "volume.fluidounce.us",
+      "b": "volume.cup.gr",
+      "c": "volume.tablespoon.metric.culinary"
+    },
+    {
+      "amount": "0",
+      "a": "volume.teaspoon.us.customary",
+      "b": "volume.tablespoon.us.culinary",
+      "c": "volume.gallon.us.liquid"
+    }
+  ],
+  "scaling": [
+    {
+      "amount": "436/11",
+      "s": "12",
+      "u": "6",
+      "expected": "31392/11"
+    },
+    {
+      "amount": "258/11",
+      "s": "1",
+      "u": "3/8",
+      "expected": "387/44"
+    },
+    {
+      "amount": "449/4",
+      "s": "11/2",
+      "u": "11/7",
+      "expected": "54329/56"
+    },
+    {
+      "amount": "458",
+      "s": "1",
+      "u": "3/2",
+      "expected": "687"
+    },
+    {
+      "amount": "377/11",
+      "s": "3",
+      "u": "4/7",
+      "expected": "4524/77"
+    },
+    {
+      "amount": "283/3",
+      "s": "4",
+      "u": "2",
+      "expected": "2264/3"
+    },
+    {
+      "amount": "385",
+      "s": "2",
+      "u": "1",
+      "expected": "770"
+    },
+    {
+      "amount": "397/6",
+      "s": "11/5",
+      "u": "2",
+      "expected": "4367/15"
+    },
+    {
+      "amount": "172/15",
+      "s": "2",
+      "u": "2/5",
+      "expected": "688/75"
+    },
+    {
+      "amount": "146/5",
+      "s": "4",
+      "u": "1",
+      "expected": "584/5"
+    },
+    {
+      "amount": "318/11",
+      "s": "7",
+      "u": "2/5",
+      "expected": "4452/55"
+    },
+    {
+      "amount": "34",
+      "s": "7/6",
+      "u": "5/4",
+      "expected": "595/12"
+    },
+    {
+      "amount": "227/3",
+      "s": "11/7",
+      "u": "2",
+      "expected": "4994/21"
+    },
+    {
+      "amount": "445/3",
+      "s": "8/7",
+      "u": "2",
+      "expected": "7120/21"
+    },
+    {
+      "amount": "436/3",
+      "s": "8",
+      "u": "9/7",
+      "expected": "10464/7"
+    },
+    {
+      "amount": "83/6",
+      "s": "4",
+      "u": "4/3",
+      "expected": "664/9"
+    },
+    {
+      "amount": "40",
+      "s": "12/7",
+      "u": "2",
+      "expected": "960/7"
+    },
+    {
+      "amount": "373/9",
+      "s": "1",
+      "u": "1/2",
+      "expected": "373/18"
+    },
+    {
+      "amount": "85/3",
+      "s": "6/5",
+      "u": "4/3",
+      "expected": "136/3"
+    },
+    {
+      "amount": "149/5",
+      "s": "3/2",
+      "u": "2",
+      "expected": "447/5"
+    },
+    {
+      "amount": "51/10",
+      "s": "7/2",
+      "u": "4/3",
+      "expected": "119/5"
+    },
+    {
+      "amount": "116",
+      "s": "1/7",
+      "u": "4/3",
+      "expected": "464/21"
+    },
+    {
+      "amount": "401/9",
+      "s": "1",
+      "u": "9/2",
+      "expected": "401/2"
+    },
+    {
+      "amount": "195/8",
+      "s": "9/4",
+      "u": "9/7",
+      "expected": "15795/224"
+    },
+    {
+      "amount": "281/6",
+      "s": "2/5",
+      "u": "4",
+      "expected": "1124/15"
+    },
+    {
+      "amount": "101/2",
+      "s": "1/3",
+      "u": "4/5",
+      "expected": "202/15"
+    },
+    {
+      "amount": "159/8",
+      "s": "11",
+      "u": "2/3",
+      "expected": "583/4"
+    },
+    {
+      "amount": "7",
+      "s": "4",
+      "u": "2",
+      "expected": "56"
+    },
+    {
+      "amount": "397/4",
+      "s": "3/2",
+      "u": "11/5",
+      "expected": "13101/40"
+    },
+    {
+      "amount": "253/5",
+      "s": "1/5",
+      "u": "2",
+      "expected": "506/25"
+    },
+    {
+      "amount": "27",
+      "s": "7",
+      "u": "9",
+      "expected": "1701"
+    },
+    {
+      "amount": "117/4",
+      "s": "7/8",
+      "u": "5/4",
+      "expected": "4095/128"
+    },
+    {
+      "amount": "244/3",
+      "s": "1/2",
+      "u": "11/7",
+      "expected": "1342/21"
+    },
+    {
+      "amount": "48",
+      "s": "1/5",
+      "u": "2",
+      "expected": "96/5"
+    },
+    {
+      "amount": "148/7",
+      "s": "11/2",
+      "u": "7/4",
+      "expected": "407/2"
+    },
+    {
+      "amount": "347/13",
+      "s": "3",
+      "u": "4",
+      "expected": "4164/13"
+    },
+    {
+      "amount": "105/11",
+      "s": "5/7",
+      "u": "6/7",
+      "expected": "450/77"
+    },
+    {
+      "amount": "101/6",
+      "s": "10/7",
+      "u": "10",
+      "expected": "5050/21"
+    },
+    {
+      "amount": "276/13",
+      "s": "11/7",
+      "u": "1/3",
+      "expected": "1012/91"
+    },
+    {
+      "amount": "165/7",
+      "s": "2",
+      "u": "3",
+      "expected": "990/7"
+    }
+  ],
+  "presentations": [
+    {
+      "amount": "1",
+      "unit": "volume.cup.us.culinary",
+      "system": "original",
+      "mode": "scaled",
+      "expected": {
+        "amount": "1",
+        "unit": "volume.cup.us.culinary",
+        "approximate": false,
+        "parts": null
+      }
+    },
+    {
+      "amount": "9",
+      "unit": "volume.teaspoon.us.culinary",
+      "system": "original",
+      "mode": "scaled",
+      "expected": {
+        "amount": "3",
+        "unit": "volume.tablespoon.us.culinary",
+        "approximate": true,
+        "parts": null
+      }
+    },
+    {
+      "amount": "1/1000",
+      "unit": "mass.gram",
+      "system": "metric",
+      "mode": "scaled",
+      "expected": {
+        "amount": "1/1000",
+        "unit": "mass.gram",
+        "approximate": false,
+        "parts": null
+      }
+    },
+    {
+      "amount": "1/1000",
+      "unit": "mass.gram",
+      "system": "us",
+      "mode": "authored",
+      "expected": {
+        "amount": "1600/45359237",
+        "unit": "mass.ounce.avoirdupois",
+        "approximate": false,
+        "parts": null
+      }
+    },
+    {
+      "amount": "1/1000",
+      "unit": "mass.decagram",
+      "system": "metric",
+      "mode": "authored",
+      "expected": {
+        "amount": "1/100",
+        "unit": "mass.gram",
+        "approximate": false,
+        "parts": null
+      }
+    },
+    {
+      "amount": "1/1000",
+      "unit": "mass.pound.avoirdupois",
+      "system": "us",
+      "mode": "authored",
+      "expected": {
+        "amount": "2/125",
+        "unit": "mass.ounce.avoirdupois",
+        "approximate": false,
+        "parts": null
+      }
+    },
+    {
+      "amount": "1/4",
+      "unit": "length.millimeter",
+      "system": "metric",
+      "mode": "scaled",
+      "expected": {
+        "amount": "1/4",
+        "unit": "length.millimeter",
+        "approximate": false,
+        "parts": null
+      }
+    },
+    {
+      "amount": "0",
+      "unit": "temperature.celsius",
+      "system": "us",
+      "mode": "authored",
+      "expected": {
+        "amount": "30",
+        "unit": "temperature.fahrenheit",
+        "approximate": true,
+        "parts": null
+      }
+    }
+  ]
+}

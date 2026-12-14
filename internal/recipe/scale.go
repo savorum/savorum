@@ -62,6 +62,10 @@ func (q Quantity) Scaled(factor *big.Rat) (Quantity, error) {
 
 // Scaled multiplies an exact value or both range bounds by factor.
 func (a Amount) Scaled(factor *big.Rat) (Amount, error) {
+	if factor == nil || factor.Sign() <= 0 {
+		return a, fmt.Errorf("scale amount: factor must be positive")
+	}
+
 	result := Amount{Approximate: a.Approximate}
 
 	for _, field := range []struct {
@@ -77,7 +81,11 @@ func (a Amount) Scaled(factor *big.Rat) (Amount, error) {
 			return a, err
 		}
 
-		scaled := Rational(new(big.Rat).Mul(value, factor).RatString())
+		scaled, err := ParseRational(new(big.Rat).Mul(value, factor).RatString())
+		if err != nil {
+			return a, err
+		}
+
 		*field.to = &scaled
 	}
 

@@ -316,7 +316,9 @@ jobs:
       # from Python to Go.
       - run: |
           savorum="$PWD/bin/srefadapter"
+          python_reader="python3 .sref-reader/tools/adapter.py"
           python="python3 .sref-writer/tools/adapter.py --reader .sref-reader"
+          .sref-venv/bin/python .sref/conformance/law_diff.py --adapter "$python_reader" --adapter "$savorum"
           .sref-venv/bin/python .sref/conformance/roundtrip_audit.py --adapter "$savorum" --adapter "$python"
           .sref-venv/bin/python .sref/conformance/roundtrip_audit.py --adapter "$python" --adapter "$savorum"
           .sref-venv/bin/python .sref/conformance/roundtrip_audit.py --archives --adapter "$savorum" --adapter "$python"

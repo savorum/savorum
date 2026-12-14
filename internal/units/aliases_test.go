@@ -162,8 +162,12 @@ func TestAliasDescriptorsControlBulkResolution(t *testing.T) {
 	}
 }
 
-func TestNorwegianMacrolanguageReadsBokmalAliases(t *testing.T) {
-	if id, resolution := units.DefaultCatalog().ResolveAlias("dl", "no"); id != "volume.deciliter" || resolution != units.AliasResolved {
-		t.Fatalf("dl in no = %q, %v", id, resolution)
+func TestNorwegianMacrolanguageDoesNotSubstituteBokmal(t *testing.T) {
+	if id, resolution := units.DefaultCatalog().ResolveAlias("dl", "no"); id != "" || resolution != units.AliasUnknown {
+		t.Fatalf("dl in no = %q, %v; want unknown", id, resolution)
+	}
+
+	if id, resolution := units.DefaultCatalog().ResolveAlias("dl", "nb"); id != "volume.deciliter" || resolution != units.AliasResolved {
+		t.Fatalf("dl in nb = %q, %v", id, resolution)
 	}
 }

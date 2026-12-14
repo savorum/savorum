@@ -487,7 +487,7 @@ func (c Catalog) present(value recipe.Rational, unitID string, system Measuremen
 	return Presented{
 		Amount:      shown,
 		Unit:        rung.Unit,
-		Approximate: rounded.Cmp(exact) != 0 || !faithful,
+		Approximate: shown.Cmp(exact) != 0 || !faithful,
 	}, nil
 }
 
@@ -581,11 +581,40 @@ func (c Catalog) presentFriendlyVolume(value recipe.Rational, unitID string, sys
 			Amount:      best.amount,
 			Unit:        best.unit,
 			Parts:       best.parts,
-			Approximate: best.error.Sign() != 0 || !actual.Exact(),
+			Approximate: best.error.Sign() != 0 || !c.volumeCandidateExact(unitID, best),
 		}, true, nil
 	}
 
 	return Presented{Amount: actualTsp, Unit: units[0], Approximate: !actual.Exact()}, true, nil
+}
+
+func (c Catalog) volumeCandidateExact(sourceUnit string, best *volumeCandidate) bool {
+	if !c.conversionExact(sourceUnit, best.unit) {
+		return false
+	}
+
+	for _, part := range best.parts {
+		if !c.conversionExact(sourceUnit, part.Unit) {
+			return false
+		}
+	}
+
+	return true
+}
+
+func (c Catalog) conversionExact(fromID, toID string) bool {
+	if fromID == toID {
+		return true
+	}
+
+	from, fromOK := c.definitions[fromID]
+
+	to, toOK := c.definitions[toID]
+	if !fromOK || !toOK {
+		return true
+	}
+
+	return from.exact && to.exact
 }
 
 func (v volumeCandidate) uses(unit string) bool {
