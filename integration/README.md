@@ -34,7 +34,7 @@ environment. The file pins them by hash. Regenerate it after editing
 
 ```sh
 uv pip compile integration/requirements.in --universal --generate-hashes \
-  --python-version 3.14 -o integration/requirements.txt
+  --python-version 3.15 -o integration/requirements.txt
 ```
 
 ## Checks that need a checkout

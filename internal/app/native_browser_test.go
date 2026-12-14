@@ -157,7 +157,10 @@ func TestBrowserPasskeyHandoff(t *testing.T) {
 			redeem := func() *http.Response {
 				t.Helper()
 
-				data, _ := json.Marshal(map[string]string{"code": code, "code_verifier": verifier, "redirect_uri": redirect})
+				data, e := json.Marshal(map[string]string{"code": code, "code_verifier": verifier, "redirect_uri": redirect})
+				if e != nil {
+					t.Fatal(e)
+				}
 
 				req, e := http.NewRequestWithContext(t.Context(), http.MethodPost, f.server.URL+"/api/v1/auth/native-sessions", strings.NewReader(string(data)))
 				if e != nil {

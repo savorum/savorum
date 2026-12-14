@@ -98,7 +98,7 @@ func TestTheCompilerCacheDoesNotCreateBeneathUnsafeAncestors(t *testing.T) {
 
 func TestTheCompilerCacheAcceptsPrivateDirectoriesBeneathStickyAncestors(t *testing.T) {
 	shared := t.TempDir()
-	if err := os.Chmod(shared, os.ModeSticky|0o777); err != nil {
+	if err := os.Chmod(shared, os.ModeSticky|0o777); err != nil { //nolint:gosec // the fixture needs a shared sticky directory
 		t.Fatal(err)
 	}
 

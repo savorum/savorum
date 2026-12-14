@@ -3,7 +3,6 @@ package v1
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
@@ -62,9 +61,9 @@ func streamAssetUpload(service AssetService) http.HandlerFunc {
 			Size: blob.Size, CreatedAt: blob.CreatedAt,
 		}
 
-		response.Header().Set("Content-Type", "application/json")
-		response.WriteHeader(http.StatusCreated)
-		_ = json.NewEncoder(response).Encode(resource)
+		if err := httpsecurity.WriteJSON(response, http.StatusCreated, resource); err != nil {
+			writeAssetHTTPError(response, http.StatusInternalServerError, "internal-error", "The response could not be encoded.")
+		}
 	}
 }
 

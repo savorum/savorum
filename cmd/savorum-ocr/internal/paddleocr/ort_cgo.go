@@ -49,7 +49,7 @@ static char *ort_meta(OrtSession *s, const char *key) {
 	if (ort_api->GetAllocatorWithDefaultOptions(&alloc) || ort_api->SessionGetModelMetadata(s, &md)) return NULL;
 	if (!ort_api->ModelMetadataLookupCustomMetadataMap(md, alloc, key, &val) && val) {
 		copy = strdup(val);
-		ort_api->AllocatorFree(alloc, val);
+		alloc->Free(alloc, val);
 	}
 	ort_api->ReleaseModelMetadata(md);
 	return copy;
@@ -110,8 +110,8 @@ done:
 	if (info) ort_api->ReleaseTensorTypeAndShapeInfo(info);
 	if (output) ort_api->ReleaseValue(output);
 	if (input) ort_api->ReleaseValue(input);
-	if (iname) ort_api->AllocatorFree(alloc, iname);
-	if (oname) ort_api->AllocatorFree(alloc, oname);
+	if (iname) alloc->Free(alloc, iname);
+	if (oname) alloc->Free(alloc, oname);
 	return e;
 }
 */

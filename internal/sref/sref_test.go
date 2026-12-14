@@ -1201,7 +1201,11 @@ func TestMinimumRecipeRoundTrip(t *testing.T) {
 
 			wire[member] = json.RawMessage(`[]`)
 
-			invalid, _ := json.Marshal(wire)
+			invalid, err := json.Marshal(wire)
+			if err != nil {
+				t.Fatal(err)
+			}
+
 			if _, err := sref.Decode(invalid); err == nil {
 				t.Fatal("accepted empty collection")
 			}

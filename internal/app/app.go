@@ -458,7 +458,9 @@ func registerBootstrap(mux interface {
 			return
 		}
 
-		_ = json.NewEncoder(w).Encode(payload)
+		if err := json.NewEncoder(w).Encode(payload); err != nil {
+			panic(http.ErrAbortHandler)
+		}
 	})
 }
 

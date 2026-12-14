@@ -15,6 +15,7 @@ import (
 	"github.com/savorum/savorum/internal/resource"
 
 	"github.com/savorum/savorum/internal/diskspace"
+	"github.com/savorum/savorum/internal/httpsecurity"
 	"github.com/savorum/savorum/internal/identity"
 	"github.com/savorum/savorum/internal/storagebudget"
 )
@@ -62,8 +63,9 @@ func MemberHandler(callback MemberCallback) http.Handler {
 			return
 		}
 
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(result)
+		if err := httpsecurity.WriteJSON(w, http.StatusOK, result); err != nil {
+			operatorError(w, err)
+		}
 	})
 }
 
