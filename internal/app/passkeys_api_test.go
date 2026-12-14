@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/ecdsa"
 	"crypto/elliptic"
+	"crypto/mldsa"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
@@ -12,13 +13,16 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+
+	"github.com/go-webauthn/webauthn/protocol/webauthncose"
 )
 
-// authenticator is a software WebAuthn authenticator holding one ES256
+// authenticator is a software WebAuthn authenticator holding one
 // credential, with attestation "none" and user verification always performed.
 type authenticator struct {
 	t          *testing.T
 	key        *ecdsa.PrivateKey
+	pq         *mldsa.PrivateKey
 	credential []byte
 	counter    uint32
 }
@@ -73,6 +77,10 @@ func cborMap(pairs ...[]byte) []byte {
 }
 
 func (a *authenticator) publicKey() []byte {
+	if a.pq != nil {
+		return cborMap(cborInt(1), cborInt(int(webauthncose.AKP)), cborInt(3), cborInt(int(webauthncose.AlgMLDSA65)), cborInt(-1), cborBytes(a.pq.PublicKey().Bytes()))
+	}
+
 	x, y := a.key.X.FillBytes(make([]byte, 32)), a.key.Y.FillBytes(make([]byte, 32))
 
 	return cborMap(
@@ -136,7 +144,18 @@ func (a *authenticator) assert(challenge, rpID, origin string, handle []byte) ma
 	client := clientData(a.t, "webauthn.get", challenge, origin)
 	hash := sha256.Sum256(client)
 
-	signature, err := ecdsa.SignASN1(rand.Reader, a.key, sha256Sum(append(append([]byte(nil), data...), hash[:]...)))
+	message := append(append([]byte(nil), data...), hash[:]...)
+
+	var (
+		signature []byte
+		err       error
+	)
+	if a.pq != nil {
+		signature, err = a.pq.Sign(nil, message, nil)
+	} else {
+		signature, err = ecdsa.SignASN1(rand.Reader, a.key, sha256Sum(message))
+	}
+
 	if err != nil {
 		a.t.Fatal(err)
 	}
@@ -158,20 +177,48 @@ func sha256Sum(data []byte) []byte {
 }
 
 func TestAPasskeyIsRegisteredRenamedUsedToSignInAndRemoved(t *testing.T) {
+	t.Run("ES256", func(t *testing.T) { exercisePasskey(t, newAuthenticator(t), webauthncose.AlgES256) })
+	t.Run("ML-DSA-65", func(t *testing.T) {
+		key, err := mldsa.GenerateKey(mldsa.MLDSA65())
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		device := &authenticator{t: t, pq: key, credential: []byte(rand.Text())}
+		exercisePasskey(t, device, webauthncose.AlgMLDSA65)
+	})
+}
+
+func exercisePasskey(t *testing.T, device *authenticator, alg webauthncose.COSEAlgorithmIdentifier) {
+	t.Helper()
 	instance := newAccounts(t)
 	admin := instance.signIn("admin", adminPassword)
-	device := newAuthenticator(t)
 
 	const rpID = "savorum.test"
 
 	creation := decode[struct {
 		PublicKey struct {
-			Challenge string `json:"challenge"`
-			User      struct {
+			Challenge  string `json:"challenge"`
+			Parameters []struct {
+				Algorithm webauthncose.COSEAlgorithmIdentifier `json:"alg"`
+			} `json:"pubKeyCredParams"` //nolint:tagliatelle // WebAuthn field.
+			User struct {
 				ID string `json:"id"`
 			} `json:"user"`
 		} `json:"publicKey"` //nolint:tagliatelle // WebAuthn defines this member name
 	}](t, admin.send(http.MethodPost, "/api/v1/account/passkeys/register/begin", nil))
+
+	offered := false
+
+	for _, parameter := range creation.PublicKey.Parameters {
+		if parameter.Algorithm == alg {
+			offered = true
+		}
+	}
+
+	if !offered {
+		t.Fatalf("authenticator cannot select %d", alg)
+	}
 
 	handle, err := base64.RawURLEncoding.DecodeString(creation.PublicKey.User.ID)
 	if err != nil {

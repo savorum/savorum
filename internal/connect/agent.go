@@ -23,7 +23,6 @@ import (
 	"time"
 
 	"golang.org/x/crypto/acme"
-	"golang.org/x/crypto/acme/autocert"
 )
 
 // CertificateStatus reports TLS readiness and expiry.
@@ -100,7 +99,7 @@ func (a Agent) Run(ctx context.Context) error {
 
 	client := a.Client
 	if client == nil {
-		client = &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }, Transport: &http.Transport{Proxy: nil, MaxIdleConnsPerHost: 8}}
+		client = &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }, Transport: &http.Transport{Proxy: nil, MaxIdleConnsPerHost: 8, TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS13}}}
 	}
 
 	if a.Handler == nil {
@@ -109,18 +108,19 @@ func (a Agent) Run(ctx context.Context) error {
 		}
 	}
 
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
 	challengeHandler := a.ChallengeHandler
 	if a.TLSConfig == nil {
-		a.TLSConfig, challengeHandler, err = a.certificateConfig(remote.Hostname())
+		a.TLSConfig, challengeHandler, err = a.certificateConfig(ctx, remote.Hostname())
 		if err != nil {
 			return err
 		}
 	}
 
-	config := a.clientTLSConfig(remote.Hostname())
-
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
+	reportCertificate := a.certificateReporter()
+	config := a.clientTLSConfig(remote.Hostname(), reportCertificate)
 
 	listener := newAgentListener()
 
@@ -192,6 +192,10 @@ func (a Agent) Run(ctx context.Context) error {
 		})
 	}
 
+	if manager, ok := challengeHandler.(*issuer); ok {
+		manager.startRenewal(ctx, reportCertificate)
+	}
+
 	var result error
 	select {
 	case <-ctx.Done():
@@ -222,16 +226,15 @@ func (a Agent) Run(ctx context.Context) error {
 	return result
 }
 
-func (a Agent) clientTLSConfig(host string) *tls.Config {
+func (a Agent) clientTLSConfig(host string, reportCertificate func(CertificateStatus)) *tls.Config {
 	config := a.TLSConfig.Clone()
-	config.MinVersion = tls.VersionTLS12
+	config.MinVersion = tls.VersionTLS13
 
 	config.NextProtos = []string{"http/1.1"}
 	if a.StateDirectory != "" {
 		config.NextProtos = append(config.NextProtos, acme.ALPNProto)
 	}
 
-	reportCertificate := a.certificateReporter()
 	reportCertificate(CertificateStatus{})
 
 	if len(config.Certificates) != 0 && len(config.Certificates[0].Certificate) != 0 {
@@ -310,7 +313,7 @@ func (a Agent) certificateReporter() func(CertificateStatus) {
 	}
 }
 
-func (a Agent) certificateConfig(host string) (*tls.Config, http.Handler, error) {
+func (a Agent) certificateConfig(ctx context.Context, host string) (*tls.Config, http.Handler, error) {
 	if a.CertificateFile != "" || a.KeyFile != "" {
 		if a.CertificateFile == "" || a.KeyFile == "" || a.StateDirectory != "" {
 			return nil, nil, errors.New("choose a certificate pair or ACME state directory")
@@ -370,9 +373,12 @@ func (a Agent) certificateConfig(host string) (*tls.Config, http.Handler, error)
 		return nil, nil, errors.New("ACME state directory must be owner-only")
 	}
 
-	manager := &autocert.Manager{Cache: autocert.DirCache(a.StateDirectory), Prompt: autocert.AcceptTOS, HostPolicy: autocert.HostWhitelist(host), Email: a.ACMEEmail, Client: a.acmeClient}
+	manager, err := newIssuer(a, host)
+	if err != nil {
+		return nil, nil, err
+	}
 
-	return &tls.Config{GetCertificate: manager.GetCertificate}, manager.HTTPHandler(http.NotFoundHandler()), nil
+	return &tls.Config{MinVersion: tls.VersionTLS13, GetCertificate: func(hello *tls.ClientHelloInfo) (*tls.Certificate, error) { return manager.certificate(ctx, hello) }}, manager, nil
 }
 
 func (a Agent) poll(ctx context.Context, client *http.Client, relay *url.URL, base, runID string, config *tls.Config, listener, challengeListener *agentListener, attachments chan struct{}) error {
@@ -547,9 +553,10 @@ func dialControl(ctx context.Context, origin *url.URL, tlsConfig *tls.Config) (n
 		return conn, nil
 	}
 
-	config := &tls.Config{MinVersion: tls.VersionTLS12, ServerName: origin.Hostname(), NextProtos: []string{"http/1.1"}}
+	config := &tls.Config{MinVersion: tls.VersionTLS13, ServerName: origin.Hostname(), NextProtos: []string{"http/1.1"}}
 	if tlsConfig != nil {
 		config = tlsConfig.Clone()
+		config.MinVersion = tls.VersionTLS13
 		config.ServerName = origin.Hostname()
 		config.NextProtos = []string{"http/1.1"}
 	}
@@ -728,7 +735,7 @@ func CertificateForHost(cert tls.Certificate, host string) (*tls.Config, error) 
 
 	cert.Leaf = leaf
 
-	return &tls.Config{MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{cert}}, nil
+	return &tls.Config{MinVersion: tls.VersionTLS13, Certificates: []tls.Certificate{cert}}, nil
 }
 
 func validRemoteHostname(host string) bool {

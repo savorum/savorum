@@ -23,8 +23,10 @@ import (
 )
 
 func TestACMELocalIssuanceAndRenewal(t *testing.T) {
-	for _, renewal := range []bool{false, true} {
-		t.Run(map[bool]string{false: "issuance", true: "renewal"}[renewal], func(t *testing.T) {
+	for _, mode := range []string{"issuance", "renewal", "background-renewal"} {
+		t.Run(mode, func(t *testing.T) {
+			renewal := mode != "issuance"
+			backgroundRenewal := mode == "background-renewal"
 			host := "chosen.connect.test"
 
 			key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
@@ -43,13 +45,19 @@ func TestACMELocalIssuanceAndRenewal(t *testing.T) {
 			roots.AddCert(root)
 
 			var (
-				mu        sync.Mutex
-				issued    []byte
-				challenge http.Handler
-				base      string
+				mu           sync.Mutex
+				issued       []byte
+				challenge    http.Handler
+				challengeTLS *tls.Config
+				base         string
 			)
 
 			authorized := false
+
+			method := "http-01"
+			if renewal {
+				method = "tls-alpn-01"
+			}
 
 			fixture := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				mu.Lock()
@@ -88,22 +96,40 @@ func TestACMELocalIssuanceAndRenewal(t *testing.T) {
 						status = "valid"
 					}
 
-					respond(200, map[string]any{"status": status, "identifier": map[string]string{"type": "dns", "value": host}, "challenges": []map[string]string{{"type": "http-01", "url": base + "/challenge", "token": "local-token", "status": status}}})
+					respond(200, map[string]any{"status": status, "identifier": map[string]string{"type": "dns", "value": host}, "challenges": []map[string]string{{"type": method, "url": base + "/challenge", "token": "local-token", "status": status}}})
 				case "/challenge":
-					request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+host+"/.well-known/acme-challenge/local-token", nil)
-					result := httptest.NewRecorder()
-					challenge.ServeHTTP(result, request)
+					if method == "tls-alpn-01" {
+						proof, e := challengeTLS.GetCertificate(&tls.ClientHelloInfo{ServerName: host, SupportedProtos: []string{acme.ALPNProto}})
+						if e != nil || proof == nil || len(proof.Certificate) == 0 {
+							t.Errorf("TLS proof missing: %v", e)
+							w.WriteHeader(http.StatusBadRequest)
 
-					if result.Code != 200 || result.Body.Len() == 0 {
-						t.Error("ACME HTTP challenge missing")
-						w.WriteHeader(http.StatusBadRequest)
+							return
+						}
 
-						return
+						leaf, e := x509.ParseCertificate(proof.Certificate[0])
+						if e != nil || leaf.VerifyHostname(host) != nil || len(leaf.UnhandledCriticalExtensions) != 1 || leaf.UnhandledCriticalExtensions[0].String() != "1.3.6.1.5.5.7.1.31" {
+							t.Error("TLS proof does not bind ACME identifier to host")
+							w.WriteHeader(http.StatusBadRequest)
+
+							return
+						}
+					} else {
+						request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+host+"/.well-known/acme-challenge/local-token", nil)
+						result := httptest.NewRecorder()
+						challenge.ServeHTTP(result, request)
+
+						if result.Code != 200 || result.Body.Len() == 0 {
+							t.Error("ACME HTTP challenge missing")
+							w.WriteHeader(http.StatusBadRequest)
+
+							return
+						}
 					}
 
 					authorized = true
 
-					respond(200, map[string]string{"type": "http-01", "status": "valid", "url": base + "/challenge", "token": "local-token"})
+					respond(200, map[string]string{"type": method, "status": "valid", "url": base + "/challenge", "token": "local-token"})
 				case "/order":
 					status := "ready"
 					if issued != nil {
@@ -203,15 +229,58 @@ func TestACMELocalIssuanceAndRenewal(t *testing.T) {
 				}
 			}
 
-			agent := Agent{StateDirectory: state, acmeClient: &acme.Client{DirectoryURL: base + "/directory"}}
+			var (
+				statusMu sync.Mutex
+				reported CertificateStatus
+			)
 
-			config, handler, err := agent.certificateConfig(host)
+			agent := Agent{
+				StateDirectory: state,
+				acmeClient:     &acme.Client{DirectoryURL: base + "/directory"},
+				CertificateStatus: func(status CertificateStatus) {
+					statusMu.Lock()
+					reported = status
+					statusMu.Unlock()
+				},
+			}
+
+			config, handler, err := agent.certificateConfig(t.Context(), host)
 			if err != nil {
 				t.Fatal(err)
 			}
 
 			challenge = handler
+			challengeTLS = config
 			hello := &tls.ClientHelloInfo{ServerName: host, SupportedCurves: []tls.CurveID{tls.CurveP256}, CipherSuites: []uint16{tls.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256}}
+
+			if backgroundRenewal {
+				manager, ok := handler.(*issuer)
+				if !ok {
+					t.Fatalf("handler type = %T, want *issuer", handler)
+				}
+
+				manager.startRenewal(t.Context(), agent.certificateReporter())
+
+				renewed := false
+
+				deadline := time.Now().Add(5 * time.Second)
+				for time.Now().Before(deadline) {
+					statusMu.Lock()
+					status := reported
+					statusMu.Unlock()
+
+					if status.Ready && !status.NotAfter.Before(time.Now().Add(24*time.Hour)) {
+						renewed = true
+						break
+					}
+
+					time.Sleep(10 * time.Millisecond)
+				}
+
+				if !renewed {
+					t.Fatal("background renewal did not report renewed certificate status before handshake")
+				}
+			}
 
 			cert, err := config.GetCertificate(hello)
 			if err != nil {
@@ -219,7 +288,7 @@ func TestACMELocalIssuanceAndRenewal(t *testing.T) {
 			}
 
 			deadline := time.Now().Add(5 * time.Second)
-			for renewal && cert.Leaf.NotAfter.Before(time.Now().Add(24*time.Hour)) && time.Now().Before(deadline) {
+			for renewal && !backgroundRenewal && cert.Leaf.NotAfter.Before(time.Now().Add(24*time.Hour)) && time.Now().Before(deadline) {
 				time.Sleep(10 * time.Millisecond)
 
 				cert, err = config.GetCertificate(hello)
@@ -235,6 +304,14 @@ func TestACMELocalIssuanceAndRenewal(t *testing.T) {
 
 			roots = x509.NewCertPool()
 			roots.AddCert(parsedRoot)
+
+			if issuedKey, ok := cert.Leaf.PublicKey.(*ecdsa.PublicKey); !ok || issuedKey.Curve != elliptic.P384() {
+				t.Fatal("ACME issued an unexpected leaf key")
+			}
+
+			if accountKey, ok := agent.acmeClient.Key.(*ecdsa.PrivateKey); !ok || accountKey.Curve != elliptic.P384() {
+				t.Fatal("ACME account did not use P-384")
+			}
 
 			if _, err = cert.Leaf.Verify(x509.VerifyOptions{Roots: roots, DNSName: host}); err != nil {
 				t.Fatal("issued certificate unusable", err)

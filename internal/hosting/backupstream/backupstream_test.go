@@ -1,7 +1,7 @@
 package backupstream_test
 
 import (
-	"crypto/ed25519"
+	"crypto/mldsa"
 	"crypto/rand"
 	"encoding/json"
 	"log/slog"
@@ -24,7 +24,7 @@ import (
 
 type fixture struct {
 	handler *backupstream.Handler
-	key     ed25519.PrivateKey
+	key     *mldsa.PrivateKey
 	now     time.Time
 }
 
@@ -55,16 +55,18 @@ func newFixture(t *testing.T) fixture {
 		t.Fatal(err)
 	}
 
-	public, private, err := ed25519.GenerateKey(rand.Reader)
+	private, err := mldsa.GenerateKey(mldsa.MLDSA65())
 	if err != nil {
 		t.Fatal(err)
 	}
+
+	public := private.PublicKey()
 
 	now := time.Date(2026, 10, 6, 12, 0, 0, 0, time.UTC)
 
 	return fixture{
 		handler: &backupstream.Handler{
-			Keys: map[string]ed25519.PublicKey{"runner-1": public}, Issuer: "https://cloud.invalid", Audience: "hh_stream",
+			Keys: map[string]*mldsa.PublicKey{"runner-1": public}, Issuer: "https://cloud.invalid", Audience: "hh_stream",
 			Store: store.DB, AssetRoot: assets, WebhookDirectory: keys, Workspace: root,
 			Now: func() time.Time { return now }, Logger: slog.New(slog.DiscardHandler),
 		},
@@ -82,7 +84,7 @@ func (f fixture) token(t *testing.T, change func(*jwt.Claims, *string)) string {
 		change(&claims, &kind)
 	}
 
-	signer, err := jose.NewSigner(jose.SigningKey{Algorithm: jose.EdDSA, Key: f.key}, (&jose.SignerOptions{}).WithType(jose.ContentType(kind)).WithHeader("kid", "runner-1"))
+	signer, err := jose.NewSigner(jose.SigningKey{Algorithm: jose.MLDSA65, Key: f.key}, (&jose.SignerOptions{}).WithType(jose.ContentType(kind)).WithHeader("kid", "runner-1"))
 	if err != nil {
 		t.Fatal(err)
 	}

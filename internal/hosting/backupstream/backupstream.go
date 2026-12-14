@@ -4,7 +4,7 @@ package backupstream
 
 import (
 	"context"
-	"crypto/ed25519"
+	"crypto/mldsa"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -58,7 +58,7 @@ type job struct {
 
 // Handler serves incremental metadata, originals and explicit collection release.
 type Handler struct {
-	Keys             map[string]ed25519.PublicKey
+	Keys             map[string]*mldsa.PublicKey
 	Issuer           string
 	Audience         string
 	Store            *sqlite.DB
@@ -129,7 +129,7 @@ func (h *Handler) authorize(header, subject string) error {
 		return errors.New("missing token")
 	}
 
-	token, err := jwt.ParseSigned(raw, []jose.SignatureAlgorithm{jose.EdDSA})
+	token, err := jwt.ParseSigned(raw, []jose.SignatureAlgorithm{jose.MLDSA65})
 	if err != nil || len(token.Headers) != 1 {
 		return errors.New("malformed token")
 	}

@@ -73,7 +73,9 @@ A container can instead pass `--hosting-bootstrap-file PATH` to `serve`. It
 applies the same request before the listener opens and is safe on every
 start. A mismatch stops startup.
 
-Keys are Ed25519 public JWKs with unique `kid` values in a JWKS. Savorum loads
+Hosting and backup key sets contain ML-DSA-65 public JWKs with `kty: "AKP"`,
+`alg: "ML-DSA-65"` and distinct `kid` values. Use `use: "sig"` for signing keys.
+Each issuer has a separate JWKS. Savorum loads
 them at startup. To rotate, publish the new key alongside the old one, restart,
 then remove the old one and restart again.
 
@@ -234,7 +236,7 @@ provider-link routes.
    the hosting session that started the flow, and returns
    `{"grant":"SIGNED_JWT"}`.
 
-The grant is signed with EdDSA by a trusted `kid`, has
+The grant is signed with ML-DSA-65 by a trusted `kid`, has
 `typ: savorum-session-grant+jwt`, and carries these claims:
 
 | Claim | Value |
@@ -264,9 +266,9 @@ hosting bearer tokens. The full request shape is in the
 
 ## Backup collection
 
-Start `serve` with `--backup-keys-file` (an Ed25519 JWKS) and
+Start `serve` with `--backup-keys-file` (a public ML-DSA-65 JWKS) and
 `--backup-issuer`. The instance must have a hosting bootstrap. Each request
-carries `Authorization: Bearer TOKEN`, an EdDSA JWT with
+carries `Authorization: Bearer TOKEN`, an ML-DSA-65 JWT with
 `typ: savorum-backup+jwt`:
 
 | Claim | Value |

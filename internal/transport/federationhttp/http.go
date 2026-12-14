@@ -4,7 +4,7 @@ package federationhttp
 
 import (
 	"context"
-	"crypto/ed25519"
+	"crypto/mldsa"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
@@ -77,7 +77,7 @@ type Handler struct {
 	metadataMu     sync.Mutex
 	metadata       map[string]*saml.EntityDescriptor
 	// managedKeys holds each managed provider's trusted grant keys by key ID.
-	managedKeys map[string]map[string]ed25519.PublicKey
+	managedKeys map[string]map[string]*mldsa.PublicKey
 }
 
 type (
@@ -121,7 +121,7 @@ func New(store Repository, c federation.Config, o Options, next http.Handler) (*
 	h := &Handler{
 		ldapDial: ldapConnect, store: store, options: o, next: next,
 		providers: map[string]federation.Provider{}, metadata: map[string]*saml.EntityDescriptor{},
-		managedKeys: map[string]map[string]ed25519.PublicKey{}, routes: http.NewServeMux(),
+		managedKeys: map[string]map[string]*mldsa.PublicKey{}, routes: http.NewServeMux(),
 		client: newProviderClient(nil, defaults.TLSClientConfig), privateClients: map[string]*http.Client{},
 	}
 	if e := store.RegisterProviders(context.Background(), c.Providers); e != nil {
