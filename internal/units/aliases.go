@@ -323,10 +323,6 @@ func localeLookupChain(value string) []string {
 		}
 	}
 
-	if strings.EqualFold(result[len(result)-1], "no") {
-		result = append(result, "nb")
-	}
-
 	return result
 }
 

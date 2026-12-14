@@ -33,6 +33,8 @@ var capabilities = []string{
 	"bundle-reader",
 	"bundle-writer",
 	"round-trip",
+	"unit-conversion",
+	"scaling",
 	// Unit-resolution vectors run against the production catalog.
 	"unit-resolution",
 }
@@ -79,7 +81,7 @@ func main() {
 
 func run(arguments []string) error {
 	if len(arguments) == 0 {
-		return errors.New("usage: srefadapter capabilities|check <capability> <fixture>|rewrite <fixture>|resolve <fixture>")
+		return errors.New("usage: srefadapter capabilities|check <capability> <fixture>|rewrite <fixture>|resolve <fixture>|convert <fixture>|scale <fixture>")
 	}
 
 	switch arguments[0] {
@@ -109,6 +111,18 @@ func run(arguments []string) error {
 		}
 
 		return resolve(arguments[1])
+	case "convert":
+		if len(arguments) != 2 {
+			return errors.New("convert takes a fixture")
+		}
+
+		return convertBatch(arguments[1])
+	case "scale":
+		if len(arguments) != 2 {
+			return errors.New("scale takes a fixture")
+		}
+
+		return scaleBatch(arguments[1])
 	default:
 		return fmt.Errorf("unknown command %q", arguments[0])
 	}

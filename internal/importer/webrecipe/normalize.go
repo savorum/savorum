@@ -132,20 +132,34 @@ func (d structuredExtractor) recipeLanguage(warnings *[]Warning, node jsonvalue.
 	}
 
 	if stated := strings.TrimSpace(firstString(node["inLanguage"])); valid(stated) {
-		return stated
+		return normalizeIngestLocale(stated)
 	}
 
 	for _, block := range d.blocks {
 		if stated := languageInGraph(block.value, valid); stated != "" {
-			return stated
+			return normalizeIngestLocale(stated)
 		}
 	}
 
 	if stated := strings.TrimSpace(d.language); valid(stated) {
-		return stated
+		return normalizeIngestLocale(stated)
 	}
 
 	return ""
+}
+
+// normalizeIngestLocale maps generic Norwegian ("no") from web metadata to
+// Bokmal ("nb") at the ingest boundary so SREF alias lookup stays strict.
+func normalizeIngestLocale(tag string) string {
+	if strings.EqualFold(tag, "no") {
+		return "nb"
+	}
+
+	if len(tag) > 3 && strings.EqualFold(tag[:3], "no-") {
+		return "nb" + tag[2:]
+	}
+
+	return tag
 }
 
 func languageInGraph(value *jsonvalue.Value, valid func(string) bool) string {

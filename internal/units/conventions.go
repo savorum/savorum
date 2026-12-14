@@ -283,6 +283,10 @@ func (c Catalog) ResolveOccurrence(occurrence Occurrence, sourceLocale string, d
 		return "", AliasUnknown
 	}
 
+	if unitID, resolution := c.ResolveExplicitAlias(occurrence.Form); resolution != AliasUnknown {
+		return unitID, resolution
+	}
+
 	descriptor, recognized := c.DescribeAlias(occurrence.Form)
 	if !recognized {
 		return "", AliasUnknown

@@ -246,6 +246,22 @@ export interface ConvertedAmount {
   approximate: boolean
 }
 
+export function convertExact(
+  amount: Rational,
+  source: string,
+  target: string,
+): ConvertedAmount | undefined {
+  const from = units[source]
+  const to = units[target]
+  if (!from?.factor || !to?.factor || from.dimension !== to.dimension) return undefined
+  if (from.dimension !== "temperature" && amount.numerator < 0n) return undefined
+  if (source === target) return { amount, unit: target, approximate: false }
+  const base = toBase(amount, source)
+  const exact = base && fromBase(base, target)
+  if (!exact) return undefined
+  return { amount: exact, unit: target, approximate: !conversionExact(source, target) }
+}
+
 /** Returns undefined for incompatible dimensions or units without physical conversion factors. */
 export function convertToUnit(
   amount: Rational,
@@ -255,6 +271,7 @@ export function convertToUnit(
   const from = units[source]
   const to = units[target]
   if (!from?.factor || !to?.factor || from.dimension !== to.dimension) return undefined
+  if (from.dimension !== "temperature" && amount.numerator < 0n) return undefined
   if (source === target) return { amount, unit: target, approximate: false }
   const base = toBase(amount, source)
   const exact = base && fromBase(base, target)
@@ -529,11 +546,14 @@ function presentFriendlyVolume(
     return undefined
   }
   if (best) {
+    const exactConversion =
+      conversionExact(unit, best.unit) &&
+      (best.parts?.every((part) => conversionExact(unit, part.unit)) ?? true)
     return {
       amount: best.amount,
       unit: best.unit,
       parts: best.parts,
-      approximate: best.error.numerator !== 0n || !conversionExact(unit, teaspoon),
+      approximate: best.error.numerator !== 0n || !exactConversion,
     }
   }
   return { amount: actual, unit: teaspoon, approximate: !conversionExact(unit, teaspoon) }
@@ -573,12 +593,11 @@ export function convertAmount(
   const converted = fromBase(base, step.unit)
   if (!converted) return { amount, unit, approximate: false }
   const rounded = roundToStep(converted, step.step)
-  const unrounded = compare(rounded, converted) === 0
   const usable = keepsUnrounded(rounded, converted, definition.dimension) ? converted : rounded
   return {
     amount: usable,
     unit: step.unit,
-    approximate: !unrounded || !conversionExact(unit, step.unit),
+    approximate: compare(usable, converted) !== 0 || !conversionExact(unit, step.unit),
   }
 }
 
