@@ -285,11 +285,10 @@
       if step.text != "" {
         text(font: serif, size: sizes.body, fill: ink)[#step.text]
       }
-      let phases = step.at("phases", default: ())
-      if phases.len() > 0 {
-        // Recipe-wide phases start their own line.
+      let notes = step.at("phases", default: ()) + step.at("as_written", default: ())
+      if notes.len() > 0 {
         if step.text != "" { linebreak() }
-        text(font: sans, size: sizes.meta, fill: quiet)[#phases.map(isolated).join(" · ")]
+        text(font: sans, size: sizes.meta, fill: quiet)[#notes.map(isolated).join(" · ")]
       }
     },
   )

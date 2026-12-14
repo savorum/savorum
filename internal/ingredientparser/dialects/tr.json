@@ -1,0 +1,326 @@
+{
+  "locale": "tr",
+  "approximate": [
+    "yaklaşık"
+  ],
+  "or_words": [
+    "veya",
+    "ya da"
+  ],
+  "optional": [
+    "isteğe bağlı",
+    "opsiyonel"
+  ],
+  "modifiers": [
+    "tepeleme",
+    "silme"
+  ],
+  "number_words": {
+    "iki": "2",
+    "üç": "3",
+    "dört": "4",
+    "beş": "5",
+    "altı": "6",
+    "yedi": "7",
+    "sekiz": "8",
+    "dokuz": "9",
+    "on": "10",
+    "yarım": "1/2",
+    "çeyrek": "1/4",
+    "üç çeyrek": "3/4"
+  },
+  "articles": [
+    "bir"
+  ],
+  "vague": [
+    "birkaç",
+    "biraz"
+  ],
+  "unmeasured_notes": [
+    "isteğe göre",
+    "damak tadına göre",
+    "servis için",
+    "süslemek için",
+    "kızartmak için",
+    "doğranmış",
+    "kıyılmış",
+    "rendelenmiş"
+  ],
+  "opaque": [
+    "su bardağı",
+    "çay bardağı",
+    "fincan",
+    "bardak",
+    "tatlı kaşığı",
+    "kahve fincanı"
+  ],
+  "rate_words": [
+    "her biri",
+    "her seferinde",
+    "büyüklüğünde",
+    "boyutunda",
+    "kapasiteli"
+  ],
+  "step_hundreds": [
+    "yüz",
+    "iki yüz",
+    "üç yüz",
+    "dört yüz",
+    "beş yüz",
+    "altı yüz",
+    "yedi yüz",
+    "sekiz yüz",
+    "dokuz yüz"
+  ],
+  "number_parts": [
+    "yirmi",
+    "otuz",
+    "kırk",
+    "elli",
+    "altmış",
+    "yetmiş",
+    "seksen",
+    "doksan",
+    "bin"
+  ],
+  "number_links": [
+    "ve",
+    "ile"
+  ],
+  "mixed_fractions": {
+    "buçuk": "1/2",
+    "ve yarım": "1/2"
+  },
+  "rate_before": [
+    "hacmi",
+    "her biri için"
+  ],
+  "ingredient_cases": {
+    "su": [
+      "suyu"
+    ],
+    "süt": [
+      "sütü"
+    ],
+    "yağ": [
+      "yağı",
+      "yağın"
+    ],
+    "zeytinyağı": [
+      "zeytinyağını"
+    ],
+    "sirke": [
+      "sirkenin"
+    ],
+    "şeker": [
+      "şekerin"
+    ],
+    "ceviz": [
+      "cevizi"
+    ]
+  },
+  "portion_markers": [
+    "her"
+  ],
+  "step_modifiers": [
+    "rendelenmiş",
+    "doğranmış",
+    "dövülmüş"
+  ],
+  "ratio_before": [
+    "her"
+  ],
+  "plus_words": [
+    "artı"
+  ],
+  "food_names": [
+    "tereyağı",
+    "un",
+    "tuz",
+    "bal",
+    "sıvı yağ",
+    "karabiber"
+  ],
+  "step_relations": {
+    "postposed_action": "(?:ekle(?:yin|yelim|yip|yiniz|dikten)?|ilave\\s+ed(?:in|elim|ip|iniz))(?:$|[^\\pL\\pM])",
+    "sequence": [
+      "sonra",
+      "ardından",
+      "daha sonra",
+      "önce"
+    ],
+    "coat": [
+      "ile yağlayın",
+      "ile yağla",
+      "ile yağlayalım",
+      "ile yağlayıp",
+      "yağlayın",
+      "yağlayınız",
+      "yağlayıp",
+      "yağla",
+      "yağlayalım",
+      "iyice yağlayın",
+      "iyice yağlayıp"
+    ],
+    "surface": "kalıbı|kalıbını|tavayı|tepsiyi|tepsisini|kabı|kabını|(?:kalıbının|tavanın|tepsinin) içini|borcamı|fırın\\s+kabını",
+    "and": [
+      "ve",
+      "ile"
+    ],
+    "each_before": [
+      "her birinden",
+      "her ikisinden"
+    ],
+    "per_serving": [
+      "kişi başına",
+      "porsiyon başına",
+      "her porsiyon",
+      "porsiyon başı"
+    ],
+    "total": [
+      "toplam",
+      "toplamda"
+    ]
+  },
+  "step_unit_forms": {
+    "litre": {
+      "aliases": [
+        "lt"
+      ]
+    },
+    "yemek kaşığı": {
+      "aliases": [
+        "çorba kaşığı"
+      ]
+    }
+  },
+  "step_roles": {
+    "non_food_starts": [
+      "ve",
+      "veya",
+      "ile",
+      "için"
+    ],
+    "mixtures": [
+      "harc\\pL*"
+    ],
+    "water": [
+      "su(?:yu(?:n|na)?|ya|da)?"
+    ],
+    "bath_additives": [
+      "tuz\\pL*",
+      "sirke\\pL*"
+    ],
+    "boil_cues": [
+      "kayna\\pL*",
+      "haşla\\pL*",
+      "suda\\s+haşla"
+    ],
+    "drain_actions": [
+      "boşalt\\pL*",
+      "süz\\pL*"
+    ],
+    "drain_foods": [
+      "makarna",
+      "spaghett?\\pL*"
+    ],
+    "vessel_modifiers": [
+      "cam",
+      "büyük"
+    ],
+    "review_units": [
+      "su bardağına",
+      "çay bardağına",
+      "su bardağından",
+      "çay bardağından"
+    ],
+    "pots": [
+      "tencere\\pL*"
+    ],
+    "reserve_liquid": [
+      "ayır\\pL*"
+    ],
+    "vessels": [
+      "kap",
+      "tencere",
+      "kase",
+      "kalıp"
+    ],
+    "portioned": [
+      "\\pN+\\s+(?:eşit\\s+)?(?:parçaya|bezeye)"
+    ],
+    "repeat_actions": [
+      "tekrarla\\pL*"
+    ],
+    "absorbed_liquids": [
+      "su(?:yunu|yu)\\s+çek\\pL*"
+    ],
+    "application": {
+      "wrapper": [
+        "yufka",
+        "yufkanın",
+        "hamurun"
+      ],
+      "center": [
+        "ortasına",
+        "merkezine"
+      ],
+      "close": [
+        "katlayın",
+        "kapatın",
+        "sarın",
+        "katlanır",
+        "kapatılır"
+      ],
+      "serve": [
+        "servis edin",
+        "süsleyin"
+      ],
+      "condition": [
+        "eğer",
+        "gerekirse"
+      ],
+      "brine": [
+        "salamura",
+        "tuzlu su"
+      ],
+      "pan": [
+        "tavayı",
+        "tavada",
+        "tavaya"
+      ],
+      "heat": [
+        "ısıtın",
+        "kızgın"
+      ],
+      "fat": [
+        "yağ",
+        "yağı",
+        "zeytinyağı",
+        "tereyağı",
+        "zeytinyağıyla",
+        "yağla"
+      ],
+      "with": [
+        "ile"
+      ],
+      "layer": [
+        "kat",
+        "katman"
+      ],
+      "fill": [
+        "doldurun",
+        "şekillendirin"
+      ],
+      "cycle": [
+        "tekrarlayın",
+        "sırayla"
+      ],
+      "soak": [
+        "durulayın",
+        "ıslatın",
+        "yıkayın"
+      ]
+    }
+  }
+}

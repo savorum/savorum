@@ -1,8 +1,9 @@
-import { cleanup, fireEvent, render } from "@solidjs/testing-library"
+import { cleanup, fireEvent, render, within } from "@solidjs/testing-library"
 import { afterEach, expect, test, vi } from "vitest"
 
 import type { Recipe } from "@/api/client"
 import { RecipeArticle } from "@/components/recipe-article"
+import { rational } from "@/lib/rational"
 
 vi.mock("@tanstack/solid-router", () => ({
   useRouterState: () => () => "",
@@ -79,4 +80,43 @@ test("step and gallery images use responsive reader/card sources and fall back c
   expect(galleryImg.getAttribute("srcset")).toBe(
     `/api/v1/recipes/scotcharoos/assets/sha256:${galleryDigest}/derivatives/card 640w, /api/v1/recipes/scotcharoos/assets/sha256:${galleryDigest}/derivatives/reader 1600w`,
   )
+})
+
+test("a scaled method identifies unresolved measures and can show the whole source", async () => {
+  const text = "🥣 Add 50 g sugar. Mix in a cup of milk."
+  const recipe: Recipe = {
+    id: "custard",
+    schema_version: 1,
+    title: "Custard",
+    ingredient_sections: [],
+    instruction_sections: [{ id: "method", steps: [{ id: "mix", text }] }],
+  }
+  const view = render(() => (
+    <RecipeArticle
+      recipe={recipe}
+      scale={rational(2n)}
+      stepAmounts={{
+        mix: [
+          {
+            start: 6,
+            end: 10,
+            quantity: { kind: "simple", unit: "mass.gram", amount: { value: "50" } },
+          },
+        ],
+      }}
+      stepAmountsAsWritten={{ mix: [{ start: 25, end: 30 }] }}
+    />
+  ))
+  expect(view.getByText("100 g")).toBeTruthy()
+  expect(view.getByText("a cup").getAttribute("title")).toBe("Not scaled")
+  expect(view.queryByRole("note")).toBeNull()
+  fireEvent.click(view.getByRole("button", { name: "Original wording", pressed: false }))
+  expect(view.getByText(text)).toBeTruthy()
+  fireEvent.click(view.getByRole("button", { name: "Original wording", pressed: true }))
+  expect(view.getByText("100 g")).toBeTruthy()
+  expect(view.getByText("a cup").getAttribute("title")).toBe("Not scaled")
+  fireEvent.click(view.getByRole("button", { name: "Measurements to check (1)" }))
+  const check = await within(document.body).findByRole("dialog", { name: "Measurements to check" })
+  expect(check.textContent).toContain("Step 1")
+  expect(check.textContent).toContain("a cup")
 })

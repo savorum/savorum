@@ -5,18 +5,14 @@ import { css } from "styled-system/css"
 import type { Recipe, TimingAssertion } from "@/api/client"
 import type { components } from "@/api/schema"
 import { MicrowaveTiming } from "@/components/recipe-article/microwave-timing"
+import { StepText } from "@/components/recipe-article/step-text"
 import { StepTimer } from "@/components/recipe-article/step-timer"
 import { Button } from "@/components/ui/button"
 import { Popover } from "@/components/ui/popover"
+import { contentAttributes } from "@/lib/direction"
 import { formatNumber } from "@/lib/locale-format"
 import { temperatureSystem } from "@/lib/preferences"
-import {
-  type Presentation,
-  type StepAmountMap,
-  projectStepText,
-  temperatureLine,
-  visibleStepTitle,
-} from "@/lib/recipe-format"
+import { type ProjectedSteps, temperatureLine, visibleStepTitle } from "@/lib/recipe-format"
 import { timerEligible, timingsWorthStating } from "@/lib/timing"
 import { timingIsNamed, timingLine } from "@/lib/timing-summary"
 
@@ -94,15 +90,6 @@ const styles = {
     overflowWrap: "anywhere",
     whiteSpace: "pre-wrap",
   }),
-  scaledStepAmount: css({
-    fontVariantNumeric: "lining-nums tabular-nums",
-    fontWeight: "medium",
-    textDecorationLine: "underline",
-    textDecorationStyle: "dotted",
-    textDecorationColor: "border.default",
-    textDecorationThickness: "1px",
-    textUnderlineOffset: "0.2em",
-  }),
   facts: css({ color: "fg.muted", fontSize: "sm", margin: "0" }),
   // Top-aligned, so a microwave timing carrying an adjustment does not
   // stretch the step's other timers to its height.
@@ -154,8 +141,8 @@ export function CookingStep(props: {
   display?: CookingDisplay
   dishID?: string
   entryID: string
-  presentation?: Presentation
-  stepAmounts?: StepAmountMap
+  steps: ProjectedSteps
+  showOriginal?: boolean
   plan: CookingStepEntry[]
   current?: CookingStepEntry
   completedStepIDs: string[]
@@ -207,6 +194,7 @@ export function CookingStep(props: {
     return grouped
   })
   const [listing, setListing] = createSignal(false)
+  const projection = createMemo(() => props.current && props.steps.get(props.current.step.id))
   const stepText = (entry: CookingStepEntry) =>
     entry.step.text?.trim() || entry.step.title?.trim() || ""
 
@@ -288,7 +276,9 @@ export function CookingStep(props: {
                                 number: formatNumber(entry.number),
                               })}
                             </span>{" "}
-                            {stepText(entry)}
+                            <bdi {...contentAttributes(props.recipe.language)}>
+                              {stepText(entry)}
+                            </bdi>
                           </span>
                         </button>
                       )}
@@ -304,35 +294,22 @@ export function CookingStep(props: {
         {(entry) => (
           <>
             <Show when={visibleStepTitle(entry().step.title, entry().step.text)}>
-              {(title) => <h3 class={styles.title}>{title()}</h3>}
+              {(title) => (
+                <h3 class={styles.title} {...contentAttributes(props.recipe.language)}>
+                  {title()}
+                </h3>
+              )}
             </Show>
             {/* Only the prose is live; the timers would announce every second. */}
-            <p class={styles.text} aria-live="polite">
-              <For
-                each={
-                  props.presentation && entry().step.text?.trim()
-                    ? projectStepText(
-                        entry().step.text!,
-                        props.stepAmounts?.[entry().step.id],
-                        props.presentation,
-                      )
-                    : [{ kind: "text" as const, text: stepText(entry()) }]
-                }
-              >
-                {(segment) =>
-                  segment.kind === "amount" ? (
-                    <span
-                      class={styles.scaledStepAmount}
-                      title={`${m.scale_controls_as_written()}: ${segment.original}`}
-                    >
-                      {segment.text}
-                    </span>
-                  ) : (
-                    segment.text
-                  )
-                }
-              </For>
-            </p>
+            <StepText
+              class={styles.text}
+              live
+              text={entry().step.text?.trim() ? entry().step.text! : stepText(entry())}
+              language={props.recipe.language}
+              showOriginal={Boolean(props.showOriginal)}
+              showUnscaledNote
+              projection={projection()}
+            />
             <Show when={facts()}>{(stated) => <p class={styles.facts}>{stated()}</p>}</Show>
             <Show when={timeable().length > 0}>
               <div class={styles.timers} role="group" aria-label={m.cooking_step_timers()}>

@@ -3704,5 +3704,7 @@
   "library_results_start_guide_cooklang": "Wybierz pliki .cook lub spakuj folder z przepisami do archiwum ZIP.",
   "library_results_start_guide_other": "Wyeksportuj z obecnej aplikacji jako archiwum przepisów, HTML, PDF lub plik SREF.",
   "library_results_start_more_apps": "Więcej aplikacji",
-  "library_results_start_fewer_apps": "Mniej aplikacji"
+  "library_results_start_fewer_apps": "Mniej aplikacji",
+  "step_text_not_scaled": "Nieprzeliczone",
+  "cooking_options_scale_step_amounts": "Przeliczaj ilości w krokach"
 }

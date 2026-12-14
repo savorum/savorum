@@ -362,3 +362,63 @@ func TestEmptyTrashPurgesOnlyAnAtomicReviewedRevisionSet(t *testing.T) {
 		}
 	}
 }
+
+func TestStepMeasurementsFollowTheStoredRevision(t *testing.T) {
+	t.Parallel()
+	handler, _, _ := testAPI(t)
+	entry, etag := recipeNamed(t, handler, "syrup", "Syrup", "en")
+	location := "/api/v1/recipes/" + entry.ID
+	document := entry.Recipe
+
+	const text = "🥣 Mix 50 g sugar with 1 cup of water. Simmer for 5 minutes. Stir in 2 heaped teaspoons of cocoa."
+
+	document.InstructionSections[0].Steps[0].Text = text
+
+	for _, locale := range []string{"en", "en-AU", "en-US"} {
+		document.SourceLocale = locale
+
+		encoded, err := json.Marshal(document)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		updated := requestWithIfMatch(t, handler, http.MethodPut, location, encoded, etag)
+		if updated.Code != http.StatusOK {
+			t.Fatalf("update %d: %s", updated.Code, updated.Body.String())
+		}
+
+		etag = updated.Header().Get("ETag")
+
+		for range 2 {
+			response := request(t, handler, http.MethodGet, location, nil)
+			got := decode[LibraryEntry](t, response)
+			scalable := got.StepAmounts["boil"]
+
+			retained := got.StepAmountsAsWritten["boil"]
+			if got.Recipe.InstructionSections[0].Steps[0].Text != text || len(scalable) == 0 || scalable[0].Quantity.Unit != "mass.gram" {
+				t.Fatalf("%s: %v", locale, got)
+			}
+
+			if n := len(retained); n == 0 || string([]rune(text)[retained[n-1].Start:retained[n-1].End]) != "2 heaped teaspoons" {
+				t.Fatalf("%s: lost unresolved cocoa measure: %v", locale, retained)
+			}
+
+			if locale == "en" {
+				if len(scalable) != 1 || len(retained) != 2 || string([]rune(text)[retained[0].Start:retained[0].End]) != "1 cup" {
+					t.Errorf("ambiguous cup: %v, retained %v", scalable, retained)
+				}
+
+				continue
+			}
+
+			unit := "volume.cup.au"
+			if locale == "en-US" {
+				unit = "volume.cup.us.customary"
+			}
+
+			if len(retained) != 1 || len(scalable) != 2 || scalable[1].Quantity.Unit != unit || scalable[1].IngredientRef != "water" {
+				t.Errorf("%s: %v, retained %v", locale, scalable, retained)
+			}
+		}
+	}
+}

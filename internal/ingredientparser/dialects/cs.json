@@ -1,0 +1,451 @@
+{
+  "locale": "cs",
+  "approximate": [
+    "cca",
+    "cca.",
+    "asi",
+    "přibližně"
+  ],
+  "range_words": [
+    "až",
+    "do"
+  ],
+  "or_words": [
+    "nebo"
+  ],
+  "optional": [
+    "volitelně",
+    "volitelné"
+  ],
+  "modifiers": [
+    "vrchovatá",
+    "vrchovaté",
+    "zarovnaná",
+    "zarovnané",
+    "vrchovatou",
+    "zarovnanou"
+  ],
+  "number_words": {
+    "jeden": "1",
+    "jedna": "1",
+    "jedno": "1",
+    "dva": "2",
+    "dvě": "2",
+    "obě": "2",
+    "oba": "2",
+    "tři": "3",
+    "čtyři": "4",
+    "pět": "5",
+    "šest": "6",
+    "sedm": "7",
+    "osm": "8",
+    "devět": "9",
+    "deset": "10",
+    "půl": "1/2",
+    "půlkou": "1/2",
+    "sta": "100",
+    "jednu": "1",
+    "čtvrt": "1/4",
+    "jedné": "1",
+    "dvou": "2",
+    "tří": "3",
+    "dvěma": "2",
+    "třemi": "3",
+    "čtyřmi": "4",
+    "dvěmi": "2",
+    "třičtvrtě": "3/4"
+  },
+  "vague": [
+    "několik",
+    "trochu",
+    "pár"
+  ],
+  "unmeasured_notes": [
+    "podle chuti",
+    "k podávání",
+    "na ozdobu",
+    "nasekaný",
+    "nasekaná",
+    "nastrouhaný"
+  ],
+  "opaque": [
+    "hrnek",
+    "hrnky",
+    "hrnků",
+    "sklenice",
+    "sklenička",
+    "libra",
+    "dezertní lžíce"
+  ],
+  "rate_words": [
+    "porce",
+    "závažím"
+  ],
+  "step_unit_forms": {
+    "lžíce": {
+      "instrumental": [
+        "lžící"
+      ],
+      "one": [
+        "lžíci",
+        "polévkovou lžíci",
+        "lžíce"
+      ],
+      "aliases": [
+        "lžícemi"
+      ]
+    },
+    "litr": {
+      "one": [
+        "litru",
+        "litrem",
+        "litr"
+      ]
+    },
+    "lžička": {
+      "aliases": [
+        "lžičkami",
+        "čajových lžiček",
+        "lžičce"
+      ],
+      "instrumental": [
+        "lžičkou"
+      ],
+      "one": [
+        "lžičku",
+        "čajovou lžičku"
+      ]
+    },
+    "dl": {
+      "aliases": [
+        "dcl"
+      ]
+    }
+  },
+  "ingredient_cases": {
+    "olej": [
+      "oleje"
+    ],
+    "mléko": [
+      "mléka"
+    ],
+    "voda": [
+      "vody"
+    ],
+    "cukr": [
+      "cukru"
+    ],
+    "mouka": [
+      "mouky"
+    ],
+    "olivový olej": [
+      "olivového oleje"
+    ],
+    "máslo": [
+      "másla"
+    ],
+    "kokosový olej": [
+      "kokosového oleje"
+    ],
+    "ocet": [
+      "octa"
+    ],
+    "sůl": [
+      "soli"
+    ],
+    "citronová šťáva": [
+      "citronové šťávy"
+    ],
+    "pomazánkové máslo": [
+      "pomazánkového másla"
+    ],
+    "rajčatový protlak": [
+      "rajčatového protlaku"
+    ],
+    "med": [
+      "medu"
+    ],
+    "ořechy": [
+      "ořechů"
+    ]
+  },
+  "step_hundreds": [
+    "sto",
+    "dvě stě",
+    "tři sta",
+    "čtyři sta",
+    "pět set",
+    "šest set",
+    "sedm set",
+    "osm set",
+    "devět set"
+  ],
+  "number_parts": [
+    "dvacet",
+    "třicet",
+    "tisíc"
+  ],
+  "mixed_fractions": {
+    "a půl": "1/2"
+  },
+  "between": [
+    "od",
+    "do"
+  ],
+  "rate_before": [
+    "po",
+    "o objemu"
+  ],
+  "step_mixed_joiner": "a",
+  "remainders": [
+    {
+      "before": [
+        "poslední"
+      ],
+      "units": [
+        "lžíci"
+      ]
+    }
+  ],
+  "short_names": {
+    "olej": [
+      "olivový olej",
+      "rostlinný olej"
+    ],
+    "olivový olej": [
+      "extra panenský olivový olej",
+      "olivový olej extra panenský"
+    ],
+    "kari": [
+      "kari koření"
+    ]
+  },
+  "paired_units": [
+    "pl"
+  ],
+  "portion_markers": [
+    "každé",
+    "každého",
+    "každou",
+    "každá",
+    "každý",
+    "na jednu osobu"
+  ],
+  "step_modifiers": [
+    "strouhaný",
+    "nasekaný",
+    "studené",
+    "horké",
+    "teplé",
+    "vroucí",
+    "polohrubé",
+    "nasekané",
+    "nasekaných",
+    "krupicového"
+  ],
+  "ratio_before": [
+    "na každých",
+    "na každé",
+    "na každý",
+    "na každou"
+  ],
+  "food_names": [
+    "vývaru"
+  ],
+  "batch_actions": [
+    "přidejte",
+    "přidáme",
+    "přidej",
+    "přilijte",
+    "přilijeme",
+    "vmíchejte",
+    "vmícháme",
+    "rozmíchejte",
+    "rozmícháme",
+    "rozehřejte",
+    "rozehřejeme",
+    "přidat",
+    "přilít"
+  ],
+  "step_relations": {
+    "sequence": [
+      "poté",
+      "pak",
+      "potom",
+      "než",
+      "následně"
+    ],
+    "coat": [
+      "vymažte",
+      "vymaž",
+      "vymažeme",
+      "na vymazání",
+      "potřete",
+      "potřeme"
+    ],
+    "surface": "(?:dortov[éu] )?(?:form[uy]|pánev|pánve|plechu?|pekáče?)",
+    "instrument": [
+      "použijte"
+    ],
+    "and": [
+      "a",
+      "i"
+    ],
+    "each_before": [
+      "po"
+    ],
+    "per_serving": [
+      "na porci",
+      "na osobu",
+      "na jednu porci",
+      "na každou porci"
+    ],
+    "total": [
+      "celkem",
+      "dohromady"
+    ],
+    "per_measure": [
+      "na"
+    ]
+  },
+  "step_roles": {
+    "utensil_materials": [
+      "dřev\\pL*"
+    ],
+    "non_food_starts": [
+      "do",
+      "na",
+      "v",
+      "ve",
+      "z",
+      "ze",
+      "za"
+    ],
+    "instrumental_before": [
+      "s",
+      "pomocí"
+    ],
+    "mixtures": [
+      "náplň\\pL*",
+      "nádivk\\pL*"
+    ],
+    "package_containers": [
+      "balení"
+    ],
+    "water": [
+      "vod[ayů]",
+      "vodu|vodě"
+    ],
+    "bath_additives": [
+      "sůl",
+      "sol[ií]",
+      "ocet",
+      "oct[au]",
+      "cukr\\pL*"
+    ],
+    "boil_cues": [
+      "vařit\\s+vodu",
+      "ve\\s+vroucí\\s+vodě",
+      "k\\s+varu"
+    ],
+    "drain_actions": [
+      "slij\\pL*",
+      "sceď\\pL*"
+    ],
+    "drain_foods": [
+      "těstovin\\pL*"
+    ],
+    "pots": [
+      "hrnc\\pL*"
+    ],
+    "flour_wells": [
+      "důlek"
+    ],
+    "vessels": [
+      "hrnec",
+      "hrnce",
+      "hrnci",
+      "mísa",
+      "mísy",
+      "míse"
+    ],
+    "vessel_connectors": [
+      "o objemu"
+    ],
+    "portioned": [
+      "na\\s+\\pN+\\s+(?:dílů|částí|kousků|kuliček)"
+    ],
+    "repeat_actions": [
+      "(?:z)?opakuj\\pL*"
+    ],
+    "absorbed_liquids": [
+      "(?:ne)?vstřeb\\pL*"
+    ],
+    "application": {
+      "wrapper": [
+        "plátek",
+        "kolečko",
+        "placku"
+      ],
+      "center": [
+        "střed",
+        "doprostřed",
+        "prostředka"
+      ],
+      "close": [
+        "přeložte",
+        "uzavřete",
+        "srolujte"
+      ],
+      "serve": [
+        "podávejte",
+        "ozdobte",
+        "navrch"
+      ],
+      "condition": [
+        "pokud",
+        "jestliže"
+      ],
+      "brine": [
+        "nálev",
+        "solanku"
+      ],
+      "pan": [
+        "pánev",
+        "pánvi"
+      ],
+      "heat": [
+        "rozehřejte",
+        "rozpálené",
+        "horké"
+      ],
+      "fat": [
+        "olej",
+        "oleje",
+        "máslo",
+        "másla"
+      ],
+      "with": [
+        "s"
+      ],
+      "layer": [
+        "vrstvu",
+        "vrstvy"
+      ],
+      "fill": [
+        "naplňte",
+        "vytvarujte",
+        "plníme"
+      ],
+      "cycle": [
+        "opakujte",
+        "střídavě"
+      ],
+      "soak": [
+        "opláchněte",
+        "namočte",
+        "omyjte"
+      ]
+    }
+  }
+}

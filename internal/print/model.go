@@ -189,7 +189,8 @@ type PrintStep struct {
 	Title      string `json:"title,omitempty"`
 	Text       string `json:"text,omitempty"`
 	// Phases contains supplemental timing text omitted when the step already states it.
-	Phases []string `json:"phases,omitempty"`
+	Phases    []string `json:"phases,omitempty"`
+	AsWritten []string `json:"as_written,omitempty"`
 }
 
 // PrintAttribution retains authors even without a source URL; URL accepts only

@@ -681,12 +681,6 @@ const (
 func (d Document) IngredientUnits() []string {
 	var out []string
 
-	add := func(unit string) {
-		if unit != "" {
-			out = append(out, unit)
-		}
-	}
-
 	for _, section := range d.IngredientSections {
 		entries := append([]Ingredient(nil), section.Ingredients...)
 		for _, ingredient := range section.Ingredients {
@@ -694,23 +688,37 @@ func (d Document) IngredientUnits() []string {
 		}
 
 		for _, ingredient := range entries {
-			if ingredient.Quantity == nil {
-				continue
+			if ingredient.Quantity != nil {
+				out = append(out, ingredient.Quantity.Units()...)
 			}
+		}
+	}
 
-			add(ingredient.Quantity.Unit)
+	return out
+}
 
-			for _, term := range ingredient.Quantity.Terms {
-				add(term.Unit)
-			}
+// Units returns the non-empty units of the quantity, its sum terms, and its
+// options.
+func (q Quantity) Units() []string {
+	var out []string
 
-			for _, option := range ingredient.Quantity.Options {
-				add(option.Unit)
+	add := func(unit string) {
+		if unit != "" {
+			out = append(out, unit)
+		}
+	}
 
-				for _, term := range option.Terms {
-					add(term.Unit)
-				}
-			}
+	add(q.Unit)
+
+	for _, term := range q.Terms {
+		add(term.Unit)
+	}
+
+	for _, option := range q.Options {
+		add(option.Unit)
+
+		for _, term := range option.Terms {
+			add(term.Unit)
 		}
 	}
 

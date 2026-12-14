@@ -3281,5 +3281,7 @@
   "library_results_start_guide_cooklang": ".cook dosyalarınızı seçin veya tarif klasörünüzü bir ZIP arşivine sıkıştırın.",
   "library_results_start_guide_other": "Mevcut uygulamanızdan tarif arşivi, HTML, PDF veya SREF dosyası olarak dışa aktarın.",
   "library_results_start_more_apps": "Diğer uygulamalar",
-  "library_results_start_fewer_apps": "Daha az"
+  "library_results_start_fewer_apps": "Daha az",
+  "step_text_not_scaled": "Ölçeklenmedi",
+  "cooking_options_scale_step_amounts": "Adımlardaki miktarları ölçekle"
 }

@@ -22,6 +22,7 @@ import { type PreviewNotice, previewDiagnostics, previewNotices } from "@/lib/im
 import { safeSourceURL } from "@/lib/source-url"
 
 import { m } from "../../lib/messages.ts"
+import { StepIngredientReview } from "./step-ingredient-review"
 
 const standingStyle = cva({
   base: { fontSize: "xs", fontWeight: "semibold", marginTop: "1" },
@@ -190,6 +191,8 @@ export interface ImportCandidateProps {
   /** Whether this is the only recipe under review. */
   sole?: boolean
   onCompare?: (leftEntryID: string, rightEntryID: string) => void
+  onUpdateStepIngredients?: (stepID: string, ingredientRefs: string[]) => void
+  busy?: boolean
   decisions?: JSX.Element
 }
 
@@ -231,6 +234,15 @@ function SoleCandidate(props: ImportCandidateProps) {
         </Show>
         <Notices notices={sorted().notices} />
         {props.decisions}
+        <Show when={props.onUpdateStepIngredients}>
+          {(onUpdate) => (
+            <StepIngredientReview
+              item={props.item}
+              busy={Boolean(props.busy)}
+              onUpdate={onUpdate()}
+            />
+          )}
+        </Show>
         <Show when={props.item.analysis.matches.length > 0}>
           <Matches item={props.item} sole onCompare={props.onCompare} />
         </Show>
@@ -467,6 +479,17 @@ function CandidateRow(props: ImportCandidateProps) {
             ]}
           />
         </label>
+      </Show>
+      <Show
+        when={props.onUpdateStepIngredients && (props.item.step_amount_reviews?.length ?? 0) > 0}
+      >
+        <Disclosure class={styles.details} label={m.step_details_ingredients_used_in_this_step()}>
+          <StepIngredientReview
+            item={props.item}
+            busy={Boolean(props.busy)}
+            onUpdate={(stepID, refs) => props.onUpdateStepIngredients?.(stepID, refs)}
+          />
+        </Disclosure>
       </Show>
       <Show when={props.item.can_commit}>
         <Disclosure class={styles.details} label={m.common_preview_recipe()}>

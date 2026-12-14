@@ -26,12 +26,19 @@ type Recipe = components["schemas"]["RecipeDocument"]
 type Temperature = components["schemas"]["Temperature"]
 type Yield = components["schemas"]["Yield"]
 export type StepAmount = components["schemas"]["StepAmount"]
-export type StepAmountMap = Record<string, StepAmount[] | null | undefined>
-export type StepIngredientMap = Record<string, string[] | null | undefined>
+export type StepAmountMap = NonNullable<components["schemas"]["LibraryEntry"]["step_amounts"]>
+type StepRange = components["schemas"]["StepAmountRange"]
+export type StepAsWrittenMap = NonNullable<
+  components["schemas"]["LibraryEntry"]["step_amounts_as_written"]
+>
+export type StepIngredientMap = NonNullable<
+  components["schemas"]["LibraryEntry"]["step_ingredients"]
+>
 
 export type StepTextSegment =
   | { kind: "text"; text: string }
   | { kind: "amount"; text: string; original: string }
+  | { kind: "unscaled"; text: string }
 
 export interface Presentation {
   system: MeasurementSystem
@@ -103,50 +110,52 @@ function showAmount(
 ): Shown | undefined {
   if (!amount) return undefined
   const scale = presentation.scale
-  const conversion = (value: Rational) =>
-    presentation.unit && unit
-      ? convertToUnit(value, unit, presentation.unit)
-      : convertAmount(
-          value,
-          unit,
-          presentation.system,
-          compare(scale, one) !== 0 || presentation.system !== "original",
-          compare(scale, one) === 0,
-        )
-  const render = (
-    raw: string,
-  ): { text: string; value: Rational; approximate: boolean } | undefined => {
+  const upper = amount.max ? parseRational(amount.max) : undefined
+  const rangeMaximum = upper && multiply(upper, scale)
+  const render = (raw: string) => {
     const parsed = parseRational(raw)
     if (!parsed) return undefined
     const scaled = multiply(parsed, scale)
-    const converted = conversion(scaled)
+    const converted =
+      presentation.unit && unit
+        ? convertToUnit(scaled, unit, presentation.unit)
+        : convertAmount(
+            scaled,
+            unit,
+            presentation.system,
+            compare(scale, one) !== 0 || presentation.system !== "original",
+            compare(scale, one) === 0,
+            rangeMaximum,
+          )
     const value = converted?.amount ?? scaled
     const text = converted?.parts
       ? converted.parts
           .map((part) => amountWithUnit(cookNumber(part.amount), part.unit, part.amount))
           .join(" + ")
       : cookNumber(value)
-    return { text, value, approximate: converted?.approximate ?? false }
+    return {
+      text,
+      value,
+      unit: converted?.unit ?? unit,
+      compound: !!converted?.parts,
+      approximate: converted?.approximate ?? false,
+    }
   }
 
   if (amount.value) {
     const shown = render(amount.value)
     if (!shown) return undefined
-    const converted = conversion(multiply(parseRational(amount.value)!, scale))
     return {
-      text: converted?.parts
-        ? shown.text
-        : amountWithUnit(shown.text, converted?.unit ?? unit, shown.value),
+      text: shown.compound ? shown.text : amountWithUnit(shown.text, shown.unit, shown.value),
       approximate: shown.approximate || Boolean(amount.approximate),
     }
   }
   if (amount.min && amount.max) {
     const low = render(amount.min)
     const high = render(amount.max)
-    if (!low || !high) return undefined
-    const converted = conversion(multiply(parseRational(amount.max)!, scale))
+    if (!low || !high || low.unit !== high.unit) return undefined
     return {
-      text: amountWithUnit(`${low.text}–${high.text}`, converted?.unit ?? unit, high.value),
+      text: amountWithUnit(`${low.text}–${high.text}`, high.unit, high.value),
       approximate: low.approximate || high.approximate || Boolean(amount.approximate),
     }
   }
@@ -664,14 +673,28 @@ export function withNote(name: string, note?: string): string {
   return /^[([（［]/.test(note) ? `${name} ${note}` : `${name}, ${note}`
 }
 
-/** True when a recipe's batch scale or measure system transforms stated step amounts. */
-export function stepAmountsActive(
-  stepAmounts: StepAmountMap | undefined,
+export type ProjectedStep = { segments: StepTextSegment[]; kept: string[] }
+export type ProjectedSteps = ReadonlyMap<string, ProjectedStep>
+
+export function projectSteps(
+  recipe: Recipe,
   presentation: Presentation,
-): boolean {
-  if (!stepAmounts) return false
-  if (compare(presentation.scale, one) === 0 && presentation.system === "original") return false
-  return Object.values(stepAmounts).some((spans) => (spans?.length ?? 0) > 0)
+  amounts?: StepAmountMap,
+  asWrittenSpans?: StepAsWrittenMap,
+): ProjectedSteps {
+  const result = new Map<string, ProjectedStep>()
+  if (!amounts && !asWrittenSpans) return result
+  if (compare(presentation.scale, one) === 0 && presentation.system === "original") return result
+  for (const section of recipe.instruction_sections ?? []) {
+    for (const step of section.steps ?? []) {
+      const spans = amounts?.[step.id]
+      const unresolved = asWrittenSpans?.[step.id]
+      if (step.text && (spans?.length || unresolved?.length)) {
+        result.set(step.id, projectStepText(step.text, spans, presentation, unresolved))
+      }
+    }
+  }
+  return result
 }
 
 /**
@@ -682,34 +705,84 @@ export function projectStepText(
   text: string,
   spans: StepAmount[] | null | undefined,
   presentation: Presentation,
-): StepTextSegment[] {
+  asWrittenSpans?: StepRange[] | null,
+): ProjectedStep {
+  const scaled = compare(presentation.scale, one) !== 0
   if (
-    !spans?.length ||
-    (compare(presentation.scale, one) === 0 && presentation.system === "original")
+    (!spans?.length && !asWrittenSpans?.length) ||
+    (!scaled && presentation.system === "original")
   ) {
-    return [{ kind: "text", text }]
+    return { segments: [{ kind: "text", text }], kept: [] }
   }
 
   const runes = Array.from(text)
-  const segments: StepTextSegment[] = []
+  const retained = scaled ? [...(asWrittenSpans ?? [])] : []
+  const valid = ({ start, end }: StepRange) =>
+    Number.isSafeInteger(start) &&
+    Number.isSafeInteger(end) &&
+    start >= 0 &&
+    start < end &&
+    end <= runes.length
+  const entries: { start: number; end: number; parts: StepTextSegment[] }[] = []
   let cursor = 0
 
-  for (const span of spans) {
-    if (span.start < cursor || span.end > runes.length || span.start >= span.end) continue
-    const shown = showQuantity(span.quantity, presentation)
-    if (!shown) continue
-    const original = runes.slice(span.start, span.end).join("")
-    if (span.start > cursor) {
-      segments.push({ kind: "text", text: runes.slice(cursor, span.start).join("") })
+  for (let index = 0; spans && index < spans.length;) {
+    const size = Math.max(1, spans[index]!.group_size ?? 1)
+    if (!Number.isSafeInteger(size) || size > spans.length - index) {
+      retained.push(...spans.slice(index))
+      break
     }
-    const formatted = shown.approximate ? m.body_about_amount({ amount: shown.text }) : shown.text
-    segments.push({ kind: "amount", text: formatted, original })
-    cursor = span.end
+    const group = spans.slice(index, index + size)
+    const start = cursor
+    const saved = entries.length
+    for (const span of group) {
+      const shown = valid(span) && span.start >= cursor && showQuantity(span.quantity, presentation)
+      if (!shown) {
+        entries.length = saved
+        cursor = start
+        retained.push(...group)
+        break
+      }
+      const original = runes.slice(span.start, span.end).join("")
+      const rounded = shown.approximate && !span.quantity.amount?.approximate
+      const formatted = rounded ? `≈ ${shown.text}` : shown.text
+      const parts: StepTextSegment[] = []
+      if (span.preserve_wording) parts.push({ kind: "text", text: `${original} (` })
+      parts.push({ kind: "amount", text: formatted, original })
+      if (span.preserve_wording) parts.push({ kind: "text", text: ")" })
+      entries.push({ start: span.start, end: span.end, parts })
+      cursor = span.end
+    }
+    index += size
   }
 
-  if (segments.length === 0) return [{ kind: "text", text }]
-  if (cursor < runes.length) {
-    segments.push({ kind: "text", text: runes.slice(cursor).join("") })
+  const validRetained = retained.filter(valid).sort((left, right) => left.start - right.start)
+  const kept = validRetained.map(({ start, end }) => runes.slice(start, end).join(""))
+
+  let retainedCursor = 0
+  for (const range of validRetained) {
+    if (range.start < retainedCursor) continue
+    if (entries.some((entry) => range.start < entry.end && range.end > entry.start)) continue
+    entries.push({
+      start: range.start,
+      end: range.end,
+      parts: [{ kind: "unscaled", text: runes.slice(range.start, range.end).join("") }],
+    })
+    retainedCursor = range.end
   }
-  return segments
+  entries.sort((left, right) => left.start - right.start)
+
+  const segments: StepTextSegment[] = []
+  let outCursor = 0
+  for (const entry of entries) {
+    if (entry.start > outCursor) {
+      segments.push({ kind: "text", text: runes.slice(outCursor, entry.start).join("") })
+    }
+    segments.push(...entry.parts)
+    outCursor = entry.end
+  }
+  if (outCursor < runes.length || !segments.length) {
+    segments.push({ kind: "text", text: runes.slice(outCursor).join("") })
+  }
+  return { segments, kept }
 }

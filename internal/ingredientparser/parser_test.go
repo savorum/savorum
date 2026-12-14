@@ -3,6 +3,7 @@ package ingredientparser_test
 import (
 	"reflect"
 	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/savorum/savorum/internal/ingredientparser"
@@ -803,5 +804,265 @@ func TestParseHandlesHyphenatedMixedNumbersAndInvalidRangesOrPackageSizes(t *tes
 
 	if !ingredientparser.MeasureOnly("200 g", "en-US") {
 		t.Fatal("MeasureOnly should normalize regional locales")
+	}
+}
+
+func TestNumericMeasuresInLinesAndSteps(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		locale, measure, name string
+		value                 recipe.Rational
+	}{
+		{"de", "1.000 g", "Mangofruchtfleisch", "1000"},
+		{"de", "1.000,250 g", "Mehl", "4001/4"},
+		{"de", "0,125 l", "Milch", "1/8"},
+		{"de", "0,250 kg", "Zucker", "1/4"},
+		{"fr", "1,125 l", "lait", "9/8"},
+		{"fr", "1 000,125 g", "sucre", "8001/8"},
+		{"en-US", "1,000.250 g", "flour", "4001/4"},
+		{"en", "1,000.250 g", "flour", "4001/4"},
+		{"en-US", "1-0/2 g", "salt", ""},
+		{"en-US", "1 3/2 g", "salt", ""},
+		{"en-US", "1 1/0 g", "salt", ""},
+		{"en-US", "1,000,12 g", "salt", ""},
+		{"en-US", "0.0625 g", "salt", "1/16"},
+		{"zh-Hant-TW", "1,600 毫升", "水", "1600"},
+		{"en-US", "1,500 g", "flour", "1500"},
+		{"en", "1,500 g", "flour", ""},
+		{"en-US", "0.125 g", "salt", "1/8"},
+		{"fr", "1 250 g", "sucre", "1250"},
+		{"ar", "١٬٥٠٠ غ", "سكر", "1500"},
+		{"ja", "１／２ g", "塩", "1/2"},
+		{"en-US", "1⅚ g", "salt", "11/6"},
+	} {
+		line := tc.measure + " " + tc.name
+		parsed := ingredientparser.Parse(line, "i", tc.locale)
+		doc := recipe.Document{Language: tc.locale, InstructionSections: []recipe.InstructionSection{{Steps: []recipe.Step{{ID: "s", Text: "🥣 " + line + "."}}}}}
+
+		spans := ingredientparser.ExtractStepAmounts(doc)["s"]
+		if tc.value == "" {
+			if len(spans) != 0 || parsed.Quantity != nil {
+				t.Errorf("%s %s: ambiguous number was read", tc.locale, line)
+			}
+
+			continue
+		}
+
+		if parsed.Quantity == nil || parsed.Quantity.Amount == nil || parsed.Quantity.Amount.Value == nil || *parsed.Quantity.Amount.Value != tc.value {
+			t.Errorf("%s %s: ingredient %+v", tc.locale, line, parsed.Quantity)
+		}
+
+		if len(spans) != 1 || *spans[0].Quantity.Amount.Value != tc.value || spans[0].Start != 2 || spans[0].End != 2+len([]rune(tc.measure)) {
+			t.Errorf("%s %s: spans %+v", tc.locale, line, spans)
+		}
+	}
+}
+
+func TestStepScannerKeepsSourceBoundaries(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		locale, text, span, unit string
+		value                    recipe.Rational
+	}{
+		{"de_DE", "🥣 1.000,250 g Mehl dazugeben.", "1.000,250 g", "mass.gram", "4001/4"},
+		{"en_AU", "Stir in 1 tbsp oil.", "1 tbsp", "volume.tablespoon.au", "1"},
+		{"AR-SA", "أضف ـ٥٠ غـرامـ سكر.", "٥٠ غـرام", "mass.gram", "50"},
+		{"tr_TR", "200 MİLİLİTRE süt ekleyin.", "200 MİLİLİTRE", "volume.milliliter", "200"},
+		{"en-US", "🥛 Cafe\u0301 \u00ad100 m\u00adl\u00ad.", "100 m\u00adl", "volume.milliliter", "100"},
+		{"en-US", "Add 100 g to 2 eggs.", "100 g", "mass.gram", "100"},
+		{"en-US", "Add 100 g — 2 eggs remain.", "100 g", "mass.gram", "100"},
+		{"hu", "Öntsünk hozzá 20 ml-t.", "20 ml", "volume.milliliter", "20"},
+		{"zh", "加入50克本地蜂蜜。", "50克", "mass.gram", "50"},
+		{"ja", "30ml本みりんを加える。", "30ml", "volume.milliliter", "30"},
+		{"ja", "500mlボトルを用意する。", "", "", ""},
+		{"ca", "500 ml.", "500 ml", "volume.milliliter", "500"},
+		{"hr", "(500 ml)", "500 ml", "volume.milliliter", "500"},
+		{"en-US", "Add 100 g to 200 g of butter.", "", "", ""},
+	} {
+		doc := recipe.Document{SourceLocale: tc.locale, Language: "en-US", InstructionSections: []recipe.InstructionSection{{Steps: []recipe.Step{{ID: "s", Text: tc.text}}}}}
+
+		spans := ingredientparser.ExtractStepAmounts(doc)["s"]
+		if tc.span == "" && len(spans) == 0 {
+			continue
+		}
+
+		if len(spans) != 1 || spans[0].Quantity.Unit != tc.unit || spans[0].Quantity.Amount.Value == nil ||
+			*spans[0].Quantity.Amount.Value != tc.value || string([]rune(tc.text)[spans[0].Start:spans[0].End]) != tc.span {
+			t.Errorf("%s %q: spans %+v", tc.locale, tc.text, spans)
+		}
+	}
+}
+
+func TestMixedNumbersAndLowerBoundZero(t *testing.T) {
+	t.Parallel()
+
+	line := ingredientparser.Parse("about 1 cup and a half flour", "i", "en-US")
+	if line.Quantity == nil || line.Quantity.Amount.Value == nil || *line.Quantity.Amount.Value != "3/2" || !line.Quantity.Amount.Approximate {
+		t.Fatalf("ingredient = %+v", line.Quantity)
+	}
+
+	text := "Add about 0-1/2 tsp salt."
+	doc := recipe.Document{Language: "en-US", InstructionSections: []recipe.InstructionSection{{Steps: []recipe.Step{{ID: "s", Text: text}}}}}
+
+	spans := ingredientparser.ExtractStepAmounts(doc)["s"]
+	if len(spans) != 1 || string([]rune(text)[spans[0].Start:spans[0].End]) != "0-1/2 tsp" || spans[0].Quantity.Unit != "volume.teaspoon.us.customary" {
+		t.Fatalf("spans = %+v", spans)
+	}
+
+	a := spans[0].Quantity.Amount
+	if a.Min == nil || *a.Min != "0" || a.Max == nil || *a.Max != "1/2" || !a.Approximate {
+		t.Errorf("range = %+v", a)
+	}
+}
+
+func TestStepAbbreviationKeepsTheIngredient(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct{ locale, text, span, name, unit string }{
+		{"de", "1 EL. Wasser einrühren.", "1 EL.", "Wasser", "volume.tablespoon.metric.culinary"},
+		{"de", "1 TL. Öl erhitzen.", "1 TL.", "Öl", "volume.teaspoon.metric.culinary"},
+		{"ar", "أضف ٢ م. ك. زيت.", "٢ م. ك.", "زيت", "volume.tablespoon.metric.culinary"},
+		{"ar", "أضف ١ م.ص. ملح.", "١ م.ص.", "ملح", "volume.teaspoon.metric.culinary"},
+	} {
+		doc := recipe.Document{
+			Language:            tc.locale,
+			IngredientSections:  []recipe.IngredientSection{{Ingredients: []recipe.Ingredient{{ID: "food", Name: tc.name, Quantity: simpleQty("2", tc.unit)}}}},
+			InstructionSections: []recipe.InstructionSection{{Steps: []recipe.Step{{ID: "s", Text: tc.text}}}},
+		}
+
+		spans := ingredientparser.ExtractStepAmounts(doc)["s"]
+		if len(spans) != 1 || string([]rune(tc.text)[spans[0].Start:spans[0].End]) != tc.span ||
+			spans[0].Quantity.Unit != tc.unit || spans[0].IngredientRef != "food" {
+			t.Errorf("%s %q: %+v", tc.locale, tc.text, spans)
+		}
+	}
+}
+
+func TestStepPortionClauses(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct{ locale, text string }{
+		{"en-US", "Put 1 tsp each of salt and pepper into each cup, then add 40 g butter to the sauce."},
+		{"en-US", "Add 1 tsp each of salt and pepper and 10 g butter per bowl. Mix 40 g flour into the dough."},
+		{"en-US", "Per tartlet, spoon in 5 g jam then whisk 40 g sugar into the custard."},
+		{"de", "Pro Praline 5 g Schokolade abwiegen, danach 40 g Schokolade schmelzen."},
+		{"fr", "Dorer chaque face avant d’ajouter 40 g de beurre."},
+		{"en-US", "Measure 40 g sugar then stir 5 g sugar into each glass."},
+		{"en-US", "Taste each sauce, then add 5 g sugar to each bowl before reserving 40 g sugar."},
+		{"en-US", "Mix 40 g sugar into the dough. Sprinkle 5 g flour on top after each fold."},
+		{"en-US", "Put 5 g sugar in each cup then reserve 40 g sugar for the cake."},
+		{"de", "In jedes Glas 5 g Zucker geben und anschließend 40 g Zucker für den Kuchen abwiegen."},
+		{"fr", "Verser 5 g de sucre dans chaque verre puis ajouter 40 g de sucre au mélange."},
+		{"es", "Pon 5 g de azúcar en cada vaso y a continuación añade 40 g de azúcar a la mezcla."},
+		{"it", "Mettere 5 g di zucchero in ogni bicchiere e quindi unire 40 g di zucchero al composto."},
+		{"pt-BR", "Coloque 5 g de açúcar em cada copo e em seguida acrescente 40 g de açúcar à massa."},
+		{"nl", "Doe 5 g suiker in elk glas en voeg vervolgens 40 g suiker toe aan het beslag."},
+		{"sv", "Lägg 5 g socker i varje glas och rör därefter ner 40 g socker i smeten."},
+		{"da", "Kom 5 g sukker i hvert glas og tilsæt derefter 40 g sukker til dejen."},
+		{"nb", "Ha 5 g sukker i hvert glass og tilsett deretter 40 g sukker i røren."},
+		{"fi", "Lisää jokaiseen lasiin 5 g sokeria ja sekoita sitten taikinaan 40 g sokeria."},
+		{"pl", "Do każdej szklanki wsyp 5 g cukru i potem dodaj 40 g cukru do ciasta."},
+		{"cs", "Do každé sklenice dejte 5 g cukru a poté vmíchejte 40 g cukru do těsta."},
+		{"hu", "Tegyél minden pohárba 5 g cukrot, majd keverj a tésztába 40 g cukrot."},
+		{"ro", "Pune în fiecare pahar 5 g de zahăr și apoi adaugă 40 g de zahăr în aluat."},
+		{"tr", "Her bardağa 5 g şeker koyduktan sonra hamura 40 g şeker ekleyin."},
+		{"ru", "В каждый стакан насыпьте 5 г сахара и потом добавьте 40 г сахара в тесто."},
+		{"uk", "У кожну склянку насипте 5 г цукру й далі додайте 40 г цукру в тісто."},
+		{"el", "Βάλτε σε κάθε ποτήρι 5 γρ. ζάχαρη και έπειτα προσθέστε 40 γρ. ζάχαρη στο μείγμα."},
+		{"ar", "ضعي في كل كوب 5 غ من السكر وبعد ذلك أضيفي 40 غ من السكر إلى العجين."},
+		{"he", "שימו בכל כוס 5 גרם סוכר ואז הוסיפו 40 גרם סוכר לבלילה."},
+		{"th", "ใส่น้ำตาล 5 กรัมต่อแก้วจากนั้นใส่น้ำตาล 40 กรัมลงในแป้ง"},
+		{"vi", "Cho 5 g đường vào mỗi cốc rồi trộn 40 g đường vào bột."},
+		{"id", "Masukkan 5 g gula ke setiap gelas lalu tambahkan 40 g gula ke adonan."},
+		{"ja", "各グラスに砂糖を5g入れてから次に生地に砂糖を40g加える。"},
+		{"ja", "十一人分の生地には砂糖を40g加える。"},
+		{"ko", "각 컵에 설탕을 5g 넣고 이어서 반죽에 설탕 40g을 넣는다."},
+		{"ko", "11인분 반죽에 설탕 40g을 넣는다."},
+		{"zh", "每杯放5克糖然后在面糊里加40克糖。"},
+	} {
+		doc := recipe.Document{Language: tc.locale, InstructionSections: []recipe.InstructionSection{{Steps: []recipe.Step{{ID: "s", Text: tc.text}}}}}
+		got := ingredientparser.AnalyzeStepAmounts(doc)
+
+		spans := got.Scalable["s"]
+		if len(spans) != 1 || spans[0].Quantity.Unit != "mass.gram" || spans[0].Quantity.Amount.Value == nil || *spans[0].Quantity.Amount.Value != "40" || len(got.AsWritten["s"]) != 0 {
+			t.Errorf("%s %q: want only the 40 g batch amount scaled, got %+v", tc.locale, tc.text, got)
+		}
+	}
+}
+
+func TestSharedMeasureFollowedByIndependentIngredient(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		locale, text, measure string
+		ingredients           []string
+	}{
+		{"en-US", "Mix 1 tsp each of oil and vinegar and 40 g sugar.", "1 tsp", []string{"oil", "vinegar", "sugar"}},
+		{"en-US", "Add 1 tsp each of salt and pepper then stir in 40 g butter.", "1 tsp", nil},
+		{"sv", "Tillsätt 1 tsk vardera av salt och socker och 40 g mjöl.", "1 tsk", []string{"salt", "socker", "mjöl"}},
+		{"es", "Añade 1 cucharadita de cada ingrediente, sal y azúcar, y 40 g de harina.", "1 cucharadita", []string{"sal", "azúcar", "harina"}},
+		{"fr", "Ajoutez 1 c. à café de chacun des ingrédients, le sel et le sucre, et 40 g de farine.", "1 c. à café", []string{"sel", "sucre", "farine"}},
+	} {
+		var ingredients []recipe.Ingredient
+		for i, name := range tc.ingredients {
+			ingredients = append(ingredients, recipe.Ingredient{ID: strconv.Itoa(i + 1), Name: name})
+		}
+
+		doc := recipe.Document{Language: tc.locale, IngredientSections: []recipe.IngredientSection{{Ingredients: ingredients}}, InstructionSections: []recipe.InstructionSection{{Steps: []recipe.Step{{ID: "s", Text: tc.text}}}}}
+		got := ingredientparser.AnalyzeStepAmounts(doc)
+
+		spans := got.Scalable["s"]
+		if len(spans) != 2 || len(got.AsWritten) > 0 {
+			t.Errorf("%s: want two scalable measures, got %+v", tc.text, got)
+			continue
+		}
+
+		spoon := "volume.teaspoon.metric.culinary"
+		if tc.locale == "en-US" {
+			spoon = "volume.teaspoon.us.customary"
+		}
+
+		ref := ""
+		if len(ingredients) > 0 {
+			ref = ingredients[2].ID
+		}
+
+		for i, want := range []struct {
+			text, unit, ref string
+			value           recipe.Rational
+		}{{tc.measure, spoon, "", "1"}, {"40 g", "mass.gram", ref, "40"}} {
+			span := spans[i]
+
+			q := span.Quantity
+			if string([]rune(tc.text)[span.Start:span.End]) != want.text || q.Unit != want.unit || q.Amount == nil || q.Amount.Value == nil || *q.Amount.Value != want.value || span.IngredientRef != want.ref || span.GroupSize != 0 {
+				t.Errorf("%s: got %+v, want %+v", tc.text, span, want)
+			}
+		}
+	}
+}
+
+func TestStepParticlesAndFinalActions(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct{ locale, text, measure string }{
+		{"ja", "だしを大さじ一杯ほど加えます。", "大さじ一杯"},
+		{"ja", "だしを大さじ一杯入れて混ぜる。", "大さじ一杯"},
+		{"ja", "大さじ一杯入れ物を用意する。", ""},
+		{"ko", "와인 한 큰술을 넣어주세요.", "한 큰술"},
+		{"ko", "와인 한 큰술을넣으면 된다.", "한 큰술"},
+		{"ko", "와인 한 큰술 정도씩 넣으세요.", ""},
+	} {
+		doc := recipe.Document{Language: tc.locale, InstructionSections: []recipe.InstructionSection{{Steps: []recipe.Step{{ID: "s", Text: tc.text}}}}}
+
+		spans := ingredientparser.ExtractStepAmounts(doc)["s"]
+		if tc.measure == "" && len(spans) == 0 {
+			continue
+		}
+
+		if len(spans) != 1 || spans[0].Quantity.Unit != "volume.tablespoon.metric.culinary" || spans[0].Quantity.Amount.Value == nil || *spans[0].Quantity.Amount.Value != "1" || string([]rune(tc.text)[spans[0].Start:spans[0].End]) != tc.measure {
+			t.Errorf("%s %q: want %q, got %+v", tc.locale, tc.text, tc.measure, spans)
+		}
 	}
 }

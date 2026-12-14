@@ -1,0 +1,371 @@
+{
+  "locale": "sv",
+  "approximate": [
+    "ca",
+    "ca.",
+    "cirka"
+  ],
+  "range_words": [
+    "till"
+  ],
+  "or_words": [
+    "eller"
+  ],
+  "optional": [
+    "valfri",
+    "valfritt",
+    "valfria",
+    "eventuellt"
+  ],
+  "modifiers": [
+    "rågad",
+    "rågade",
+    "struken",
+    "strukna"
+  ],
+  "number_words": {
+    "två": "2",
+    "tre": "3",
+    "fyra": "4",
+    "fem": "5",
+    "sex": "6",
+    "sju": "7",
+    "åtta": "8",
+    "nio": "9",
+    "tio": "10",
+    "halv": "1/2",
+    "halvt": "1/2",
+    "halva": "1/2",
+    "fjärdedels": "1/4",
+    "ett par": "2"
+  },
+  "articles": [
+    "en",
+    "ett"
+  ],
+  "vague": [
+    "några",
+    "lite"
+  ],
+  "sizes": [
+    "stor",
+    "stora",
+    "medelstor",
+    "medelstora",
+    "liten",
+    "litet",
+    "små"
+  ],
+  "unmeasured_notes": [
+    "efter smak",
+    "till servering",
+    "till",
+    "hackad",
+    "hackade",
+    "riven"
+  ],
+  "opaque": [
+    "kopp",
+    "koppar",
+    "mugg",
+    "muggar",
+    "glas",
+    "kryddmått",
+    "krm",
+    "skålpund",
+    "kaffesked"
+  ],
+  "senses": [
+    {
+      "words": [
+        "klyfta",
+        "klyftor"
+      ],
+      "unit": "count.clove",
+      "name": "vitlök"
+    }
+  ],
+  "rate_words": [
+    "åt gången",
+    "i taget",
+    "per"
+  ],
+  "step_hundreds": [
+    "hundra",
+    "tvåhundra",
+    "trehundra",
+    "fyrahundra",
+    "femhundra",
+    "sexhundra",
+    "sjuhundra",
+    "åttahundra",
+    "niohundra"
+  ],
+  "number_parts": [
+    "elva",
+    "tolv",
+    "tjugo",
+    "trettio",
+    "tusen",
+    "fjärdedel"
+  ],
+  "number_links": [
+    "av"
+  ],
+  "mixed_fractions": {
+    "och en halv": "1/2",
+    "och ett halvt": "1/2"
+  },
+  "between": [
+    "mellan",
+    "och"
+  ],
+  "step_mixed_joiner": "och",
+  "rate_before": [
+    "rymmer",
+    "portioner om",
+    "rymma",
+    "rymmer minst",
+    "brödform på",
+    "form på",
+    "burk på",
+    "burkar på",
+    "flaskor på",
+    "flaska på",
+    "bitar på",
+    "bollar på",
+    "brödformar på"
+  ],
+  "remainders": [
+    {
+      "before": [
+        "den återstående"
+      ],
+      "units": [
+        "matskeden"
+      ]
+    }
+  ],
+  "step_unit_forms": {
+    "matsked": {
+      "aliases": [
+        "matskeden"
+      ]
+    }
+  },
+  "portion_markers": [
+    "varje",
+    "vardera",
+    "per"
+  ],
+  "step_modifiers": [
+    "riven",
+    "hackad",
+    "smält"
+  ],
+  "ratio_before": [
+    "per",
+    "för varje"
+  ],
+  "food_names": [
+    "vatten",
+    "pastavatten",
+    "mjölk",
+    "smör",
+    "mjöl",
+    "salt",
+    "socker",
+    "olja",
+    "olivolja",
+    "vinäger",
+    "buljong",
+    "honung"
+  ],
+  "batch_actions": [
+    "tillsätt",
+    "blanda i",
+    "rör i",
+    "häll i",
+    "spara",
+    "smält"
+  ],
+  "step_relations": {
+    "sequence": [
+      "och sedan",
+      "innan",
+      "sedan",
+      "därefter"
+    ],
+    "coat": [
+      "smörj",
+      "smörja",
+      "pensla"
+    ],
+    "surface": "\\pL*(?:form(?:en|ar)?|plåt(?:en)?|pannan)",
+    "instrument": [
+      "med"
+    ],
+    "and": [
+      "och"
+    ],
+    "each_before": [
+      "vardera"
+    ],
+    "each_after": [
+      "vardera av",
+      "vardera",
+      "av varje"
+    ],
+    "per_serving": [
+      "per portion",
+      "per person",
+      "för varje portion"
+    ],
+    "total": [
+      "totalt",
+      "sammanlagt"
+    ]
+  },
+  "step_roles": {
+    "utensil_materials": [
+      "trä"
+    ],
+    "non_food_starts": [
+      "i",
+      "på",
+      "till",
+      "med",
+      "för",
+      "om",
+      "eller"
+    ],
+    "mixtures": [
+      "fyllning\\pL*"
+    ],
+    "doughs": [
+      "smet(?:en)?",
+      "kakdeg"
+    ],
+    "vessels": [
+      "skål",
+      "glas(?:et)?",
+      "form",
+      "kastrull",
+      "bunke",
+      "gryta"
+    ],
+    "vessel_after": [
+      "mål"
+    ],
+    "package_containers": [
+      "förpackning"
+    ],
+    "water": [
+      "vatten"
+    ],
+    "water_modifiers": [
+      "kokhett"
+    ],
+    "bath_additives": [
+      "salt",
+      "ättika",
+      "olivolja"
+    ],
+    "steam_bath_cues": [
+      "djup\\s+plåt"
+    ],
+    "boil_cues": [
+      "koka\\s+upp"
+    ],
+    "drain_actions": [
+      "häll\\pL*\\s+av|låt\\pL*\\s+rinna\\s+av"
+    ],
+    "drain_foods": [
+      "pasta",
+      "spagett\\pL*"
+    ],
+    "vessel_modifiers": [
+      "stor",
+      "liten"
+    ],
+    "pots": [
+      "kastrull"
+    ],
+    "vessel_connectors": [
+      "på"
+    ],
+    "absorbed_liquids": [
+      "ris",
+      "soppa",
+      "buljong",
+      "(?:sug\\pL*|sög\\pL*)\\s+upp|absorber\\pL*"
+    ],
+    "portioned": [
+      "i\\s+\\pN+\\s+(?:bitar|delar|bollar)"
+    ],
+    "repeat_actions": [
+      "upprepa"
+    ],
+    "application": {
+      "wrapper": [
+        "ark",
+        "degplatta",
+        "platta",
+        "plattorna",
+        "plattor"
+      ],
+      "center": [
+        "mitten"
+      ],
+      "close": [
+        "vik",
+        "förslut",
+        "rulla"
+      ],
+      "serve": [
+        "servera",
+        "garnera"
+      ],
+      "condition": [
+        "om"
+      ],
+      "brine": [
+        "saltlag"
+      ],
+      "pan": [
+        "stekpanna",
+        "stekpannan"
+      ],
+      "heat": [
+        "hetta",
+        "värm",
+        "het"
+      ],
+      "fat": [
+        "olja",
+        "smör",
+        "fett"
+      ],
+      "with": [
+        "med"
+      ],
+      "layer": [
+        "lager"
+      ],
+      "fill": [
+        "fyll",
+        "forma",
+        "rulla"
+      ],
+      "cycle": [
+        "upprepa",
+        "varva"
+      ],
+      "soak": [
+        "skölj",
+        "blötlägg",
+        "tvätta"
+      ]
+    }
+  }
+}

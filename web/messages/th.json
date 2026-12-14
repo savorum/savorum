@@ -3132,5 +3132,7 @@
   "library_results_start_guide_cooklang": "เลือกไฟล์ .cook ของคุณหรือบีบอัดโฟลเดอร์สูตรเป็นไฟล์ ZIP",
   "library_results_start_guide_other": "ส่งออกจากแอปเดิมเป็นไฟล์เก็บสูตรอาหาร, HTML, PDF หรือไฟล์ SREF",
   "library_results_start_more_apps": "แอปเพิ่มเติม",
-  "library_results_start_fewer_apps": "แสดงน้อยลง"
+  "library_results_start_fewer_apps": "แสดงน้อยลง",
+  "step_text_not_scaled": "ไม่ได้ปรับสัดส่วน",
+  "cooking_options_scale_step_amounts": "ปรับปริมาณในขั้นตอน"
 }

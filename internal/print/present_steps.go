@@ -1,6 +1,8 @@
 package print
 
 import (
+	"cmp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -14,15 +16,15 @@ func (p presenter) presentSteps(document recipe.Document) []PrintStepGroup {
 	groups := make([]PrintStepGroup, 0, len(document.InstructionSections))
 	phases := stepPhases(document)
 
-	var stepAmounts map[string][]ingredientparser.StepAmount
+	var measurements ingredientparser.StepMeasurements
 	if p.scaled() || p.system != units.MeasureAsWritten {
-		stepAmounts = ingredientparser.ExtractStepAmounts(document)
+		measurements = ingredientparser.AnalyzeStepAmounts(document)
 	}
 
 	for _, section := range document.InstructionSections {
 		group := PrintStepGroup{Title: strings.TrimSpace(section.Title)}
 		for index, step := range section.Steps {
-			group.Steps = append(group.Steps, p.presentStep(step, index+1, phases[step.ID], stepAmounts[step.ID]...))
+			group.Steps = append(group.Steps, p.presentStep(step, index+1, phases[step.ID], measurements))
 		}
 
 		groups = append(groups, group)
@@ -55,7 +57,7 @@ func stepPhases(document recipe.Document) map[string][]recipe.TimingAssertion {
 	return phases
 }
 
-func (p presenter) presentStep(step recipe.Step, number int, phases []recipe.TimingAssertion, amounts ...ingredientparser.StepAmount) PrintStep {
+func (p presenter) presentStep(step recipe.Step, number int, phases []recipe.TimingAssertion, measurements ingredientparser.StepMeasurements) PrintStep {
 	var supplemental []string
 
 	for _, phase := range phases {
@@ -88,49 +90,103 @@ func (p presenter) presentStep(step recipe.Step, number int, phases []recipe.Tim
 		supplemental = append(supplemental, label)
 	}
 
-	text := p.projectStepText(step.Text, amounts)
+	text, retained := p.projectStepText(step, measurements)
+	for index, source := range retained {
+		retained[index] = source + " (" + p.label("amount_as_written") + ")"
+	}
 
 	return PrintStep{
 		Number: number, Title: visibleStepTitle(step.Title, step.Text),
 		Text:   strings.TrimSpace(text),
-		Phases: supplemental, NumberText: p.localizeNumber(strconv.Itoa(number)),
+		Phases: supplemental, AsWritten: retained, NumberText: p.localizeNumber(strconv.Itoa(number)),
 	}
 }
 
-func (p presenter) projectStepText(text string, amounts []ingredientparser.StepAmount) string {
-	if len(amounts) == 0 {
-		return text
+func (p presenter) projectStepText(step recipe.Step, measurements ingredientparser.StepMeasurements) (string, []string) {
+	amounts := measurements.Scalable[step.ID]
+
+	unresolved := slices.Clone(measurements.AsWritten[step.ID])
+	if len(amounts) == 0 && len(unresolved) == 0 {
+		return step.Text, nil
 	}
 
-	runes := []rune(text)
+	runes := []rune(step.Text)
 
 	var out strings.Builder
 
 	cursor := 0
 
-	for _, span := range amounts {
-		if span.Start < cursor || span.End > len(runes) || span.Start >= span.End {
-			continue
+	for len(amounts) > 0 {
+		size := max(1, amounts[0].GroupSize)
+		group := amounts[:min(size, len(amounts))]
+
+		amounts = amounts[len(group):]
+		if size == len(group) {
+			if formatted, ok := p.projectStepGroup(runes, cursor, group); ok {
+				out.WriteString(formatted)
+
+				cursor = group[len(group)-1].End
+
+				continue
+			}
 		}
 
-		shown := p.presentQuantity(span.Quantity)
-		if shown.Empty() {
-			continue
+		for _, span := range group {
+			unresolved = append(unresolved, ingredientparser.StepAmountRange{Start: span.Start, End: span.End})
 		}
-
-		out.WriteString(string(runes[cursor:span.Start]))
-		out.WriteString(shown.Text)
-
-		cursor = span.End
-	}
-
-	if cursor == 0 {
-		return text
 	}
 
 	out.WriteString(string(runes[cursor:]))
 
-	return out.String()
+	if !p.scaled() || len(unresolved) == 0 {
+		return out.String(), nil
+	}
+
+	slices.SortStableFunc(unresolved, func(a, b ingredientparser.StepAmountRange) int {
+		return cmp.Compare(a.Start, b.Start)
+	})
+
+	var kept []string
+
+	for _, span := range unresolved {
+		if span.Start >= 0 && span.Start < span.End && span.End <= len(runes) {
+			kept = append(kept, string(runes[span.Start:span.End]))
+		}
+	}
+
+	return out.String(), kept
+}
+
+func (p presenter) projectStepGroup(runes []rune, cursor int, group []ingredientparser.StepAmount) (string, bool) {
+	var out strings.Builder
+
+	for _, span := range group {
+		shown := p.presentQuantity(span.Quantity)
+		if shown.Empty() || span.Start < cursor || span.End > len(runes) || span.Start >= span.End {
+			return "", false
+		}
+
+		out.WriteString(string(runes[cursor:span.Start]))
+
+		if span.PreserveWording {
+			out.WriteString(string(runes[span.Start:span.End]))
+			out.WriteString(" (")
+		}
+
+		if shown.Approximate && span.Quantity.Amount != nil && !span.Quantity.Amount.Approximate {
+			out.WriteString("≈ ")
+		}
+
+		out.WriteString(shown.Text)
+
+		if span.PreserveWording {
+			out.WriteByte(')')
+		}
+
+		cursor = span.End
+	}
+
+	return out.String(), true
 }
 
 func visibleStepTitle(title, text string) string {

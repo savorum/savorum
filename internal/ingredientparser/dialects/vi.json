@@ -1,0 +1,316 @@
+{
+  "locale": "vi",
+  "approximate": [
+    "khoảng"
+  ],
+  "range_words": [
+    "đến"
+  ],
+  "or_words": [
+    "hoặc"
+  ],
+  "optional": [
+    "tùy chọn",
+    "tuỳ chọn"
+  ],
+  "vague": [
+    "vài",
+    "một ít",
+    "một chút"
+  ],
+  "unmeasured_notes": [
+    "vừa đủ",
+    "tùy khẩu vị",
+    "để trang trí",
+    "băm",
+    "bào"
+  ],
+  "opaque": [
+    "chén",
+    "ly",
+    "cốc",
+    "bát",
+    "tách"
+  ],
+  "number_words": {
+    "nửa": "1/2",
+    "một": "1",
+    "hai": "2",
+    "ba": "3",
+    "bốn": "4",
+    "năm": "5",
+    "sáu": "6",
+    "bảy": "7",
+    "tám": "8",
+    "chín": "9",
+    "mười": "10",
+    "một phần tư": "1/4",
+    "một nửa": "1/2",
+    "một phần ba": "1/3"
+  },
+  "rate_words": [
+    "mỗi lần",
+    "từng",
+    "mỗi cái",
+    "thì cần"
+  ],
+  "step_hundreds": [
+    "một trăm",
+    "hai trăm",
+    "ba trăm",
+    "bốn trăm",
+    "năm trăm",
+    "sáu trăm",
+    "bảy trăm",
+    "tám trăm",
+    "chín trăm"
+  ],
+  "number_parts": [
+    "mươi",
+    "trăm",
+    "nghìn",
+    "ngàn",
+    "phần",
+    "tư"
+  ],
+  "mixed_fractions": {
+    "rưỡi": "1/2",
+    "và một nửa": "1/2"
+  },
+  "between": [
+    "từ",
+    "đến"
+  ],
+  "step_mixed_joiner": "và",
+  "rate_before": [
+    "dung tích",
+    "cứ",
+    "thành viên",
+    "viên nặng",
+    "mỗi viên nặng"
+  ],
+  "paired_units": [
+    "pao",
+    "muỗng",
+    "thìa",
+    "cup",
+    "cups"
+  ],
+  "portion_markers": [
+    "mỗi",
+    "từng bát",
+    "từng tô"
+  ],
+  "ratio_before": [
+    "cứ",
+    "mỗi",
+    "cho mỗi"
+  ],
+  "plus_words": [
+    "cộng"
+  ],
+  "step_unit_forms": {
+    "g": {
+      "aliases": [
+        "gr"
+      ]
+    },
+    "thìa cà phê": {
+      "aliases": [
+        "thìa nhỏ"
+      ],
+      "one": [
+        "thìa cà phê"
+      ]
+    },
+    "muỗng canh": {
+      "one": [
+        "muỗng canh"
+      ]
+    },
+    "muỗng cà phê": {
+      "one": [
+        "muỗng cà phê"
+      ]
+    },
+    "thìa canh": {
+      "one": [
+        "thìa canh"
+      ]
+    }
+  },
+  "food_names": [
+    "nước",
+    "sữa",
+    "dầu",
+    "dầu ăn",
+    "dầu mè",
+    "bơ",
+    "bột mì",
+    "muối",
+    "đường",
+    "giấm",
+    "mật ong",
+    "bột cà ri"
+  ],
+  "batch_actions": [
+    "thêm",
+    "cho",
+    "đổ",
+    "hòa tan",
+    "khuấy đều"
+  ],
+  "step_relations": {
+    "sequence": [
+      "sau đó",
+      "rồi",
+      "tiếp theo",
+      "trước khi"
+    ],
+    "coat": [
+      "để phết",
+      "phết",
+      "quét",
+      "tráng",
+      "thoa"
+    ],
+    "surface": "(?:đều )?(?:lên )?(?:thành |đáy )?(?:khuôn|chảo|khay)",
+    "instrument": [
+      "bằng"
+    ],
+    "and": [
+      "và"
+    ],
+    "each_before": [
+      "mỗi loại",
+      "mỗi thứ",
+      "mỗi nguyên liệu"
+    ],
+    "each_after": [
+      "mỗi loại",
+      "mỗi thứ"
+    ],
+    "per_serving": [
+      "mỗi khẩu phần",
+      "mỗi phần",
+      "mỗi người",
+      "từng phần"
+    ],
+    "total": [
+      "tổng cộng"
+    ],
+    "post_modifiers": [
+      "băm nhỏ",
+      "băm",
+      "xay"
+    ]
+  },
+  "step_roles": {
+    "water": [
+      "nước(?:\\s+lọc)?"
+    ],
+    "bath_additives": [
+      "muối"
+    ],
+    "steam_bath_cues": [
+      "cách\\s+thủy"
+    ],
+    "mixtures": [
+      "nhân"
+    ],
+    "pots": [
+      "nồi"
+    ],
+    "boil_cues": [
+      "đun\\s+sôi"
+    ],
+    "drain_actions": [
+      "để\\s+ráo",
+      "vớt\\s+ra"
+    ],
+    "review_units": [
+      "ms",
+      "mc",
+      "mcf"
+    ],
+    "vessels": [
+      "nồi",
+      "tô",
+      "bát",
+      "khuôn"
+    ],
+    "vessel_connectors": [
+      "dung tích",
+      "cỡ"
+    ],
+    "absorbed_liquids": [
+      "nước\\s+dùng",
+      "canh",
+      "(?:hút|ngấm)\\s+(?:hết\\s+)?nước"
+    ],
+    "portioned": [
+      "thành\\s+\\pN+\\s+(?:phần|viên|miếng)"
+    ],
+    "repeat_actions": [
+      "lặp\\s+lại|làm\\s+tương\\s+tự"
+    ],
+    "application": {
+      "wrapper": [
+        "vỏ bánh",
+        "lá bánh",
+        "miếng bột"
+      ],
+      "center": [
+        "chính giữa",
+        "giữa"
+      ],
+      "close": [
+        "gấp",
+        "cuộn",
+        "dán mép"
+      ],
+      "serve": [
+        "dọn ăn",
+        "trang trí",
+        "ăn kèm"
+      ],
+      "condition": [
+        "nếu"
+      ],
+      "brine": [
+        "nước muối"
+      ],
+      "pan": [
+        "chảo"
+      ],
+      "heat": [
+        "đun nóng",
+        "nóng"
+      ],
+      "fat": [
+        "dầu",
+        "bơ",
+        "mỡ"
+      ],
+      "with": [
+        "với"
+      ],
+      "layer": [
+        "lớp"
+      ],
+      "fill": [
+        "nhồi",
+        "vo viên",
+        "cuốn"
+      ],
+      "cycle": [
+        "lặp lại",
+        "xen kẽ"
+      ],
+      "soak": [
+        "rửa",
+        "ngâm"
+      ]
+    }
+  }
+}

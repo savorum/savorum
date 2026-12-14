@@ -29,3 +29,5 @@ export const unitLabelLoaders = {
   "zh-Hans": () => import("./unit-locales/zh-Hans.generated.ts"),
   "zh-Hant": () => import("./unit-locales/zh-Hant.generated.ts"),
 }
+
+export const singularVolumeFractions = new Set(["de","el","es","it","nb","nl","pt-PT","ro","sv"])

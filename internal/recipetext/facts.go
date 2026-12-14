@@ -138,6 +138,11 @@ func buildDurationPart() *regexp.Regexp {
 	return regexp.MustCompile(`(?i)^([\p{Nd}]+(?:[.,٫][\p{Nd}]+)?)\s*` + alternatives(units))
 }
 
+// IsDurationUnit reports whether a word names a supported unit of time.
+func IsDurationUnit(word string) bool {
+	return durationWords[strings.ToLower(word)] != nil
+}
+
 // Duration parses amounts and time units from supported recipe languages.
 func Duration(text string) (time.Duration, bool) {
 	rest := strings.TrimSpace(text)

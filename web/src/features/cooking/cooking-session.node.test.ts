@@ -95,10 +95,25 @@ test("pinned recipes and duplicate batches survive reload independently", async 
     id: "rice",
     title: "Rice",
     ingredient_sections: [],
-    instruction_sections: [],
+    instruction_sections: [{ id: "method", steps: [{ id: "step", text: "🥣 5 g salt" }] }],
   }
-  const first = startCookingSession("rice", rational(1n, 3n), "step", scope, recipe, 7)
+  const first = startCookingSession("rice", rational(1n, 3n), "step", scope, recipe, 7, undefined, {
+    step_amounts_as_written: { step: [{ start: 2, end: 5 }] },
+  })
   recipe.title = "Edited rice"
+  const resumed = startCookingSession("rice", rational(1n), "step", scope, recipe, 8, undefined, {
+    step_amounts: {
+      step: [
+        {
+          start: 2,
+          end: 5,
+          quantity: { kind: "simple", unit: "mass.gram", amount: { value: "5" } },
+        },
+      ],
+    },
+  })
+  assert.equal(resumed.stepAmounts, undefined)
+  assert.deepEqual(resumed.stepAmountsAsWritten?.step, [{ start: 2, end: 5 }])
   const second = addCookingBatch(first)
   updateCookingSession(second, { completedStepIDs: ["step"] })
   const restored = activeCookingDishes(scope)

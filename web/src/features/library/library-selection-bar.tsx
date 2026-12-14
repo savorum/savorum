@@ -86,8 +86,7 @@ export function LibrarySelectionBar(props: {
             entry.value.recipe,
             entry.revision,
             cookingDisplay(),
-            entry.value.step_amounts,
-            entry.value.step_ingredients,
+            entry.value,
           )
       })
       if (JSON.stringify(owner) !== JSON.stringify(cookingOwner())) return

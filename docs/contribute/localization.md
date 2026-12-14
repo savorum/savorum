@@ -39,7 +39,7 @@ wording depends on state.
 Unit words belong to the SREF unit registry, not a message catalog.
 `go run ./cmd/unitaliases` publishes them to
 `internal/units/aliases_generated.go`. The ingredient grammar for each language
-is in `internal/ingredientparser/dialects.json`: approximation, range, and "or"
+is in `internal/ingredientparser/dialects/<locale>.json`: approximation, range, and "or"
 words, number words including fractions such as "half", articles, multipliers
 such as "dozen", measure modifiers, sizes and count words that become a note,
 notes of a line with no amount, and measures with no single size. SREF's

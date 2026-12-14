@@ -3132,5 +3132,7 @@
   "library_results_start_guide_cooklang": "Pilih file .cook Anda atau kompres folder resep menjadi arsip ZIP.",
   "library_results_start_guide_other": "Ekspor dari aplikasi Anda saat ini sebagai arsip resep, HTML, PDF, atau file SREF.",
   "library_results_start_more_apps": "Aplikasi lainnya",
-  "library_results_start_fewer_apps": "Lebih sedikit"
+  "library_results_start_fewer_apps": "Lebih sedikit",
+  "step_text_not_scaled": "Tidak diskalakan",
+  "cooking_options_scale_step_amounts": "Skalakan takaran di langkah"
 }

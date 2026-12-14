@@ -1,13 +1,18 @@
 package ingredientparser
 
 import (
+	"bytes"
 	"cmp"
-	_ "embed"
+	"embed"
 	"encoding/json"
+	"fmt"
+	"io/fs"
 	"maps"
+	"path"
 	"regexp"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"unicode"
@@ -22,52 +27,105 @@ import (
 )
 
 type dialect struct {
-	stepPrefix, stepSuffix *regexp.Regexp
-	rangeWords             []string
-	containerWords         map[string]bool
+	locale           string
+	nameFirst        bool
+	unspaced         bool
+	attachedMeasures bool
 
-	approximate   *regexp.Regexp
-	connective    *regexp.Regexp
-	optional      *regexp.Regexp
-	amount        *regexp.Regexp
-	modifier      *regexp.Regexp
-	modifierAfter *regexp.Regexp
-	modifiers     []string
-	orWords       []string
-	plusWords     []string
-
-	nameFirst       bool
-	unspaced        bool
-	prefixUnit      *regexp.Regexp
-	prefixUnitTail  *regexp.Regexp
-	prefixUnits     []string
+	connective      *regexp.Regexp
+	approximate     *regexp.Regexp
 	approximateTail *regexp.Regexp
-	opaque          []string
-	impliedOne      []string
-	numberWords     map[string]string
-	mixedNumber     *regexp.Regexp
+	modifier        *regexp.Regexp
+	modifierAfter   *regexp.Regexp
+	inflectedAfter  *regexp.Regexp
+	modifiers       []string
 	articles        []string
-	multipliers     map[string]string
-	vague           []string
-	vagueAfter      []string
-	distributive    []string
-	bounds          []string
+	orWords         []string
+	plusWords       []string
+	rangeWords      []string
 	between         []string
-	minusWords      []string
 	fractionOf      []string
-	// Ingredient-part phrases mapped to preparation notes.
-	parts       map[string]string
-	sizes       []string
-	descriptors []string
-	// Unregistered count descriptors retained as notes.
-	portionWords   []string
-	liquids        []string
+
+	numberWords     map[string]string
+	wordedAmounts   *regexp.Regexp
+	mixedFractions  map[string]recipe.Rational
+	fractionPhrases []string
+	opaque          []string
+	prefixUnits     []string
+	sizes           []string
+
+	lines     lineGrammar
+	steps     stepGrammar
+	relations stepRelations
+	roles     compiledStepRoles
+}
+
+type lineGrammar struct {
+	amount         *regexp.Regexp
+	mixedNumber    *regexp.Regexp
+	prefixUnit     *regexp.Regexp
+	prefixUnitTail *regexp.Regexp
+	optional       *regexp.Regexp
 	unmeasuredNote *regexp.Regexp
 	unmeasuredRun  *regexp.Regexp
-	// Ingredient names whose first word also names a unit.
-	compounds []string
-	// Unit interpretations selected by ingredient context.
-	senses []sense
+
+	impliedOne   []string
+	multipliers  map[string]string
+	bounds       []string
+	minusWords   []string
+	vague        []string
+	vagueAfter   []string
+	distributive []string
+
+	parts        map[string]string
+	descriptors  []string
+	portionWords []string
+	liquids      []string
+	compounds    []string
+	senses       []sense
+}
+
+type stepGrammar struct {
+	partialNumber    *regexp.Regexp
+	mixedFigure      *regexp.Regexp
+	rangeJoin        *regexp.Regexp
+	approximation    *regexp.Regexp
+	hundreds         []string
+	implicitMeasures []string
+	implicitValues   map[string]recipe.Rational
+	postposedOne     []string
+
+	unitForms            map[string]string
+	singularMeasures     []string
+	instrumentalMeasures []string
+	pairedUnits          []string
+	containerWords       map[string]bool
+	remainders           map[string]remainderWording
+
+	foodNames       []ingredientCandidate
+	ingredientCases map[string][]string
+	shortNames      map[string][]string
+	modifiers       []string
+	batchActions    []string
+	objectEndings   []string
+
+	coordinatedComplement *regexp.Regexp
+	nextPredicate         *regexp.Regexp
+	postposedAction       *regexp.Regexp
+	surfaceBefore         *regexp.Regexp
+	surfaceAfter          *regexp.Regexp
+	sharedPortion         *regexp.Regexp
+	perServing            *regexp.Regexp
+	perMeasure            *regexp.Regexp
+
+	ratioBefore           *regexp.Regexp
+	ratioAfter            *regexp.Regexp
+	portionBefore         *regexp.Regexp
+	portionAfter          *regexp.Regexp
+	packageSize           *regexp.Regexp
+	previousPairedMeasure *regexp.Regexp
+	rateBefore            []string
+	rateWords             []string
 }
 
 type sense struct {
@@ -82,41 +140,85 @@ type senseSpec struct {
 	Name  string   `json:"name"`
 }
 
+type remainderWording struct {
+	Before []string `json:"before"`
+	Units  []string `json:"units"`
+	After  []string `json:"after,omitempty"`
+}
+
+type stepUnitForms struct {
+	Aliases      []string `json:"aliases,omitempty"`
+	One          []string `json:"one,omitempty"`
+	Instrumental []string `json:"instrumental,omitempty"`
+	Two          []string `json:"two,omitempty"`
+	Half         []string `json:"half,omitempty"`
+}
+
 type dialectSpec struct {
-	Locale              string            `json:"locale"`
-	Approximate         []string          `json:"approximate,omitempty"`
-	ApproximateAttached []string          `json:"approximate_attached,omitempty"`
-	Connective          string            `json:"connective,omitempty"`
-	RangeWords          []string          `json:"range_words,omitempty"`
-	OrWords             []string          `json:"or_words,omitempty"`
-	PlusWords           []string          `json:"plus_words,omitempty"`
-	Optional            []string          `json:"optional,omitempty"`
-	Modifiers           []string          `json:"modifiers,omitempty"`
-	ModifiersAfter      []string          `json:"modifiers_after,omitempty"`
-	NumberWords         map[string]string `json:"number_words,omitempty"`
-	MixedJoiner         string            `json:"mixed_joiner,omitempty"`
-	Articles            []string          `json:"articles,omitempty"`
-	Multipliers         map[string]string `json:"multipliers,omitempty"`
-	Vague               []string          `json:"vague,omitempty"`
-	VagueAfter          []string          `json:"vague_after,omitempty"`
-	Distributive        []string          `json:"distributive,omitempty"`
-	Bounds              []string          `json:"bounds,omitempty"`
-	Between             []string          `json:"between,omitempty"`
-	MinusWords          []string          `json:"minus_words,omitempty"`
-	FractionOf          []string          `json:"fraction_of,omitempty"`
-	Parts               map[string]string `json:"parts,omitempty"`
-	Sizes               []string          `json:"sizes,omitempty"`
-	Descriptors         []string          `json:"descriptors,omitempty"`
-	PortionWords        []string          `json:"portion_words,omitempty"`
-	Liquids             []string          `json:"liquids,omitempty"`
-	UnmeasuredNotes     []string          `json:"unmeasured_notes,omitempty"`
-	NameFirst           bool              `json:"name_first,omitempty"`
-	Unspaced            bool              `json:"unspaced,omitempty"`
-	PrefixUnits         []string          `json:"prefix_units,omitempty"`
-	Opaque              []string          `json:"opaque,omitempty"`
-	ImpliedOne          []string          `json:"implied_one,omitempty"`
-	Compounds           []string          `json:"compounds,omitempty"`
-	Senses              []senseSpec       `json:"senses,omitempty"`
+	Locale           string `json:"locale"`
+	NameFirst        bool   `json:"name_first,omitempty"`
+	Unspaced         bool   `json:"unspaced,omitempty"`
+	AttachedMeasures bool   `json:"attached_measures,omitempty"`
+
+	Connective          string                     `json:"connective,omitempty"`
+	Approximate         []string                   `json:"approximate,omitempty"`
+	ApproximateAttached []string                   `json:"approximate_attached,omitempty"`
+	Modifiers           []string                   `json:"modifiers,omitempty"`
+	ModifiersAfter      []string                   `json:"modifiers_after,omitempty"`
+	InflectedAfter      []string                   `json:"inflected_modifiers_after,omitempty"`
+	Articles            []string                   `json:"articles,omitempty"`
+	OrWords             []string                   `json:"or_words,omitempty"`
+	PlusWords           []string                   `json:"plus_words,omitempty"`
+	RangeWords          []string                   `json:"range_words,omitempty"`
+	Between             []string                   `json:"between,omitempty"`
+	FractionOf          []string                   `json:"fraction_of,omitempty"`
+	NumberWords         map[string]string          `json:"number_words,omitempty"`
+	MixedJoiner         string                     `json:"mixed_joiner,omitempty"`
+	MixedFractions      map[string]recipe.Rational `json:"mixed_fractions,omitempty"`
+	Opaque              []string                   `json:"opaque,omitempty"`
+	PrefixUnits         []string                   `json:"prefix_units,omitempty"`
+	Sizes               []string                   `json:"sizes,omitempty"`
+
+	Optional        []string          `json:"optional,omitempty"`
+	UnmeasuredNotes []string          `json:"unmeasured_notes,omitempty"`
+	ImpliedOne      []string          `json:"implied_one,omitempty"`
+	Multipliers     map[string]string `json:"multipliers,omitempty"`
+	Bounds          []string          `json:"bounds,omitempty"`
+	MinusWords      []string          `json:"minus_words,omitempty"`
+	Vague           []string          `json:"vague,omitempty"`
+	VagueAfter      []string          `json:"vague_after,omitempty"`
+	Distributive    []string          `json:"distributive,omitempty"`
+	Parts           map[string]string `json:"parts,omitempty"`
+	Descriptors     []string          `json:"descriptors,omitempty"`
+	PortionWords    []string          `json:"portion_words,omitempty"`
+	Liquids         []string          `json:"liquids,omitempty"`
+	Compounds       []string          `json:"compounds,omitempty"`
+	Senses          []senseSpec       `json:"senses,omitempty"`
+
+	StepMixedJoiner  string                   `json:"step_mixed_joiner,omitempty"`
+	StepHundreds     []string                 `json:"step_hundreds,omitempty"`
+	NumberParts      []string                 `json:"number_parts,omitempty"`
+	NumberLinks      []string                 `json:"number_links,omitempty"`
+	StepUnitForms    map[string]stepUnitForms `json:"step_unit_forms,omitempty"`
+	SingularMeasures []string                 `json:"singular_measures"`
+	PostposedOne     []string                 `json:"postposed_one,omitempty"`
+	UnitDeterminers  []string                 `json:"unit_determiners,omitempty"`
+	PairedUnits      []string                 `json:"paired_units,omitempty"`
+	Remainders       []remainderWording       `json:"remainders,omitempty"`
+	FoodNames        []string                 `json:"food_names,omitempty"`
+	IngredientCases  map[string][]string      `json:"ingredient_cases,omitempty"`
+	ShortNames       map[string][]string      `json:"short_names,omitempty"`
+	StepModifiers    []string                 `json:"step_modifiers,omitempty"`
+	BatchActions     []string                 `json:"batch_actions,omitempty"`
+	RatioBefore      []string                 `json:"ratio_before,omitempty"`
+	RatioAfter       []string                 `json:"ratio_after,omitempty"`
+	PortionMarkers   []string                 `json:"portion_markers,omitempty"`
+	PortionPrefixes  []string                 `json:"portion_prefixes,omitempty"`
+	RateBefore       []string                 `json:"rate_before,omitempty"`
+	RateWords        []string                 `json:"rate_words,omitempty"`
+
+	Relations stepRelations `json:"step_relations"`
+	Roles     stepRolesSpec `json:"step_roles,omitzero"`
 }
 
 var (
@@ -157,41 +259,121 @@ func alternation(words []string) string {
 	return strings.Join(quoted, "|")
 }
 
+func (d *dialect) addStepUnits(unit string, forms []string, value recipe.Rational) {
+	for _, form := range forms {
+		if form != unit {
+			d.steps.unitForms[form] = unit
+		}
+
+		if value != "" {
+			d.steps.implicitValues[form] = value
+		}
+	}
+}
+
 func compileDialect(spec dialectSpec) *dialect {
 	built := &dialect{
-		orWords:   lowerAll(spec.OrWords),
-		plusWords: append([]string{"plus"}, lowerAll(spec.PlusWords)...),
-		nameFirst: spec.NameFirst,
-		unspaced:  spec.Unspaced,
-		opaque:    lowerAll(spec.Opaque),
+		locale:           spec.Locale,
+		nameFirst:        spec.NameFirst,
+		unspaced:         spec.Unspaced,
+		attachedMeasures: spec.Unspaced || spec.AttachedMeasures,
 
-		impliedOne:   lowerAll(spec.ImpliedOne),
-		compounds:    lowerAll(spec.Compounds),
-		numberWords:  spec.NumberWords,
-		articles:     lowerAll(spec.Articles),
-		modifiers:    lowerAll(spec.Modifiers),
-		multipliers:  spec.Multipliers,
-		vague:        lowerAll(spec.Vague),
-		vagueAfter:   lowerAll(spec.VagueAfter),
-		distributive: lowerAll(spec.Distributive),
-		bounds:       lowerAll(spec.Bounds),
-		between:      lowerAll(spec.Between),
-		minusWords:   lowerAll(spec.MinusWords),
-		fractionOf:   lowerAll(spec.FractionOf),
-		parts:        spec.Parts,
-		sizes:        lowerAll(spec.Sizes),
-		descriptors:  lowerAll(spec.Descriptors),
-		portionWords: lowerAll(spec.PortionWords),
-		liquids:      lowerAll(spec.Liquids),
+		modifiers:       lowerAll(spec.Modifiers),
+		articles:        lowerAll(spec.Articles),
+		orWords:         lowerAll(spec.OrWords),
+		plusWords:       append([]string{"plus"}, lowerAll(spec.PlusWords)...),
+		between:         lowerAll(spec.Between),
+		fractionOf:      lowerAll(spec.FractionOf),
+		numberWords:     spec.NumberWords,
+		mixedFractions:  spec.MixedFractions,
+		fractionPhrases: slices.Sorted(maps.Keys(spec.MixedFractions)),
+		opaque:          lowerAll(spec.Opaque),
+		sizes:           lowerAll(spec.Sizes),
+
+		lines: lineGrammar{
+			impliedOne:   lowerAll(spec.ImpliedOne),
+			multipliers:  spec.Multipliers,
+			bounds:       lowerAll(spec.Bounds),
+			minusWords:   lowerAll(spec.MinusWords),
+			vague:        lowerAll(spec.Vague),
+			vagueAfter:   lowerAll(spec.VagueAfter),
+			distributive: lowerAll(spec.Distributive),
+			parts:        spec.Parts,
+			descriptors:  lowerAll(spec.Descriptors),
+			portionWords: lowerAll(spec.PortionWords),
+			liquids:      lowerAll(spec.Liquids),
+			compounds:    lowerAll(spec.Compounds),
+		},
+
+		steps: stepGrammar{
+			hundreds:         spec.StepHundreds,
+			implicitValues:   make(map[string]recipe.Rational),
+			postposedOne:     lowerAll(spec.PostposedOne),
+			unitForms:        make(map[string]string),
+			singularMeasures: lowerAll(spec.SingularMeasures),
+			pairedUnits:      lowerAll(spec.PairedUnits),
+			containerWords:   packageContainers[spec.Locale],
+			remainders:       make(map[string]remainderWording),
+			ingredientCases:  compileIngredientCases(spec.IngredientCases),
+			shortNames:       spec.ShortNames,
+			modifiers:        lowerAll(spec.StepModifiers),
+			batchActions:     lowerAll(spec.BatchActions),
+			rateBefore:       slices.Concat(lowerAll(spec.RateBefore), lowerAll(spec.RateWords)),
+			rateWords:        lowerAll(spec.RateWords),
+		},
+
+		relations: spec.Relations,
 	}
 
+	for unit, forms := range spec.StepUnitForms {
+		built.addStepUnits(unit, forms.Aliases, "")
+		built.addStepUnits(unit, forms.One, "1")
+		built.addStepUnits(unit, forms.Instrumental, "1")
+		built.steps.instrumentalMeasures = append(built.steps.instrumentalMeasures, forms.Instrumental...)
+		built.addStepUnits(unit, forms.Two, "2")
+		built.addStepUnits(unit, forms.Half, "1/2")
+	}
+
+	built.steps.implicitMeasures = slices.Sorted(maps.Keys(built.steps.implicitValues))
+	slices.Reverse(built.steps.implicitMeasures)
+	built.steps.foodNames = built.compileFoodNames(spec.FoodNames)
+
+	for _, rule := range spec.Remainders {
+		for _, form := range rule.Before {
+			built.steps.remainders[form] = rule
+		}
+
+		spec.UnitDeterminers = append(spec.UnitDeterminers, rule.Before...)
+	}
+
+	built.wordedAmounts = compileWordedAmount(spec)
+	built.compilePortions(spec)
+	built.compileRoles(spec)
+
+	spec.StepMixedJoiner = cmp.Or(spec.StepMixedJoiner, spec.MixedJoiner)
+	if spec.StepMixedJoiner != "" {
+		joiner := regexp.QuoteMeta(spec.StepMixedJoiner)
+		switch {
+		case built.attachedMeasures:
+			joiner = `\s*` + joiner + `\s*`
+		case spec.Relations.AttachedAnd:
+			joiner = `\s+` + joiner + `[-־]?\s*`
+		default:
+			joiner = `\s+` + joiner + `\s+`
+		}
+
+		built.steps.mixedFigure = regexp.MustCompile(`(?i)^` + joiner + `(` + stepSingleNumber + `)`)
+	}
+
+	sort.Slice(built.fractionPhrases, func(i, j int) bool { return len(built.fractionPhrases[i]) > len(built.fractionPhrases[j]) })
+
 	if len(spec.UnmeasuredNotes) > 0 {
-		built.unmeasuredNote = regexp.MustCompile(`(?i)^(?:` + alternation(spec.UnmeasuredNotes) + `)` + wordEnd)
-		built.unmeasuredRun = regexp.MustCompile(`(?i)^(?:` + alternation(spec.UnmeasuredNotes) + `)(?:\s+(?:` + alternation(spec.UnmeasuredNotes) + `))*$`)
+		built.lines.unmeasuredNote = regexp.MustCompile(`(?i)^(?:` + alternation(spec.UnmeasuredNotes) + `)` + wordEnd)
+		built.lines.unmeasuredRun = regexp.MustCompile(`(?i)^(?:` + alternation(spec.UnmeasuredNotes) + `)(?:\s+(?:` + alternation(spec.UnmeasuredNotes) + `))*$`)
 	}
 
 	for _, contextual := range spec.Senses {
-		built.senses = append(built.senses, sense{
+		built.lines.senses = append(built.lines.senses, sense{
 			words: lowerAll(contextual.Words), unit: contextual.Unit,
 			name: regexp.MustCompile(`(?i)^(?:` + contextual.Name + `)`),
 		})
@@ -209,16 +391,33 @@ func compileDialect(spec dialectSpec) *dialect {
 
 	built.approximate = regexp.MustCompile(`(?i)^(?:` + approximate + `)`)
 
+	boundary := `(?:^|[^\pL\pM])`
+	if built.attachedMeasures {
+		boundary = ""
+	}
+
+	for _, word := range spec.Approximate {
+		if strings.HasSuffix(word, ".") {
+			approximate += "|" + regexp.QuoteMeta(word)
+		}
+	}
+
+	built.steps.approximation = regexp.MustCompile(`(?i)(?:` + boundary + `(?:` + approximate + `)|[~≈]\s*)$`)
+
 	if spec.MixedJoiner != "" {
-		built.mixedNumber = regexp.MustCompile(`(?i)(\pN)\s*` + regexp.QuoteMeta(spec.MixedJoiner) + `\s*(\pN+/\pN+)`)
+		built.lines.mixedNumber = regexp.MustCompile(`(?i)(\pN)\s*` + regexp.QuoteMeta(spec.MixedJoiner) + `\s*(\pN+/\pN+)`)
 	}
 
 	if len(spec.Modifiers) > 0 {
 		built.modifier = regexp.MustCompile(`(?i)^(` + alternation(spec.Modifiers) + `)\s+`)
 	}
 
-	if len(spec.ModifiersAfter) > 0 {
-		built.modifierAfter = regexp.MustCompile(`(?i)^(` + alternation(spec.ModifiersAfter) + `)` + wordEnd)
+	if len(spec.InflectedAfter) > 0 {
+		built.inflectedAfter = regexp.MustCompile(`(?i)^(` + alternation(spec.InflectedAfter) + `)` + wordEnd)
+	}
+
+	if after := slices.Concat(spec.ModifiersAfter, spec.InflectedAfter); len(after) > 0 {
+		built.modifierAfter = regexp.MustCompile(`(?i)^(` + alternation(after) + `)` + wordEnd)
 	}
 
 	if spec.Connective != "" {
@@ -230,27 +429,37 @@ func compileDialect(spec dialectSpec) *dialect {
 		optional = alternation(append([]string{"optional"}, spec.Optional...))
 	}
 
-	built.optional = regexp.MustCompile(`(?i)^\s*(?:` + optional + `)\s*[:\-–—]\s*` +
+	built.lines.optional = regexp.MustCompile(`(?i)^\s*(?:` + optional + `)\s*[:\-–—]\s*` +
 		`|\s*[\(\[（［]\s*(?:` + optional + `)\s*[\)\]）］]` +
 		`|\s*[,;，、；\-–—]\s*(?:` + optional + `)\s*$` +
 		`|\s+(?:` + optional + `)\s*$`)
 
-	built.rangeWords = append([]string{"to"}, spec.RangeWords...)
-	if spec.Locale == "it" || spec.Locale == "es" {
-		built.rangeWords = append(built.rangeWords, "al")
+	built.rangeWords = slices.Clone(spec.RangeWords)
+	if spec.Locale == "en" {
+		built.rangeWords = append(built.rangeWords, "to")
 	}
 
-	built.containerWords = packageContainers[spec.Locale]
-	stepRange := `(` + stepSingleNumber + `)(?:(?:\s*[-–—~〜～]\s*|\s+(?:` + alternation(built.rangeWords) + `)\s+)(` + stepSingleNumber + `))?`
-	built.stepPrefix = regexp.MustCompile(`(?i)^[\s\p{Zs}]*` + stepRange)
-	built.stepSuffix = regexp.MustCompile(`(?i)` + stepRange)
+	built.steps.partialNumber = built.compilePartialNumber(spec)
+	space := `[\s\p{Zs}]`
+
+	join := space + `*[-–—~〜～]` + space + `*`
+	if len(built.rangeWords) > 0 {
+		gap := space + "+"
+		if built.attachedMeasures {
+			gap = space + "*"
+		}
+
+		join += "|" + gap + "(?:" + alternation(built.rangeWords) + ")" + gap
+	}
+
+	built.steps.rangeJoin = regexp.MustCompile(`(?i)^(?:` + join + `)`)
 
 	separators := `\s*(?:-|–|—|〜|～|~|to)\s*`
 	if len(spec.RangeWords) > 0 {
 		separators += `|\s+(?:` + alternation(spec.RangeWords) + `)\s+`
 	}
 
-	built.amount = regexp.MustCompile(`^(` + amountPattern + `)(?:(?:` + separators + `)(` + amountPattern + `))?(?:\s+|$)(.*)$`)
+	built.lines.amount = regexp.MustCompile(`^(` + amountPattern + `)(?:(?:` + separators + `)(` + amountPattern + `))?(?:\s+|$)(.*)$`)
 
 	if len(spec.PrefixUnits) > 0 {
 		built.prefixUnits = append([]string(nil), spec.PrefixUnits...)
@@ -258,8 +467,8 @@ func compileDialect(spec dialectSpec) *dialect {
 
 		units := alternation(spec.PrefixUnits)
 		amounts := `(?:` + amountPattern + `)(?:(?:` + separators + `)(?:` + amountPattern + `))?`
-		built.prefixUnit = regexp.MustCompile(`^(` + units + `)\s*(` + amounts + `)(?:\s+(.*))?$`)
-		built.prefixUnitTail = regexp.MustCompile(`^(.*?)\s*(` + units + `)\s*(` + amounts + `)$`)
+		built.lines.prefixUnit = regexp.MustCompile(`^(` + units + `)\s*(` + amounts + `)(?:\s+(.*))?$`)
+		built.lines.prefixUnitTail = regexp.MustCompile(`^(.*?)\s*(` + units + `)\s*(` + amounts + `)$`)
 	}
 
 	return built
@@ -354,13 +563,13 @@ var (
 
 // Reorder quantities as amount, unit, then ingredient; report any removed approximation marker.
 func (d *dialect) reorder(line string, read reading) (string, bool) {
-	if !d.nameFirst && len(d.impliedOne) != 0 && !d.amount.MatchString(line) {
+	if !d.nameFirst && len(d.lines.impliedOne) != 0 && !d.lines.amount.MatchString(line) {
 		if first, rest, found := strings.Cut(line, " "); found && strings.TrimSpace(rest) != "" && d.impliesOne(first) {
 			return "1 " + line, false
 		}
 	}
 
-	if !d.amount.MatchString(line) {
+	if !d.lines.amount.MatchString(line) {
 		if rewritten, approximate, found := d.reorderSeparated(line, read); found {
 			return rewritten, approximate
 		}
@@ -374,13 +583,13 @@ func (d *dialect) reorder(line string, read reading) (string, bool) {
 		}
 	}
 
-	if d.prefixUnit != nil {
-		if match := d.prefixUnit.FindStringSubmatch(line); match != nil && strings.TrimSpace(match[3]) != "" {
+	if d.lines.prefixUnit != nil {
+		if match := d.lines.prefixUnit.FindStringSubmatch(line); match != nil && strings.TrimSpace(match[3]) != "" {
 			return match[2] + " " + match[1] + " " + strings.TrimSpace(match[3]), false
 		}
 	}
 
-	if d.amount.MatchString(line) {
+	if d.lines.amount.MatchString(line) {
 		return line, false
 	}
 
@@ -419,8 +628,8 @@ func splitTrailingNote(line string) (string, string) {
 
 // reorderBody moves the quantity at the end of a line to its front.
 func (d *dialect) reorderBody(line string, read reading) (string, bool, bool) {
-	if d.prefixUnitTail != nil {
-		if match := d.prefixUnitTail.FindStringSubmatch(line); match != nil {
+	if d.lines.prefixUnitTail != nil {
+		if match := d.lines.prefixUnitTail.FindStringSubmatch(line); match != nil {
 			if head, approximate := d.splitApproximate(trimLeader(match[1])); head != "" {
 				return match[3] + " " + match[2] + " " + head, approximate, true
 			}
@@ -448,7 +657,7 @@ func (d *dialect) reorderBody(line string, read reading) (string, bool, bool) {
 			rewritten = "1 " + rewritten
 		}
 
-		if !d.amount.MatchString(rewritten) {
+		if !d.lines.amount.MatchString(rewritten) {
 			continue
 		}
 
@@ -491,7 +700,7 @@ func (d *dialect) reorderSeparated(line string, read reading) (string, bool, boo
 	probe := read
 	probe.walk, probe.discovering = nil, false
 
-	rewritten := normalizeAmounts(tail) + " " + head
+	rewritten := normalizeAmounts(tail, read.locale) + " " + head
 	parsed := parseStatedAs(rewritten, "probe", rewritten, probe)
 
 	if parsed.Quantity == nil || parsed.Name == "" || !strings.Contains(head, parsed.Name) {
@@ -539,7 +748,7 @@ func impliesOneMeasure(id string) bool {
 }
 
 func (d *dialect) endsInUnit(tail string, read reading) bool {
-	match := d.amount.FindStringSubmatch(tail)
+	match := d.lines.amount.FindStringSubmatch(tail)
 	if match == nil {
 		return false
 	}
@@ -563,7 +772,7 @@ func trimLeader(name string) string {
 func (d *dialect) namesCompound(value string) bool {
 	lowered := strings.ToLower(strings.TrimSpace(value))
 
-	for _, name := range d.compounds {
+	for _, name := range d.lines.compounds {
 		if rest, found := strings.CutPrefix(lowered, name); found && (rest == "" || rest[0] == ' ' || rest[0] == ',') {
 			return true
 		}
@@ -573,7 +782,7 @@ func (d *dialect) namesCompound(value string) bool {
 }
 
 func (d *dialect) senseOf(value string) (string, string, bool) {
-	for _, contextual := range d.senses {
+	for _, contextual := range d.lines.senses {
 		for _, word := range contextual.words {
 			if len(value) < len(word) || !strings.EqualFold(value[:len(word)], word) {
 				continue
@@ -638,7 +847,161 @@ func (d *dialect) takeModifier(value string) (string, string) {
 	return match[1], strings.TrimSpace(value[len(match[0]):])
 }
 
+func compileWordedAmount(spec dialectSpec) *regexp.Regexp {
+	determiners, articles := alternation(spec.UnitDeterminers), alternation(spec.Articles)
+	numbers := alternation(slices.Collect(maps.Keys(spec.NumberWords)))
+
+	var forms []string
+
+	if len(spec.StepHundreds) > 0 {
+		forms = append(forms, `(?P<hundreds>`+alternation(spec.StepHundreds)+`)`)
+	}
+
+	if determiners != "" {
+		forms = append(forms, `(?P<determiner>`+determiners+`)`)
+	}
+
+	if numbers != "" {
+		article := ""
+		if articles != "" {
+			article = `(?:[\s\p{Zs}]+(?:` + articles + `))?`
+		}
+
+		forms = append(forms, `(?P<number>`+numbers+`)`+article)
+	}
+
+	if articles != "" {
+		if numbers != "" {
+			forms = append(forms, `(?:`+articles+`)[\s\p{Zs}]+(?P<article_number>`+numbers+`)`)
+		}
+
+		forms = append(forms, `(?:`+articles+`)`)
+	}
+
+	if len(forms) == 0 {
+		return nil
+	}
+
+	boundary := `(?:$|[\s\p{Zs}–—~〜～-])`
+	if spec.Unspaced || spec.AttachedMeasures {
+		boundary = ""
+	}
+
+	return regexp.MustCompile(`(?i)^(` + strings.Join(forms, "|") + `)` + boundary)
+}
+
+type wordedAmount struct {
+	value  string
+	length int
+	// The determiner stays in the text, so the unit alone is the amount.
+	determined bool
+}
+
+func (d *dialect) leadingWordedAmount(text string) (wordedAmount, bool) {
+	if d.wordedAmounts == nil {
+		return wordedAmount{}, false
+	}
+
+	match := d.wordedAmounts.FindStringSubmatch(text)
+	if match == nil {
+		return wordedAmount{}, false
+	}
+
+	group := func(name string) string {
+		if index := d.wordedAmounts.SubexpIndex(name); index >= 0 {
+			return match[index]
+		}
+
+		return ""
+	}
+
+	value := "1"
+	if hundreds := group("hundreds"); hundreds != "" {
+		value = strconv.Itoa(100 * (1 + slices.Index(d.steps.hundreds, strings.ToLower(hundreds))))
+	} else if number := cmp.Or(group("number"), group("article_number")); number != "" {
+		value = d.numberWords[strings.ToLower(number)]
+	}
+
+	return wordedAmount{value: value, length: len(match[1]), determined: group("determiner") != ""}, true
+}
+
+func (d *dialect) mixedAmount(amount recipe.Amount, text string) (recipe.Amount, int) {
+	trimmed := strings.TrimLeftFunc(text, unicode.IsSpace)
+
+	if !isWholeCount(amount) || len(d.fractionPhrases) == 0 {
+		return amount, 0
+	}
+
+	phrase, _, found := cutAnyWord(trimmed, d.fractionPhrases)
+	if !found && d.attachedMeasures {
+		for _, form := range d.fractionPhrases {
+			if strings.HasPrefix(trimmed, form) {
+				phrase, found = form, true
+				break
+			}
+		}
+	}
+
+	if !found {
+		return amount, 0
+	}
+
+	return addStepFraction(amount, d.mixedFractions[strings.ToLower(phrase)], len(text)-len(trimmed)+len(phrase))
+}
+
+func addStepFraction(amount recipe.Amount, part recipe.Rational, length int) (recipe.Amount, int) {
+	whole, err := amount.Value.Rat()
+	if err != nil {
+		return amount, 0
+	}
+
+	fraction, err := part.Rat()
+	if err != nil {
+		return amount, 0
+	}
+
+	value, err := recipe.ParseRational(whole.Add(whole, fraction).RatString())
+	if err != nil {
+		return amount, 0
+	}
+
+	amount.Value = &value
+
+	return amount, length
+}
+
+func (d *dialect) withFractionAfter(amount recipe.Amount, text string) (recipe.Amount, string) {
+	mixed, length := d.mixedAmount(amount, text)
+	if length == 0 {
+		return amount, text
+	}
+
+	return mixed, strings.TrimLeft(text[length:], " ,")
+}
+
+func (d *dialect) splitHyphenatedNumber(line string, read reading) string {
+	if d.wordedAmounts == nil {
+		return line
+	}
+
+	word, found := d.leadingWordedAmount(line)
+	if !found || !strings.HasPrefix(line[word.length:], "-") {
+		return line
+	}
+
+	probe := read
+	probe.walk, probe.discovering = nil, false
+
+	if _, _, resolution := leadingUnitAs(line[word.length+1:], probe); resolution != units.AliasResolved {
+		return line
+	}
+
+	return line[:word.length] + " " + line[word.length+1:]
+}
+
 func (d *dialect) spellNumber(line string, read reading) string {
+	line = d.splitHyphenatedNumber(line, read)
+
 	first, rest, found := strings.Cut(line, " ")
 	if !found {
 		return line
@@ -681,7 +1044,7 @@ func (d *dialect) moveModifier(line string) (string, bool) {
 		return line, false
 	}
 
-	match := d.amount.FindStringSubmatch(rest)
+	match := d.lines.amount.FindStringSubmatch(rest)
 	if len(match) != 4 || match[3] == "" {
 		return line, false
 	}
@@ -692,11 +1055,11 @@ func (d *dialect) moveModifier(line string) (string, bool) {
 }
 
 func (d *dialect) splitUnmeasured(line string) (string, string) {
-	if d.unmeasuredNote == nil {
+	if d.lines.unmeasuredNote == nil {
 		return line, ""
 	}
 
-	if name, note := splitNote(line); name != "" && note != "" && d.unmeasuredNote.MatchString(note) {
+	if name, note := splitNote(line); name != "" && note != "" && d.lines.unmeasuredNote.MatchString(note) {
 		return name, note
 	}
 
@@ -705,8 +1068,8 @@ func (d *dialect) splitUnmeasured(line string) (string, string) {
 			continue
 		}
 
-		if note := strings.TrimSpace(line[index:]); d.unmeasuredNote.MatchString(note) &&
-			(d.unmeasuredNote.FindString(note) == note || d.unmeasuredRun.MatchString(note)) {
+		if note := strings.TrimSpace(line[index:]); d.lines.unmeasuredNote.MatchString(note) &&
+			(d.lines.unmeasuredNote.FindString(note) == note || d.lines.unmeasuredRun.MatchString(note)) {
 			return strings.TrimSpace(line[:index]), note
 		}
 	}
@@ -715,7 +1078,7 @@ func (d *dialect) splitUnmeasured(line string) (string, string) {
 }
 
 func (d *dialect) impliesOne(word string) bool {
-	return slices.Contains(d.impliedOne, strings.ToLower(word))
+	return slices.Contains(d.lines.impliedOne, strings.ToLower(word))
 }
 
 func (d *dialect) splitApproximate(head string) (string, bool) {
@@ -726,8 +1089,8 @@ func (d *dialect) splitApproximate(head string) (string, bool) {
 	return strings.TrimSpace(head), false
 }
 
-//go:embed dialects.json
-var dialectsJSON []byte
+//go:embed dialects/*.json
+var dialectFiles embed.FS
 
 var (
 	dialectSpecs                     = readDialects()
@@ -763,13 +1126,36 @@ func dialectTags() ([]string, language.Matcher) {
 }
 
 func readDialects() map[string]dialectSpec {
-	var specs []dialectSpec
-	if err := json.Unmarshal(dialectsJSON, &specs); err != nil {
+	entries, err := fs.ReadDir(dialectFiles, "dialects")
+	if err != nil {
 		panic(err)
 	}
 
-	byLocale := make(map[string]dialectSpec, len(specs))
-	for _, spec := range specs {
+	byLocale := make(map[string]dialectSpec, len(entries))
+	for _, entry := range entries {
+		if entry.IsDir() || path.Ext(entry.Name()) != ".json" {
+			continue
+		}
+
+		data, readErr := dialectFiles.ReadFile(path.Join("dialects", entry.Name()))
+		if readErr != nil {
+			panic(readErr)
+		}
+
+		var spec dialectSpec
+
+		decoder := json.NewDecoder(bytes.NewReader(data))
+		decoder.DisallowUnknownFields()
+
+		if decodeErr := decoder.Decode(&spec); decodeErr != nil {
+			panic(fmt.Errorf("decode %s: %w", entry.Name(), decodeErr))
+		}
+
+		wantName := spec.Locale + ".json"
+		if spec.Locale == "" || entry.Name() != wantName {
+			panic(fmt.Errorf("dialect file %s declares locale %q", entry.Name(), spec.Locale))
+		}
+
 		byLocale[spec.Locale] = spec
 	}
 

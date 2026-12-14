@@ -3033,5 +3033,7 @@
   "library_results_start_guide_cooklang": ".cook ファイルを選ぶか、レシピフォルダをZIPアーカイブに圧縮します。",
   "library_results_start_guide_other": "現在のアプリからレシピアーカイブ、HTML、PDF、またはSREFファイルとしてエクスポートします。",
   "library_results_start_more_apps": "その他のアプリ",
-  "library_results_start_fewer_apps": "表示を減らす"
+  "library_results_start_fewer_apps": "表示を減らす",
+  "step_text_not_scaled": "分量未調整",
+  "cooking_options_scale_step_amounts": "手順内の分量を調整"
 }

@@ -3284,5 +3284,7 @@
   "library_results_start_guide_cooklang": "Sélectionnez vos fichiers .cook ou compressez votre dossier de recettes en archive ZIP.",
   "library_results_start_guide_other": "Exportez depuis votre application actuelle en archive de recettes, HTML, PDF ou fichier SREF.",
   "library_results_start_more_apps": "Plus d’applications",
-  "library_results_start_fewer_apps": "Moins d’applications"
+  "library_results_start_fewer_apps": "Moins d’applications",
+  "step_text_not_scaled": "Non ajusté",
+  "cooking_options_scale_step_amounts": "Ajuster les quantités dans les étapes"
 }

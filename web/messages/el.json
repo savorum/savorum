@@ -3276,5 +3276,7 @@
   "library_results_start_guide_cooklang": "Επιλέξτε τα αρχεία .cook ή συμπιέστε τον φάκελο συνταγών σε αρχείο ZIP.",
   "library_results_start_guide_other": "Εξαγάγετε από την τρέχουσα εφαρμογή σας ως αρχείο συνταγών, HTML, PDF ή SREF.",
   "library_results_start_more_apps": "Περισσότερες εφαρμογές",
-  "library_results_start_fewer_apps": "Λιγότερες εφαρμογές"
+  "library_results_start_fewer_apps": "Λιγότερες εφαρμογές",
+  "step_text_not_scaled": "Χωρίς κλιμάκωση",
+  "cooking_options_scale_step_amounts": "Κλιμάκωση ποσοτήτων στα βήματα"
 }

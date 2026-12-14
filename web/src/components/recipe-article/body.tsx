@@ -1,5 +1,5 @@
 import { useRouterState } from "@tanstack/solid-router"
-import { Info, RotateCcw } from "lucide-solid"
+import { Info } from "lucide-solid"
 import { For, Show, createEffect, createMemo, createSignal, on, onCleanup } from "solid-js"
 import { css } from "styled-system/css"
 import { recipePage } from "styled-system/recipes"
@@ -12,13 +12,11 @@ import { formatSourceDate } from "@/lib/date-format"
 import { formatNumber } from "@/lib/locale-format"
 import {
   type Presentation,
-  type StepAmountMap,
+  type ProjectedSteps,
   asWritten,
   ingredientLine,
   ingredientUnit,
-  projectStepText,
   stepAnchorID,
-  stepAmountsActive,
   showQuantity,
   visibleStepTitle,
 } from "@/lib/recipe-format"
@@ -29,6 +27,7 @@ import { m } from "../../lib/messages.ts"
 import { DependencyNote, RecipeClaims, RecipeNutrition } from "./facts"
 import { IngredientAmount } from "./ingredient-amount"
 import { MicrowaveTiming } from "./microwave-timing"
+import { StepOriginalToggle, StepText } from "./step-text"
 import { StepTimer } from "./step-timer"
 
 type Step = components["schemas"]["Step"]
@@ -191,35 +190,10 @@ const styles = {
     alignItems: "center",
     display: "flex",
     gap: "2",
-  }),
-  stepOriginalToggle: css({
-    alignItems: "center",
-    background: "transparent",
-    borderRadius: "l1",
-    borderWidth: "0",
-    color: "fg.muted",
-    cursor: "pointer",
-    display: "inline-flex",
-    justifyContent: "center",
-    minHeight: "6",
-    minWidth: "6",
-    padding: "1",
-    transition: "color 150ms ease",
-    "@media (pointer: coarse)": { minHeight: "10", minWidth: "10" },
-    _hover: { color: "fg.default" },
-    _focusVisible: { outline: "2px solid", outlineColor: "accent.default", outlineOffset: "2px" },
-    "&[aria-pressed=true]": {
-      color: "accent.default",
-    },
-  }),
-  scaledStepAmount: css({
-    fontVariantNumeric: "lining-nums tabular-nums",
-    fontWeight: "medium",
-    textDecorationLine: "underline",
-    textDecorationStyle: "dotted",
-    textDecorationColor: "border.default",
-    textDecorationThickness: "1px",
-    textUnderlineOffset: "0.2em",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    marginBottom: "4",
+    "& > h2": { marginBottom: "0" },
   }),
 }
 
@@ -256,7 +230,7 @@ export function RecipeArticleBody(props: {
   sectionIDs?: { ingredients: string; instructions: string }
   recipe: Recipe
   entryID?: string
-  stepAmounts?: StepAmountMap
+  steps: ProjectedSteps
   layout: RecipeLayout
   presentation: Presentation
   /** "auto" when the recipe's language is unknown, so each authored text finds its own direction. */
@@ -265,7 +239,9 @@ export function RecipeArticleBody(props: {
 }) {
   const [showOriginalSteps, setShowOriginalSteps] = createSignal(false)
   const canToggleStepAmounts = createMemo(() =>
-    stepAmountsActive(props.stepAmounts, props.presentation),
+    [...props.steps.values()].some((step) =>
+      step.segments.some((part) => part.kind === "amount" || part.kind === "unscaled"),
+    ),
   )
   createEffect(
     on(
@@ -550,16 +526,10 @@ export function RecipeArticleBody(props: {
               {m.body_method()}
             </h2>
             <Show when={canToggleStepAmounts()}>
-              <button
-                type="button"
-                class={styles.stepOriginalToggle}
-                aria-pressed={showOriginalSteps()}
-                aria-label={m.scale_controls_as_written()}
-                title={m.scale_controls_as_written()}
-                onClick={() => setShowOriginalSteps((value) => !value)}
-              >
-                <RotateCcw aria-hidden="true" size={14} />
-              </button>
+              <StepOriginalToggle
+                pressed={showOriginalSteps()}
+                onToggle={() => setShowOriginalSteps((value) => !value)}
+              />
             </Show>
           </div>
         </Show>
@@ -587,39 +557,17 @@ export function RecipeArticleBody(props: {
                           )}
                         </Show>
                         <Show when={step.text}>
-                          <p
+                          <StepText
                             class={css({
                               margin: "0",
                               overflowWrap: "anywhere",
                               whiteSpace: "pre-wrap",
                             })}
-                            dir={props.textDir}
-                          >
-                            <For
-                              each={
-                                showOriginalSteps()
-                                  ? [{ kind: "text" as const, text: step.text ?? "" }]
-                                  : projectStepText(
-                                      step.text ?? "",
-                                      props.stepAmounts?.[step.id],
-                                      props.presentation,
-                                    )
-                              }
-                            >
-                              {(segment) =>
-                                segment.kind === "amount" ? (
-                                  <span
-                                    class={styles.scaledStepAmount}
-                                    title={`${m.scale_controls_as_written()}: ${segment.original}`}
-                                  >
-                                    {segment.text}
-                                  </span>
-                                ) : (
-                                  segment.text
-                                )
-                              }
-                            </For>
-                          </p>
+                            text={step.text ?? ""}
+                            language={props.recipe.language}
+                            showOriginal={showOriginalSteps()}
+                            projection={props.steps.get(step.id)}
+                          />
                         </Show>
                       </div>
                       <Show when={factsFor(step)}>

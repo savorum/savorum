@@ -17,16 +17,15 @@ import (
 
 // StepAmount locates one explicit scalable mass or volume quantity inside step
 // prose. Start and End are Unicode code point (rune) offsets into Step.Text.
+// Approximate marks wording that remains outside the replacement span.
 type StepAmount struct {
-	Start         int             `json:"start" minimum:"0"`
-	End           int             `json:"end" minimum:"1"`
-	Quantity      recipe.Quantity `json:"quantity"`
-	IngredientRef string          `json:"ingredient_ref,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"`
+	GroupSize       int             `json:"group_size,omitempty" minimum:"2" doc:"On the first span of a compound measurement, the number of consecutive spans to display together, including this one. Keep the original group if any member cannot be displayed."`
+	PreserveWording bool            `json:"preserve_wording,omitempty" doc:"When true, keep the original span and append the formatted quantity in parentheses. Otherwise replace the span with the formatted quantity."`
+	Start           int             `json:"start" minimum:"0"`
+	End             int             `json:"end" minimum:"1"`
+	Quantity        recipe.Quantity `json:"quantity"`
+	IngredientRef   string          `json:"ingredient_ref,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"`
 }
-
-// stepSingleNumber matches one number: mixed number, fraction, vulgar fraction,
-// decimal (dot, comma, or Arabic decimal separator), or integer in any decimal script.
-const stepSingleNumber = `(?:[\p{Nd}]+\s+[\p{Nd}]+\s*/\s*[\p{Nd}]+|[\p{Nd}]+\s*[¼½¾⅓⅔⅛⅜⅝⅞]|[\p{Nd}]+\s*/\s*[\p{Nd}]+|[¼½¾⅓⅔⅛⅜⅝⅞]|[\p{Nd}]+(?:[.,٫][\p{Nd}]{1,3})?)`
 
 // A package size stays fixed when a step is scaled. Some packaging words
 // identify packages in prose without denoting a registry unit.
@@ -58,79 +57,182 @@ var packageContainers = func() map[string]map[string]bool {
 	return words
 }()
 
-var unspacedPackageContainers = []string{"パック", "缶", "袋", "本", "箱", "瓶"}
+var unspacedPackageContainers = []string{"パック", "缶", "袋", "箱", "瓶", "ボトル"}
 
-// ExtractStepAmounts finds explicit, unambiguous mass and volume amounts stated
-// in step prose, keyed by step ID. It abstains when the recipe has no declared
-// language or locale, or when a unit alias cannot be resolved safely.
+type stepReading struct {
+	locale           string
+	convention       units.Convention
+	recipeUnits      map[string]bool
+	grammar          *dialect
+	candidates       []ingredientCandidate
+	ingredientCount  int
+	listedQuantities []recipe.SimpleQuantity
+	authored         bool
+	perServing       bool
+	surrounding      stepContext
+}
+
+// StepAmountRange identifies a recognized measure left in the original wording.
+// Offsets count Unicode code points and exclude End.
+type StepAmountRange struct {
+	Start int `json:"start" minimum:"0"`
+	End   int `json:"end" minimum:"1"`
+}
+
+// StepMeasurements contains independent projections keyed by step ID.
+type StepMeasurements struct {
+	Scalable  map[string][]StepAmount
+	AsWritten map[string][]StepAmountRange
+}
+
+// ExtractStepAmounts finds unambiguous mass and volume amounts in step prose,
+// keyed by step ID. It abstains without a declared language or locale, for an
+// unresolved unit alias, and for a rate or an increment.
 func ExtractStepAmounts(document recipe.Document) map[string][]StepAmount {
+	return AnalyzeStepAmounts(document).Scalable
+}
+
+// AnalyzeStepAmounts separates scalable expressions from unresolved measures.
+// Known fixed quantities such as rates do not need review.
+func AnalyzeStepAmounts(document recipe.Document) StepMeasurements {
+	var result StepMeasurements
+
 	locale := documentLocale(document)
 	if locale == "" {
-		return nil
-	}
-
-	volumeUnits := document.IngredientUnits()
-	convention := catalog.MeasurementConventionOf(volumeUnits)
-
-	recipeUnits := make(map[string]bool, len(volumeUnits))
-	for _, unitID := range volumeUnits {
-		recipeUnits[unitID] = true
+		return result
 	}
 
 	grammar := dialectFor(locale)
-	candidates := uniqueIngredientCandidates(document)
+	if grammarLanguage(locale) == "" {
+		grammar = numericStepDialect
+	}
 
-	var result map[string][]StepAmount
+	ingCount, listedQtys := documentIngredientQuantities(document)
+
+	read := stepReading{
+		locale:           locale,
+		grammar:          grammar,
+		candidates:       ingredientCandidates(document, grammar, nil),
+		ingredientCount:  ingCount,
+		listedQuantities: listedQtys,
+	}.withUnits(document.IngredientUnits())
 
 	for _, section := range document.InstructionSections {
-		for _, step := range section.Steps {
-			amounts := extractStepAmountsFromText(step.Text, locale, convention, recipeUnits, grammar, candidates)
-			if len(amounts) == 0 {
-				continue
+		portion := read.servingHeading(section.Title)
+		for i, step := range section.Steps {
+			context := read.withUses(document, step.IngredientUses)
+			context.perServing = portion || read.servingHeading(step.Title)
+			context.surrounding = grammar.surrounding(section.Steps, i, locale)
+
+			amounts, unresolved := context.amounts(step.Text)
+			if len(amounts) > 0 {
+				if result.Scalable == nil {
+					result.Scalable = make(map[string][]StepAmount)
+				}
+
+				result.Scalable[step.ID] = amounts
 			}
 
-			if result == nil {
-				result = make(map[string][]StepAmount)
-			}
+			if len(unresolved) > 0 {
+				if result.AsWritten == nil {
+					result.AsWritten = make(map[string][]StepAmountRange)
+				}
 
-			result[step.ID] = amounts
+				result.AsWritten[step.ID] = unresolved
+			}
 		}
 	}
 
 	return result
 }
 
-// ExtractStepIngredients conservatively links steps without authored
-// IngredientUses to ingredients whose normalized name appears verbatim and
-// unambiguously in the step prose.
-func ExtractStepIngredients(document recipe.Document) map[string][]string {
-	candidates := uniqueIngredientCandidates(document)
-	if len(candidates) == 0 {
-		return nil
+func (r stepReading) withUses(document recipe.Document, uses []recipe.IngredientUse) stepReading {
+	if len(uses) == 0 {
+		return r
 	}
 
-	var result map[string][]string
+	r.authored = true
+	r.candidates = ingredientCandidates(document, r.grammar, uses)
 
-	for _, section := range document.InstructionSections {
-		for _, step := range section.Steps {
-			if len(step.IngredientUses) > 0 || strings.TrimSpace(step.Text) == "" {
-				continue
-			}
+	var local []string
 
-			refs := matchStepIngredients(step.Text, candidates)
-			if len(refs) == 0 {
-				continue
-			}
-
-			if result == nil {
-				result = make(map[string][]string)
-			}
-
-			result[step.ID] = refs
+	for _, candidate := range r.candidates {
+		if candidate.quantity != nil {
+			local = append(local, candidate.quantity.Units()...)
 		}
 	}
 
-	return result
+	if slices.ContainsFunc(local, func(id string) bool { return strings.HasPrefix(id, "volume.") }) {
+		return r.withUnits(local)
+	}
+
+	return r
+}
+
+func documentIngredientQuantities(document recipe.Document) (int, []recipe.SimpleQuantity) {
+	var (
+		count int
+		out   []recipe.SimpleQuantity
+	)
+
+	for _, section := range document.IngredientSections {
+		for _, ingredient := range section.Ingredients {
+			if len(ingredient.Alternatives) > 0 {
+				for _, branch := range ingredient.Alternatives {
+					count++
+					out = appendSimpleQuantities(out, branch.Quantity)
+				}
+
+				continue
+			}
+
+			count++
+			out = appendSimpleQuantities(out, ingredient.Quantity)
+		}
+	}
+
+	return count, out
+}
+
+func appendSimpleQuantities(out []recipe.SimpleQuantity, q *recipe.Quantity) []recipe.SimpleQuantity {
+	if q == nil {
+		return out
+	}
+
+	if q.Amount != nil && q.Unit != "" {
+		out = append(out, recipe.SimpleQuantity{Amount: *q.Amount, Unit: q.Unit})
+	}
+
+	for _, term := range q.Terms {
+		if term.Unit != "" {
+			out = append(out, term)
+		}
+	}
+
+	for _, opt := range q.Options {
+		if opt.Amount != nil && opt.Unit != "" {
+			out = append(out, recipe.SimpleQuantity{Amount: *opt.Amount, Unit: opt.Unit})
+		}
+
+		for _, term := range opt.Terms {
+			if term.Unit != "" {
+				out = append(out, term)
+			}
+		}
+	}
+
+	return out
+}
+
+func (r stepReading) withUnits(ids []string) stepReading {
+	r.convention = catalog.MeasurementConventionOf(ids)
+
+	r.recipeUnits = make(map[string]bool, len(ids))
+	for _, id := range ids {
+		r.recipeUnits[id] = true
+	}
+
+	return r
 }
 
 func documentLocale(document recipe.Document) string {
@@ -141,7 +243,7 @@ func documentLocale(document recipe.Document) string {
 		}
 
 		if tag, err := language.Parse(trimmed); err == nil && !tag.IsRoot() {
-			return trimmed
+			return strings.ReplaceAll(trimmed, "_", "-")
 		}
 	}
 
@@ -149,26 +251,187 @@ func documentLocale(document recipe.Document) string {
 }
 
 type byteSpan struct {
+	worded        bool
+	implicit      bool
+	determiner    string
 	start         int
 	end           int
 	quantity      recipe.Quantity
+	unitForm      string
 	ingredientRef string
 }
 
-func extractStepAmountsFromText(text, locale string, convention units.Convention, recipeUnits map[string]bool, grammar *dialect, candidates []ingredientCandidate) []StepAmount {
+var numericStepDialect = compileDialect(dialectSpec{})
+
+func foldRadical(r rune) rune {
+	if !unicode.Is(unicode.Radical, r) {
+		return r
+	}
+
+	folded := norm.NFKC.String(string(r))
+	if char, size := utf8.DecodeRuneInString(folded); size == len(folded) {
+		return char
+	}
+
+	return r
+}
+
+func foldLocaleRune(r rune, arabic, romanian, turkish bool) rune {
+	if arabic {
+		switch r {
+		case 'ـ':
+			return -1
+		case 'ی':
+			return 'ي'
+		}
+	}
+
+	if romanian {
+		switch r {
+		case 'ţ':
+			return 'ț'
+		case 'Ţ':
+			return 'Ț'
+		case 'ş':
+			return 'ș'
+		case 'Ş':
+			return 'Ș'
+		}
+	}
+
+	if turkish && (r == 'İ' || r == 'I') {
+		return unicode.TurkishCase.ToLower(r)
+	}
+
+	return r
+}
+
+// A removed character at a span boundary belongs to neither adjacent quantity.
+type sourceBoundary struct {
+	offset, start, end int
+}
+
+type stepOffsets struct {
+	text            string
+	boundaries      []sourceBoundary
+	position, runes int
+}
+
+func (o *stepOffsets) sourceSpan(start, end int) (int, int, bool) {
+	if start < 0 || start >= end || end > len(o.text) {
+		return 0, 0, false
+	}
+
+	if len(o.boundaries) > 0 {
+		a := sort.Search(len(o.boundaries), func(i int) bool { return o.boundaries[i].offset >= start })
+		b := sort.Search(len(o.boundaries), func(i int) bool { return o.boundaries[i].offset >= end })
+		left, right := o.boundaries[a], o.boundaries[b]
+
+		return left.start, right.end, left.offset == start && right.offset == end && left.start < right.end
+	}
+
+	if !utf8.RuneStart(o.text[start]) || end < len(o.text) && !utf8.RuneStart(o.text[end]) {
+		return 0, 0, false
+	}
+
+	// Consecutive spans normally visit each byte once.
+	if start < o.position {
+		o.position, o.runes = 0, 0
+	}
+
+	first := o.runes + utf8.RuneCountInString(o.text[o.position:start])
+	o.runes = first + utf8.RuneCountInString(o.text[start:end])
+	o.position = end
+
+	return first, o.runes, true
+}
+
+func stepMatchingText(source, locale string) (string, stepOffsets) {
+	source = markDigitGroups(source, locale)
+
+	base, _, _ := strings.Cut(locale, "-")
+	arabic := strings.EqualFold(base, "ar")
+	romanian := strings.EqualFold(base, "ro")
+	turkish := strings.EqualFold(base, "tr")
+
+	fold := func(r rune) rune {
+		if r == '\u00ad' {
+			return -1
+		}
+
+		if mapped := foldLocaleRune(r, arabic, romanian, turkish); mapped != r {
+			return mapped
+		}
+
+		if r == '⁄' || r == '∕' || r == '／' {
+			return '/'
+		}
+
+		if r == '‐' || r == '‑' || r == '－' {
+			return '-'
+		}
+
+		if r >= 'Ａ' && r <= 'Ｚ' || r >= 'ａ' && r <= 'ｚ' {
+			return r - 'Ａ' + 'A'
+		}
+
+		if unicode.Is(unicode.Zs, r) {
+			return ' '
+		}
+
+		return foldRadical(r)
+	}
+
+	if norm.NFC.IsNormalString(source) && !strings.ContainsRune(source, '\u00ad') && (!arabic || !strings.ContainsRune(source, 'ـ')) {
+		text := strings.Map(fold, source)
+		return text, stepOffsets{text: text}
+	}
+
+	var segments norm.Iter
+	segments.InitString(norm.NFC, source)
+
+	var text strings.Builder
+
+	offsets := []sourceBoundary{{}}
+	runes := 0
+
+	for !segments.Done() {
+		start := segments.Pos()
+		text.WriteString(strings.Map(fold, string(segments.Next())))
+		runes += utf8.RuneCountInString(source[start:segments.Pos()])
+
+		last := &offsets[len(offsets)-1]
+		if text.Len() == last.offset {
+			last.start = runes
+		} else {
+			offsets = append(offsets, sourceBoundary{offset: text.Len(), start: runes, end: runes})
+		}
+	}
+
+	return text.String(), stepOffsets{text: text.String(), boundaries: offsets}
+}
+
+func (r stepReading) amounts(source string) ([]StepAmount, []StepAmountRange) {
+	// Keep pathological input intact, including any connected expressions.
+	if len(source) > 32*1024 || !utf8.ValidString(source) {
+		return nil, nil
+	}
+
+	text, offsets := stepMatchingText(source, r.locale)
 	if strings.TrimSpace(text) == "" {
-		return nil
+		return nil, nil
 	}
 
 	var found []byteSpan
 
-	if len(grammar.prefixUnits) > 0 {
-		found = append(found, extractPrefixStepAmounts(text, locale, convention, recipeUnits, grammar)...)
+	if len(r.grammar.prefixUnits) > 0 {
+		found = append(found, r.prefixAmounts(text)...)
 	}
 
-	found = append(found, extractSuffixStepAmounts(text, locale, convention, recipeUnits, grammar)...)
-	if len(found) == 0 {
-		return nil
+	found = append(found, r.suffixAmounts(text)...)
+
+	if len(found) > maxStepSpans {
+		return nil, nil
 	}
 
 	sort.Slice(found, func(i, j int) bool {
@@ -179,46 +442,146 @@ func extractStepAmountsFromText(text, locale string, convention units.Convention
 		return found[i].end > found[j].end
 	})
 
-	// Keep non-overlapping spans in document order.
-	var kept []byteSpan
+	expressions := r.grammar.expressions(text, found)
+	r.classify(text, expressions)
 
-	lastEnd := -1
-	for _, span := range found {
-		if span.start < lastEnd {
-			continue
-		}
-
-		if len(candidates) > 0 {
-			span.ingredientRef = adjacentIngredientRef(text, span.start, span.end, candidates)
-		}
-
-		kept = append(kept, span)
-		lastEnd = span.end
+	scaled, kept := r.projectExpressions(text, expressions, &offsets)
+	if len(scaled) > 0 {
+		kept = r.reviewDistributions(text, expressions, &offsets, kept)
 	}
 
-	byteToRune := buildByteToRuneTable(text)
-	result := make([]StepAmount, 0, len(kept))
+	kept = r.reviewGaps(text, expressions, &offsets, kept)
 
-	for _, span := range kept {
-		startRune, okStart := byteToRune[span.start]
-
-		endRune, okEnd := byteToRune[span.end]
-		if !okStart || !okEnd || startRune >= endRune {
-			continue
-		}
-
-		result = append(result, StepAmount{
-			Start:         startRune,
-			End:           endRune,
-			Quantity:      span.quantity,
-			IngredientRef: span.ingredientRef,
-		})
-	}
-
-	return result
+	return scaled, kept
 }
 
-func extractPrefixStepAmounts(text, locale string, convention units.Convention, recipeUnits map[string]bool, grammar *dialect) []byteSpan {
+func (r stepReading) projectExpressions(text string, expressions []measurementExpression, offsets *stepOffsets) ([]StepAmount, []StepAmountRange) {
+	var (
+		result     []StepAmount
+		unresolved []StepAmountRange
+	)
+
+	for len(expressions) > 0 {
+		expr := expressions[0]
+
+		expressions = expressions[1:]
+		if r.restates(text, expr, expressions) {
+			for i, member := range expressions[:len(expr.members)] {
+				member.parts[0].ingredientRef = expr.members[i]
+				expr.resolved = expr.resolved && member.scalable()
+				expr.parts = append(expr.parts, member.parts...)
+			}
+
+			expressions = expressions[len(expr.members):]
+		}
+
+		if !expr.scalable() {
+			if expr.scope == batchScope {
+				unresolved = r.appendUnresolved(unresolved, expr, offsets)
+			}
+
+			continue
+		}
+
+		first := len(result)
+
+		for _, span := range expr.parts {
+			start, end, ok := offsets.sourceSpan(span.start, span.end)
+			if !ok {
+				result = result[:first]
+				break
+			}
+
+			result = append(result, StepAmount{
+				Start: start, End: end, Quantity: span.quantity,
+				IngredientRef: span.ingredientRef, PreserveWording: span.determiner != "",
+			})
+		}
+
+		if size := len(result) - first; size > 1 {
+			result[first].GroupSize = size
+		}
+	}
+
+	return result, unresolved
+}
+
+func (r stepReading) appendUnresolved(ranges []StepAmountRange, expr measurementExpression, offsets *stepOffsets) []StepAmountRange {
+	for _, part := range expr.parts {
+		if !r.reviewable(offsets.text[:part.start], part, offsets.text[part.end:], expr.hasIngredient || len(expr.parts) > 1) {
+			continue
+		}
+
+		if start, end, ok := offsets.sourceSpan(part.start, part.end); ok {
+			ranges = append(ranges, StepAmountRange{Start: start, End: end})
+		}
+	}
+
+	return ranges
+}
+
+func (r stepReading) reviewable(before string, part byteSpan, after string, hasIngredient bool) bool {
+	if part.unitForm == "" && part.quantity.Amount == nil {
+		return false
+	}
+
+	before = takeLastRunes(before, 96)
+	after = takeFirstRunes(after, 96)
+
+	if part.implicit && part.determiner == "" && !hasIngredient && (slices.Contains(r.grammar.steps.instrumentalMeasures, strings.ToLower(part.unitForm)) || r.grammar.ingredientPhrase(after) == "") {
+		return false
+	}
+
+	if part.quantity.Unit != "" {
+		return r.reviewableUnitSpan(before, part, after, hasIngredient)
+	}
+
+	return r.reviewableOpaqueOrAlias(part, after, hasIngredient)
+}
+
+func (r stepReading) reviewableUnitSpan(before string, part byteSpan, after string, hasIngredient bool) bool {
+	if part.worded && !hasIngredient && (spoonUnit(part.quantity.Unit) || strings.HasPrefix(part.quantity.Unit, "volume.cup.")) {
+		if matchRegex(r.grammar.roles.instrumentalBefore, before) || !r.grammar.nameFirst && r.grammar.ingredientPhrase(after) == "" {
+			return false
+		}
+	}
+
+	return !matchRegex(r.grammar.roles.utensilMaterial, r.grammar.ingredientPhrase(after)) || hasIngredient
+}
+
+func (r stepReading) reviewableOpaqueOrAlias(part byteSpan, after string, hasIngredient bool) bool {
+	form := r.unitForm(part.unitForm)
+	if strings.EqualFold(strings.TrimSuffix(form, "."), "c") || stepProduct.MatchString(after) || r.grammar.followedByContainer(after) {
+		return false
+	}
+
+	if slices.Contains(r.grammar.opaque, strings.ToLower(form)) {
+		if !hasIngredient && matchRegex(r.grammar.roles.sizedVessel, form) {
+			return false
+		}
+
+		fraction := part.quantity.Amount != nil && !isWholeCount(*part.quantity.Amount)
+
+		return hasIngredient || !part.implicit && (!part.worded || r.grammar.ingredientPhrase(after) != "" || fraction || strings.Contains(form, " "))
+	}
+
+	descriptor, known := catalog.DescribeAlias(form)
+	if !known || !aliasMatchesBaseLanguage(form, r.locale) && (part.implicit || utf8.RuneCountInString(form) < 3) {
+		return slices.Contains(r.grammar.steps.pairedUnits, strings.ToLower(form))
+	}
+
+	for _, id := range descriptor.CandidateUnitIDs {
+		if strings.HasPrefix(id, "volume.") || strings.HasPrefix(id, "mass.") {
+			return true
+		}
+	}
+
+	return false
+}
+
+const maxStepSpans = 128
+
+func (r stepReading) prefixAmounts(text string) []byteSpan {
 	var spans []byteSpan
 
 	endOfMatch := 0
@@ -229,14 +592,14 @@ func extractPrefixStepAmounts(text, locale string, convention units.Convention, 
 
 		if index > 0 {
 			prev, _ := utf8.DecodeLastRuneInString(text[:index])
-			if !grammar.unspaced && (unicode.IsLetter(prev) || unicode.IsDigit(prev)) {
+			if !r.grammar.unspaced && (unicode.IsLetter(prev) || unicode.IsDigit(prev)) {
 				continue
 			}
 		}
 
 		matchedUnit := ""
 
-		for _, candidate := range grammar.prefixUnits {
+		for _, candidate := range r.grammar.prefixUnits {
 			if strings.HasPrefix(text[index:], candidate) {
 				matchedUnit = candidate
 				break
@@ -247,105 +610,462 @@ func extractPrefixStepAmounts(text, locale string, convention units.Convention, 
 			continue
 		}
 
-		unitStart := index
-		unitEnd := index + len(matchedUnit)
+		if span, ok := r.prefixAmountAt(text, index, matchedUnit); ok {
+			spans = append(spans, span)
+			if len(spans) > maxStepSpans {
+				break
+			}
 
-		unitID, ok := resolveStepUnit(matchedUnit, locale, convention, recipeUnits)
-		if !ok {
-			continue
+			endOfMatch = span.end
 		}
-
-		numMatch := grammar.stepPrefix.FindStringSubmatchIndex(text[unitEnd:])
-		if numMatch == nil {
-			continue
-		}
-
-		end := unitEnd + numMatch[1]
-		if !validAfterStepUnit(text[end:], grammar.unspaced) || grammar.followedByContainer(text[end:]) {
-			continue
-		}
-
-		amount, valid := parseStepAmountPair(
-			text[unitEnd+numMatch[2]:unitEnd+numMatch[3]],
-			sliceSubmatch(text[unitEnd:], numMatch[4], numMatch[5]),
-		)
-		if !valid {
-			continue
-		}
-
-		spans = append(spans, byteSpan{
-			start: unitStart,
-			end:   end,
-			quantity: recipe.Quantity{
-				Kind:   recipe.QuantitySimple,
-				Amount: &amount,
-				Unit:   unitID,
-			},
-		})
-		endOfMatch = end
 	}
 
 	return spans
 }
 
-func extractSuffixStepAmounts(text, locale string, convention units.Convention, recipeUnits map[string]bool, grammar *dialect) []byteSpan {
+func (r stepReading) prefixAmountAt(text string, start int, unit string) (byteSpan, bool) {
+	unitID, ok := r.resolveUnit(unit)
+	if !ok {
+		return byteSpan{}, false
+	}
+
+	numberStart := len(text) - len(strings.TrimLeftFunc(text[start+len(unit):], unicode.IsSpace))
+
+	first, found := r.grammar.stepNumberAt(text, numberStart)
+	if !found {
+		return byteSpan{}, false
+	}
+
+	amount, last, valid := r.grammar.stepRangeAfter(text, numberStart, first, false)
+	if !valid {
+		return byteSpan{}, false
+	}
+
+	end := last.end
+	if strings.HasPrefix(text[end:], "杯") {
+		end += len("杯")
+	}
+
+	if mixed, length := r.grammar.mixedStepAmount(amount, text[end:]); length > 0 {
+		amount, end = mixed, end+length
+	}
+
+	if mixed, length := withFigureFraction(amount, text[end:], prefixAddition); length > 0 {
+		amount, end = mixed, end+length
+	}
+
+	after := text[end:]
+	if strings.HasPrefix(after, "と") && stepFigure.MatchString(strings.TrimPrefix(after, "と")) || stepProduct.MatchString(after) || prefixAddition.MatchString(after) {
+		return byteSpan{}, false
+	}
+
+	_, approximate := r.grammar.afterMarker(after, r.grammar.relations.ApproximateAfter)
+	if last.worded && approximate && !r.grammar.batchAction("", after) {
+		if _, _, found := r.precedingIngredient(r.grammar.beforeMeasure(text[:start])); !found {
+			return byteSpan{}, false
+		}
+	}
+
+	if (last.worded && !approximate && !r.grammar.japaneseMeasureEnd(after)) || strings.HasPrefix(after, "分の") || !validAfterStepUnit(after, r.grammar.unspaced) || r.grammar.followedByContainer(after) {
+		return byteSpan{}, false
+	}
+
+	return byteSpan{start: start, end: end, quantity: recipe.Quantity{Kind: recipe.QuantitySimple, Amount: &amount, Unit: unitID}}, true
+}
+
+func (d *dialect) japaneseMeasureEnd(tail string) bool {
+	next, _ := utf8.DecodeRuneInString(tail)
+
+	return tail == "" || unicode.IsSpace(next) || unicode.IsPunct(next) ||
+		strings.ContainsRune("のをとでにはもが", next) ||
+		matchRegex(d.steps.postposedAction, tail) || slices.ContainsFunc(d.relations.EachAfter, func(word string) bool { return strings.HasPrefix(tail, word) })
+}
+
+func (d *dialect) suffixStart(text string, start int, char rune, spans []byteSpan) bool {
+	if d.validStepStart(text[:start], char) || d.locale == "he" && d.attachedFraction(text, start) {
+		return true
+	}
+
+	if len(spans) > 0 && text[spans[len(spans)-1].end:start] == "/" {
+		return true
+	}
+
+	prev, _ := utf8.DecodeLastRuneInString(text[:start])
+
+	return unicode.IsLetter(char) && (prev == '\'' || prev == '’')
+}
+
+func (r stepReading) suffixAmounts(text string) []byteSpan {
 	var spans []byteSpan
 
-	for _, match := range grammar.stepSuffix.FindAllStringSubmatchIndex(text, -1) {
-		numStart, numEnd := match[0], match[1]
-		if !validBeforeStepNumber(text[:numStart]) {
+	consumed := 0
+	for start, char := range text {
+		if start < consumed || (!unicode.IsLetter(char) && !unicode.IsNumber(char)) {
 			continue
 		}
 
-		// Skip hyphenated modifier compounds such as "14-oz can" or "200-g block".
-		rest := text[numEnd:]
-		if rest == "" || strings.HasPrefix(rest, "-") || strings.HasPrefix(rest, "–") || strings.HasPrefix(rest, "—") {
+		validStart := r.grammar.suffixStart(text, start, char, spans)
+		if unicode.IsLetter(char) && !validStart {
 			continue
 		}
 
-		trimmedRest := strings.TrimLeftFunc(rest, unicode.IsSpace)
-		wsLen := len(rest) - len(trimmedRest)
-		unitStart := numEnd + wsLen
+		span, next, found := r.suffixAmountAt(text, start)
+		consumed = next
 
-		unitID, unitByteLen, ok := matchLeadingStepUnit(trimmedRest, locale, convention, recipeUnits, grammar)
-		if !ok {
+		if !found && next > start && len(spans) > 0 {
+			join := r.grammar.measureJoin(text[spans[len(spans)-1].end:start])
+			if r.grammar.joinsMeasures(join) {
+				span, found = byteSpan{start: start, end: next}, true
+			}
+		}
+
+		if !found {
 			continue
 		}
 
-		end := unitStart + unitByteLen
-		after := text[end:]
-
-		// Preserve sentence-ending periods; only include an abbreviation dot when
-		// the sentence clearly continues with a non-uppercase token.
-		if strings.HasPrefix(after, ".") && isAbbreviationPeriod(after) {
-			end++
-			after = text[end:]
+		before := takeLastRunes(text[:start], 96)
+		if (validStart || r.listMeasure(text, before, spans, span)) && !r.grammar.steps.partialNumber.MatchString(before) {
+			spans = append(spans, span)
+			if len(spans) > maxStepSpans {
+				break
+			}
 		}
-
-		if !validAfterStepUnit(after, grammar.unspaced) || grammar.followedByContainer(after) {
-			continue
-		}
-
-		amount, valid := parseStepAmountPair(
-			text[match[2]:match[3]],
-			sliceSubmatch(text, match[4], match[5]),
-		)
-		if !valid {
-			continue
-		}
-
-		spans = append(spans, byteSpan{
-			start: numStart,
-			end:   end,
-			quantity: recipe.Quantity{
-				Kind:   recipe.QuantitySimple,
-				Amount: &amount,
-				Unit:   unitID,
-			},
-		})
 	}
 
 	return spans
+}
+
+// In flattened lists a new measure can touch the preceding ingredient name.
+func (r stepReading) listMeasure(text, before string, spans []byteSpan, span byteSpan) bool {
+	prev, _ := utf8.DecodeLastRuneInString(before)
+	if span.quantity.Unit == "" || span.worded || !unicode.IsLower(prev) {
+		return false
+	}
+
+	head := strings.TrimRightFunc(before, unicode.IsLetter)
+	left, _ := utf8.DecodeLastRuneInString(head)
+
+	word := before[len(head):]
+	if unicode.IsNumber(left) || word == "x" || word == "х" {
+		return false
+	}
+
+	after := text[span.end:]
+	if first, _ := utf8.DecodeRuneInString(strings.TrimLeftFunc(after, unicode.IsSpace)); !unicode.IsLetter(first) {
+		return false
+	}
+
+	if len(spans) > 0 {
+		last := spans[len(spans)-1]
+		if last.quantity.Unit != "" && listItemGap.MatchString(text[last.end:span.start]) {
+			return true
+		}
+	}
+
+	next := nextListItem.FindStringSubmatch(after)
+	if next == nil {
+		return false
+	}
+
+	previous := previousListItem.FindStringSubmatch(before)
+	if previous == nil {
+		_, _, named := r.followingIngredient(next[1])
+
+		return named
+	}
+
+	_, _, measured := r.leadingUnit(previous[1])
+
+	return !measured && !r.measureLabel(previous[1])
+}
+
+func (r stepReading) suffixAmountAt(text string, start int) (byteSpan, int, bool) {
+	d := r.grammar
+	offset, paired := d.rangeStart(text, start)
+
+	first, numbered := d.stepNumberAt(text, offset)
+	if !numbered && !paired {
+		first = d.implicitNumber(text, start)
+	}
+
+	if !numbered && first.value == "" {
+		return byteSpan{}, offset, false
+	}
+
+	amount, last, valid := d.stepRangeAfter(text, offset, first, paired)
+	if !valid {
+		return r.unresolvedMeasure(text, start, last)
+	}
+
+	offset = last.end
+	if strings.HasPrefix(text[offset:], "\u2069") {
+		opener, width := utf8.DecodeLastRuneInString(text[:start])
+		if !d.validIsolate(text[:start-width], opener) {
+			return byteSpan{}, offset, false
+		}
+
+		start -= width
+		offset += len("\u2069")
+	}
+
+	if last.worded && strings.HasPrefix(text[offset:], "-") {
+		offset++
+	}
+
+	quantity, end, found := r.measureAfter(text, offset, amount)
+	if !found {
+		last.end = offset
+
+		span, next, known := r.unresolvedMeasure(text, start, last)
+		if !known || numbered && d.hasInherentCount(text[offset:next]) {
+			return span, next, known
+		}
+
+		span.unitForm = strings.TrimSpace(text[offset:next])
+		span.quantity = recipe.Quantity{Kind: recipe.QuantitySimple, Amount: &amount}
+		span.worded = first.worded || last.worded
+		span.implicit = !numbered
+
+		return span, next, true
+	}
+
+	if numbered && d.hasInherentCount(text[offset:end]) {
+		return byteSpan{}, end, false
+	}
+
+	span := byteSpan{start: start, end: end, quantity: quantity, implicit: !numbered && isWholeCount(*quantity.Amount)}
+
+	span.unitForm = strings.TrimSpace(text[offset:end])
+	if span.implicit && d.qualifyImplicitMeasure(text, &span, first.value) {
+		return span, span.end, true
+	}
+
+	tail := text[span.end:]
+	if join := d.steps.rangeJoin.FindString(tail); join != "" && d.afterUnitEnding(tail) == tail {
+		high, finish, valid := r.repeatedMeasure(text, join, &span)
+		if !valid || first.determined {
+			return byteSpan{}, finish, false
+		}
+
+		if high.worded {
+			last = high
+		}
+	}
+
+	span.worded = first.worded || last.worded
+	if first.determined {
+		span.determiner = strings.ToLower(text[start:first.end])
+		span.start = len(text) - len(strings.TrimLeftFunc(text[offset:], unicode.IsSpace))
+	}
+
+	return span, span.end, true
+}
+
+func (d *dialect) qualifyImplicitMeasure(text string, span *byteSpan, value recipe.Rational) bool {
+	if value == "1" {
+		end := d.singularEnd(text, span.end)
+		if end != span.end {
+			span.end = end
+			span.implicit = false
+
+			return false
+		}
+	}
+
+	if d.attachedMeasures || len(d.sizes) == 0 || !spoonUnit(span.quantity.Unit) {
+		return false
+	}
+
+	before := takeLastRunes(text[:span.start], 96)
+	if !d.endsWithWord(before, d.sizes) {
+		return false
+	}
+
+	trimmed := strings.TrimRightFunc(before, unicode.IsSpace)
+	span.start -= len(before) - len(trimmed) + len(trailingWord(trimmed))
+	span.quantity.Unit = ""
+	span.worded = true
+
+	return true
+}
+
+func (r stepReading) repeatedMeasure(text, join string, span *byteSpan) (stepNumber, int, bool) {
+	high, found := r.grammar.stepNumberAt(text, span.end+len(join))
+	if !found {
+		return high, span.end, r.grammar.validMeasureEnd(text[span.end:])
+	}
+
+	upper, finish, measured := r.measureAfter(text, high.end, recipe.Amount{Value: &high.value})
+	if !measured && high.value != "" && r.grammar.validMeasureEnd(text[span.end:]) {
+		// A following count can be a separate argument, as in "add 100 g to 2 eggs".
+		rest := strings.TrimLeftFunc(text[high.end:], unicode.IsSpace)
+		if r.countedNoun(rest) {
+			return stepNumber{}, span.end, true
+		}
+	}
+
+	if !strings.ContainsAny(join, "-–—~〜～至到") {
+		if measured && span.quantity.Unit != upper.Unit && r.grammar.validMeasureEnd(text[span.end:]) {
+			// Separate measures joined by a preposition, as in "add 100 g to 200 ml of milk".
+			return stepNumber{}, span.end, true
+		}
+
+		return high, max(high.end, finish), false
+	}
+
+	if !measured || !r.grammar.validMeasureEnd(text[finish:]) || high.determined || high.value == "" {
+		return high, max(high.end, finish), false
+	}
+
+	return high, finish, combineStepRange(span, upper, finish)
+}
+
+func (r stepReading) countedNoun(rest string) bool {
+	if leadingWord(rest) == "" {
+		return false
+	}
+
+	for _, candidate := range slices.Backward(r.unitCandidates(rest)) {
+		form := r.unitForm(candidate.form)
+		if descriptor, known := catalog.DescribeAlias(form); known {
+			for _, id := range descriptor.CandidateUnitIDs {
+				if !counts(id) {
+					return false
+				}
+			}
+
+			return true
+		}
+
+		if r.measureLabel(form) {
+			return false
+		}
+	}
+
+	return true
+}
+
+func combineStepRange(span *byteSpan, upper recipe.Quantity, end int) bool {
+	lower := span.quantity.Amount.Value
+
+	higher := upper.Amount.Value
+	if lower == nil || higher == nil || span.quantity.Unit != upper.Unit {
+		return false
+	}
+
+	if order, err := lower.Cmp(*higher); err != nil || order > 0 {
+		return false
+	}
+
+	span.quantity.Amount = &recipe.Amount{Min: lower, Max: higher}
+	span.end = end
+
+	return true
+}
+
+func (d *dialect) koreanMeasureEnd(tail string) bool {
+	if _, approximate := d.afterMarker(tail, d.relations.ApproximateAfter); approximate {
+		return true
+	}
+
+	particle := leadingWord(tail)
+
+	return particle == "" || d.batchAction("", tail) ||
+		slices.Contains([]string{"을", "를", "만", "에", "로", "으로", "과", "와", "씩"}, particle)
+}
+
+func (r stepReading) measureAfter(text string, offset int, amount recipe.Amount) (recipe.Quantity, int, bool) {
+	grammar := r.grammar
+
+	rest := strings.TrimLeftFunc(text[offset:], unicode.IsSpace)
+	if grammar.locale == "ro" && grammar.connective != nil {
+		rest = strings.TrimPrefix(rest, grammar.connective.FindString(rest))
+	}
+
+	unitID, unitLength, found := r.leadingUnit(rest)
+	if !found {
+		return recipe.Quantity{}, 0, false
+	}
+
+	end := len(text) - len(rest) + unitLength
+	if strings.EqualFold(strings.TrimSuffix(rest[:unitLength], "."), "c") {
+		_, _, named := r.followingIngredient(text[end:])
+
+		fractionalCup := rest[0] == 'c' && amount.Value != nil && strings.Contains(amount.Value.String(), "/")
+		if len(rest) == len(text)-offset || !named && !fractionalCup {
+			return recipe.Quantity{}, 0, false
+		}
+	}
+
+	// Include an abbreviation dot only when the sentence continues.
+	if strings.HasPrefix(text[end:], ".") && r.unitPeriod(rest[:unitLength], text[end:]) {
+		end++
+	}
+
+	after := text[end:]
+	if strings.EqualFold(leadingWord(strings.TrimLeftFunc(after, unicode.IsSpace)), "cup") && unitID == "volume.milliliter" {
+		return recipe.Quantity{}, 0, false
+	}
+
+	if stepProduct.MatchString(after) || (!grammar.validMeasureEnd(after) && !grammar.steps.rangeJoin.MatchString(after)) || grammar.followedByContainer(after) {
+		return recipe.Quantity{}, 0, false
+	}
+
+	if mixed, length := grammar.mixedStepAmount(amount, after); length > 0 {
+		rest := strings.TrimLeftFunc(after[length:], unicode.IsSpace)
+		if _, _, separateMeasure := r.leadingUnit(rest); !separateMeasure {
+			if grammar.locale == "en" && leadingWord(rest) != "" && !strings.EqualFold(leadingWord(rest), "of") {
+				return recipe.Quantity{}, 0, false
+			}
+
+			amount = mixed
+			end += length
+
+			if next, _ := utf8.DecodeRuneInString(text[end:]); unicode.IsMark(next) {
+				return recipe.Quantity{}, 0, false
+			}
+		}
+	}
+
+	return recipe.Quantity{Kind: recipe.QuantitySimple, Amount: &amount, Unit: unitID}, end, true
+}
+
+func (d *dialect) validIsolate(prefix string, opener rune) bool {
+	return opener >= '\u2066' && opener <= '\u2068' && d.validStepStart(prefix, opener) && !d.steps.partialNumber.MatchString(takeLastRunes(prefix, 96))
+}
+
+func (d *dialect) validStepStart(prefix string, next rune) bool {
+	if validBeforeStepNumber(prefix) {
+		return true
+	}
+
+	if unicode.IsDigit(next) {
+		prev, _ := utf8.DecodeLastRuneInString(prefix)
+		if prev == '.' && d.steps.approximation.MatchString(takeLastRunes(prefix, 96)) {
+			return true
+		}
+
+		if d.locale == "ko" && unicode.Is(unicode.Hangul, prev) || d.locale == "ja" && prev == 'ー' {
+			return true
+		}
+	}
+
+	var forms []string
+
+	switch d.locale {
+	case "he":
+		forms = []string{"ו", "ב", "כ", "ל", "ו-", "וכ", "כ-", "ב-", "ל-"}
+	case "ar":
+		forms = []string{"و", "وب", "من", "ب", "الـ", "ال", "وال"}
+	}
+
+	for _, form := range forms {
+		if before, found := strings.CutSuffix(prefix, form); found && validBeforeStepNumber(before) {
+			return true
+		}
+	}
+
+	return false
 }
 
 func validBeforeStepNumber(prefix string) bool {
@@ -353,7 +1073,14 @@ func validBeforeStepNumber(prefix string) bool {
 		return true
 	}
 
-	prev, _ := utf8.DecodeLastRuneInString(prefix)
+	prev, width := utf8.DecodeLastRuneInString(prefix)
+	if prev == '+' || prev == '＋' {
+		left := strings.TrimRightFunc(prefix[:len(prefix)-width], unicode.IsSpace)
+		last, _ := utf8.DecodeLastRuneInString(left)
+
+		return unicode.IsLetter(last) || unicode.IsMark(last)
+	}
+
 	if unicode.IsDigit(prev) {
 		return false
 	}
@@ -362,11 +1089,33 @@ func validBeforeStepNumber(prefix string) bool {
 		return false
 	}
 
-	if strings.ContainsRune("/.,٫٬-–—+−'’$€£¥¼½¾⅓⅔⅛⅜⅝⅞", prev) {
+	if prev == ',' {
+		last, _ := utf8.DecodeLastRuneInString(prefix[:len(prefix)-width])
+		return unicode.IsLetter(last) || unicode.IsMark(last)
+	}
+
+	if strings.ContainsRune("/.٫٬-–—−'’$€£¥×÷"+stepFractionRunes, prev) {
 		return false
 	}
 
 	return true
+}
+
+func (d *dialect) validMeasureEnd(after string) bool {
+	return validAfterStepUnit(d.afterUnitEnding(after), d.attachedMeasures) ||
+		d.steps.ratioAfter != nil && d.steps.ratioAfter.MatchString(after)
+}
+
+func (d *dialect) afterUnitEnding(after string) string {
+	if d.locale == "hu" && strings.HasPrefix(after, "-") {
+		ending := leadingWord(after[1:])
+		switch ending {
+		case "t", "ot", "at", "et", "öt", "ra", "re", "nyi":
+			return after[1+len(ending):]
+		}
+	}
+
+	return after
 }
 
 func validAfterStepUnit(after string, unspaced bool) bool {
@@ -375,15 +1124,36 @@ func validAfterStepUnit(after string, unspaced bool) bool {
 	}
 
 	next, _ := utf8.DecodeRuneInString(after)
-	if next == '/' || next == '-' || next == '–' || next == '—' {
+	if unicode.IsNumber(next) || next == '/' || next == '-' || next == '–' || next == '—' {
 		return false
 	}
 
-	if !unspaced && (unicode.IsLetter(next) || unicode.IsDigit(next)) {
+	if !unspaced && (unicode.IsLetter(next) || unicode.IsMark(next)) {
 		return false
 	}
 
 	return true
+}
+
+func (r stepReading) unitPeriod(form, after string) bool {
+	if isAbbreviationPeriod(after) {
+		return true
+	}
+
+	// An initialism can precede a capitalized ingredient, as in “EL. Wasser”.
+	if !strings.HasPrefix(after, ". ") || len(form) < 2 || strings.ToUpper(form) != form {
+		return false
+	}
+
+	next := strings.TrimLeftFunc(after[1:], unicode.IsSpace)
+	if _, _, known := r.ingredientAt(next); known {
+		return true
+	}
+
+	foods := stepReading{grammar: r.grammar, candidates: r.grammar.steps.foodNames}
+	_, _, known := foods.ingredientAt(next)
+
+	return known
 }
 
 func isAbbreviationPeriod(after string) bool {
@@ -413,6 +1183,10 @@ func (d *dialect) followedByContainer(after string) bool {
 	}
 
 	if startsUnspaced(trimmed) {
+		if tail, counter := strings.CutPrefix(trimmed, "本"); counter && d.locale == "ja" {
+			return d.japaneseMeasureEnd(tail)
+		}
+
 		for _, container := range unspacedPackageContainers {
 			if strings.HasPrefix(trimmed, container) {
 				return true
@@ -427,14 +1201,14 @@ func (d *dialect) followedByContainer(after string) bool {
 		return false
 	}
 
-	return d.containerWords[strings.ToLower(word)]
+	return d.steps.containerWords[strings.ToLower(word)]
 }
 
 func leadingWord(value string) string {
 	end := 0
 
 	for index, r := range value {
-		if unicode.IsLetter(r) {
+		if unicode.IsLetter(r) || unicode.IsMark(r) {
 			end = index + utf8.RuneLen(r)
 			continue
 		}
@@ -443,468 +1217,4 @@ func leadingWord(value string) string {
 	}
 
 	return value[:end]
-}
-
-type stepUnitCandidate struct {
-	form    string
-	byteLen int
-}
-
-func matchLeadingStepUnit(rest, locale string, convention units.Convention, recipeUnits map[string]bool, grammar *dialect) (string, int, bool) {
-	if rest == "" || grammar.namesCompound(rest) {
-		return "", 0, false
-	}
-
-	var candidates []stepUnitCandidate
-	if grammar.unspaced || startsUnspaced(rest) {
-		candidates = unspacedUnitCandidates(rest)
-	} else {
-		candidates = spacedUnitCandidates(rest)
-	}
-
-	for _, c := range slices.Backward(candidates) {
-		if slices.Contains(grammar.rangeWords, strings.ToLower(c.form)) {
-			continue
-		}
-
-		if unitID, ok := resolveStepUnit(c.form, locale, convention, recipeUnits); ok {
-			return unitID, c.byteLen, true
-		}
-	}
-
-	return "", 0, false
-}
-
-func unspacedUnitCandidates(rest string) []stepUnitCandidate {
-	var candidates []stepUnitCandidate
-
-	limit := 0
-
-	for index, r := range rest {
-		if unicode.IsSpace(r) || unicode.IsPunct(r) || unicode.IsDigit(r) {
-			break
-		}
-
-		limit++
-		end := index + utf8.RuneLen(r)
-		candidates = append(candidates, stepUnitCandidate{form: rest[:end], byteLen: end})
-
-		if limit >= 6 {
-			break
-		}
-	}
-
-	return candidates
-}
-
-func spacedUnitCandidates(rest string) []stepUnitCandidate {
-	var candidates []stepUnitCandidate
-
-	pos := 0
-
-	for words := 0; words < 3 && pos < len(rest); words++ {
-		if words > 0 {
-			ws := len(rest[pos:]) - len(strings.TrimLeftFunc(rest[pos:], unicode.IsSpace))
-			if ws == 0 {
-				break
-			}
-
-			pos += ws
-		}
-
-		wordStart := pos
-		for pos < len(rest) {
-			r, size := utf8.DecodeRuneInString(rest[pos:])
-			if unicode.IsLetter(r) || r == '.' {
-				pos += size
-				continue
-			}
-
-			break
-		}
-
-		if pos == wordStart {
-			break
-		}
-
-		form := rest[:pos]
-
-		trimmedForm := strings.TrimRight(form, ".")
-		if trimmedForm != "" {
-			candidates = append(candidates, stepUnitCandidate{form: trimmedForm, byteLen: len(trimmedForm)})
-		}
-
-		if form != trimmedForm && isAbbreviationPeriod(rest[len(trimmedForm):]) {
-			candidates = append(candidates, stepUnitCandidate{form: form, byteLen: len(form)})
-		}
-	}
-
-	return candidates
-}
-
-func startsUnspaced(value string) bool {
-	r, _ := utf8.DecodeRuneInString(value)
-	return r != 0 && recipetext.Unspaced(string(r))
-}
-
-func resolveStepUnit(form, locale string, convention units.Convention, recipeUnits map[string]bool) (string, bool) {
-	form = strings.TrimSpace(norm.NFC.String(form))
-	if form == "" {
-		return "", false
-	}
-
-	unitID, resolution := catalog.ResolveExplicitAlias(form)
-	if resolution == units.AliasUnknown {
-		unitID, resolution = catalog.ResolveAlias(form, locale)
-	}
-
-	if resolution == units.AliasAmbiguous && convention != units.ConventionNone && convention != units.ConventionImperial {
-		unitID, resolution = catalog.ResolveAliasForConvention(form, convention)
-	}
-
-	if resolution != units.AliasResolved {
-		unitID, resolution = resolveStepUnitFallback(form, locale, convention, recipeUnits)
-	}
-
-	if resolution != units.AliasResolved {
-		return "", false
-	}
-
-	unit, ok := catalog.Lookup(unitID)
-	if !ok {
-		return "", false
-	}
-
-	if unit.Dimension != recipe.DimensionMass && unit.Dimension != recipe.DimensionVolume {
-		return "", false
-	}
-
-	return unitID, true
-}
-
-func resolveStepUnitFallback(form, locale string, convention units.Convention, recipeUnits map[string]bool) (string, units.AliasResolution) {
-	descriptor, found := catalog.DescribeAlias(form)
-	if !found || !aliasMatchesBaseLanguage(form, locale) {
-		return "", units.AliasUnknown
-	}
-
-	if convention != units.ConventionNone && convention != units.ConventionImperial {
-		if profile, ok := catalog.ConventionProfileFor(convention); ok {
-			if selected, ok := profile.Select(descriptor.CandidateUnitIDs); ok {
-				return selected, units.AliasResolved
-			}
-		}
-	}
-
-	if len(recipeUnits) == 0 {
-		return "", units.AliasUnknown
-	}
-
-	var matched []string
-
-	for _, candidate := range descriptor.CandidateUnitIDs {
-		if recipeUnits[candidate] {
-			matched = append(matched, candidate)
-		}
-	}
-
-	if len(matched) == 1 {
-		return matched[0], units.AliasResolved
-	}
-
-	return "", units.AliasUnknown
-}
-
-// aliasMatchesBaseLanguage ensures convention fallback never crosses languages
-// (for example, bare "en" may consult en-US/en-AU aliases, never "de" aliases).
-func aliasMatchesBaseLanguage(form, locale string) bool {
-	tag, err := language.Parse(locale)
-	if err != nil || tag.IsRoot() {
-		return false
-	}
-
-	base, _ := tag.Base()
-
-	return baseLanguageForms[base][aliasLanguageKey(form)]
-}
-
-func aliasLanguageKey(form string) string {
-	return strings.ToLower(strings.TrimRight(norm.NFC.String(form), "."))
-}
-
-var baseLanguageForms = func() map[language.Base]map[string]bool {
-	result := make(map[language.Base]map[string]bool)
-
-	for _, set := range catalog.AliasSets() {
-		tag := language.MustParse(set.Language)
-
-		base, _ := tag.Base()
-		if result[base] == nil {
-			result[base] = make(map[string]bool)
-		}
-
-		for _, form := range set.Forms {
-			result[base][aliasLanguageKey(form)] = true
-		}
-	}
-
-	return result
-}()
-
-func parseStepAmountPair(first, second string) (recipe.Amount, bool) {
-	normalize := func(value string) string {
-		value = recipetext.NumericText(unicodeFractions.Replace(value))
-		value = strings.Join(strings.Fields(value), " ")
-
-		return strings.ReplaceAll(strings.ReplaceAll(value, " /", "/"), "/ ", "/")
-	}
-
-	amount, ok := measuredAmount("", normalize(first), normalize(second))
-	if !ok || amount.Value != nil && *amount.Value == "0" || amount.Min != nil && *amount.Min == "0" {
-		return recipe.Amount{}, false
-	}
-
-	return amount, true
-}
-
-func sliceSubmatch(text string, start, end int) string {
-	if start < 0 || end < 0 || start > end || end > len(text) {
-		return ""
-	}
-
-	return text[start:end]
-}
-
-func buildByteToRuneTable(text string) map[int]int {
-	table := make(map[int]int, len(text)+1)
-	runeIndex := 0
-
-	for byteIndex := range text {
-		table[byteIndex] = runeIndex
-		runeIndex++
-	}
-
-	table[len(text)] = runeIndex
-
-	return table
-}
-
-type ingredientCandidate struct {
-	id         string
-	normalized string
-	unspaced   bool
-}
-
-func uniqueIngredientCandidates(document recipe.Document) []ingredientCandidate {
-	byName := make(map[string]string)
-	ambiguous := make(map[string]bool)
-
-	visit := func(ingredient recipe.Ingredient) {
-		normalized := normalizeIngredientName(ingredient.Name)
-		if normalized == "" {
-			return
-		}
-
-		unspaced := recipetext.Unspaced(normalized)
-		if !unspaced && utf8.RuneCountInString(normalized) < 2 {
-			return
-		}
-
-		if existing, found := byName[normalized]; found && existing != ingredient.ID {
-			ambiguous[normalized] = true
-			return
-		}
-
-		byName[normalized] = ingredient.ID
-	}
-
-	for _, section := range document.IngredientSections {
-		for _, ingredient := range section.Ingredients {
-			if len(ingredient.Alternatives) > 0 {
-				for _, branch := range ingredient.Alternatives {
-					visit(branch)
-				}
-
-				continue
-			}
-
-			visit(ingredient)
-		}
-	}
-
-	result := make([]ingredientCandidate, 0, len(byName))
-	for name, id := range byName {
-		if ambiguous[name] {
-			continue
-		}
-
-		result = append(result, ingredientCandidate{
-			id:         id,
-			normalized: name,
-			unspaced:   recipetext.Unspaced(name),
-		})
-	}
-
-	// Longest names match first so "brown sugar" claims its span before "sugar".
-	sort.Slice(result, func(i, j int) bool {
-		li := utf8.RuneCountInString(result[i].normalized)
-
-		lj := utf8.RuneCountInString(result[j].normalized)
-		if li != lj {
-			return li > lj
-		}
-
-		return result[i].id < result[j].id
-	})
-
-	return result
-}
-
-func normalizeIngredientName(name string) string {
-	cleaned := strings.TrimSpace(norm.NFC.String(name))
-	if cleaned == "" {
-		return ""
-	}
-
-	return strings.ToLower(strings.Join(strings.Fields(cleaned), " "))
-}
-
-func matchStepIngredients(text string, candidates []ingredientCandidate) []string {
-	folded := strings.ToLower(norm.NFC.String(text))
-	claimed := make([]bool, len(folded))
-
-	type hit struct {
-		pos int
-		id  string
-	}
-
-	var hits []hit
-
-	seen := make(map[string]bool)
-
-	for _, candidate := range candidates {
-		if seen[candidate.id] {
-			continue
-		}
-
-		if pos := findUnclaimedMatch(folded, candidate, claimed); pos >= 0 {
-			seen[candidate.id] = true
-			hits = append(hits, hit{pos: pos, id: candidate.id})
-
-			for i := pos; i < pos+len(candidate.normalized); i++ {
-				claimed[i] = true
-			}
-		}
-	}
-
-	sort.Slice(hits, func(i, j int) bool { return hits[i].pos < hits[j].pos })
-
-	refs := make([]string, len(hits))
-	for i, h := range hits {
-		refs[i] = h.id
-	}
-
-	return refs
-}
-
-func findUnclaimedMatch(folded string, candidate ingredientCandidate, claimed []bool) int {
-	offset := 0
-	for offset < len(folded) {
-		index := strings.Index(folded[offset:], candidate.normalized)
-		if index < 0 {
-			return -1
-		}
-
-		start := offset + index
-		end := start + len(candidate.normalized)
-		_, size := utf8.DecodeRuneInString(folded[start:])
-		offset = start + max(size, 1)
-
-		if !candidate.unspaced && !hasWordBoundaries(folded, start, end) {
-			continue
-		}
-
-		overlaps := false
-
-		for i := start; i < end; i++ {
-			if claimed[i] {
-				overlaps = true
-				break
-			}
-		}
-
-		if !overlaps {
-			return start
-		}
-	}
-
-	return -1
-}
-
-func hasWordBoundaries(text string, start, end int) bool {
-	if start > 0 {
-		prev, _ := utf8.DecodeLastRuneInString(text[:start])
-		if unicode.IsLetter(prev) || unicode.IsDigit(prev) {
-			return false
-		}
-	}
-
-	if end < len(text) {
-		next, _ := utf8.DecodeRuneInString(text[end:])
-		if unicode.IsLetter(next) || unicode.IsDigit(next) {
-			return false
-		}
-	}
-
-	return true
-}
-
-func adjacentIngredientRef(text string, start, end int, candidates []ingredientCandidate) string {
-	// Look immediately after the measure (within 32 runes, stopping at punctuation).
-	after := text[end:]
-	if cut := strings.IndexAny(after, ".,;:!?()\n。、；！？（）"); cut >= 0 {
-		after = after[:cut]
-	}
-
-	after = takeFirstRunes(after, 32)
-
-	if refs := matchStepIngredients(after, candidates); len(refs) == 1 {
-		return refs[0]
-	}
-
-	// For prefix-unit or object-first scripts (e.g. "醤油を大さじ1"), look just before.
-	before := takeLastRunes(text[:start], 32)
-
-	if cut := strings.LastIndexAny(before, ".,;:!?()\n。、；！？（）"); cut >= 0 {
-		before = before[cut+1:]
-	}
-
-	if refs := matchStepIngredients(before, candidates); len(refs) == 1 {
-		return refs[0]
-	}
-
-	return ""
-}
-
-func takeFirstRunes(value string, limit int) string {
-	count := 0
-	for index := range value {
-		if count == limit {
-			return value[:index]
-		}
-
-		count++
-	}
-
-	return value
-}
-
-func takeLastRunes(value string, limit int) string {
-	end := len(value)
-	for count := 0; count < limit && end > 0; count++ {
-		_, size := utf8.DecodeLastRuneInString(value[:end])
-		end -= size
-	}
-
-	return value[end:]
 }

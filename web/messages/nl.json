@@ -3282,5 +3282,7 @@
   "library_results_start_guide_cooklang": "Selecteer je .cook-bestanden of comprimeer je receptenmap tot een ZIP-archief.",
   "library_results_start_guide_other": "Exporteer vanuit je huidige app als receptarchief, HTML-, PDF- of SREF-bestand.",
   "library_results_start_more_apps": "Meer apps",
-  "library_results_start_fewer_apps": "Minder apps"
+  "library_results_start_fewer_apps": "Minder apps",
+  "step_text_not_scaled": "Niet geschaald",
+  "cooking_options_scale_step_amounts": "Hoeveelheden in stappen schalen"
 }

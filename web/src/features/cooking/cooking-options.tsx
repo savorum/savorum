@@ -1,5 +1,5 @@
 import { RotateCcw, SlidersHorizontal } from "lucide-solid"
-import { createSignal } from "solid-js"
+import { Show, createSignal } from "solid-js"
 import { css } from "styled-system/css"
 import { recipePage } from "styled-system/recipes"
 
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Popover } from "@/components/ui/popover"
 import type { Rational } from "@/lib/rational"
+import type { ProjectedSteps } from "@/lib/recipe-format"
 
 import { m } from "../../lib/messages.ts"
 
@@ -40,8 +41,12 @@ const styles = {
  */
 export function CookingOptions(props: {
   recipe: Recipe
+  steps: ProjectedSteps
   scale: Rational
   onScaleChange: (scale: Rational) => void
+  canToggleStepAmounts?: boolean
+  scaleStepAmounts?: boolean
+  onScaleStepAmounts?: (enabled: boolean) => void
   keepAwake: boolean
   onKeepAwake: (enabled: boolean) => void
   onStartOver: () => void
@@ -66,6 +71,7 @@ export function CookingOptions(props: {
         <RecipeScaleControls
           class={layout.controls}
           recipe={props.recipe}
+          steps={props.steps}
           yieldIndex={yieldIndex()}
           onYieldIndexChange={setYieldIndex}
           scale={props.scale}
@@ -73,6 +79,15 @@ export function CookingOptions(props: {
         />
         <div class={styles.group}>
           <h3 class={styles.groupTitle}>{m.cooking_options_while_you_cook()}</h3>
+          <Show when={props.canToggleStepAmounts && props.onScaleStepAmounts}>
+            <label class={styles.check}>
+              <Checkbox
+                checked={props.scaleStepAmounts ?? true}
+                onChange={(event) => props.onScaleStepAmounts?.(event.currentTarget.checked)}
+              />
+              <span>{m.cooking_options_scale_step_amounts()}</span>
+            </label>
+          </Show>
           <label class={styles.check}>
             <Checkbox
               checked={props.keepAwake}

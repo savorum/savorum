@@ -163,6 +163,10 @@ export function ImportReviewPanel(props: {
                 onCompare={(leftEntryID, rightEntryID) =>
                   props.onCompare(leftEntryID, rightEntryID)
                 }
+                busy={busy()}
+                onUpdateStepIngredients={(stepID, ingredientRefs) =>
+                  void props.workflow.updateStepIngredients(item.id, stepID, ingredientRefs)
+                }
                 decisions={
                   sole() && measurementQuestions() ? (
                     <MeasurementDecisions measurement={props.workflow.measurement} />

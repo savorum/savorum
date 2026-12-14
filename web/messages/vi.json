@@ -3132,5 +3132,7 @@
   "library_results_start_guide_cooklang": "Chọn các tệp .cook của bạn hoặc nén thư mục công thức thành tệp ZIP.",
   "library_results_start_guide_other": "Xuất từ ứng dụng hiện tại dưới dạng tệp lưu trữ công thức, HTML, PDF hoặc SREF.",
   "library_results_start_more_apps": "Thêm ứng dụng",
-  "library_results_start_fewer_apps": "Thu gọn"
+  "library_results_start_fewer_apps": "Thu gọn",
+  "step_text_not_scaled": "Chưa điều chỉnh",
+  "cooking_options_scale_step_amounts": "Điều chỉnh định lượng trong các bước"
 }

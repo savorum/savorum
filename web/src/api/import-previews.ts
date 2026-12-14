@@ -25,6 +25,16 @@ export interface ImportPreviewSection {
   items: string[]
 }
 
+export interface StepAmountReview {
+  step_id: string
+  step_number: number
+  section_title?: string
+  text: string
+  amounts: string[]
+  ingredient_refs?: string[]
+  resolved: boolean
+}
+
 export interface ImportPreviewItem {
   id: string
   recipe: {
@@ -62,6 +72,7 @@ export interface ImportPreviewItem {
     }[]
   }
   diagnostics: ImportPreviewDiagnostic[]
+  step_amount_reviews?: StepAmountReview[]
   /** Photograph counts by state; see the server's ImportAssetSummary. */
   assets: {
     discovered: number
@@ -223,6 +234,13 @@ export function normalizeImportPreview(preview: Nullable<ImportPreview>): Import
         })),
       },
       diagnostics: list(item.diagnostics),
+      step_amount_reviews: item.step_amount_reviews
+        ? list(item.step_amount_reviews).map((review) => ({
+            ...review,
+            amounts: list(review.amounts),
+            ingredient_refs: list(review.ingredient_refs),
+          }))
+        : undefined,
     })),
     resolution_decisions: list(preview.resolution_decisions).map(normalizeResolutionDecision),
     resolution_groups: list(preview.resolution_groups).map(normalizeResolutionGroup),
@@ -382,6 +400,29 @@ export async function editImportPreviewText(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text }),
+    },
+  )
+  if (!response.ok)
+    return importFailure(
+      response,
+      m.import_previews_the_corrected_recipe_text_could_not_be_applied(),
+    )
+  return normalizeImportPreview((await response.json()) as Nullable<ImportPreview>)
+}
+
+/** Populate step.ingredient_uses on a staged preview item before commit. */
+export async function updateImportPreviewStepIngredients(
+  previewID: string,
+  itemID: string,
+  stepID: string,
+  ingredientRefs: readonly string[],
+): Promise<ImportPreview> {
+  const response = await sessionFetch(
+    `/api/v1/recipes/import-previews/${encodeURIComponent(previewID)}/items/${encodeURIComponent(itemID)}/step-ingredients`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ step_id: stepID, ingredient_refs: [...ingredientRefs] }),
     },
   )
   if (!response.ok)

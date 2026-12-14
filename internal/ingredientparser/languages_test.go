@@ -554,6 +554,15 @@ func TestAFractionWordIsTheAmount(t *testing.T) {
 		{"cs", "půl lžičky soli", "1/2 volume.teaspoon.metric.culinary", "soli"},
 		{"fi", "puoli litraa maitoa", "1/2 volume.liter", "maitoa"},
 		{"id", "setengah sdt garam", "1/2 volume.teaspoon.metric.culinary", "garam"},
+		{"en-US", "a quarter cup milk", "1/4 volume.cup.us.customary", "milk"},
+		{"en-US", "a half-cup milk", "1/2 volume.cup.us.customary", "milk"},
+		{"en-US", "a cup and a half milk", "3/2 volume.cup.us.customary", "milk"},
+		{"en-US", "two and a half cups milk", "5/2 volume.cup.us.customary", "milk"},
+		{"en-US", "1 and 1/2 cups milk", "3/2 volume.cup.us.customary", "milk"},
+		{"de", "anderthalb Liter Milch", "3/2 volume.liter", "Milch"},
+		{"fr", "un demi-litre de lait", "1/2 volume.liter", "lait"},
+		{"fr", "une cuillère à soupe et demie d'huile", "3/2 volume.tablespoon.metric.culinary", "huile"},
+		{"it", "un litro e mezzo di latte", "3/2 volume.liter", "latte"},
 	} {
 		parsed := ingredientparser.Parse(test.line, "i1", test.locale)
 		if got := reading(parsed); got != test.want || parsed.Name != test.name {

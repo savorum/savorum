@@ -8,6 +8,7 @@ test("cooking mode carries the batch, resumes checkoffs, and starts clean on req
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   const recipe = await seedRecipe(request, "Cooking session supper", {
+    language: "en",
     ingredient_sections: [
       {
         id: "ingredients",
@@ -26,7 +27,7 @@ test("cooking mode carries the batch, resumes checkoffs, and starts clean on req
         steps: [
           {
             id: "mix",
-            text: "Mix the ingredients.",
+            text: "Mix in 1 g fine salt. Add 1 cup water.",
             ingredient_uses: [{ ingredient_ref: "salt" }],
           },
           { id: "cook", text: "Cook until tender." },
@@ -38,6 +39,12 @@ test("cooking mode carries the batch, resumes checkoffs, and starts clean on req
   await page.goto(`/recipes/${recipe.id}`)
   await page.getByRole("textbox", { name: "How many servings" }).fill("8")
   await page.getByRole("textbox", { name: "How many servings" }).press("Tab")
+  const original = page.getByRole("button", { name: "Original wording", exact: true })
+  const unscaled = page.getByText("1 cup", { exact: true })
+  await expect(page.getByText("Mix in 2 g fine salt.")).toBeVisible()
+  await expect(unscaled).toHaveAttribute("title", "Not scaled")
+  await original.click()
+  await expect(page.getByText("Mix in 1 g fine salt.")).toBeVisible()
   await page.getByRole("button", { name: "Cook", exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`/recipes/${recipe.id}/cook`))
   await expect(
@@ -47,10 +54,19 @@ test("cooking mode carries the batch, resumes checkoffs, and starts clean on req
   // The batch a cook chose in the reader is stated on the guided view itself;
   // the controls that change it are one panel away, with the rest of what a
   // cook settles once before working.
+  const review = page.getByRole("note").filter({ hasText: "1 cup" })
   await expect(page.getByText("Batch ×2", { exact: true })).toBeVisible()
+  await expect(page.getByText("Mix in 2 g fine salt.")).toBeVisible()
+  await expect(review).toBeVisible()
   await page.getByRole("button", { name: "Cooking options", exact: true }).click()
   const options = page.getByRole("dialog")
   await expect(options.getByRole("textbox", { name: "How many servings" })).toHaveValue("8")
+  const scaleSteps = options.getByRole("checkbox", { name: "Scale amounts in steps" })
+  await scaleSteps.uncheck()
+  await expect(page.getByText("Mix in 1 g fine salt.")).toBeVisible()
+  await expect(review).toBeHidden()
+  await scaleSteps.check()
+  await expect(page.getByText("Mix in 2 g fine salt.")).toBeVisible()
   // The panel is rendered a frame before it answers Escape; it has taken
   // focus by the time it does.
   await expect(options.locator(":focus")).toHaveCount(1)
@@ -79,6 +95,49 @@ test("cooking mode carries the batch, resumes checkoffs, and starts clean on req
   await page.getByRole("button", { name: "Start over", exact: true }).click()
   await expect(page.getByRole("heading", { name: "Step 1 of 2" })).toBeVisible()
   await expect(page.getByRole("checkbox", { name: /fine salt/ })).not.toBeChecked()
+})
+
+test("scaling preserves grammatical agreement beside an ordinary measurement", async ({
+  page,
+  request,
+}) => {
+  const text = "Mélanger 20 g de sucre. Ajouter la cuillère à soupe d’huile restante."
+  const recipe = await seedRecipe(request, "Gâteau au citron", {
+    language: "fr",
+    ingredient_sections: [
+      {
+        id: "ingredients",
+        ingredients: [
+          {
+            id: "oil",
+            name: "huile",
+            quantity: {
+              kind: "simple",
+              amount: { value: "3" },
+              unit: "volume.tablespoon.metric.culinary",
+            },
+          },
+        ],
+      },
+    ],
+    instruction_sections: [{ id: "method", steps: [{ id: "mix", text }] }],
+  })
+
+  await page.goto(`/recipes/${recipe.id}`)
+  await expect(page.getByText(text)).toBeVisible()
+  const servings = page.getByRole("textbox", { name: "How many servings" })
+  await servings.fill("8")
+  await servings.press("Tab")
+  const scaled = page.getByText(
+    "Mélanger 40 g de sucre. Ajouter la cuillère à soupe (2 tbsp) d’huile restante.",
+  )
+  await expect(scaled).toBeVisible()
+  await page.getByRole("button", { name: "Cook", exact: true }).click()
+  await expect(page).toHaveURL(new RegExp(`/recipes/${recipe.id}/cook`))
+  await expect(scaled).toBeVisible()
+  await page.getByRole("button", { name: "Cooking options", exact: true }).click()
+  await page.getByRole("checkbox", { name: "Scale amounts in steps" }).uncheck()
+  await expect(page.getByText(text)).toBeVisible()
 })
 
 test("a sectioned method keeps its parts and its numbering from the reader into cooking", async ({

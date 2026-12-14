@@ -207,3 +207,65 @@ test("a linked recipe asks to compare it with its post and shows the recipe as s
   expect(screen.container.querySelector("[lang='fr']")).toBeTruthy()
   expect(screen.queryByRole("button", { name: "Edit recipe text" })).toBeNull()
 })
+
+test("ambiguous step amounts let a reviewer link and unlink ingredients", () => {
+  const onUpdate = vi.fn()
+  const item: ImportPreviewItem = {
+    id: "batter",
+    can_commit: true,
+    already_here: false,
+    recipe: { title: "Batter", ingredient_count: 2, step_count: 1 },
+    document: {
+      id: "batter",
+      schema_version: 1,
+      title: "Batter",
+      language: "en-US",
+      ingredient_sections: [
+        {
+          id: "g1",
+          ingredients: [
+            { id: "milk", name: "whole milk", source_text: "300 ml whole milk" },
+            { id: "flour", name: "flour", source_text: "200 g flour" },
+          ],
+        },
+      ],
+      instruction_sections: [
+        {
+          id: "m1",
+          steps: [{ id: "p1", text: "Pour in 150 ml and whisk." }],
+        },
+      ],
+    },
+    source: { format_id: "sref-document", format_name: "SREF document" },
+    analysis: { status: "new", matches: [] },
+    diagnostics: [],
+    step_amount_reviews: [
+      {
+        step_id: "p1",
+        step_number: 1,
+        text: "Pour in 150 ml and whisk.",
+        amounts: ["150 ml"],
+        ingredient_refs: ["milk"],
+        resolved: true,
+      },
+    ],
+    assets: { discovered: 0, available: 0, deferred: 0, failed: 0, unavailable: 0 },
+  }
+  const screen = render(() => (
+    <ImportCandidate
+      item={item}
+      sole
+      selected
+      onSelect={vi.fn()}
+      onChoose={vi.fn()}
+      retainSource={false}
+      onRetainSource={vi.fn()}
+      onEditText={vi.fn()}
+      onUpdateStepIngredients={onUpdate}
+    />
+  ))
+  expect(screen.getByText("Step 1 · 150 ml")).toBeTruthy()
+  const removeMilk = screen.getByRole("button", { name: "Remove whole milk" })
+  removeMilk.click()
+  expect(onUpdate).toHaveBeenCalledWith("p1", [])
+})

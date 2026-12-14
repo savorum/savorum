@@ -5218,6 +5218,13 @@ export const cooking_options_keep_screen_awake_while_cooking: ((inputs?: Cooking
 /**
 * | output |
 * | --- |
+* | "Scale amounts in steps" |
+*
+*/
+export const cooking_options_scale_step_amounts: ((inputs?: Cooking_Options_Scale_Step_AmountsInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Cooking_Options_Scale_Step_AmountsInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
+/**
+* | output |
+* | --- |
 * | "Start over" |
 *
 */
@@ -16447,6 +16454,13 @@ export const step_details_water_or_cooking_liquid: ((inputs?: Step_Details_Water
 /**
 * | output |
 * | --- |
+* | "Not scaled" |
+*
+*/
+export const step_text_not_scaled: ((inputs?: Step_Text_Not_ScaledInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Step_Text_Not_ScaledInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
+/**
+* | output |
+* | --- |
 * | "Check in {value1}" |
 *
 */
@@ -18155,6 +18169,7 @@ export type Cooking_More_ActionsInputs = {};
 export type Cooking_NowInputs = {};
 export type Cooking_Options_Cooking_OptionsInputs = {};
 export type Cooking_Options_Keep_Screen_Awake_While_CookingInputs = {};
+export type Cooking_Options_Scale_Step_AmountsInputs = {};
 export type Cooking_Options_Start_OverInputs = {};
 export type Cooking_Options_While_You_CookInputs = {};
 export type Cooking_Remind_AtInputs = {};
@@ -19740,6 +19755,7 @@ export type Step_Details_TemperatureInputs = {};
 export type Step_Details_Temperature_ScaleInputs = {};
 export type Step_Details_This_Step_Has_No_Wording_YetInputs = {};
 export type Step_Details_Water_Or_Cooking_LiquidInputs = {};
+export type Step_Text_Not_ScaledInputs = {};
 export type Step_Timer_Check_InInputs = { value1: NonNullable<unknown> };
 export type Step_Timer_Check_NowInputs = {};
 export type Step_Timer_Check_RemainingInputs = { remaining: NonNullable<unknown> };

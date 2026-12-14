@@ -348,6 +348,8 @@ func TestContentChoicesRemoveOnlyWhatTheyName(t *testing.T) {
 
 func TestAScaledBatchIsPrintedWithoutChangingTheRecipe(t *testing.T) {
 	document := corpus(t, "Grandmother's apple cake")
+	document.InstructionSections[0].Steps = append(document.InstructionSections[0].Steps,
+		recipe.Step{ID: "finish", Text: "Dust with the remaining tablespoon of sugar. Serve with 1 tsp of cream per slice."})
 	options := optionsFor(print.SizeLetter)
 	options.Scale = print.ScaleCustom
 	options.CustomScale = "2"
@@ -356,10 +358,23 @@ func TestAScaledBatchIsPrintedWithoutChangingTheRecipe(t *testing.T) {
 	requireText(t, printed, "12 tart apples, peeled and sliced")
 	requireText(t, printed, "4\u202fcups all-purpose flour")
 	requireText(t, printed, "20 servings")
+	requireText(t, printed, "remaining tablespoon (2\u202ftbsp) of sugar")
+	requireText(t, printed, "1 tsp of cream per slice")
 
 	if document.IngredientSections[0].Ingredients[0].Quantity.Amount.Value.String() != "6" {
 		t.Error("printing a batch changed the recipe it was printed from")
 	}
+
+	document = recipe.Document{
+		ID: "batter", Title: "Batter", Language: "en",
+		InstructionSections: []recipe.InstructionSection{{Steps: []recipe.Step{{
+			ID: "mix", Text: "Combine 1 cup flour and 100 g sugar.",
+		}}}},
+	}
+	options.Size = print.SizeCard46
+	card := documentText(t, renderOne(t, document, options))
+	requireText(t, card, "1 cup flour and 200\u202fg sugar")
+	requireText(t, card, "1 cup (amount as written)")
 }
 
 func TestARememberedBatchIsResolvedPerRecipe(t *testing.T) {

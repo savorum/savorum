@@ -23,7 +23,7 @@ import (
 )
 
 // amountPattern is a whole number, a fraction, a mixed number, or a decimal.
-// A decimal comma takes one or two digits, so "1,500" is never read as 1.5.
+// The locale resolves longer decimal commas before matching the amount.
 const amountPattern = `(?:\d+\s+)?(?:\d+/\d+)|\d+(?:\.\d+|,\d{1,2})?`
 
 var (
@@ -36,7 +36,7 @@ const unresolvedWarning = "Savorum could not safely identify every amount and un
 // Ambiguity kinds explain which ingredient interpretation requires review.
 const (
 	// ParserVersion invalidates resolution plans; bump it when parsing behavior changes.
-	ParserVersion      = "10"
+	ParserVersion      = "13"
 	AmbiguityUnitAlias = "unit_alias"
 )
 
@@ -61,6 +61,7 @@ type ParseResult struct {
 var unicodeFractions = strings.NewReplacer(
 	"½", " 1/2", "⅓", " 1/3", "⅔", " 2/3", "¼", " 1/4", "¾", " 3/4",
 	"⅛", " 1/8", "⅜", " 3/8", "⅝", " 5/8", "⅞", " 7/8",
+	"⅐", " 1/7", "⅑", " 1/9", "⅒", " 1/10", "⅕", " 1/5", "⅖", " 2/5", "⅗", " 3/5", "⅘", " 4/5", "⅙", " 1/6", "⅚", " 5/6",
 )
 
 var catalog = units.DefaultCatalog()
@@ -210,14 +211,14 @@ func interpretationProvenance(line, id, sourceLocale string, context ResolutionC
 
 // WithoutOptional removes an optional-ingredient marker from text.
 func WithoutOptional(text, locale string) string {
-	stated := dialectFor(locale).optional.ReplaceAllString(text, "")
+	stated := dialectFor(locale).lines.optional.ReplaceAllString(text, "")
 
 	return strings.TrimSpace(strings.Trim(strings.TrimSpace(stated), ",;，、；-–—"))
 }
 
 // Extract explicit optionality markers, preserving qualifiers such as "to taste" and "for serving".
 func splitAuthoredOptional(line, locale string) (string, bool) {
-	if !dialectFor(locale).optional.MatchString(line) {
+	if !dialectFor(locale).lines.optional.MatchString(line) {
 		return line, false
 	}
 
@@ -268,19 +269,19 @@ func readLeadingAmount(original string, grammar *dialect, read reading) (recipe.
 		return recipe.Amount{}, "", "", lineUnresolved
 	}
 
-	working = normalizeAmounts(working)
-	if grammar.mixedNumber != nil {
-		working = grammar.mixedNumber.ReplaceAllString(working, "$1 $2")
+	working = normalizeAmounts(working, read.locale)
+	if grammar.lines.mixedNumber != nil {
+		working = grammar.lines.mixedNumber.ReplaceAllString(working, "$1 $2")
 	}
 
 	working, approximatedBefore := grammar.reorder(working, read)
 	isApproximate = isApproximate || approximatedBefore
 
-	if !grammar.amount.MatchString(working) {
+	if !grammar.lines.amount.MatchString(working) {
 		working = grammar.spellNumber(working, read)
 	}
 
-	match := grammar.amount.FindStringSubmatch(working)
+	match := grammar.lines.amount.FindStringSubmatch(working)
 	if len(match) != 4 {
 		if _, share := splitNote(original); beginsAmount(working) || percentageOnly.MatchString(share) {
 			return recipe.Amount{}, "", "", lineUnresolved
@@ -290,7 +291,7 @@ func readLeadingAmount(original string, grammar *dialect, read reading) (recipe.
 	}
 
 	amount, ok := measuredAmount(working, match[1], match[2])
-	remainder := strings.TrimSpace(match[3])
+	amount, remainder := grammar.withFractionAfter(amount, strings.TrimSpace(match[3]))
 
 	if !ok || remainder == "" {
 		return recipe.Amount{}, "", "", lineAsWritten
@@ -358,6 +359,9 @@ func parseStatedAs(line, id, source string, read reading) recipe.Ingredient {
 	}
 
 	modifier, unitID, name, recognizedUnit, ambiguous := readMeasure(remainder, grammar, read)
+	if recognizedUnit {
+		amount, name = grammar.withFractionAfter(amount, name)
+	}
 	// Preserve separate ingredients joined by a plus sign.
 	if ambiguous || recognizedUnit && grammar.subtracts(name) || secondMeasure.MatchString(name) {
 		return unresolved(fallback)
@@ -373,7 +377,7 @@ func parseStatedAs(line, id, source string, read reading) recipe.Ingredient {
 	if recognizedUnit {
 		amount, unitID, name, packageSize = sizedMeasure(amount, unitID, name, read)
 
-		if word, rest, found := cutAnyWord(name, grammar.distributive); found && word != "" {
+		if word, rest, found := cutAnyWord(name, grammar.lines.distributive); found && word != "" {
 			name, modifier = rest, joinNotes([]string{modifier, word})
 		}
 	}
@@ -611,8 +615,12 @@ func appendAdditiveTerms(terms []recipe.SimpleQuantity, name string, read readin
 
 var bareDecimal = regexp.MustCompile(`(^|\s)\.(\d)`)
 
-func normalizeAmounts(value string) string {
-	working := strings.Join(strings.Fields(unicodeFractions.Replace(asciiDigits(value))), " ")
+func numberText(value string) string {
+	return strings.Join(strings.Fields(unicodeFractions.Replace(asciiDigits(value))), " ")
+}
+
+func normalizeAmounts(value, locale string) string {
+	working := numberText(markDigitGroups(value, locale))
 	working = bareDecimal.ReplaceAllString(working, "${1}0.$2")
 	working = hyphenatedUnit.ReplaceAllString(working, "$1 $2")
 
@@ -874,31 +882,38 @@ func statesAnotherMeasure(quantity *recipe.Quantity, read reading) bool {
 		return false
 	}
 
-	sizes := make([]*big.Rat, 0, len(quantity.Options))
-
 	for _, option := range quantity.Options {
-		if option.Kind != recipe.QuantitySimple || option.Amount == nil || option.Amount.Value == nil {
+		household := strings.HasPrefix(option.Unit, "volume.cup.") || spoonUnit(option.Unit)
+		if option.Kind != recipe.QuantitySimple || !household && option.Unit != "volume.milliliter" {
 			return false
 		}
-
-		household := strings.HasPrefix(option.Unit, "volume.cup.") ||
-			strings.HasPrefix(option.Unit, "volume.tablespoon.") || strings.HasPrefix(option.Unit, "volume.teaspoon.")
-		if !household && option.Unit != "volume.milliliter" {
-			return false
-		}
-
-		converted, err := catalog.Convert(*option.Amount.Value, option.Unit, "volume.milliliter")
-		if err != nil {
-			return false
-		}
-
-		sizes = append(sizes, converted.Rat())
 	}
 
-	difference := new(big.Rat).Sub(sizes[0], sizes[1])
+	a, b := quantity.Options[0], quantity.Options[1]
+
+	return measureSizesDisagree(a.Amount, a.Unit, b.Amount, b.Unit)
+}
+
+func measureSizesDisagree(first *recipe.Amount, from string, second *recipe.Amount, to string) bool {
+	if first == nil || first.Value == nil || second == nil || second.Value == nil {
+		return false
+	}
+
+	converted, err := catalog.Convert(*first.Value, from, to)
+	if err != nil {
+		return false
+	}
+
+	b, err := second.Value.Rat()
+	if err != nil {
+		return false
+	}
+
+	a := converted.Rat()
+	difference := new(big.Rat).Sub(a, b)
 	difference.Abs(difference).Mul(difference, big.NewRat(10, 1))
 
-	return difference.Cmp(sizes[0]) > 0 && difference.Cmp(sizes[1]) > 0
+	return difference.Cmp(a) > 0 && difference.Cmp(b) > 0
 }
 
 func beginsAlternative(value string, read reading) bool {
@@ -948,7 +963,7 @@ func adjacentTerm(last recipe.SimpleQuantity, value string, read reading) (recip
 func readWithoutUnit(
 	fallback recipe.Ingredient, amount recipe.Amount, remainder, partNote string, grammar *dialect, read reading,
 ) (recipe.Ingredient, bool) {
-	if _, _, vague := cutAnyWord(remainder, grammar.vague); vague {
+	if _, _, vague := cutAnyWord(remainder, grammar.lines.vague); vague {
 		return unresolved(fallback), true
 	}
 
@@ -1006,7 +1021,7 @@ func sizedMeasure(
 // MeasureOnly reports a standalone measure that may continue on the next text line.
 func MeasureOnly(line, locale string) bool {
 	locale = readingLocale(locale)
-	match := dialectFor(locale).amount.FindStringSubmatch(normalizeAmounts(strings.TrimSpace(line)))
+	match := dialectFor(locale).lines.amount.FindStringSubmatch(normalizeAmounts(strings.TrimSpace(line), locale))
 
 	return len(match) == 4 && namesUnitAlone(match[3], reading{locale: locale, walk: &aliasWalk{}})
 }
@@ -1033,9 +1048,9 @@ func beginsAdditive(value string, read reading) bool {
 }
 
 func followingMeasure(working string, read reading) (recipe.SimpleQuantity, string, bool) {
-	working = normalizeAmounts(working)
+	working = normalizeAmounts(working, read.locale)
 
-	match := dialectFor(read.locale).amount.FindStringSubmatch(working)
+	match := dialectFor(read.locale).lines.amount.FindStringSubmatch(working)
 	if len(match) != 4 {
 		return recipe.SimpleQuantity{}, "", false
 	}
@@ -1248,16 +1263,33 @@ func aliasOffset(source string, descriptor units.AliasDescriptor, cursor int) in
 	}
 
 	haystack, needle := source[cursor:], descriptor.AuthoredForm
-	if !descriptor.CaseSensitive {
-		haystack, needle = strings.ToLower(haystack), strings.ToLower(needle)
+	if descriptor.CaseSensitive {
+		offset := strings.Index(haystack, needle)
+		if offset < 0 {
+			return -1
+		}
+
+		return cursor + offset
 	}
 
-	offset := strings.Index(haystack, needle)
-	if offset < 0 {
-		return -1
+	needleRunes := utf8.RuneCountInString(needle)
+
+	for offset := range haystack {
+		end := offset
+		matched := 0
+
+		for matched < needleRunes && end < len(haystack) {
+			_, size := utf8.DecodeRuneInString(haystack[end:])
+			end += size
+			matched++
+		}
+
+		if matched == needleRunes && strings.EqualFold(haystack[offset:end], needle) {
+			return cursor + offset
+		}
 	}
 
-	return cursor + offset
+	return -1
 }
 
 func occurrenceKey(descriptor units.AliasDescriptor, index int) string {
@@ -1303,22 +1335,31 @@ func measuredAmount(text, first, last string) (recipe.Amount, bool) {
 	return recipe.Amount{}, false
 }
 
+// Bound every component before arbitrary-precision parsing. The exchange
+// format admits at most 20 decimal digits per numerator or denominator.
+var rationalPart = regexp.MustCompile(`^\d{1,20}(?:[./]\d{1,20})?$`)
+
 func rational(value string) (recipe.Rational, bool) {
 	parts := strings.Fields(strings.Replace(value, ",", ".", 1))
 
-	if len(parts) == 0 || len(parts) > 2 {
+	if len(parts) == 0 || len(parts) > 2 || !rationalPart.MatchString(parts[0]) {
 		return "", false
 	}
 
 	result := new(big.Rat)
+
 	if len(parts) == 2 {
+		if !rationalPart.MatchString(parts[1]) || !strings.Contains(parts[1], "/") {
+			return "", false
+		}
+
 		whole, ok := new(big.Rat).SetString(parts[0])
-		if !ok {
+		if !ok || !whole.IsInt() || whole.Sign() == 0 {
 			return "", false
 		}
 
 		fraction, ok := new(big.Rat).SetString(parts[1])
-		if !ok {
+		if !ok || fraction.Sign() <= 0 || fraction.Num().Cmp(fraction.Denom()) >= 0 {
 			return "", false
 		}
 

@@ -505,3 +505,117 @@ func TestStagedImportPreviewIsReadBackAndDisappearsWhenCancelled(t *testing.T) {
 		t.Fatalf("discarded preview status=%d body=%s", gone.Code, gone.Body.String())
 	}
 }
+
+func TestImportPreviewPopulatesStepIngredientUses(t *testing.T) {
+	handler := importJobAPI(t, nil)
+
+	doc := recipe.Document{
+		SchemaVersion: recipe.CurrentDocumentSchemaVersion,
+		ID:            "3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+		Title:         "Pancake batter",
+		Language:      "en-US",
+		IngredientSections: []recipe.IngredientSection{{
+			ID: "g1",
+			Ingredients: []recipe.Ingredient{
+				{ID: "milk", Name: "whole milk", Quantity: &recipe.Quantity{Kind: recipe.QuantitySimple, Amount: &recipe.Amount{Value: ptrAmount("300")}, Unit: "volume.milliliter"}},
+				{ID: "flour", Name: "all-purpose flour", Quantity: &recipe.Quantity{Kind: recipe.QuantitySimple, Amount: &recipe.Amount{Value: ptrAmount("200")}, Unit: "mass.gram"}},
+			},
+		}},
+		InstructionSections: []recipe.InstructionSection{{
+			ID: "m1",
+			Steps: []recipe.Step{
+				{ID: "p1", Text: "Pour in 150 ml and whisk until smooth."},
+			},
+		}},
+	}
+
+	raw, err := sref.Encode(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	preview := stageImportPreview(t, handler, map[string]string{"pancakes.sref.json": string(raw)})
+	if len(preview.Items) != 1 || len(preview.Items[0].StepAmountReviews) != 1 {
+		t.Fatalf("expected one step amount review, got %+v", preview.Items)
+	}
+
+	review := preview.Items[0].StepAmountReviews[0]
+	if review.StepID != "p1" || review.Resolved || len(review.Amounts) != 1 || review.Amounts[0] != "150 ml" {
+		t.Fatalf("unexpected initial step review: %+v", review)
+	}
+
+	// Unknown ingredient IDs are rejected.
+	badBody, err := json.Marshal(importPreviewStepIngredientsInput{StepID: "p1", IngredientRefs: []string{"missing"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	bad := request(t, handler, http.MethodPost,
+		"/api/v1/recipes/import-previews/"+preview.ID+"/items/"+preview.Items[0].ID+"/step-ingredients",
+		badBody)
+	if bad.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("expected 422 for unknown ingredient, got status=%d body=%s", bad.Code, bad.Body.String())
+	}
+
+	// Linking "milk" resolves the ambiguous prose amount and updates step.ingredient_uses.
+	updateBody, err := json.Marshal(importPreviewStepIngredientsInput{StepID: "p1", IngredientRefs: []string{"milk"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	updated := request(t, handler, http.MethodPost,
+		"/api/v1/recipes/import-previews/"+preview.ID+"/items/"+preview.Items[0].ID+"/step-ingredients",
+		updateBody)
+	if updated.Code != http.StatusOK {
+		t.Fatalf("update step ingredients status=%d body=%s", updated.Code, updated.Body.String())
+	}
+
+	var refreshed ImportPreviewResponse
+	if err := json.Unmarshal(updated.Body.Bytes(), &refreshed); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(refreshed.Items[0].StepAmountReviews) != 1 || !refreshed.Items[0].StepAmountReviews[0].Resolved {
+		t.Fatalf("expected resolved step review, got %+v", refreshed.Items[0].StepAmountReviews)
+	}
+
+	commitBody, err := json.Marshal(ImportPreviewCommitInput{ItemIDs: []string{preview.Items[0].ID}, OnDuplicate: "skip"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	commitResp := request(t, handler, http.MethodPost, "/api/v1/recipes/import-previews/"+preview.ID+"/commit", commitBody)
+	if commitResp.Code != http.StatusOK {
+		t.Fatalf("commit status=%d body=%s", commitResp.Code, commitResp.Body.String())
+	}
+
+	var committed ImportPreviewCommitResponse
+	if err := json.Unmarshal(commitResp.Body.Bytes(), &committed); err != nil {
+		t.Fatal(err)
+	}
+
+	fetched := request(t, handler, http.MethodGet, "/api/v1/recipes/"+committed.Items[0].LibraryEntryID, nil)
+	if fetched.Code != http.StatusOK {
+		t.Fatalf("get recipe status=%d body=%s", fetched.Code, fetched.Body.String())
+	}
+
+	var entry LibraryEntry
+	if err := json.Unmarshal(fetched.Body.Bytes(), &entry); err != nil {
+		t.Fatal(err)
+	}
+
+	uses := entry.Recipe.InstructionSections[0].Steps[0].IngredientUses
+	if len(uses) != 1 || uses[0].IngredientRef != "milk" {
+		t.Fatalf("persisted step.ingredient_uses = %+v, want [milk]", uses)
+	}
+
+	spans := entry.StepAmounts["p1"]
+	if len(spans) != 1 || spans[0].IngredientRef != "milk" || len(entry.StepAmountsAsWritten["p1"]) != 0 {
+		t.Fatalf("committed recipe step amounts = %+v as_written = %+v", spans, entry.StepAmountsAsWritten["p1"])
+	}
+}
+
+func ptrAmount(value string) *recipe.Rational {
+	r := recipe.Rational(value)
+	return &r
+}
