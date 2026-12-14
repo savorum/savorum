@@ -2,7 +2,6 @@ package v1
 
 import (
 	"bytes"
-	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -42,7 +41,7 @@ func TestConnectAdministrationAuthorizationAndSecretRedaction(t *testing.T) {
 
 			setup := connect.Setup{Version: 1, Relay: relay.URL, Instance: "acorn-apple-basil-basket", RemoteOrigin: "https://acorn-apple-basil-basket.via.example.test", Credential: strings.Repeat("a", 43)}
 
-			body, _ := json.Marshal(setup)
+			body := mustJSON(t, setup)
 			for _, method := range []string{"PUT", "GET", "DELETE"} {
 				r := httptest.NewRequestWithContext(t.Context(), method, "/api/v1/instance/connect", bytes.NewReader(body))
 				r.Header.Set("Content-Type", "application/json")

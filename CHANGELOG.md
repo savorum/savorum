@@ -12,6 +12,10 @@ Notable changes to Savorum Core. Each release publishes
 - Highlight unscaled step measurements inline when scaling a recipe, with an option to view original wording in the reader and cooking options.
 - Link ambiguous step measurements to recipe ingredients during import review so they scale reliably.
 
+### Changed
+
+- Require Go 1.27.5 or later, Node 26.15.0 and pnpm 12.29.0 for source builds.
+
 ### Fixed
 
 - Improve inline step scaling across languages by grounding amounts against the ingredient list, supporting written quantities and related measurement groups, and keeping fixed amounts such as pan sizes, per-serving portions, and cooking water unchanged.

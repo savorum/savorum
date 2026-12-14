@@ -46,9 +46,13 @@ func TestOIDCCodePKCEAndTokenValidation(t *testing.T) {
 
 				switch r.URL.Path {
 				case "/.well-known/openid-configuration":
-					_ = json.NewEncoder(w).Encode(map[string]any{"issuer": issuer, "authorization_endpoint": issuer + "/authorize", "token_endpoint": issuer + "/token", "jwks_uri": issuer + "/keys", "id_token_signing_alg_values_supported": []string{"RS256"}})
+					if err := json.NewEncoder(w).Encode(map[string]any{"issuer": issuer, "authorization_endpoint": issuer + "/authorize", "token_endpoint": issuer + "/token", "jwks_uri": issuer + "/keys", "id_token_signing_alg_values_supported": []string{"RS256"}}); err != nil {
+						t.Error(err)
+					}
 				case "/keys":
-					_ = json.NewEncoder(w).Encode(jose.JSONWebKeySet{Keys: []jose.JSONWebKey{{Key: &key.PublicKey, KeyID: "key", Algorithm: "RS256", Use: "sig"}}})
+					if err := json.NewEncoder(w).Encode(jose.JSONWebKeySet{Keys: []jose.JSONWebKey{{Key: &key.PublicKey, KeyID: "key", Algorithm: "RS256", Use: "sig"}}}); err != nil {
+						t.Error(err)
+					}
 				case "/token":
 					if r.ParseForm() != nil {
 						t.Error("bad exchange form")
@@ -82,7 +86,11 @@ func TestOIDCCodePKCEAndTokenValidation(t *testing.T) {
 						return
 					}
 
-					payload, _ := json.Marshal(claims)
+					payload, e := json.Marshal(claims)
+					if e != nil {
+						t.Error(e)
+						return
+					}
 
 					signed, e := signer.Sign(payload)
 					if e != nil {
@@ -100,7 +108,9 @@ func TestOIDCCodePKCEAndTokenValidation(t *testing.T) {
 						raw = base64.RawURLEncoding.EncodeToString([]byte(`{"alg":"none"}`)) + "." + base64.RawURLEncoding.EncodeToString(payload) + "."
 					}
 
-					_ = json.NewEncoder(w).Encode(map[string]any{"access_token": "discarded", "token_type": "Bearer", "id_token": raw})
+					if err := json.NewEncoder(w).Encode(map[string]any{"access_token": "discarded", "token_type": "Bearer", "id_token": raw}); err != nil {
+						t.Error(err)
+					}
 				default:
 					http.NotFound(w, r)
 				}
@@ -222,10 +232,12 @@ func TestOIDCDiscoveryRedirectRequiresApprovalForEachPrivateNetwork(t *testing.T
 		w.Header().Set("Content-Type", "application/json")
 
 		issuerURL := r.URL.Query().Get("issuer")
-		_ = json.NewEncoder(w).Encode(map[string]string{
+		if err := json.NewEncoder(w).Encode(map[string]string{
 			"issuer": issuerURL, "authorization_endpoint": issuerURL + "/authorize",
 			"token_endpoint": issuerURL + "/token", "jwks_uri": issuerURL + "/keys",
-		})
+		}); err != nil {
+			t.Error(err)
+		}
 	}))
 	_ = destination.Listener.Close()
 	destination.Listener = listener

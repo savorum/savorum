@@ -95,8 +95,7 @@ func TestManagedWebAndNativeSignInUseOrdinaryLocalSessions(t *testing.T) {
 			return
 		}
 
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]string{"grant": raw})
+		writeTestJSON(w, map[string]string{"grant": raw})
 	}))
 	defer provider.Close()
 
