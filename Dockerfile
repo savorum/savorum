@@ -16,6 +16,7 @@ RUN sh /opt/bootstrap-pnpm.sh
 COPY api/openapi.json api/
 COPY internal/recipetext/vocabulary.json internal/recipetext/vocabulary.json
 COPY internal/recipetext/wording/ internal/recipetext/wording/
+COPY testdata/golden/shopping-text.json testdata/golden/
 COPY web/ web/
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
     pnpm --dir web install --frozen-lockfile && pnpm --dir web run build
