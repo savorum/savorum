@@ -43,7 +43,7 @@ var hyphenQualifier = regexp.MustCompile(`^(\pL+(?:-\pL+)+)\s+`)
 var sizeCode = regexp.MustCompile(`(?i)^no\.?\s*\d+\s+`)
 
 func (d *dialect) rewriteLine(line string) (string, string, bool) {
-	if word, rest, found := cutAnyWord(line, d.bounds); found && word != "" && beginsAmount(rest) {
+	if word, rest, found := cutAnyWord(line, d.lines.bounds); found && word != "" && beginsAmount(rest) {
 		return line, "", true
 	}
 
@@ -55,13 +55,13 @@ func (d *dialect) rewriteLine(line string) (string, string, bool) {
 		}
 	}
 
-	for part, note := range d.parts {
-		index := indexWord(line, part+" of ")
+	for part, note := range d.lines.parts {
+		index, end := indexWord(line, part+" of ")
 		if index < 0 {
 			continue
 		}
 
-		rest := strings.TrimSpace(line[index+len(part)+len(" of "):])
+		rest := strings.TrimSpace(line[end:])
 		if !beginsAmount(rest) {
 			continue
 		}
@@ -77,16 +77,32 @@ func (d *dialect) rewriteLine(line string) (string, string, bool) {
 	return line, "", false
 }
 
-func indexWord(line, phrase string) int {
-	index := strings.Index(strings.ToLower(line), phrase)
-	if index > 0 {
-		previous, _ := utf8.DecodeLastRuneInString(line[:index])
-		if unicode.IsLetter(previous) {
-			return -1
+func indexWord(line, phrase string) (int, int) {
+	phraseRunes := utf8.RuneCountInString(phrase)
+
+	for index := range line {
+		if index > 0 {
+			previous, _ := utf8.DecodeLastRuneInString(line[:index])
+			if unicode.IsLetter(previous) {
+				continue
+			}
+		}
+
+		end := index
+		matched := 0
+
+		for matched < phraseRunes && end < len(line) {
+			_, size := utf8.DecodeRuneInString(line[end:])
+			end += size
+			matched++
+		}
+
+		if matched == phraseRunes && strings.EqualFold(line[index:end], phrase) {
+			return index, end
 		}
 	}
 
-	return index
+	return -1, -1
 }
 
 func (d *dialect) measureFollows(value string, read reading) bool {
@@ -99,13 +115,13 @@ func (d *dialect) measureFollows(value string, read reading) bool {
 		return true
 	}
 
-	for multiplier := range d.multipliers {
+	for multiplier := range d.lines.multipliers {
 		if _, found := cutLeadingWord(value, multiplier); found {
 			return true
 		}
 	}
 
-	_, _, counted := cutAnyWord(value, d.portionWords)
+	_, _, counted := cutAnyWord(value, d.lines.portionWords)
 
 	return counted
 }
@@ -141,7 +157,7 @@ func (d *dialect) qualifiedPortion(value string, read reading) bool {
 	}
 
 	rest := value[len(match[0]):]
-	if _, _, portion := cutAnyWord(rest, d.portionWords); portion {
+	if _, _, portion := cutAnyWord(rest, d.lines.portionWords); portion {
 		return true
 	}
 
@@ -151,7 +167,7 @@ func (d *dialect) qualifiedPortion(value string, read reading) bool {
 }
 
 func (d *dialect) multiply(amount recipe.Amount, remainder string) (recipe.Amount, string) {
-	for word, value := range d.multipliers {
+	for word, value := range d.lines.multipliers {
 		rest, found := cutLeadingWord(remainder, word)
 		if !found {
 			continue
@@ -200,7 +216,7 @@ func (d *dialect) cutFractionOf(remainder string) string {
 func (d *dialect) countWords(name string) (string, []string) {
 	var notes []string
 
-	counted := d.portionWords
+	counted := d.lines.portionWords
 
 	for !d.namesCompound(name) {
 		qualifier, rest, listed := cutAnyWord(name, d.sizes)
@@ -224,7 +240,7 @@ func (d *dialect) countWords(name string) (string, []string) {
 			}
 		}
 
-		if word, after, found := cutAnyWord(name, d.descriptors); found {
+		if word, after, found := cutAnyWord(name, d.lines.descriptors); found {
 			notes, name = append(notes, word), after
 
 			continue
@@ -246,7 +262,7 @@ func (d *dialect) countWords(name string) (string, []string) {
 
 func (d *dialect) beginsCountWord(value string, read reading) bool {
 	value = strings.TrimSpace(value)
-	if _, _, found := cutAnyWord(value, d.portionWords); found {
+	if _, _, found := cutAnyWord(value, d.lines.portionWords); found {
 		return true
 	}
 
@@ -258,11 +274,11 @@ func (d *dialect) beginsCountWord(value string, read reading) bool {
 func (d *dialect) liquid(name string) bool {
 	words := strings.Fields(strings.ToLower(name))
 
-	return len(words) > 0 && slices.Contains(d.liquids, words[len(words)-1])
+	return len(words) > 0 && slices.Contains(d.lines.liquids, words[len(words)-1])
 }
 
 func (d *dialect) subtracts(name string) bool {
-	_, rest, found := cutAnyWord(name, d.minusWords)
+	_, rest, found := cutAnyWord(name, d.lines.minusWords)
 
 	return found && beginsAmount(rest)
 }
@@ -277,7 +293,7 @@ func finishCount(ingredient recipe.Ingredient, notes []string, read reading) rec
 
 	grammar := dialectFor(read.locale)
 
-	if _, rest, found := cutAnyWord(ingredient.Name, grammar.descriptors); found && rest == "" && ingredient.Note != "" {
+	if _, rest, found := cutAnyWord(ingredient.Name, grammar.lines.descriptors); found && rest == "" && ingredient.Note != "" {
 		ingredient.Name, ingredient.Note = ingredient.Name+", "+ingredient.Note, ""
 	}
 
@@ -319,7 +335,7 @@ func trailingSize(name, note string, read reading) (recipe.SimpleQuantity, strin
 			text, approximate = rest, true
 		}
 
-		size, rest, found := followingMeasure(normalizeAmounts(text)+" "+placeholder, read)
+		size, rest, found := followingMeasure(normalizeAmounts(text, read.locale)+" "+placeholder, read)
 		if !found || rest != placeholder {
 			return recipe.SimpleQuantity{}, false
 		}
@@ -350,7 +366,7 @@ func leadingSize(name string, read reading) (*recipe.SimpleQuantity, string) {
 
 	inner = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(inner), "each"))
 
-	size, after, found := followingMeasure(normalizeAmounts(inner)+" "+placeholder, read)
+	size, after, found := followingMeasure(normalizeAmounts(inner, read.locale)+" "+placeholder, read)
 	if !found || after != placeholder || strings.TrimSpace(rest) == "" {
 		return nil, name
 	}
@@ -359,7 +375,7 @@ func leadingSize(name string, read reading) (*recipe.SimpleQuantity, string) {
 }
 
 func (d *dialect) vagueAmount(line string, read reading) (string, string, bool) {
-	if word, rest, found := cutAnyWord(line, d.vague); found && word != "" && !beginsAmount(rest) {
+	if word, rest, found := cutAnyWord(line, d.lines.vague); found && word != "" && !beginsAmount(rest) {
 		measured := strings.TrimSpace(rest)
 		if _, tail, resolution := leadingUnitAs(measured, read); resolution == units.AliasResolved {
 			measured = tail
@@ -370,10 +386,19 @@ func (d *dialect) vagueAmount(line string, read reading) (string, string, bool) 
 		return strings.TrimSpace(strings.TrimSuffix(line, measured)), strings.TrimSpace(measured), true
 	}
 
-	lowered := strings.ToLower(line)
-	for _, word := range d.vagueAfter {
-		if name, found := strings.CutSuffix(lowered, word); found && strings.TrimSpace(name) != "" {
-			return strings.TrimSpace(line[len(name):]), trimLeader(line[:len(name)]), true
+	for _, word := range d.lines.vagueAfter {
+		wordRunes := utf8.RuneCountInString(word)
+		start := len(line)
+		count := 0
+
+		for count < wordRunes && start > 0 {
+			_, size := utf8.DecodeLastRuneInString(line[:start])
+			start -= size
+			count++
+		}
+
+		if count == wordRunes && strings.EqualFold(line[start:], word) && strings.TrimSpace(line[:start]) != "" {
+			return strings.TrimSpace(line[start:]), trimLeader(line[:start]), true
 		}
 	}
 
@@ -396,7 +421,9 @@ func (d *dialect) trailingSizeWord(name string) (string, string, bool) {
 		return name, "", false
 	}
 
-	word := name[index+1:]
+	_, width := utf8.DecodeRuneInString(name[index:])
+
+	word := name[index+width:]
 	if !slices.Contains(d.sizes, strings.ToLower(word)) {
 		return name, "", false
 	}

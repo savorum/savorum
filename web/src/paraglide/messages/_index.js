@@ -746,6 +746,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Cooking_NowInputs */
 /** @typedef {{}} Cooking_Options_Cooking_OptionsInputs */
 /** @typedef {{}} Cooking_Options_Keep_Screen_Awake_While_CookingInputs */
+/** @typedef {{}} Cooking_Options_Scale_Step_AmountsInputs */
 /** @typedef {{}} Cooking_Options_Start_OverInputs */
 /** @typedef {{}} Cooking_Options_While_You_CookInputs */
 /** @typedef {{}} Cooking_Remind_AtInputs */
@@ -2331,6 +2332,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Step_Details_Temperature_ScaleInputs */
 /** @typedef {{}} Step_Details_This_Step_Has_No_Wording_YetInputs */
 /** @typedef {{}} Step_Details_Water_Or_Cooking_LiquidInputs */
+/** @typedef {{}} Step_Text_Not_ScaledInputs */
 /** @typedef {{ value1: NonNullable<unknown> }} Step_Timer_Check_InInputs */
 /** @typedef {{}} Step_Timer_Check_NowInputs */
 /** @typedef {{ remaining: NonNullable<unknown> }} Step_Timer_Check_RemainingInputs */
@@ -33009,6 +33011,47 @@ export const cooking_options_keep_screen_awake_while_cooking = /** @type {((inpu
 	if (locale === "zh-Hans") return __zh_hans1.cooking_options_keep_screen_awake_while_cooking(inputs)
 	if (locale === "zh-Hant") return __zh_hant1.cooking_options_keep_screen_awake_while_cooking(inputs)
 	return __en.cooking_options_keep_screen_awake_while_cooking(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Scale amounts in steps" |
+*
+* @param {Cooking_Options_Scale_Step_AmountsInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const cooking_options_scale_step_amounts = /** @type {((inputs?: Cooking_Options_Scale_Step_AmountsInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Cooking_Options_Scale_Step_AmountsInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.cooking_options_scale_step_amounts(inputs)
+	if (locale === "cs") return __cs.cooking_options_scale_step_amounts(inputs)
+	if (locale === "da") return __da.cooking_options_scale_step_amounts(inputs)
+	if (locale === "de") return __de.cooking_options_scale_step_amounts(inputs)
+	if (locale === "el") return __el.cooking_options_scale_step_amounts(inputs)
+	if (locale === "es") return __es.cooking_options_scale_step_amounts(inputs)
+	if (locale === "fi") return __fi.cooking_options_scale_step_amounts(inputs)
+	if (locale === "fr") return __fr.cooking_options_scale_step_amounts(inputs)
+	if (locale === "he") return __he.cooking_options_scale_step_amounts(inputs)
+	if (locale === "hu") return __hu.cooking_options_scale_step_amounts(inputs)
+	if (locale === "id") return __id.cooking_options_scale_step_amounts(inputs)
+	if (locale === "it") return __it.cooking_options_scale_step_amounts(inputs)
+	if (locale === "ja") return __ja.cooking_options_scale_step_amounts(inputs)
+	if (locale === "ko") return __ko.cooking_options_scale_step_amounts(inputs)
+	if (locale === "nb") return __nb.cooking_options_scale_step_amounts(inputs)
+	if (locale === "nl") return __nl.cooking_options_scale_step_amounts(inputs)
+	if (locale === "pl") return __pl.cooking_options_scale_step_amounts(inputs)
+	if (locale === "pt-BR") return __pt_br2.cooking_options_scale_step_amounts(inputs)
+	if (locale === "pt-PT") return __pt_pt2.cooking_options_scale_step_amounts(inputs)
+	if (locale === "ro") return __ro.cooking_options_scale_step_amounts(inputs)
+	if (locale === "ru") return __ru.cooking_options_scale_step_amounts(inputs)
+	if (locale === "sv") return __sv.cooking_options_scale_step_amounts(inputs)
+	if (locale === "th") return __th.cooking_options_scale_step_amounts(inputs)
+	if (locale === "tr") return __tr.cooking_options_scale_step_amounts(inputs)
+	if (locale === "uk") return __uk.cooking_options_scale_step_amounts(inputs)
+	if (locale === "vi") return __vi.cooking_options_scale_step_amounts(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.cooking_options_scale_step_amounts(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.cooking_options_scale_step_amounts(inputs)
+	return __en.cooking_options_scale_step_amounts(inputs)
 });
 /**
 * | output |
@@ -98128,6 +98171,47 @@ export const step_details_water_or_cooking_liquid = /** @type {((inputs?: Step_D
 	if (locale === "zh-Hans") return __zh_hans1.step_details_water_or_cooking_liquid(inputs)
 	if (locale === "zh-Hant") return __zh_hant1.step_details_water_or_cooking_liquid(inputs)
 	return __en.step_details_water_or_cooking_liquid(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Not scaled" |
+*
+* @param {Step_Text_Not_ScaledInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const step_text_not_scaled = /** @type {((inputs?: Step_Text_Not_ScaledInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Step_Text_Not_ScaledInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.step_text_not_scaled(inputs)
+	if (locale === "cs") return __cs.step_text_not_scaled(inputs)
+	if (locale === "da") return __da.step_text_not_scaled(inputs)
+	if (locale === "de") return __de.step_text_not_scaled(inputs)
+	if (locale === "el") return __el.step_text_not_scaled(inputs)
+	if (locale === "es") return __es.step_text_not_scaled(inputs)
+	if (locale === "fi") return __fi.step_text_not_scaled(inputs)
+	if (locale === "fr") return __fr.step_text_not_scaled(inputs)
+	if (locale === "he") return __he.step_text_not_scaled(inputs)
+	if (locale === "hu") return __hu.step_text_not_scaled(inputs)
+	if (locale === "id") return __id.step_text_not_scaled(inputs)
+	if (locale === "it") return __it.step_text_not_scaled(inputs)
+	if (locale === "ja") return __ja.step_text_not_scaled(inputs)
+	if (locale === "ko") return __ko.step_text_not_scaled(inputs)
+	if (locale === "nb") return __nb.step_text_not_scaled(inputs)
+	if (locale === "nl") return __nl.step_text_not_scaled(inputs)
+	if (locale === "pl") return __pl.step_text_not_scaled(inputs)
+	if (locale === "pt-BR") return __pt_br2.step_text_not_scaled(inputs)
+	if (locale === "pt-PT") return __pt_pt2.step_text_not_scaled(inputs)
+	if (locale === "ro") return __ro.step_text_not_scaled(inputs)
+	if (locale === "ru") return __ru.step_text_not_scaled(inputs)
+	if (locale === "sv") return __sv.step_text_not_scaled(inputs)
+	if (locale === "th") return __th.step_text_not_scaled(inputs)
+	if (locale === "tr") return __tr.step_text_not_scaled(inputs)
+	if (locale === "uk") return __uk.step_text_not_scaled(inputs)
+	if (locale === "vi") return __vi.step_text_not_scaled(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.step_text_not_scaled(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.step_text_not_scaled(inputs)
+	return __en.step_text_not_scaled(inputs)
 });
 /**
 * | output |

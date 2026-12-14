@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from "@solidjs/testing-library"
+import { cleanup, fireEvent, render, within } from "@solidjs/testing-library"
 import { afterEach, expect, test, vi } from "vitest"
 
 import type { Recipe } from "@/api/client"
@@ -204,4 +204,52 @@ test("an ingredient split between steps shows each step's own share", () => {
   expect(first.queryByText(/Follow the step when it uses part of one/)).toBeNull()
   cleanup()
   expect(at("second").getByText("50 g butter")).toBeTruthy()
+})
+
+test("cooking keeps the step in the recipe language and lets a cook compare the original", async () => {
+  const text = "🥣 أضف 10 غ من السكر وكوب حليب."
+  const dish: Recipe = {
+    ...recipe,
+    language: "ar",
+    instruction_sections: [{ id: "method", steps: [{ id: "mix", text }] }],
+  }
+  const view = render(() => (
+    <CookingMode
+      recipe={dish}
+      entryID="entry-1"
+      session={{
+        ...session,
+        scale: "2",
+        stepAmounts: {
+          mix: [
+            {
+              start: 6,
+              end: 10,
+              quantity: { kind: "simple", unit: "mass.gram", amount: { value: "10" } },
+            },
+          ],
+        },
+        stepAmountsAsWritten: { mix: [{ start: 21, end: 24 }] },
+      }}
+      onSession={() => {}}
+      onExit={() => {}}
+      onStartOver={() => {}}
+      onFinish={() => Promise.resolve()}
+      finishing={false}
+      wakeLock={new CookingWakeLock()}
+    />
+  ))
+  expect(view.getByText("20 g")).toBeTruthy()
+  expect(view.getByRole("note").textContent).toContain("Not scaled")
+  expect(view.getByRole("note").textContent).toContain("كوب")
+  fireEvent.click(view.getByRole("button", { name: "Cooking options" }))
+  const toggle = await within(document.body).findByRole("checkbox", {
+    name: "Scale amounts in steps",
+  })
+  fireEvent.click(toggle)
+  const original = view.getByText(text)
+  expect(original.dir).toBe("rtl")
+  expect(original.lang).toBe("ar")
+  fireEvent.click(toggle)
+  expect(view.getByText("20 g")).toBeTruthy()
 })

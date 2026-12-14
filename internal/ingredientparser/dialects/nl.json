@@ -1,0 +1,402 @@
+{
+  "locale": "nl",
+  "between": [
+    "tussen",
+    "en"
+  ],
+  "approximate": [
+    "ongeveer",
+    "circa",
+    "ca."
+  ],
+  "range_words": [
+    "tot"
+  ],
+  "or_words": [
+    "of"
+  ],
+  "optional": [
+    "optioneel",
+    "facultatief"
+  ],
+  "modifiers": [
+    "afgestreken",
+    "volle",
+    "ruime",
+    "royale"
+  ],
+  "number_words": {
+    "twee": "2",
+    "drie": "3",
+    "vier": "4",
+    "vijf": "5",
+    "zes": "6",
+    "zeven": "7",
+    "acht": "8",
+    "negen": "9",
+    "tien": "10",
+    "half": "1/2",
+    "halve": "1/2",
+    "anderhalf": "3/2",
+    "anderhalve": "3/2",
+    "kwart": "1/4",
+    "één": "1"
+  },
+  "articles": [
+    "een"
+  ],
+  "vague": [
+    "enkele",
+    "wat",
+    "een paar",
+    "een beetje"
+  ],
+  "sizes": [
+    "grote",
+    "middelgrote",
+    "kleine"
+  ],
+  "unmeasured_notes": [
+    "naar smaak",
+    "om te serveren",
+    "voor",
+    "gehakt",
+    "fijngehakt",
+    "geraspt"
+  ],
+  "opaque": [
+    "kop",
+    "kopje",
+    "kopjes",
+    "glas",
+    "glazen",
+    "ons",
+    "pond",
+    "koffielepel",
+    "dessertlepel"
+  ],
+  "rate_words": [
+    "per keer",
+    "per"
+  ],
+  "singular_measures": [
+    "theelepel",
+    "eetlepel",
+    "kop",
+    "kopje",
+    "liter",
+    "milliliter",
+    "gram",
+    "kilogram"
+  ],
+  "unit_determiners": [
+    "resterende",
+    "overige",
+    "laatste"
+  ],
+  "step_hundreds": [
+    "honderd",
+    "tweehonderd",
+    "driehonderd",
+    "vierhonderd",
+    "vijfhonderd",
+    "zeshonderd",
+    "zevenhonderd",
+    "achthonderd",
+    "negenhonderd"
+  ],
+  "number_parts": [
+    "elf",
+    "twaalf",
+    "twintig",
+    "dertig",
+    "duizend",
+    "derde"
+  ],
+  "number_links": [
+    "van",
+    "van een",
+    "van de",
+    "de"
+  ],
+  "mixed_fractions": {
+    "en een half": "1/2",
+    "en een halve": "1/2"
+  },
+  "step_mixed_joiner": "en",
+  "rate_before": [
+    "inhoud van",
+    "inhoud is",
+    "porties van",
+    "stukjes van",
+    "stukken van",
+    "bolletjes van",
+    "weckpot van",
+    "pot van",
+    "inhoud"
+  ],
+  "short_names": {
+    "olie": [
+      "olijfolie",
+      "zonnebloemolie",
+      "plantaardige olie"
+    ]
+  },
+  "portion_markers": [
+    "elk",
+    "elke",
+    "ieder",
+    "iedere",
+    "per"
+  ],
+  "step_modifiers": [
+    "geraspte",
+    "gehakte",
+    "gesmolten",
+    "extra vierge"
+  ],
+  "ratio_before": [
+    "per",
+    "voor elke"
+  ],
+  "food_names": [
+    "water",
+    "kookvocht",
+    "melk",
+    "boter",
+    "bloem",
+    "zout",
+    "suiker",
+    "azijn",
+    "bouillon",
+    "honing"
+  ],
+  "batch_actions": [
+    "voeg",
+    "roer",
+    "meng",
+    "smelt",
+    "verhit"
+  ],
+  "step_unit_forms": {
+    "theelepel": {
+      "aliases": [
+        "theelepeltje"
+      ]
+    },
+    "theelepels": {
+      "aliases": [
+        "theelepeltjes"
+      ]
+    },
+    "eetlepel": {
+      "aliases": [
+        "eetlepeltje"
+      ]
+    },
+    "eetlepels": {
+      "aliases": [
+        "eetlepeltjes"
+      ]
+    }
+  },
+  "step_relations": {
+    "sequence": [
+      "en daarna",
+      "voordat",
+      "daarna",
+      "vervolgens",
+      "dan"
+    ],
+    "coat": [
+      "vet",
+      "invetten",
+      "bestrijk",
+      "bestrijken",
+      "bestuif",
+      "bestuiven"
+    ],
+    "surface": "\\pL*(?:vorm|plaat|blik|schaal|pan|aanrecht|werkblad)",
+    "instrument": [
+      "in met",
+      "met"
+    ],
+    "and": [
+      "en"
+    ],
+    "articles": [
+      "de",
+      "het"
+    ],
+    "each_before": [
+      "elk",
+      "ieder",
+      "elk van"
+    ],
+    "each_after": [
+      "van elk",
+      "van beide",
+      "elk"
+    ],
+    "per_serving": [
+      "per portie",
+      "per persoon",
+      "per stuk",
+      "voor elke portie"
+    ],
+    "total": [
+      "in totaal"
+    ]
+  },
+  "step_roles": {
+    "utensil_materials": [
+      "hout"
+    ],
+    "non_food_starts": [
+      "en",
+      "of",
+      "met",
+      "voor",
+      "op",
+      "in",
+      "te"
+    ],
+    "instrumental_before": [
+      "met"
+    ],
+    "mixtures": [
+      "vulling\\pL*"
+    ],
+    "doughs": [
+      "deeg",
+      "beslag",
+      "papje"
+    ],
+    "package_containers": [
+      "pakje"
+    ],
+    "water": [
+      "water"
+    ],
+    "bath_additives": [
+      "zout",
+      "azijn"
+    ],
+    "boil_cues": [
+      "aan\\s+de\\s+kook"
+    ],
+    "drain_actions": [
+      "afgieten",
+      "giet(?:en)?\\s+(?:(?:het\\s+)?water\\s+)?af"
+    ],
+    "drain_foods": [
+      "pasta",
+      "spaghetti"
+    ],
+    "vessel_modifiers": [
+      "grote",
+      "kleine",
+      "glazen"
+    ],
+    "reserve_liquid": [
+      "bewaar"
+    ],
+    "flour_wells": [
+      "vulkaan",
+      "kuiltje",
+      "gat"
+    ],
+    "serving_option": [
+      "\\((?:bij|voor)\\s+\\p{Nd}+\\s*(?:p|pers\\.?|personen)\\)"
+    ],
+    "vessels": [
+      "kom",
+      "pan",
+      "pot",
+      "schaal",
+      "vorm",
+      "kan"
+    ],
+    "vessel_connectors": [
+      "van"
+    ],
+    "absorbed_liquids": [
+      "bouillon\\pL*",
+      "soep",
+      "rijst",
+      "opgenomen|opneem\\pL*|opnemen"
+    ],
+    "portioned": [
+      "in\\s+\\pN+\\s+(?:stukken|stukjes|porties|bolletjes)"
+    ],
+    "repeat_actions": [
+      "herhaal",
+      "herhalen"
+    ],
+    "application": {
+      "wrapper": [
+        "vel",
+        "velletje",
+        "plakje"
+      ],
+      "center": [
+        "midden"
+      ],
+      "close": [
+        "vouw",
+        "sluit",
+        "rollen"
+      ],
+      "serve": [
+        "serveer",
+        "serveren",
+        "garneer"
+      ],
+      "condition": [
+        "als",
+        "indien"
+      ],
+      "brine": [
+        "pekel",
+        "pekelwater"
+      ],
+      "pan": [
+        "pan",
+        "koekenpan"
+      ],
+      "heat": [
+        "verhit",
+        "verwarm",
+        "hete"
+      ],
+      "fat": [
+        "olie",
+        "boter",
+        "vet"
+      ],
+      "with": [
+        "met"
+      ],
+      "layer": [
+        "laag",
+        "lagen"
+      ],
+      "fill": [
+        "vul",
+        "vullen",
+        "vorm",
+        "testen"
+      ],
+      "cycle": [
+        "herhaal",
+        "herhalen",
+        "afwisselend"
+      ],
+      "soak": [
+        "afspoelen",
+        "weken",
+        "wassen"
+      ]
+    }
+  }
+}

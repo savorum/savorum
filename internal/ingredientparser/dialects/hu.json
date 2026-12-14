@@ -1,0 +1,407 @@
+{
+  "locale": "hu",
+  "approximate": [
+    "kb.",
+    "kb",
+    "körülbelül"
+  ],
+  "or_words": [
+    "vagy"
+  ],
+  "optional": [
+    "opcionális",
+    "elhagyható"
+  ],
+  "modifiers": [
+    "púpozott",
+    "csapott"
+  ],
+  "number_words": {
+    "két": "2",
+    "kettő": "2",
+    "három": "3",
+    "négy": "4",
+    "öt": "5",
+    "hat": "6",
+    "hét": "7",
+    "nyolc": "8",
+    "kilenc": "9",
+    "tíz": "10",
+    "fél": "1/2",
+    "negyed": "1/4",
+    "másfél": "3/2"
+  },
+  "articles": [
+    "egy"
+  ],
+  "vague": [
+    "néhány",
+    "kevés",
+    "egy kevés"
+  ],
+  "unmeasured_notes": [
+    "ízlés szerint",
+    "tálaláshoz",
+    "díszítéshez",
+    "sütéshez",
+    "apróra vágva",
+    "reszelve"
+  ],
+  "opaque": [
+    "bögre",
+    "bögrényi",
+    "csésze",
+    "pohár",
+    "font",
+    "desszertkanál",
+    "kávéskanál"
+  ],
+  "paired_units": [
+    "kanál"
+  ],
+  "rate_words": [
+    "egyszerre"
+  ],
+  "ingredient_cases": {
+    "víz": [
+      "vizet",
+      "vízzel"
+    ],
+    "tej": [
+      "tejet",
+      "tejjel"
+    ],
+    "olaj": [
+      "olajat",
+      "olajjal",
+      "olajból"
+    ],
+    "cukor": [
+      "cukrot",
+      "cukorral"
+    ],
+    "só": [
+      "sót",
+      "sóval"
+    ],
+    "olívaolaj": [
+      "olívaolajat",
+      "olívaolajjal"
+    ],
+    "liszt": [
+      "lisztet",
+      "liszttel"
+    ],
+    "vaj": [
+      "vajat",
+      "vajjal"
+    ],
+    "sütőpor": [
+      "sütőporral"
+    ],
+    "szerecsendió": [
+      "szerecsendiót"
+    ],
+    "oregánó": [
+      "oregánót"
+    ],
+    "szójaszósz": [
+      "szójaszószt",
+      "szójaszósszal"
+    ],
+    "méz": [
+      "mézet",
+      "mézzel"
+    ],
+    "ecet": [
+      "ecetet",
+      "ecettel",
+      "ecetből"
+    ],
+    "citromlé": [
+      "citromlevet"
+    ],
+    "dió": [
+      "diót"
+    ],
+    "pirospaprika": [
+      "pirospaprikát",
+      "pirospaprikával"
+    ]
+  },
+  "step_hundreds": [
+    "száz",
+    "kétszáz",
+    "háromszáz",
+    "négyszáz",
+    "ötszáz",
+    "hatszáz",
+    "hétszáz",
+    "nyolcszáz",
+    "kilencszáz"
+  ],
+  "number_parts": [
+    "tizenegy",
+    "tizenkét",
+    "húsz",
+    "harminc",
+    "ezer"
+  ],
+  "mixed_fractions": {
+    "és fél": "1/2"
+  },
+  "step_mixed_joiner": "és",
+  "rate_before": [
+    "űrtartalma"
+  ],
+  "singular_measures": [
+    "evőkanál",
+    "teáskanál"
+  ],
+  "unit_determiners": [
+    "utolsó"
+  ],
+  "portion_markers": [
+    "minden",
+    "mindegyik",
+    "mindegyikbe",
+    "egyenként",
+    "minden egyes",
+    "poharanként",
+    "darabonként",
+    "szeletenként",
+    "tálanként",
+    "kilónként",
+    "literenként",
+    "tányéronként"
+  ],
+  "step_modifiers": [
+    "reszelt",
+    "aprított",
+    "darált"
+  ],
+  "ratio_before": [
+    "minden"
+  ],
+  "ratio_after": [
+    "-onként",
+    "-enként",
+    "-önként",
+    "-anként",
+    "esetén"
+  ],
+  "plus_words": [
+    "plusz"
+  ],
+  "step_unit_forms": {
+    "evőkanál": {
+      "aliases": [
+        "evőkanállal",
+        "evőkanálnyit"
+      ],
+      "one": [
+        "evőkanálnyi"
+      ]
+    },
+    "teáskanál": {
+      "aliases": [
+        "teáskanállal",
+        "kiskanál",
+        "teásk",
+        "teáskanálnyit"
+      ],
+      "one": [
+        "teáskanálnyi"
+      ]
+    },
+    "dl": {
+      "aliases": [
+        "deci",
+        "decit",
+        "decilitert"
+      ]
+    },
+    "gramm": {
+      "aliases": [
+        "grammra",
+        "grammnyi",
+        "grammnyit"
+      ]
+    }
+  },
+  "batch_actions": [
+    "adj hozzá",
+    "adjon hozzá",
+    "önts hozzá",
+    "tegyél bele",
+    "keverj hozzá",
+    "hevíts fel"
+  ],
+  "short_names": {
+    "liszt": [
+      "búzaliszt",
+      "finomliszt",
+      "búzafinomliszt"
+    ],
+    "cukor": [
+      "kristálycukor"
+    ]
+  },
+  "step_relations": {
+    "sequence": [
+      "majd",
+      "mielőtt",
+      "azután",
+      "ezután",
+      "utána"
+    ],
+    "articles": [
+      "a",
+      "az"
+    ],
+    "coat": [
+      "kikenéséhez",
+      "kend",
+      "kenjük"
+    ],
+    "surface": "\\pL*(?:formát|forma|tepsit|tepsi|serpenyőt|serpenyő)",
+    "instrument": [
+      "használj",
+      "használjunk"
+    ],
+    "and": [
+      "és"
+    ],
+    "object_endings": [
+      "on",
+      "en",
+      "ön"
+    ],
+    "each_before": [
+      "is",
+      "egyenként",
+      "mindkettőből"
+    ],
+    "per_serving": [
+      "adagonként",
+      "fejenként",
+      "személyenként",
+      "minden adaghoz"
+    ],
+    "total": [
+      "összesen"
+    ]
+  },
+  "step_roles": {
+    "non_food_starts": [
+      "és",
+      "vagy",
+      "ba",
+      "be",
+      "ra",
+      "re"
+    ],
+    "mixtures": [
+      "töltelék\\pL*"
+    ],
+    "doughs": [
+      "tészt\\pL*"
+    ],
+    "water": [
+      "víz",
+      "vizet"
+    ],
+    "bath_additives": [
+      "só\\pL*"
+    ],
+    "boil_cues": [
+      "puhára\\s+főzz\\pL*",
+      "forral\\pL*"
+    ],
+    "drain_actions": [
+      "leszűr\\pL*",
+      "szűr\\pL*\\s+le"
+    ],
+    "vessels": [
+      "tál",
+      "edény",
+      "fazék",
+      "lábos"
+    ],
+    "portioned": [
+      "\\pN+\\s+(?:részre|darabra|golyóra)"
+    ],
+    "repeat_actions": [
+      "ismétel\\pL*"
+    ],
+    "absorbed_liquids": [
+      "felszív\\pL*"
+    ],
+    "application": {
+      "wrapper": [
+        "lapra",
+        "korongra",
+        "lap"
+      ],
+      "center": [
+        "közepére",
+        "középre"
+      ],
+      "close": [
+        "hajtsd",
+        "zárd",
+        "tekerd"
+      ],
+      "serve": [
+        "tálald",
+        "tálaljuk",
+        "díszítsd"
+      ],
+      "condition": [
+        "ha"
+      ],
+      "brine": [
+        "sólé",
+        "sós lé"
+      ],
+      "pan": [
+        "serpenyőt",
+        "serpenyőben"
+      ],
+      "heat": [
+        "melegítsd",
+        "forró"
+      ],
+      "fat": [
+        "olaj",
+        "olajat",
+        "vaj",
+        "vajat",
+        "zsírt"
+      ],
+      "with": [
+        "együtt"
+      ],
+      "layer": [
+        "réteg",
+        "réteget"
+      ],
+      "fill": [
+        "töltsd",
+        "formázz",
+        "formázzunk",
+        "helyezz",
+        "adagolj"
+      ],
+      "cycle": [
+        "ismételd",
+        "felváltva"
+      ],
+      "soak": [
+        "öblítsd",
+        "áztasd",
+        "mosd"
+      ]
+    }
+  }
+}

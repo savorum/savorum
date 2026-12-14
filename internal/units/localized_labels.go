@@ -24,6 +24,11 @@ type LocalizedLabel struct {
 
 var localizedLabels, labelLocales, labelMatcher = readLocalizedLabels()
 
+// SingularVolumeFractionLocales use a singular volume label for positive amounts below one.
+func SingularVolumeFractionLocales() []string {
+	return []string{"de", "el", "es", "it", "nb", "nl", "pt-PT", "ro", "sv"}
+}
+
 var localizedLabelVersion = func() string {
 	separators := map[string]string{}
 	for _, locale := range labelLocales {
@@ -31,9 +36,10 @@ var localizedLabelVersion = func() string {
 	}
 
 	data, err := json.Marshal(struct {
-		Labels     any `json:"labels"`
-		Separators any `json:"separators"`
-	}{localizedLabels, separators})
+		Labels     any      `json:"labels"`
+		Separators any      `json:"separators"`
+		Fractions  []string `json:"singular_volume_fractions"`
+	}{localizedLabels, separators, SingularVolumeFractionLocales()})
 	if err != nil {
 		panic(err)
 	}
@@ -116,8 +122,14 @@ func LabelForLocale(id string, amount *big.Rat, locale string) string {
 		index = 0
 	}
 
-	if label, found := localizedLabels[labelLocales[index]][id]; found {
+	matched := labelLocales[index]
+	if label, found := localizedLabels[matched][id]; found {
 		form := PluralCategory(amount, locale)
+		if amount != nil && amount.Sign() > 0 && amount.Num().Cmp(amount.Denom()) < 0 &&
+			strings.HasPrefix(id, "volume.") && slices.Contains(SingularVolumeFractionLocales(), matched) {
+			form = "one"
+		}
+
 		if text := label.Forms[form]; text != "" {
 			return text
 		}
@@ -148,13 +160,19 @@ func PluralCategory(amount *big.Rat, locale string) string {
 
 	value := strings.TrimRight(strings.TrimRight(new(big.Rat).Abs(amount).FloatString(6), "0"), ".")
 	whole, fraction, _ := strings.Cut(value, ".")
+	tag := language.Make(locale)
+
+	// The CLDR 32 tables in x/text omit the Hebrew singular for fractions below one.
+	if base, _ := tag.Base(); base.String() == "he" && whole == "0" && fraction != "" {
+		return "one"
+	}
 
 	digits := []byte(whole + fraction)
 	for i := range digits {
 		digits[i] -= '0'
 	}
 
-	form := plural.Cardinal.MatchDigits(language.Make(locale), digits, len(whole), len(fraction))
+	form := plural.Cardinal.MatchDigits(tag, digits, len(whole), len(fraction))
 
 	return [...]string{"other", "zero", "one", "two", "few", "many"}[form]
 }

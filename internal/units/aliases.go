@@ -129,16 +129,26 @@ func (c Catalog) AliasSets() []AliasSet {
 // locale level with any matching forms supplies the complete candidate set;
 // sibling locales and an unscoped default are never searched.
 func (c Catalog) ResolveAlias(form, sourceLocale string) (string, AliasResolution) {
+	candidates := c.AliasCandidates(form, sourceLocale)
+	if len(candidates) == 0 {
+		return "", AliasUnknown
+	}
+
+	return resolvedCandidate(candidates)
+}
+
+// AliasCandidates returns the registered identities at the first matching locale.
+func (c Catalog) AliasCandidates(form, sourceLocale string) []string {
 	for _, locale := range localeLookupChain(sourceLocale) {
 		candidates := c.aliasCandidates(form, func(set AliasSet, _ string) bool {
 			return asciiEqualFold(set.Language, locale)
 		})
 		if len(candidates) != 0 {
-			return resolvedCandidate(candidates)
+			return candidates
 		}
 	}
 
-	return "", AliasUnknown
+	return nil
 }
 
 // HasAliasesFor reports whether any alias set applies to sourceLocale under the
@@ -348,4 +358,27 @@ func aliases(unitID, locale string, forms ...string) AliasSet {
 
 func exactAliases(unitID, locale string, forms ...string) AliasSet {
 	return AliasSet{UnitID: unitID, Language: locale, Forms: forms, CaseSensitive: true}
+}
+
+// MetricSymbol identifies standard mass and volume symbols in numeric prose.
+// The letter for litre may be upper or lower case. Prefixes are case sensitive.
+func MetricSymbol(form string) (string, AliasResolution) {
+	switch form {
+	case "mg":
+		return "mass.milligram", AliasResolved
+	case "g":
+		return "mass.gram", AliasResolved
+	case "kg":
+		return "mass.kilogram", AliasResolved
+	case "ml", "mL":
+		return "volume.milliliter", AliasResolved
+	case "cl", "cL":
+		return "volume.centiliter", AliasResolved
+	case "dl", "dL":
+		return "volume.deciliter", AliasResolved
+	case "l", "L":
+		return "volume.liter", AliasResolved
+	}
+
+	return "", AliasUnknown
 }

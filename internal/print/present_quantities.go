@@ -193,14 +193,17 @@ func (p presenter) presentAmount(amount recipe.Amount, unit string) PrintAmount 
 
 		return p.compose([]*big.Rat{value}, shownUnit, approximate || amount.Approximate)
 	case amount.Min != nil && amount.Max != nil:
-		low, _, lowApproximate, _, lowOK := p.resolve(*amount.Min, unit)
-
-		high, shownUnit, highApproximate, _, highOK := p.resolve(*amount.Max, unit)
-		if !lowOK || !highOK {
+		scaled, err := amount.Scaled(p.scale)
+		if err != nil {
 			return PrintAmount{}
 		}
 
-		return p.compose([]*big.Rat{low, high}, shownUnit, lowApproximate || highApproximate || amount.Approximate)
+		low, high, err := p.catalog.PresentRange(*scaled.Min, *scaled.Max, unit, p.system, !p.scaled())
+		if err != nil || low.Unit != high.Unit {
+			return PrintAmount{}
+		}
+
+		return p.compose([]*big.Rat{low.Amount, high.Amount}, high.Unit, low.Approximate || high.Approximate || amount.Approximate)
 	default:
 		return PrintAmount{}
 	}

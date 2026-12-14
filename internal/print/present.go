@@ -106,7 +106,7 @@ func (p presenter) present(snapshot RecipeSnapshot, content Content) PrintRecipe
 	if p.scaled() {
 		out.Batch = p.number(p.scale) + p.label("batch")
 		// Marked rows say which amounts stayed put; this says, once, that some did.
-		if anyRetained(out.IngredientGroups) {
+		if out.anyRetained() {
 			out.KeptAsWritten = p.label("kept_as_written")
 		}
 	}
@@ -114,10 +114,18 @@ func (p presenter) present(snapshot RecipeSnapshot, content Content) PrintRecipe
 	return out
 }
 
-func anyRetained(groups []PrintIngredientGroup) bool {
-	for _, group := range groups {
+func (r PrintRecipe) anyRetained() bool {
+	for _, group := range r.IngredientGroups {
 		for _, row := range group.Ingredients {
 			if row.AsWritten != "" {
+				return true
+			}
+		}
+	}
+
+	for _, group := range r.StepGroups {
+		for _, step := range group.Steps {
+			if len(step.AsWritten) > 0 {
 				return true
 			}
 		}

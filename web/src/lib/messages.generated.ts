@@ -2242,6 +2242,9 @@ export const cooking_options_cooking_options: Messages["cooking_options_cooking_
 export const cooking_options_keep_screen_awake_while_cooking: Messages["cooking_options_keep_screen_awake_while_cooking"] = /* @__PURE__ */ localized("cooking_options_keep_screen_awake_while_cooking", () => {
 	return /** @type {LocalizedString} */ (`Keep screen awake while cooking`)
 })
+export const cooking_options_scale_step_amounts: Messages["cooking_options_scale_step_amounts"] = /* @__PURE__ */ localized("cooking_options_scale_step_amounts", () => {
+	return /** @type {LocalizedString} */ (`Scale amounts in steps`)
+})
 export const cooking_options_start_over: Messages["cooking_options_start_over"] = /* @__PURE__ */ localized("cooking_options_start_over", () => {
 	return /** @type {LocalizedString} */ (`Start over`)
 })
@@ -7217,6 +7220,9 @@ export const step_details_this_step_has_no_wording_yet: Messages["step_details_t
 })
 export const step_details_water_or_cooking_liquid: Messages["step_details_water_or_cooking_liquid"] = /* @__PURE__ */ localized("step_details_water_or_cooking_liquid", () => {
 	return /** @type {LocalizedString} */ (`Water or cooking liquid`)
+})
+export const step_text_not_scaled: Messages["step_text_not_scaled"] = /* @__PURE__ */ localized("step_text_not_scaled", () => {
+	return /** @type {LocalizedString} */ (`Not scaled`)
 })
 export const step_timer_check_in: Messages["step_timer_check_in"] = /* @__PURE__ */ localized("step_timer_check_in", (i) => {
 	return /** @type {LocalizedString} */ (`Check in ${i?.value1}`)

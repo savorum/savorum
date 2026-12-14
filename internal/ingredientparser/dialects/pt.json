@@ -1,0 +1,495 @@
+{
+  "locale": "pt",
+  "between": [
+    "entre",
+    "e"
+  ],
+  "approximate": [
+    "cerca de",
+    "aprox.",
+    "aprox",
+    "+ou-",
+    "+/-"
+  ],
+  "connective": "(?:de|do|da|dos|das)\\s+",
+  "range_words": [
+    "a",
+    "até"
+  ],
+  "or_words": [
+    "ou"
+  ],
+  "optional": [
+    "opcional",
+    "facultativo"
+  ],
+  "inflected_modifiers_after": [
+    "cheia",
+    "cheias",
+    "rasa",
+    "rasas"
+  ],
+  "number_words": {
+    "dois": "2",
+    "duas": "2",
+    "três": "3",
+    "quatro": "4",
+    "cinco": "5",
+    "seis": "6",
+    "sete": "7",
+    "oito": "8",
+    "nove": "9",
+    "dez": "10",
+    "meia": "1/2",
+    "meio": "1/2",
+    "um quarto": "1/4",
+    "quarto": "1/4",
+    "metade": "1/2"
+  },
+  "articles": [
+    "um",
+    "uma"
+  ],
+  "vague": [
+    "algumas",
+    "alguns",
+    "um pouco de"
+  ],
+  "sizes": [
+    "grande",
+    "grandes",
+    "média",
+    "médio",
+    "médias",
+    "médios",
+    "pequena",
+    "pequeno",
+    "pequenas",
+    "pequenos"
+  ],
+  "unmeasured_notes": [
+    "a gosto",
+    "q.b.",
+    "para servir",
+    "para decorar",
+    "para",
+    "picado",
+    "picada",
+    "ralado"
+  ],
+  "opaque": [
+    "xícara de café",
+    "xícaras de café",
+    "xícara café",
+    "xícaras café",
+    "xícara (café)",
+    "xícaras (café)",
+    "chávena",
+    "chávenas",
+    "copo",
+    "copos",
+    "libra",
+    "libras",
+    "colher de sobremesa",
+    "colheres de sobremesa",
+    "colher de café",
+    "colheres de café",
+    "cc"
+  ],
+  "mixed_joiner": "e",
+  "plus_words": [
+    "e",
+    "mais"
+  ],
+  "multipliers": {
+    "dúzia": "12",
+    "meia dúzia": "6"
+  },
+  "mixed_fractions": {
+    "e meio": "1/2",
+    "e meia": "1/2",
+    "e um quarto": "1/4",
+    "e uma meia": "1/2"
+  },
+  "rate_words": [
+    "de cada vez",
+    "a cada",
+    "cada um",
+    "cada uma",
+    "por vez",
+    "de capacidade",
+    "por panqueca",
+    "por bolinho",
+    "por fatia"
+  ],
+  "remainders": [
+    {
+      "before": [
+        "a"
+      ],
+      "units": [
+        "colher de sopa",
+        "colher de chá",
+        "xícara",
+        "colher (sopa)",
+        "colher (chá)"
+      ],
+      "after": [
+        "restante"
+      ]
+    },
+    {
+      "before": [
+        "a última"
+      ],
+      "units": [
+        "colher de sopa",
+        "colher de chá",
+        "xícara",
+        "colher (sopa)",
+        "colher (chá)"
+      ]
+    },
+    {
+      "before": [
+        "a restante",
+        "o restante"
+      ],
+      "units": [
+        "colher de sopa",
+        "colher de chá",
+        "colher (sopa)",
+        "colher (chá)",
+        "xícara",
+        "litro"
+      ]
+    }
+  ],
+  "step_hundreds": [
+    "cem",
+    "duzentos",
+    "trezentos",
+    "quatrocentos",
+    "quinhentos",
+    "seiscentos",
+    "setecentos",
+    "oitocentos",
+    "novecentos"
+  ],
+  "number_parts": [
+    "onze",
+    "doze",
+    "vinte",
+    "trinta",
+    "cento",
+    "mil",
+    "quartos",
+    "terços"
+  ],
+  "fraction_of": [
+    "de uma",
+    "de um",
+    "de"
+  ],
+  "rate_before": [
+    "do tamanho de",
+    "capacidade de",
+    "porções de",
+    "porções de aproximadamente",
+    "bolas de",
+    "bolinhas de",
+    "pedaços de",
+    "porções com",
+    "capacidade para"
+  ],
+  "short_names": {
+    "arroz": [
+      "arroz branco"
+    ],
+    "azeite": [
+      "azeite de oliva",
+      "azeite de oliva extra virgem",
+      "azeite de oliva extravirgem"
+    ],
+    "óleo": [
+      "óleo vegetal",
+      "óleo de girassol",
+      "óleo de sésamo",
+      "óleo de gergelim"
+    ],
+    "óleo de gergelim": [
+      "óleo de gergelim torrado"
+    ],
+    "farinha": [
+      "farinha de trigo"
+    ]
+  },
+  "portion_markers": [
+    "cada",
+    "por prato",
+    "por copo"
+  ],
+  "ratio_before": [
+    "por cada",
+    "para cada",
+    "a cada"
+  ],
+  "step_unit_forms": {
+    "colheres de sopa": {
+      "aliases": [
+        "colheres sopa"
+      ]
+    },
+    "colher de sopa": {
+      "aliases": [
+        "colher sopa"
+      ]
+    },
+    "colheres de chá": {
+      "aliases": [
+        "colheres chá"
+      ]
+    },
+    "colher de chá": {
+      "aliases": [
+        "colher chá"
+      ]
+    }
+  },
+  "food_names": [
+    "água",
+    "água da cozedura",
+    "leite",
+    "manteiga",
+    "sal",
+    "açúcar",
+    "vinagre",
+    "caldo",
+    "mel"
+  ],
+  "batch_actions": [
+    "adicione",
+    "adicionar",
+    "acrescente",
+    "acrescentar",
+    "incorpora",
+    "incorpore",
+    "junte",
+    "juntar",
+    "reserve",
+    "reservar",
+    "reservando"
+  ],
+  "step_relations": {
+    "sequence": [
+      "e depois",
+      "antes de",
+      "depois de",
+      "depois",
+      "em seguida",
+      "então"
+    ],
+    "coat": [
+      "untar",
+      "unte",
+      "unta",
+      "untamos",
+      "pincele",
+      "pincelar",
+      "para untar"
+    ],
+    "surface": "f[oô]rmas?|assadeira|frigideira|tabuleiro",
+    "surface_parts": [
+      "laterais",
+      "fundo",
+      "interior"
+    ],
+    "instrument": [
+      "com"
+    ],
+    "articles": [
+      "a",
+      "o",
+      "as",
+      "os"
+    ],
+    "and": [
+      "e"
+    ],
+    "each_before": [
+      "cada"
+    ],
+    "each_after": [
+      "de cada",
+      "cada um de",
+      "cada uma de"
+    ],
+    "per_serving": [
+      "por porção",
+      "por pessoa",
+      "por unidade",
+      "para cada porção",
+      "por dose"
+    ],
+    "total": [
+      "no total",
+      "ao todo"
+    ],
+    "ingredient_nouns": [
+      "ingrediente",
+      "ingredientes"
+    ],
+    "per_measure": [
+      "por"
+    ]
+  },
+  "step_roles": {
+    "utensil_materials": [
+      "madeira"
+    ],
+    "non_food_starts": [
+      "e",
+      "a",
+      "em",
+      "com",
+      "para"
+    ],
+    "mixtures": [
+      "recheio"
+    ],
+    "doughs": [
+      "massa"
+    ],
+    "vessels": [
+      "forma",
+      "panela",
+      "tigela",
+      "recipiente",
+      "jarra",
+      "pote",
+      "vasilha"
+    ],
+    "water": [
+      "água"
+    ],
+    "water_modifiers": [
+      "fervente",
+      "fria",
+      "quente"
+    ],
+    "bath_additives": [
+      "sal",
+      "vinagre",
+      "azeite",
+      "bicarbonat\\pL*"
+    ],
+    "steam_bath_cues": [
+      "cozinhar\\s+a\\s+vapor",
+      "banho[- ]maria"
+    ],
+    "boil_cues": [
+      "quando\\s+ferver",
+      "água\\s+abundante",
+      "ferver",
+      "ferv(endo|ente)",
+      "ferv(?:a|am|emos)"
+    ],
+    "drain_actions": [
+      "escorr\\pL*"
+    ],
+    "drain_foods": [
+      "macarrão",
+      "espaguete"
+    ],
+    "review_units": [
+      "colher (de sopa)",
+      "colheres (de sopa)",
+      "colher (de chá)",
+      "colheres (de chá)"
+    ],
+    "pots": [
+      "panela"
+    ],
+    "reserve_liquid": [
+      "reserv\\pL*"
+    ],
+    "absorbed_liquids": [
+      "arroz",
+      "caldo",
+      "absorv(?:e|er|em|a|am|id[ao]s?)|absorção"
+    ],
+    "vessel_connectors": [
+      "de"
+    ],
+    "portioned": [
+      "em\\s+\\pN+\\s+(?:partes|porções|bolinhas)"
+    ],
+    "repeat_actions": [
+      "repita\\pL*|repetir"
+    ],
+    "application": {
+      "wrapper": [
+        "folha",
+        "disco"
+      ],
+      "center": [
+        "centro",
+        "meio"
+      ],
+      "close": [
+        "dobre",
+        "feche",
+        "sele"
+      ],
+      "serve": [
+        "sirva",
+        "servir",
+        "decore"
+      ],
+      "condition": [
+        "se"
+      ],
+      "brine": [
+        "salmoura"
+      ],
+      "pan": [
+        "frigideira",
+        "chapa"
+      ],
+      "heat": [
+        "aqueça",
+        "aquecer",
+        "quente"
+      ],
+      "fat": [
+        "azeite",
+        "óleo",
+        "manteiga",
+        "gordura"
+      ],
+      "with": [
+        "com"
+      ],
+      "layer": [
+        "camada",
+        "camadas"
+      ],
+      "fill": [
+        "rechear",
+        "recheie",
+        "encher",
+        "modele"
+      ],
+      "cycle": [
+        "repita",
+        "repetir",
+        "alterne"
+      ],
+      "soak": [
+        "enxaguar",
+        "de molho",
+        "lavar"
+      ]
+    }
+  }
+}

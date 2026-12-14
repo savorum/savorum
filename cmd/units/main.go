@@ -32,6 +32,7 @@ func run(arguments []string) error {
 	flags := flag.NewFlagSet("units", flag.ContinueOnError)
 	flags.SetOutput(os.Stderr)
 	output := flags.String("output", "web/src/lib/unit-registry.generated.ts", "unit registry output path")
+	swiftPolicy := flags.String("swift-policy", "", "write only the Swift unit locale policy to this path")
 
 	check := flags.Bool("check", false, "verify that the output file is current")
 	if err := flags.Parse(arguments); err != nil {
@@ -40,6 +41,10 @@ func run(arguments []string) error {
 
 	if flags.NArg() != 0 {
 		return fmt.Errorf("unexpected argument %q", flags.Arg(0))
+	}
+
+	if *swiftPolicy != "" {
+		return writeSwiftPolicy(*swiftPolicy, *check)
 	}
 
 	rendered := render(units.DefaultCatalog().Entries())
@@ -125,6 +130,13 @@ func writeLocalizedLabels(directory string, check bool) error {
 	}
 
 	index.WriteString("}\n")
+
+	fractions, err := json.Marshal(units.SingularVolumeFractionLocales())
+	if err != nil {
+		return fmt.Errorf("encode singular volume fraction locales: %w", err)
+	}
+
+	fmt.Fprintf(&index, "\nexport const singularVolumeFractions = new Set(%s)\n", fractions)
 
 	return write(filepath.Join(directory, "unit-locales.generated.ts"), []byte(index.String()))
 }

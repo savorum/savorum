@@ -1,0 +1,418 @@
+{
+  "locale": "fi",
+  "approximate": [
+    "noin",
+    "n."
+  ],
+  "or_words": [
+    "tai"
+  ],
+  "optional": [
+    "valinnainen",
+    "halutessasi"
+  ],
+  "modifiers": [
+    "kukkurallinen",
+    "kukkuralliset",
+    "tasainen",
+    "tasaiset"
+  ],
+  "number_words": {
+    "yksi": "1",
+    "kaksi": "2",
+    "kolme": "3",
+    "neljä": "4",
+    "viisi": "5",
+    "kuusi": "6",
+    "seitsemän": "7",
+    "kahdeksan": "8",
+    "yhdeksän": "9",
+    "kymmenen": "10",
+    "puoli": "1/2",
+    "neljännes": "1/4",
+    "yhteen": "1",
+    "kahteen": "2",
+    "kolmeen": "3",
+    "yhdellä": "1",
+    "kahdella": "2",
+    "kolmella": "3",
+    "parilla": "2",
+    "parin": "2",
+    "neljällä": "4",
+    "viidellä": "5"
+  },
+  "vague": [
+    "muutama",
+    "hieman",
+    "vähän"
+  ],
+  "unmeasured_notes": [
+    "maun mukaan",
+    "tarjoiluun",
+    "hienonnettuna",
+    "raastettuna"
+  ],
+  "opaque": [
+    "kuppi",
+    "kupillinen",
+    "kuppia",
+    "lasi",
+    "lasillinen",
+    "lasia",
+    "mitta",
+    "naula",
+    "prk",
+    "ps"
+  ],
+  "rate_words": [
+    ":n kokoisia",
+    ":n kokoinen",
+    "kerrallaan",
+    "annokseen",
+    "per",
+    "painoisia",
+    "erissä"
+  ],
+  "ingredient_cases": {
+    "vesi": [
+      "vettä"
+    ],
+    "maito": [
+      "maitoa"
+    ],
+    "öljy": [
+      "öljyä"
+    ],
+    "sokeri": [
+      "sokeria"
+    ],
+    "suola": [
+      "suolaa"
+    ],
+    "oliiviöljy": [
+      "oliiviöljyä"
+    ],
+    "voi": [
+      "voita"
+    ],
+    "jauho": [
+      "jauhoa"
+    ],
+    "etikka": [
+      "etikkaa"
+    ],
+    "mantelirouhe": [
+      "mantelirouhetta"
+    ]
+  },
+  "step_hundreds": [
+    "sata",
+    "kaksisataa",
+    "kolmesataa",
+    "neljäsataa",
+    "viisisataa",
+    "kuusisataa",
+    "seitsemänsataa",
+    "kahdeksansataa",
+    "yhdeksänsataa"
+  ],
+  "number_parts": [
+    "yksitoista",
+    "kaksitoista",
+    "kaksikymmentä",
+    "tuhat",
+    "neljäsosa"
+  ],
+  "number_links": [
+    "asti"
+  ],
+  "mixed_fractions": {
+    "ja puoli": "1/2"
+  },
+  "step_mixed_joiner": "ja",
+  "rate_before": [
+    "tilavuus on",
+    "tilavuus",
+    "tilavuudeltaan",
+    "vetoisuus",
+    "vetoisuus on",
+    "uunivuokaan",
+    "pakkaukseen",
+    "paketilliseen"
+  ],
+  "remainders": [
+    {
+      "before": [
+        "viimeinen"
+      ],
+      "units": [
+        "ruokalusikallinen",
+        "teelusikallinen"
+      ]
+    }
+  ],
+  "step_unit_forms": {
+    "ruokalusikka": {
+      "one": [
+        "ruokalusikallinen",
+        "ruokalusikallisella",
+        "ruokalusikallisessa"
+      ],
+      "aliases": [
+        "ruokalusikallista"
+      ],
+      "half": [
+        "puoliruokalusikallista"
+      ]
+    },
+    "teelusikka": {
+      "one": [
+        "teelusikallinen",
+        "teelusikallisella",
+        "teelusikallisessa"
+      ],
+      "aliases": [
+        "teelusikallista"
+      ],
+      "half": [
+        "puoliteelusikallista"
+      ]
+    },
+    "dl": {
+      "aliases": [
+        "desiä",
+        "desilitraan",
+        "desillä",
+        "desin"
+      ],
+      "one": [
+        "desi",
+        "desilitra"
+      ]
+    },
+    "litra": {
+      "aliases": [
+        "litraan"
+      ],
+      "one": [
+        "litra"
+      ],
+      "half": [
+        "puolilitraa"
+      ]
+    }
+  },
+  "portion_markers": [
+    "jokaiseen",
+    "jokaiselle",
+    "kuhunkin",
+    "kullekin",
+    "pussillinen",
+    "paketillinen",
+    "jokaisen",
+    "kunkin",
+    "per"
+  ],
+  "step_modifiers": [
+    "raastettu",
+    "sulatettu"
+  ],
+  "ratio_before": [
+    "jokaista",
+    "kutakin",
+    "per"
+  ],
+  "food_names": [
+    "jauhoja",
+    "hunajaa",
+    "lientä"
+  ],
+  "batch_actions": [
+    "lisää",
+    "sekoita joukkoon",
+    "kaada joukkoon",
+    "sulata"
+  ],
+  "short_names": {
+    "öljy": [
+      "oliiviöljy",
+      "rypsiöljy",
+      "ruokaöljy",
+      "auringonkukkaöljy"
+    ],
+    "öljyä": [
+      "oliiviöljyä",
+      "rypsiöljyä",
+      "ruokaöljyä",
+      "auringonkukkaöljyä"
+    ]
+  },
+  "step_relations": {
+    "sequence": [
+      "sen jälkeen",
+      "sitten",
+      "seuraavaksi",
+      "ennen kuin"
+    ],
+    "coat": [
+      "voitele",
+      "voiteluun",
+      "voitelemiseen"
+    ],
+    "surface": "\\pL*(?:vuoka|vuoan|vuuan|vuoat|pannu|pellin|pelti|paperi)",
+    "instrument": [
+      "käyttäen",
+      "käyttämällä"
+    ],
+    "and": [
+      "ja"
+    ],
+    "each_before": [
+      "kumpaakin",
+      "molempia",
+      "kutakin"
+    ],
+    "each_after": [
+      "kumpaakin",
+      "molempia",
+      "kutakin"
+    ],
+    "per_serving": [
+      "annosta kohti",
+      "per annos",
+      "henkeä kohti",
+      "jokaiseen annokseen",
+      "annosta kohden"
+    ],
+    "total": [
+      "yhteensä"
+    ]
+  },
+  "step_roles": {
+    "utensil_materials": [
+      "puuta",
+      "puinen"
+    ],
+    "mixtures": [
+      "täyt(?:e|t\\pL*)"
+    ],
+    "package_containers": [
+      "paket\\pL*"
+    ],
+    "water": [
+      "vett[äa]"
+    ],
+    "bath_additives": [
+      "merisuola\\pL*",
+      "suola\\pL*",
+      "etikka"
+    ],
+    "boil_cues": [
+      "kiehuv\\pL*",
+      "kiehaut\\pL*|kiehumaan"
+    ],
+    "drain_actions": [
+      "valuta\\pL*|siivilöi\\pL*"
+    ],
+    "drain_foods": [
+      "pasta",
+      "nuudel\\pL*"
+    ],
+    "pots": [
+      "kattil\\pL*"
+    ],
+    "vessels": [
+      "kattila",
+      "kulho",
+      "vuoka"
+    ],
+    "absorbed_liquids": [
+      "keitto\\pL*",
+      "riisi\\pL*",
+      "imeyty\\pL*"
+    ],
+    "portioned": [
+      "\\pN+\\s+(?:osaan|palaan|palloon)"
+    ],
+    "repeat_actions": [
+      "toista"
+    ],
+    "review_units": [
+      "lusikka",
+      "lusikallinen",
+      "lusikallista"
+    ],
+    "application": {
+      "wrapper": [
+        "taikinakuori",
+        "taikinakuorelle",
+        "levylle",
+        "sämpylälle",
+        "leivälle",
+        "leivän",
+        "sämpylän"
+      ],
+      "center": [
+        "keskelle",
+        "keskiosaan"
+      ],
+      "close": [
+        "taita",
+        "sulje",
+        "rullaa"
+      ],
+      "serve": [
+        "tarjoa",
+        "koristele",
+        "viimeistele",
+        "lautaselle"
+      ],
+      "condition": [
+        "jos"
+      ],
+      "brine": [
+        "suolaliemi",
+        "suolavettä"
+      ],
+      "pan": [
+        "pannu",
+        "pannulla",
+        "pannuun"
+      ],
+      "heat": [
+        "kuumenna",
+        "kuumalla",
+        "kuuma"
+      ],
+      "fat": [
+        "öljy",
+        "öljyä",
+        "voita",
+        "rasvaa"
+      ],
+      "with": [
+        "kanssa"
+      ],
+      "layer": [
+        "kerros",
+        "kerrosta"
+      ],
+      "fill": [
+        "täytä",
+        "muotoile",
+        "kokoa",
+        "sivele"
+      ],
+      "cycle": [
+        "toista",
+        "vuorotellen",
+        "kerrallaan"
+      ],
+      "soak": [
+        "huuhtele",
+        "liota",
+        "pese"
+      ]
+    }
+  }
+}

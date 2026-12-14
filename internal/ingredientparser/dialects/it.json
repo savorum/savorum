@@ -1,0 +1,508 @@
+{
+  "locale": "it",
+  "between": [
+    "tra",
+    "e"
+  ],
+  "approximate": [
+    "circa",
+    "ca."
+  ],
+  "connective": "(?:del|della|dello|dei|delle|di)\\s+|d['’]",
+  "range_words": [
+    "a"
+  ],
+  "or_words": [
+    "o"
+  ],
+  "optional": [
+    "facoltativo",
+    "facoltativa",
+    "opzionale"
+  ],
+  "inflected_modifiers_after": [
+    "colmo",
+    "colma",
+    "colmi",
+    "colme",
+    "raso",
+    "rasa",
+    "rasi",
+    "rase"
+  ],
+  "number_words": {
+    "due": "2",
+    "tre": "3",
+    "quattro": "4",
+    "cinque": "5",
+    "sei": "6",
+    "sette": "7",
+    "otto": "8",
+    "nove": "9",
+    "dieci": "10",
+    "mezzo": "1/2",
+    "mezza": "1/2",
+    "un quarto": "1/4",
+    "quarto": "1/4"
+  },
+  "articles": [
+    "un",
+    "uno",
+    "una",
+    "un'"
+  ],
+  "vague": [
+    "qualche",
+    "alcune",
+    "alcuni",
+    "un po' di",
+    "un po' d'",
+    "q.b."
+  ],
+  "sizes": [
+    "grande",
+    "grandi",
+    "media",
+    "medio",
+    "medie",
+    "medi",
+    "piccola",
+    "piccolo",
+    "piccole",
+    "piccoli"
+  ],
+  "unmeasured_notes": [
+    "q.b.",
+    "quanto basta",
+    "a piacere",
+    "per servire",
+    "per guarnire",
+    "per",
+    "tritato",
+    "tritata",
+    "grattugiato"
+  ],
+  "opaque": [
+    "tazza",
+    "tazze",
+    "tazzina",
+    "tazzine",
+    "bicchiere",
+    "bicchieri",
+    "libbra",
+    "libbre",
+    "noce",
+    "noci"
+  ],
+  "senses": [
+    {
+      "words": [
+        "spicchio",
+        "spicchi"
+      ],
+      "unit": "count.clove",
+      "name": "aglio(?:$|[^\\pL\\pM\\pN])"
+    },
+    {
+      "words": [
+        "scatola",
+        "scatole"
+      ],
+      "unit": "container.can",
+      "name": "(?:pomodor|pelat|passata|polpa|tonno|fagiol|cec[ei](?:$|[^\\pL\\pM\\pN])|mais(?:$|[^\\pL\\pM\\pN])|pisell|lentic|sgombr|sardin|acciug|oliv|funghi|ananas|pesche)"
+    },
+    {
+      "words": [
+        "noce",
+        "noci"
+      ],
+      "unit": "count.knob",
+      "name": "(?:di\\s+)?burro"
+    }
+  ],
+  "multipliers": {
+    "dozzina": "12",
+    "mezza dozzina": "6"
+  },
+  "mixed_fractions": {
+    "e mezzo": "1/2",
+    "e mezza": "1/2",
+    "e un quarto": "1/4",
+    "e un mezzo": "1/2"
+  },
+  "rate_words": [
+    "alla volta",
+    "l’uno",
+    "l’una",
+    "di capacità",
+    "l'una",
+    "l'uno"
+  ],
+  "remainders": [
+    {
+      "before": [
+        "il"
+      ],
+      "units": [
+        "cucchiaio",
+        "cucchiaino",
+        "litro"
+      ],
+      "after": [
+        "rimanente",
+        "rimasto",
+        "restante"
+      ]
+    }
+  ],
+  "step_unit_forms": {
+    "cucchiaio": {
+      "aliases": [
+        "cucchiaiate"
+      ],
+      "one": [
+        "cucchiaiata"
+      ]
+    },
+    "cucchiaino": {
+      "aliases": [
+        "cucchiainate"
+      ],
+      "one": [
+        "cucchiainata"
+      ]
+    }
+  },
+  "step_hundreds": [
+    "cento",
+    "duecento",
+    "trecento",
+    "quattrocento",
+    "cinquecento",
+    "seicento",
+    "settecento",
+    "ottocento",
+    "novecento"
+  ],
+  "number_parts": [
+    "undici",
+    "dodici",
+    "venti",
+    "trenta",
+    "mille",
+    "quarti",
+    "terzi"
+  ],
+  "number_links": [
+    "fra"
+  ],
+  "fraction_of": [
+    "di una",
+    "di un",
+    "di"
+  ],
+  "step_mixed_joiner": "e",
+  "rate_before": [
+    "capacità di",
+    "stampo da",
+    "porzioni da",
+    "porzioni di",
+    "palline di",
+    "pezzi da",
+    "pezzi di",
+    "vaso da",
+    "vasetto da"
+  ],
+  "short_names": {
+    "olio": [
+      "olio extravergine di oliva",
+      "olio extravergine d’oliva",
+      "olio extravergine d'oliva",
+      "olio di oliva",
+      "olio d’oliva",
+      "olio d'oliva",
+      "olio extra vergine di oliva",
+      "olio extra vergine d’oliva",
+      "olio extra vergine d'oliva",
+      "olio evo",
+      "olio di semi",
+      "olio di arachidi",
+      "olio di girasole"
+    ],
+    "olio d'oliva": [
+      "olio extravergine d'oliva",
+      "olio extravergine di oliva",
+      "olio extravergine d’oliva"
+    ],
+    "olio d’oliva": [
+      "olio extravergine d'oliva",
+      "olio extravergine di oliva",
+      "olio extravergine d’oliva"
+    ],
+    "malto": [
+      "malto d’orzo",
+      "malto d'orzo"
+    ]
+  },
+  "portion_markers": [
+    "ogni",
+    "ciascuna",
+    "ciascuno",
+    "ciascun",
+    "per piatto",
+    "per bicchiere"
+  ],
+  "ratio_before": [
+    "per ogni"
+  ],
+  "plus_words": [
+    "più"
+  ],
+  "food_names": [
+    "acqua",
+    "acqua di cottura",
+    "latte",
+    "burro",
+    "farina",
+    "sale",
+    "zucchero",
+    "aceto",
+    "brodo",
+    "miele"
+  ],
+  "batch_actions": [
+    "aggiungere",
+    "aggiungete",
+    "unire",
+    "unite",
+    "versare",
+    "versate",
+    "scaldare",
+    "scaldate"
+  ],
+  "step_relations": {
+    "sequence": [
+      "e poi",
+      "poi",
+      "quindi",
+      "prima di",
+      "dopo",
+      "successivamente"
+    ],
+    "coat": [
+      "ungere",
+      "ungi",
+      "ungo",
+      "ungete",
+      "ungiamo",
+      "imburrare",
+      "imburra",
+      "imburrate",
+      "per ungere"
+    ],
+    "surface": "stamp[oi]|padella|teglia|tortiera|pirofila|stampini",
+    "surface_parts": [
+      "fondo",
+      "interno",
+      "bordi"
+    ],
+    "instrument": [
+      "con"
+    ],
+    "articles": [
+      "lo",
+      "la",
+      "il",
+      "gli",
+      "i",
+      "le"
+    ],
+    "and": [
+      "e",
+      "ed"
+    ],
+    "each_before": [
+      "ciascuno",
+      "ciascuna"
+    ],
+    "each_after": [
+      "di ciascun",
+      "di ciascuna",
+      "di ciascuno",
+      "di ogni",
+      "ciascuno",
+      "ciascuna"
+    ],
+    "per_serving": [
+      "per porzione",
+      "per persona",
+      "per ogni porzione",
+      "a persona",
+      "a testa"
+    ],
+    "total": [
+      "in totale",
+      "complessivamente"
+    ],
+    "ingredient_nouns": [
+      "ingrediente",
+      "ingredienti"
+    ],
+    "per_measure": [
+      "per"
+    ]
+  },
+  "step_roles": {
+    "utensil_materials": [
+      "legno"
+    ],
+    "non_food_starts": [
+      "e",
+      "o",
+      "in",
+      "con",
+      "per"
+    ],
+    "mixtures": [
+      "ripieno",
+      "farcitur[ae]",
+      "pastella"
+    ],
+    "vessels": [
+      "stampo",
+      "forma",
+      "ciotola",
+      "pentola",
+      "contenitore",
+      "recipiente"
+    ],
+    "package_containers": [
+      "confezione",
+      "busta"
+    ],
+    "water": [
+      "acqua"
+    ],
+    "water_modifiers": [
+      "bollente"
+    ],
+    "bath_additives": [
+      "sale",
+      "aceto",
+      "olio"
+    ],
+    "boil_cues": [
+      "ebollizione",
+      "bollore|bollire",
+      "bollent[ei]",
+      "lessar\\pL*"
+    ],
+    "drain_actions": [
+      "scolar\\pL*",
+      "scol(?:a|ate|o|iamo)"
+    ],
+    "drain_foods": [
+      "pasta",
+      "spaghett\\pL*",
+      "penne",
+      "sfoglie"
+    ],
+    "vessel_modifiers": [
+      "grande",
+      "piccolo",
+      "piccola"
+    ],
+    "reserve_liquid": [
+      "tenete\\s+da\\s+parte"
+    ],
+    "flour_wells": [
+      "fontana",
+      "buco"
+    ],
+    "vessel_connectors": [
+      "da"
+    ],
+    "absorbed_liquids": [
+      "zuppa",
+      "riso",
+      "brodo",
+      "assorb(?:imento|e|ire|ano|a|it[aoie]|ono)"
+    ],
+    "portioned": [
+      "in\\s+(?:\\pN+|\\pL+)\\s+(?:palline|porzioni)"
+    ],
+    "repeat_actions": [
+      "ripet\\pL*"
+    ],
+    "pots": [
+      "pentola"
+    ],
+    "application": {
+      "wrapper": [
+        "sfoglia",
+        "disco",
+        "foglia"
+      ],
+      "center": [
+        "centro"
+      ],
+      "close": [
+        "piega",
+        "piegare",
+        "chiudi",
+        "sigilla",
+        "richiudi",
+        "richiudere"
+      ],
+      "serve": [
+        "servire",
+        "servite",
+        "guarnire"
+      ],
+      "condition": [
+        "se"
+      ],
+      "brine": [
+        "salamoia"
+      ],
+      "pan": [
+        "padella",
+        "piastra"
+      ],
+      "heat": [
+        "scalda",
+        "scaldare",
+        "scaldate",
+        "calda"
+      ],
+      "fat": [
+        "olio",
+        "burro",
+        "grasso"
+      ],
+      "with": [
+        "con"
+      ],
+      "layer": [
+        "strato",
+        "strati"
+      ],
+      "fill": [
+        "farcire",
+        "farcisci",
+        "riempire",
+        "formare"
+      ],
+      "cycle": [
+        "ripetere",
+        "ripeti",
+        "alternare"
+      ],
+      "soak": [
+        "sciacquare",
+        "ammollo",
+        "lavare"
+      ]
+    }
+  }
+}

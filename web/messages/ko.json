@@ -3135,5 +3135,7 @@
   "library_results_start_guide_cooklang": ".cook 파일을 선택하거나 레시피 폴더를 ZIP 파일로 압축하세요.",
   "library_results_start_guide_other": "현재 사용 중인 앱에서 레시피 압축 파일, HTML, PDF 또는 SREF 파일로 내보내세요.",
   "library_results_start_more_apps": "더 많은 앱",
-  "library_results_start_fewer_apps": "간단히 보기"
+  "library_results_start_fewer_apps": "간단히 보기",
+  "step_text_not_scaled": "배율 미적용",
+  "cooking_options_scale_step_amounts": "단계별 분량 조절"
 }

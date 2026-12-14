@@ -1,0 +1,525 @@
+{
+  "locale": "fr",
+  "between": [
+    "entre",
+    "et"
+  ],
+  "approximate": [
+    "environ",
+    "env.",
+    "à peu près"
+  ],
+  "connective": "(?:de la|de l['’]|de|du|des)\\s+|d['’]|de l['’]",
+  "range_words": [
+    "à"
+  ],
+  "or_words": [
+    "ou"
+  ],
+  "optional": [
+    "facultatif",
+    "facultative",
+    "optionnel",
+    "optionnelle",
+    "en option"
+  ],
+  "inflected_modifiers_after": [
+    "bombée",
+    "bombées",
+    "rase",
+    "rases"
+  ],
+  "number_words": {
+    "deux": "2",
+    "trois": "3",
+    "quatre": "4",
+    "cinq": "5",
+    "six": "6",
+    "sept": "7",
+    "huit": "8",
+    "neuf": "9",
+    "dix": "10",
+    "demi": "1/2",
+    "demie": "1/2",
+    "un quart": "1/4",
+    "quart": "1/4"
+  },
+  "articles": [
+    "un",
+    "une"
+  ],
+  "vague": [
+    "quelques",
+    "un peu de",
+    "un peu d'"
+  ],
+  "sizes": [
+    "gros",
+    "grosse",
+    "grosses",
+    "moyen",
+    "moyenne",
+    "moyens",
+    "moyennes",
+    "petit",
+    "petite",
+    "petits",
+    "petites"
+  ],
+  "unmeasured_notes": [
+    "au goût",
+    "selon le goût",
+    "pour servir",
+    "pour",
+    "haché",
+    "hachée",
+    "hachés",
+    "émincé",
+    "émincée",
+    "râpé"
+  ],
+  "opaque": [
+    "tasse",
+    "tasses",
+    "verre",
+    "verres",
+    "bol",
+    "bols",
+    "livre",
+    "livres",
+    "noix",
+    "pointe",
+    "cuillère à dessert",
+    "cuillères à dessert",
+    "filet"
+  ],
+  "compounds": [
+    "bouquet garni"
+  ],
+  "senses": [
+    {
+      "words": [
+        "gousse",
+        "gousses"
+      ],
+      "unit": "count.clove",
+      "name": "ails?(?:$|[^\\pL\\pM\\pN])"
+    },
+    {
+      "words": [
+        "boîte",
+        "boîtes"
+      ],
+      "unit": "container.can",
+      "name": "(?:tomate|pois|haricot|thon|maïs|sardine|lait concentré|ananas|pêche|lentille|champignon)"
+    },
+    {
+      "words": [
+        "noix"
+      ],
+      "unit": "count.knob",
+      "name": "(?:de\\s+)?beurre"
+    }
+  ],
+  "multipliers": {
+    "douzaine": "12",
+    "demi-douzaine": "6"
+  },
+  "mixed_fractions": {
+    "et demi": "1/2",
+    "et demie": "1/2",
+    "et quart": "1/4",
+    "et un quart": "1/4",
+    "et un demi": "1/2",
+    "et une demie": "1/2"
+  },
+  "rate_words": [
+    "à la fois",
+    "à chaque fois",
+    "chaque part",
+    "pour le moule",
+    "de contenance"
+  ],
+  "remainders": [
+    {
+      "before": [
+        "la"
+      ],
+      "units": [
+        "cuillère à soupe",
+        "cuillère à café",
+        "cuillerée à soupe",
+        "tasse"
+      ],
+      "after": [
+        "restante"
+      ]
+    },
+    {
+      "before": [
+        "la dernière"
+      ],
+      "units": [
+        "cuillère à soupe",
+        "cuillère à café",
+        "tasse"
+      ]
+    }
+  ],
+  "step_hundreds": [
+    "cent",
+    "deux cents",
+    "trois cents",
+    "quatre cents",
+    "cinq cents",
+    "six cents",
+    "sept cents",
+    "huit cents",
+    "neuf cents"
+  ],
+  "number_parts": [
+    "onze",
+    "douze",
+    "vingt",
+    "trente",
+    "quarante",
+    "cinquante",
+    "soixante",
+    "cents",
+    "mille",
+    "tiers",
+    "quarts"
+  ],
+  "fraction_of": [
+    "de la",
+    "de l’",
+    "de",
+    "d’une",
+    "d’un",
+    "d'une",
+    "d'un"
+  ],
+  "step_mixed_joiner": "et",
+  "rate_before": [
+    "capacité de",
+    "capacité est de",
+    "moule de",
+    "moules de",
+    "bocal de",
+    "bocaux de",
+    "boule de pâte de",
+    "boules de pâte de",
+    "pâton de",
+    "pâtons de",
+    "pâton d’environ",
+    "pâtons d’environ",
+    "à l'aide de",
+    "à l’aide de"
+  ],
+  "short_names": {
+    "huile": [
+      "huile d'olive",
+      "huile d’olive",
+      "huile de tournesol",
+      "huile végétale"
+    ],
+    "beurre": [
+      "beurre doux",
+      "beurre demi-sel"
+    ]
+  },
+  "portion_markers": [
+    "chaque",
+    "chacun",
+    "chacune",
+    "par bol",
+    "par verre",
+    "par plat",
+    "par récipient",
+    "par ramequin",
+    "par pièce",
+    "par moule"
+  ],
+  "ratio_before": [
+    "pour chaque",
+    "pour chaque tranche de",
+    "par"
+  ],
+  "step_unit_forms": {
+    "cuillère à soupe": {
+      "aliases": [
+        "cuillère a soupe",
+        "cs"
+      ]
+    },
+    "cuillères à soupe": {
+      "aliases": [
+        "cuillères a soupe"
+      ]
+    },
+    "cuillère à café": {
+      "aliases": [
+        "cuillère a café"
+      ]
+    },
+    "cuillères à café": {
+      "aliases": [
+        "cuillères a café"
+      ]
+    }
+  },
+  "food_names": [
+    "eau",
+    "eau de cuisson",
+    "lait",
+    "farine",
+    "sel",
+    "sucre",
+    "vinaigre",
+    "bouillon",
+    "miel"
+  ],
+  "batch_actions": [
+    "ajouter",
+    "ajoutez",
+    "incorporer",
+    "incorporez",
+    "verser",
+    "versez",
+    "réserver",
+    "réservez",
+    "faire fondre",
+    "faites fondre",
+    "arrosez",
+    "arroser",
+    "nappez",
+    "napper"
+  ],
+  "step_relations": {
+    "sequence": [
+      "et ensuite",
+      "ensuite",
+      "puis",
+      "avant de",
+      "avant d’",
+      "avant d'",
+      "après"
+    ],
+    "coat": [
+      "graisser",
+      "graissez",
+      "beurrer",
+      "beurrez",
+      "huiler",
+      "huilez",
+      "fariner",
+      "farinez",
+      "pour graisser"
+    ],
+    "surface": "moules?|plaque|poêle|plat|ramequins?",
+    "surface_parts": [
+      "fond",
+      "parois",
+      "bords",
+      "intérieur"
+    ],
+    "instrument": [
+      "avec"
+    ],
+    "and": [
+      "et"
+    ],
+    "articles": [
+      "la",
+      "le",
+      "les",
+      "l’",
+      "l'"
+    ],
+    "each_before": [
+      "chacun",
+      "chacune"
+    ],
+    "each_after": [
+      "de chaque",
+      "de chacun",
+      "de chacune",
+      "chacun",
+      "chacune"
+    ],
+    "per_serving": [
+      "par portion",
+      "par personne",
+      "par part",
+      "par assiette",
+      "pour chaque portion",
+      "pour une portion"
+    ],
+    "total": [
+      "au total",
+      "en tout"
+    ],
+    "ingredient_nouns": [
+      "ingrédient",
+      "ingrédients"
+    ]
+  },
+  "step_roles": {
+    "utensil_materials": [
+      "bois"
+    ],
+    "non_food_starts": [
+      "et",
+      "ou",
+      "dans",
+      "sur",
+      "pour",
+      "avec"
+    ],
+    "mixtures": [
+      "farce"
+    ],
+    "vessels": [
+      "moule",
+      "casserole",
+      "bol",
+      "saladier",
+      "bocal",
+      "récipient",
+      "pot",
+      "pichet"
+    ],
+    "water": [
+      "eau"
+    ],
+    "water_modifiers": [
+      "bouillante",
+      "chaude",
+      "froide"
+    ],
+    "bath_additives": [
+      "sel",
+      "vinaigre",
+      "huile"
+    ],
+    "steam_bath_cues": [
+      "bain[- ]marie"
+    ],
+    "boil_cues": [
+      "à\\s+ébullition"
+    ],
+    "drain_actions": [
+      "égoutt\\pL*"
+    ],
+    "drain_foods": [
+      "pâtes",
+      "spaghetti"
+    ],
+    "vessel_modifiers": [
+      "grand",
+      "grande",
+      "petit",
+      "petite"
+    ],
+    "review_units": [
+      "cuillère",
+      "cuillères",
+      "cuiller",
+      "cuillers"
+    ],
+    "pots": [
+      "casserole"
+    ],
+    "reserve_liquid": [
+      "réserv\\pL*"
+    ],
+    "flour_wells": [
+      "puits"
+    ],
+    "vessel_connectors": [
+      "de"
+    ],
+    "absorbed_liquids": [
+      "soupe",
+      "riz",
+      "bouillon",
+      "absorb(?:e|er|ent|é[es]*|era|eront)|absorption"
+    ],
+    "portioned": [
+      "en\\s+(?:\\pN+|\\pL+)\\s+(?:boules|parts|portions|disques)"
+    ],
+    "repeat_actions": [
+      "répét\\pL*",
+      "répèt\\pL*"
+    ],
+    "application": {
+      "wrapper": [
+        "feuille",
+        "disque",
+        "galette"
+      ],
+      "center": [
+        "centre",
+        "milieu"
+      ],
+      "close": [
+        "plier",
+        "replier",
+        "repliez",
+        "sceller"
+      ],
+      "serve": [
+        "servir",
+        "servez",
+        "garnir",
+        "garnissez"
+      ],
+      "condition": [
+        "si"
+      ],
+      "brine": [
+        "saumure"
+      ],
+      "pan": [
+        "poêle"
+      ],
+      "heat": [
+        "chauffer",
+        "chauffez",
+        "chaude",
+        "préchauffée",
+        "bien chaude"
+      ],
+      "fat": [
+        "huile",
+        "beurre",
+        "graisse"
+      ],
+      "with": [
+        "avec"
+      ],
+      "layer": [
+        "couche",
+        "couches"
+      ],
+      "fill": [
+        "remplir",
+        "remplissez",
+        "farcir",
+        "former",
+        "testez"
+      ],
+      "cycle": [
+        "répéter",
+        "répétez",
+        "reprises",
+        "alterner"
+      ],
+      "soak": [
+        "rincer",
+        "tremper",
+        "laver"
+      ]
+    }
+  }
+}

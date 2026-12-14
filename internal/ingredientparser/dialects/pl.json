@@ -1,0 +1,521 @@
+{
+  "locale": "pl",
+  "approximate": [
+    "ok.",
+    "około"
+  ],
+  "range_words": [
+    "do"
+  ],
+  "or_words": [
+    "lub",
+    "bądź"
+  ],
+  "optional": [
+    "opcjonalnie",
+    "opcjonalny",
+    "opcjonalne"
+  ],
+  "modifiers": [
+    "płaska",
+    "płaskie",
+    "czubata",
+    "czubate",
+    "kopiasta",
+    "kopiaste",
+    "płaskich",
+    "czubatych",
+    "kopiastych",
+    "płaską",
+    "czubatą",
+    "kopiastą",
+    "płaskiej",
+    "czubatej",
+    "pełna",
+    "pełną",
+    "pełne",
+    "pełnych"
+  ],
+  "number_words": {
+    "jeden": "1",
+    "jedna": "1",
+    "jedno": "1",
+    "dwa": "2",
+    "dwie": "2",
+    "trzy": "3",
+    "cztery": "4",
+    "pięć": "5",
+    "sześć": "6",
+    "siedem": "7",
+    "osiem": "8",
+    "dziewięć": "9",
+    "dziesięć": "10",
+    "pół": "1/2",
+    "jedną": "1",
+    "półtora": "3/2",
+    "półtorej": "3/2",
+    "ćwierć": "1/4",
+    "jednej": "1",
+    "dwóch": "2",
+    "trzech": "3",
+    "dwiema": "2",
+    "dwoma": "2",
+    "trzema": "3",
+    "czterema": "4",
+    "stu": "100"
+  },
+  "vague": [
+    "kilka",
+    "trochę",
+    "odrobina"
+  ],
+  "sizes": [
+    "duża",
+    "dużą",
+    "duże",
+    "duży",
+    "średnia",
+    "średnią",
+    "średnie",
+    "średni",
+    "mała",
+    "małą",
+    "małe",
+    "mały"
+  ],
+  "unmeasured_notes": [
+    "do smaku",
+    "do podania",
+    "do dekoracji",
+    "do smażenia",
+    "posiekany",
+    "posiekana",
+    "starty"
+  ],
+  "opaque": [
+    "szklanka",
+    "szklanki",
+    "szklanek",
+    "filiżanka",
+    "filiżanki",
+    "kubek",
+    "kubki",
+    "funt",
+    "funty",
+    "łyżka deserowa"
+  ],
+  "rate_words": [
+    "porcje",
+    "na raz",
+    "jednorazowo"
+  ],
+  "step_unit_forms": {
+    "łyżka": {
+      "instrumental": [
+        "łyżką"
+      ],
+      "one": [
+        "łyżkę",
+        "łyżce",
+        "łyżka"
+      ],
+      "aliases": [
+        "łyżkami",
+        "łyżkach"
+      ]
+    },
+    "łyżeczka": {
+      "instrumental": [
+        "łyżeczką"
+      ],
+      "one": [
+        "łyżeczkę",
+        "łyżeczce",
+        "łyżeczka"
+      ],
+      "aliases": [
+        "łyżeczkami",
+        "łyżeczkach"
+      ]
+    },
+    "litr": {
+      "aliases": [
+        "litra"
+      ],
+      "one": [
+        "litr",
+        "litrem"
+      ]
+    },
+    "kilogram": {
+      "one": [
+        "kilogram",
+        "kilogramem"
+      ]
+    },
+    "mililitr": {
+      "aliases": [
+        "mililitrami"
+      ]
+    }
+  },
+  "ingredient_cases": {
+    "olej": [
+      "oleju"
+    ],
+    "oliwa": [
+      "oliwy"
+    ],
+    "mleko": [
+      "mleka"
+    ],
+    "woda": [
+      "wody"
+    ],
+    "sól": [
+      "soli"
+    ],
+    "cukier": [
+      "cukru"
+    ],
+    "mąka": [
+      "mąki"
+    ],
+    "oliwa z oliwek": [
+      "oliwy z oliwek"
+    ],
+    "olej roślinny": [
+      "oleju roślinnego"
+    ],
+    "masło": [
+      "masła"
+    ],
+    "miód": [
+      "miodu"
+    ],
+    "ocet": [
+      "octu"
+    ],
+    "pieprz": [
+      "pieprzu"
+    ],
+    "cynamon": [
+      "cynamonu"
+    ],
+    "orzechy": [
+      "orzechów"
+    ],
+    "koncentrat pomidorowy": [
+      "koncentratu pomidorowego"
+    ],
+    "śmietanka": [
+      "śmietanki"
+    ]
+  },
+  "step_hundreds": [
+    "sto",
+    "dwieście",
+    "trzysta",
+    "czterysta",
+    "pięćset",
+    "sześćset",
+    "siedemset",
+    "osiemset",
+    "dziewięćset"
+  ],
+  "number_parts": [
+    "czterech",
+    "pięciu",
+    "dwadzieścia",
+    "trzydzieści",
+    "tysiąc"
+  ],
+  "number_links": [
+    "albo"
+  ],
+  "mixed_fractions": {
+    "i pół": "1/2"
+  },
+  "between": [
+    "od",
+    "do"
+  ],
+  "rate_before": [
+    "po",
+    "o pojemności",
+    "porcje po"
+  ],
+  "step_mixed_joiner": "i",
+  "remainders": [
+    {
+      "before": [
+        "pozostałą"
+      ],
+      "units": [
+        "łyżkę"
+      ]
+    }
+  ],
+  "short_names": {
+    "oliwa": [
+      "oliwa z oliwek"
+    ],
+    "olej": [
+      "olej roślinny"
+    ]
+  },
+  "portion_markers": [
+    "każdej",
+    "każdego",
+    "każdą",
+    "każdy",
+    "każdym"
+  ],
+  "step_modifiers": [
+    "starty",
+    "tarty",
+    "posiekany",
+    "posiekane",
+    "posiekanych",
+    "startego",
+    "rozgrzanej",
+    "rozgrzanego",
+    "gorącego",
+    "zimnego",
+    "ciepłego"
+  ],
+  "ratio_before": [
+    "na każde",
+    "na każdy",
+    "na każdą"
+  ],
+  "food_names": [
+    "wody z gotowania",
+    "bulionu",
+    "soku z cytryny"
+  ],
+  "batch_actions": [
+    "dodaj",
+    "dodać",
+    "dodajemy",
+    "wlej",
+    "wlać",
+    "odłóż",
+    "odlej",
+    "rozpuść"
+  ],
+  "step_relations": {
+    "sequence": [
+      "a następnie",
+      "następnie",
+      "przed",
+      "potem",
+      "zanim"
+    ],
+    "coat": [
+      "do posmarowania",
+      "wysmaruj",
+      "do wysmarowania",
+      "posmaruj",
+      "natłuść",
+      "smarujemy",
+      "do smarowania"
+    ],
+    "surface": "(?:dn[oa] )?(?:form[ęy]|blach[ęy]|foremki|patelni[ę]?|tortownic[ęy])",
+    "instrument": [
+      "użyj",
+      "użyjcie"
+    ],
+    "and": [
+      "i",
+      "oraz"
+    ],
+    "each_before": [
+      "po"
+    ],
+    "per_serving": [
+      "na porcję",
+      "na osobę",
+      "na jedną porcję",
+      "na każdą porcję",
+      "na sztukę"
+    ],
+    "total": [
+      "łącznie",
+      "w sumie",
+      "razem"
+    ],
+    "per_measure": [
+      "na"
+    ],
+    "post_modifiers": [
+      "extra virgin",
+      "extra vergine",
+      "extra virgine"
+    ]
+  },
+  "step_roles": {
+    "utensil_materials": [
+      "drewn\\pL*"
+    ],
+    "non_food_starts": [
+      "do",
+      "na",
+      "w",
+      "we",
+      "z",
+      "ze",
+      "za"
+    ],
+    "instrumental_before": [
+      "z",
+      "ze",
+      "przy\\s+pomocy",
+      "za\\s+pomocą"
+    ],
+    "mixtures": [
+      "farsz\\pL*",
+      "nadzieni\\pL*"
+    ],
+    "doughs": [
+      "ciast[ao]"
+    ],
+    "vessels": [
+      "słoik\\pL*",
+      "garnek",
+      "form[ae]?",
+      "miska",
+      "miski",
+      "misce",
+      "garnka",
+      "garnku"
+    ],
+    "package_containers": [
+      "opakowani\\pL*",
+      "puszk\\pL*"
+    ],
+    "water": [
+      "wod[ayę]",
+      "wodzie"
+    ],
+    "water_modifiers": [
+      "ciepł\\pL*",
+      "wrzą\\pL*"
+    ],
+    "bath_additives": [
+      "sól",
+      "sol[ií]",
+      "ocet",
+      "oct[au]",
+      "olej\\pL*",
+      "cukr\\pL*"
+    ],
+    "boil_cues": [
+      "wrzątk\\pL*",
+      "zagot\\pL*|do\\s+wrzenia"
+    ],
+    "drain_actions": [
+      "odcedz\\pL*",
+      "odcedź\\pL*"
+    ],
+    "drain_foods": [
+      "makaron\\pL*"
+    ],
+    "vessel_modifiers": [
+      "dużej",
+      "małej",
+      "szklanej"
+    ],
+    "flour_wells": [
+      "dołek"
+    ],
+    "vessel_connectors": [
+      "o pojemności"
+    ],
+    "portioned": [
+      "na\\s+\\pN+\\s+(?:części|porcj[ie]|kulek)"
+    ],
+    "repeat_actions": [
+      "powtórz\\pL*"
+    ],
+    "absorbed_liquids": [
+      "wchł\\pL*"
+    ],
+    "review_units": [
+      "szklankę",
+      "filiżankę",
+      "łyzki",
+      "łyzka",
+      "kubka",
+      "kubków",
+      "kubku"
+    ],
+    "application": {
+      "wrapper": [
+        "krążek",
+        "placek"
+      ],
+      "center": [
+        "środku",
+        "środek"
+      ],
+      "close": [
+        "złóż",
+        "zlep",
+        "zwiń"
+      ],
+      "serve": [
+        "podaj",
+        "podawaj",
+        "udekoruj"
+      ],
+      "condition": [
+        "jeśli",
+        "jeżeli"
+      ],
+      "brine": [
+        "solanka",
+        "solankę",
+        "zalewę"
+      ],
+      "pan": [
+        "patelni",
+        "patelnię"
+      ],
+      "heat": [
+        "rozgrzej",
+        "rozgrzanej",
+        "gorącej"
+      ],
+      "fat": [
+        "oliwy",
+        "oleju",
+        "masła",
+        "tłuszczu"
+      ],
+      "with": [
+        "z"
+      ],
+      "layer": [
+        "warstwę",
+        "warstwy"
+      ],
+      "fill": [
+        "napełnij",
+        "uformuj",
+        "nadziewaj",
+        "nałóż"
+      ],
+      "cycle": [
+        "powtórz",
+        "na przemian",
+        "na zmianę"
+      ],
+      "soak": [
+        "opłucz",
+        "namocz",
+        "umyj"
+      ]
+    }
+  }
+}

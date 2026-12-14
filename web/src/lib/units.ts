@@ -407,6 +407,12 @@ function presentFriendlyVolume(
 ): ConvertedAmount | undefined {
   const definition = units[unit]
   if (!definition?.factor || definition.dimension !== "volume") return undefined
+  if (
+    system === "original" &&
+    unit === "volume.tablespoon.metric.culinary" &&
+    compare(amount, rational(1n)) > 0
+  )
+    return undefined
   const candidates = volumeUnits(unit, system)
   if (!candidates) return undefined
   const base = toBase(amount, unit)
@@ -544,6 +550,7 @@ export function convertAmount(
   normalize = system !== "original",
   /** Preserve authored precision when no unit conversion is needed. */
   authored = false,
+  rangeMaximum?: Rational,
 ): ConvertedAmount | undefined {
   if (!unit) return undefined
   const definition = units[unit]
@@ -553,14 +560,15 @@ export function convertAmount(
   if (system === "us" && unit.includes(".us.culinary")) {
     return { amount, unit, approximate: false }
   }
-  const friendly = normalize ? presentFriendlyVolume(amount, unit, system) : undefined
+  const friendly =
+    normalize && !rangeMaximum ? presentFriendlyVolume(amount, unit, system) : undefined
   if (friendly) return friendly
   if (system === "original" || !definition.factor) return { amount, unit, approximate: false }
   const ladder = ladders[system][definition.dimension]
   if (!ladder) return { amount, unit, approximate: false }
   const base = toBase(amount, unit)
   if (!base) return { amount, unit, approximate: false }
-  const step = ladderStep(ladder, base)
+  const step = ladderStep(ladder, (rangeMaximum && toBase(rangeMaximum, unit)) || base)
   if (authored && step.unit === unit) return { amount, unit, approximate: false }
   const converted = fromBase(base, step.unit)
   if (!converted) return { amount, unit, approximate: false }

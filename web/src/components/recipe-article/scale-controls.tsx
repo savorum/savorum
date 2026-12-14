@@ -1,5 +1,5 @@
 import { Info, Minus, Pin, Plus, RotateCcw } from "lucide-solid"
-import { type JSX, Show, createMemo } from "solid-js"
+import { For, type JSX, Show, createMemo } from "solid-js"
 import { css } from "styled-system/css"
 import { recipePage } from "styled-system/recipes"
 
@@ -8,7 +8,8 @@ import { IconButton } from "@/components/ui/icon-button"
 import { Input } from "@/components/ui/input"
 import { Popover } from "@/components/ui/popover"
 import { Select, type SelectOption } from "@/components/ui/select"
-import { formatNumber, normalizeNumericInput } from "@/lib/locale-format"
+import { isolate } from "@/lib/direction"
+import { formatList, formatNumber, normalizeNumericInput } from "@/lib/locale-format"
 import { measurementSystem, setMeasurementSystem } from "@/lib/preferences"
 import { type Rational, compare, divide, multiply, rational } from "@/lib/rational"
 import { displayYield, otherYields } from "@/lib/recipe-facts"
@@ -17,6 +18,7 @@ import {
   ingredientsKeptAsWritten,
   ingredientsWithUnscaledAmounts,
   type Presentation,
+  type ProjectedSteps,
   recipeMeasurementRegion,
   showQuantity,
   yieldAmount,
@@ -201,6 +203,7 @@ export function RecipeScaleControls(props: {
   /** The controls keep the interface's direction inside recipe content. */
   interface?: { lang: string; dir: "ltr" | "rtl" }
   recipe: Recipe
+  steps?: ProjectedSteps
   /** Position of the yield to scale by; the first numeric yield when absent. */
   yieldIndex?: number
   onYieldIndexChange?: (index: number) => void
@@ -291,6 +294,34 @@ export function RecipeScaleControls(props: {
       language: props.recipe.language,
     }),
   )
+  const keptSteps = createMemo(() => {
+    if (!scaled() || !props.steps?.size) return []
+    const sections = props.recipe.instruction_sections ?? []
+    const rows: string[] = []
+    for (const [sectionIndex, section] of sections.entries()) {
+      const part =
+        sections.length > 1
+          ? section.title
+            ? isolate(section.title)
+            : m.timers_part({ value1: formatNumber(sectionIndex + 1) })
+          : ""
+      for (const [index, step] of (section.steps ?? []).entries()) {
+        const kept = props.steps.get(step.id)?.kept
+        if (!kept?.length) continue
+        rows.push(
+          [
+            part,
+            m.cooking_step_step({ number: formatNumber(index + 1) }),
+            formatList(kept.map((text) => isolate(text))),
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        )
+      }
+    }
+    return rows
+  })
+  const checkCount = () => keptAsWritten() + keptSteps().length
   const unscaledAmounts = createMemo(() =>
     ingredientsWithUnscaledAmounts(props.recipe, {
       system: measurementSystem(),
@@ -426,14 +457,14 @@ export function RecipeScaleControls(props: {
           </p>
         </Show>
 
-        <Show when={keptAsWritten() > 0}>
+        <Show when={checkCount() > 0}>
           <span role="status">
             <Popover
               title={m.measurement_decisions_title()}
               trigger={(trigger) => (
                 <button {...trigger()} type="button" class={styles.kept}>
                   <Info aria-hidden="true" size={14} />
-                  {m.measurement_decisions_title()} ({formatNumber(keptAsWritten())})
+                  {m.measurement_decisions_title()} ({formatNumber(checkCount())})
                 </button>
               )}
             >
@@ -443,6 +474,7 @@ export function RecipeScaleControls(props: {
               <Show when={keptAsWritten() > unscaledAmounts()}>
                 <p>{m.body_wording_as_written_hint()}</p>
               </Show>
+              <For each={keptSteps()}>{(step) => <p>{step}</p>}</For>
             </Popover>
           </span>
         </Show>

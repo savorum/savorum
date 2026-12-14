@@ -10,6 +10,10 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
+	lru "github.com/hashicorp/golang-lru/v2"
+
+	"github.com/savorum/savorum/internal/access"
+	"github.com/savorum/savorum/internal/ingredientparser"
 
 	"github.com/savorum/savorum/internal/library"
 	"github.com/savorum/savorum/internal/recipe"
@@ -54,7 +58,19 @@ type listRecipesOutput struct {
 	}
 }
 
+type measurementKey struct {
+	library  string
+	id       library.EntryID
+	revision uint64
+}
+
 func registerRecipes(api *retryAPI, service *library.RecipeService) {
+	// Parser and registry versions are constant for the lifetime of this API.
+	measurements, err := lru.New[measurementKey, ingredientparser.StepMeasurements](128)
+	if err != nil {
+		panic(err)
+	}
+
 	huma.Register(api, huma.Operation{
 		OperationID: "create-recipe", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeRecipesWrite),
 		Method:          http.MethodPost,
@@ -93,7 +109,27 @@ func registerRecipes(api *retryAPI, service *library.RecipeService) {
 			return nil, mapError(err)
 		}
 
-		body := fromLibrary(entry)
+		key := measurementKey{access.LibraryID(ctx), entry.ID, entry.Revision}
+
+		measures, found := measurements.Get(key)
+		if !found {
+			measures = ingredientparser.AnalyzeStepAmounts(entry.Recipe)
+
+			count := 0
+			for _, spans := range measures.Scalable {
+				count += len(spans)
+			}
+
+			for _, ranges := range measures.AsWritten {
+				count += len(ranges)
+			}
+
+			if count <= 256 {
+				measurements.Add(key, measures)
+			}
+		}
+
+		body := presentEntry(entry, measures)
 		if err := linkRecipeDependencies(ctx, service, &body.Recipe); err != nil {
 			return nil, mapError(err)
 		}

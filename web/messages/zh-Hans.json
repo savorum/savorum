@@ -3135,5 +3135,7 @@
   "library_results_start_guide_cooklang": "选择你的 .cook 文件，或将食谱文件夹压缩为 ZIP 文件。",
   "library_results_start_guide_other": "从当前应用导出为食谱压缩包、HTML、PDF 或 SREF 文件。",
   "library_results_start_more_apps": "更多应用",
-  "library_results_start_fewer_apps": "收起"
+  "library_results_start_fewer_apps": "收起",
+  "step_text_not_scaled": "未缩放",
+  "cooking_options_scale_step_amounts": "缩放步骤中的用量"
 }

@@ -10,15 +10,16 @@ import (
 
 // LibraryEntry is the API representation of a stored recipe.
 type LibraryEntry struct {
-	ID              string                                   `json:"id" doc:"Identifier of this entry in the local Savorum library"`
-	Recipe          RecipeDocument                           `json:"recipe"`
-	TimeSummary     recipe.TimeSummary                       `json:"time_summary"`
-	StepAmounts     map[string][]ingredientparser.StepAmount `json:"step_amounts,omitempty" readOnly:"true" doc:"Explicit scalable mass and volume spans inside step prose, keyed by step ID"`
-	StepIngredients map[string][]string                      `json:"step_ingredients,omitempty" readOnly:"true" doc:"Derived ingredient references for steps without authored ingredient_uses, keyed by step ID"`
-	Revision        uint64                                   `json:"revision" minimum:"1"`
-	CreatedAt       time.Time                                `json:"created_at"`
-	UpdatedAt       time.Time                                `json:"updated_at"`
-	DeletedAt       *time.Time                               `json:"deleted_at,omitempty"`
+	ID                   string                                        `json:"id" doc:"Identifier of this entry in the local Savorum library"`
+	Recipe               RecipeDocument                                `json:"recipe"`
+	TimeSummary          recipe.TimeSummary                            `json:"time_summary"`
+	StepAmounts          map[string][]ingredientparser.StepAmount      `json:"step_amounts,omitempty" readOnly:"true" doc:"Explicit scalable mass and volume spans inside step prose, keyed by step ID"`
+	StepAmountsAsWritten map[string][]ingredientparser.StepAmountRange `json:"step_amounts_as_written,omitempty" readOnly:"true" doc:"Recognized unresolved measures left as written, by step ID. Each half-open range counts Unicode code points in the source text. Detection is not exhaustive."`
+	StepIngredients      map[string][]string                           `json:"step_ingredients,omitempty" readOnly:"true" doc:"Derived ingredient references for steps without authored ingredient_uses, keyed by step ID"`
+	Revision             uint64                                        `json:"revision" minimum:"1"`
+	CreatedAt            time.Time                                     `json:"created_at"`
+	UpdatedAt            time.Time                                     `json:"updated_at"`
+	DeletedAt            *time.Time                                    `json:"deleted_at,omitempty"`
 }
 
 // AssetReference identifies an asset referenced by an API resource.
@@ -84,13 +85,18 @@ type RecipeRevision struct {
 }
 
 func fromLibrary(entry library.Entry) LibraryEntry {
+	return presentEntry(entry, ingredientparser.AnalyzeStepAmounts(entry.Recipe))
+}
+
+func presentEntry(entry library.Entry, measures ingredientparser.StepMeasurements) LibraryEntry {
 	return LibraryEntry{
 		ID: string(entry.ID), Recipe: fromDomain(entry.Recipe),
-		TimeSummary:     recipe.SummarizeTimes(entry.Recipe),
-		StepAmounts:     ingredientparser.ExtractStepAmounts(entry.Recipe),
-		StepIngredients: ingredientparser.ExtractStepIngredients(entry.Recipe),
-		Revision:        entry.Revision,
-		CreatedAt:       entry.CreatedAt, UpdatedAt: entry.UpdatedAt,
+		TimeSummary:          recipe.SummarizeTimes(entry.Recipe),
+		StepAmounts:          measures.Scalable,
+		StepAmountsAsWritten: measures.AsWritten,
+		StepIngredients:      ingredientparser.ExtractStepIngredients(entry.Recipe),
+		Revision:             entry.Revision,
+		CreatedAt:            entry.CreatedAt, UpdatedAt: entry.UpdatedAt,
 		DeletedAt: entry.DeletedAt,
 	}
 }

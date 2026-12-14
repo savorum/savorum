@@ -1,0 +1,305 @@
+{
+  "locale": "id",
+  "approximate": [
+    "sekitar",
+    "kira-kira"
+  ],
+  "range_words": [
+    "sampai",
+    "hingga"
+  ],
+  "or_words": [
+    "atau"
+  ],
+  "optional": [
+    "opsional"
+  ],
+  "number_words": {
+    "dua": "2",
+    "tiga": "3",
+    "empat": "4",
+    "lima": "5",
+    "enam": "6",
+    "tujuh": "7",
+    "delapan": "8",
+    "sembilan": "9",
+    "sepuluh": "10",
+    "setengah": "1/2",
+    "separuh": "1/2",
+    "seperempat": "1/4",
+    "satu setengah": "3/2"
+  },
+  "articles": [
+    "satu"
+  ],
+  "vague": [
+    "beberapa",
+    "sedikit"
+  ],
+  "unmeasured_notes": [
+    "secukupnya",
+    "sesuai selera",
+    "untuk taburan",
+    "untuk",
+    "cincang",
+    "iris",
+    "parut"
+  ],
+  "opaque": [
+    "cangkir",
+    "gelas",
+    "mangkuk"
+  ],
+  "implied_one": [
+    "sejumput",
+    "secubit",
+    "segenggam",
+    "sekepal"
+  ],
+  "rate_words": [
+    "per",
+    "sekali tambah"
+  ],
+  "step_hundreds": [
+    "seratus",
+    "dua ratus",
+    "tiga ratus",
+    "empat ratus",
+    "lima ratus",
+    "enam ratus",
+    "tujuh ratus",
+    "delapan ratus",
+    "sembilan ratus"
+  ],
+  "number_parts": [
+    "sebelas",
+    "belas",
+    "puluh",
+    "ratus",
+    "ribu",
+    "seribu",
+    "perempat"
+  ],
+  "mixed_fractions": {
+    "dan setengah": "1/2",
+    "setengah": "1/2"
+  },
+  "between": [
+    "antara",
+    "dan"
+  ],
+  "step_mixed_joiner": "dan",
+  "rate_before": [
+    "berkapasitas",
+    "kapasitas",
+    "ketebalan",
+    "ketebalannya",
+    "volume",
+    "@"
+  ],
+  "portion_markers": [
+    "setiap",
+    "masing-masing",
+    "tiap",
+    "per",
+    "bola-bola",
+    "beberapa bagian",
+    "satu loyang"
+  ],
+  "ratio_before": [
+    "untuk setiap",
+    "tiap",
+    "setiap",
+    "per"
+  ],
+  "plus_words": [
+    "ditambah"
+  ],
+  "food_names": [
+    "air",
+    "susu",
+    "minyak",
+    "minyak goreng",
+    "mentega",
+    "tepung",
+    "garam",
+    "gula",
+    "cuka",
+    "madu"
+  ],
+  "batch_actions": [
+    "tambahkan",
+    "tambah",
+    "masukkan",
+    "tuang",
+    "tuangkan",
+    "lelehkan",
+    "panaskan",
+    "campurkan",
+    "mencampurkan"
+  ],
+  "step_relations": {
+    "sequence": [
+      "kemudian",
+      "lalu",
+      "setelah itu",
+      "sebelum"
+    ],
+    "coat": [
+      "olesi",
+      "mengoles",
+      "mengolesi",
+      "oles",
+      "untuk mengoles"
+    ],
+    "surface": "(?:bagian dalam )?(?:loyang|cetakan|wajan)",
+    "instrument": [
+      "dengan"
+    ],
+    "and": [
+      "dan"
+    ],
+    "each_before": [
+      "masing-masing"
+    ],
+    "each_after": [
+      "masing-masing"
+    ],
+    "per_serving": [
+      "per porsi",
+      "per orang",
+      "setiap porsi",
+      "tiap porsi"
+    ],
+    "total": [
+      "total",
+      "seluruhnya"
+    ],
+    "object_endings": [
+      "nya"
+    ]
+  },
+  "step_unit_forms": {
+    "sendok makan": {
+      "one": [
+        "sesendok makan"
+      ]
+    },
+    "sendok teh": {
+      "one": [
+        "sesendok teh"
+      ]
+    },
+    "liter": {
+      "one": [
+        "seliter"
+      ]
+    }
+  },
+  "step_roles": {
+    "mixtures": [
+      "isian",
+      "adonan"
+    ],
+    "water": [
+      "air"
+    ],
+    "vessels": [
+      "panci",
+      "mangkuk",
+      "wadah",
+      "loyang"
+    ],
+    "vessel_connectors": [
+      "berkapasitas",
+      "kapasitas",
+      "ukuran"
+    ],
+    "absorbed_liquids": [
+      "kaldu",
+      "nasi",
+      "sup",
+      "terserap|menyerap|meresap"
+    ],
+    "boil_cues": [
+      "mendidih",
+      "didihkan"
+    ],
+    "drain_actions": [
+      "tiriskan"
+    ],
+    "drain_foods": [
+      "pasta"
+    ],
+    "bath_additives": [
+      "garam"
+    ],
+    "portioned": [
+      "(?:menjadi|jadi)\\s+\\pN+\\s+(?:bagian|bulatan|potong)"
+    ],
+    "repeat_actions": [
+      "ulangi"
+    ],
+    "application": {
+      "wrapper": [
+        "kulit",
+        "lembaran"
+      ],
+      "center": [
+        "tengah",
+        "tengahnya"
+      ],
+      "close": [
+        "lipat",
+        "tutup",
+        "gulung"
+      ],
+      "serve": [
+        "sajikan",
+        "hias"
+      ],
+      "condition": [
+        "jika",
+        "bila",
+        "kalau"
+      ],
+      "brine": [
+        "air garam"
+      ],
+      "pan": [
+        "wajan"
+      ],
+      "heat": [
+        "panaskan",
+        "panas"
+      ],
+      "fat": [
+        "minyak",
+        "mentega"
+      ],
+      "with": [
+        "dengan"
+      ],
+      "layer": [
+        "lapisan"
+      ],
+      "fill": [
+        "isi",
+        "bentuk",
+        "lipat"
+      ],
+      "cycle": [
+        "ulangi",
+        "bergantian",
+        "seterusnya",
+        "hingga selesai",
+        "lakukan seterusnya"
+      ],
+      "soak": [
+        "bilas",
+        "rendam",
+        "cuci"
+      ]
+    }
+  }
+}

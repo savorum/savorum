@@ -3282,5 +3282,7 @@
   "library_results_start_guide_cooklang": "Velg .cook-filene dine eller komprimer oppskriftsmappen til et ZIP-arkiv.",
   "library_results_start_guide_other": "Eksporter fra din nåværende app som oppskriftsarkiv, HTML, PDF eller SREF-fil.",
   "library_results_start_more_apps": "Flere apper",
-  "library_results_start_fewer_apps": "Færre apper"
+  "library_results_start_fewer_apps": "Færre apper",
+  "step_text_not_scaled": "Ikke skalert",
+  "cooking_options_scale_step_amounts": "Skaler mengder i trinn"
 }

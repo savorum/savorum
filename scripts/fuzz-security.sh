@@ -20,5 +20,6 @@ done <<'TARGETS'
 ./internal/sref/archivepolicy FuzzPreflight
 ./internal/sref/strictjson FuzzStrictJSON
 ./internal/ingredientparser FuzzIngredientLine
+./internal/ingredientparser FuzzExtractStepAmounts
 ./internal/recipe FuzzRational
 TARGETS

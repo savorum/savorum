@@ -104,7 +104,18 @@ func rationalOf(value *big.Rat) (recipe.Rational, error) {
 // localizeNumber changes only presentation digits and decimal punctuation. The
 // rational arithmetic and canonical unit identity remain independent of locale.
 func (p presenter) localizeNumber(value string) string {
-	printer := message.NewPrinter(language.Make(p.locale))
+	tag := language.Make(p.locale)
+	if base, _, region := tag.Raw(); base.String() == "ar" && tag.TypeForKey("nu") == "" {
+		// Align the older x/text defaults with the client number formatters.
+		switch region.String() {
+		case "ZZ", "001", "AE", "EH":
+			return value
+		case "BH", "DJ", "EG", "ER", "IL", "IQ", "JO", "KM", "KW", "LB", "MR", "OM", "PS", "QA", "SA", "SD", "SO", "SS", "SY", "TD", "YE":
+			tag, _ = tag.SetTypeForKey("nu", "arab")
+		}
+	}
+
+	printer := message.NewPrinter(tag)
 	decimal := strings.TrimSuffix(strings.TrimPrefix(printer.Sprintf("%.1f", 1.1), printer.Sprintf("%d", 1)), printer.Sprintf("%d", 1))
 
 	var out strings.Builder

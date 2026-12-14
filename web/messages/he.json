@@ -3285,5 +3285,7 @@
   "library_results_start_guide_cooklang": "בחרו את קובצי ה-.cook או דחסו את תיקיית המתכונים לארכיון ZIP.",
   "library_results_start_guide_other": "ייצאו מהאפליקציה הנוכחית כארכיון מתכונים, HTML, PDF או קובץ SREF.",
   "library_results_start_more_apps": "עוד אפליקציות",
-  "library_results_start_fewer_apps": "פחות אפליקציות"
+  "library_results_start_fewer_apps": "פחות אפליקציות",
+  "step_text_not_scaled": "ללא שינוי קנה מידה",
+  "cooking_options_scale_step_amounts": "התאם כמויות בשלבים"
 }

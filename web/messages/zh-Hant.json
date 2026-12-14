@@ -3132,5 +3132,7 @@
   "library_results_start_guide_cooklang": "選擇你的 .cook 檔案，或將食譜資料夾壓縮為 ZIP 檔案。",
   "library_results_start_guide_other": "從目前的 App 匯出為食譜壓縮檔、HTML、PDF 或 SREF 檔案。",
   "library_results_start_more_apps": "更多 App",
-  "library_results_start_fewer_apps": "收合"
+  "library_results_start_fewer_apps": "收合",
+  "step_text_not_scaled": "未縮放",
+  "cooking_options_scale_step_amounts": "縮放步驟中的用量"
 }

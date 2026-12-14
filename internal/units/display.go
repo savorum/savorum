@@ -381,7 +381,7 @@ var errNoProjection = errors.New("amount is shown as written")
 // back unchanged rather than through a conversion that would say the same
 // thing less exactly.
 func (c Catalog) Present(value recipe.Rational, unitID string, system MeasurementSystem) (Presented, error) {
-	return c.present(value, unitID, system, system != MeasureAsWritten, true)
+	return c.present(value, unitID, system, system != MeasureAsWritten, true, "")
 }
 
 // PresentNormalized also normalizes an as-written amount after scaling.
@@ -397,10 +397,22 @@ func (c Catalog) PresentNormalized(value recipe.Rational, unitID string, system 
 		}
 	}
 
-	return c.present(value, unitID, system, true, false)
+	return c.present(value, unitID, system, true, false, "")
 }
 
-func (c Catalog) present(value recipe.Rational, unitID string, system MeasurementSystem, normalize, authored bool) (Presented, error) {
+// PresentRange selects one unit for both bounds using the upper bound.
+func (c Catalog) PresentRange(low, high recipe.Rational, unitID string, system MeasurementSystem, authored bool) (Presented, Presented, error) {
+	first, err := c.present(low, unitID, system, false, authored, high)
+	if err != nil {
+		return Presented{}, Presented{}, err
+	}
+
+	last, err := c.present(high, unitID, system, false, authored, high)
+
+	return first, last, err
+}
+
+func (c Catalog) present(value recipe.Rational, unitID string, system MeasurementSystem, normalize, authored bool, upper recipe.Rational) (Presented, error) {
 	amount, err := value.Rat()
 	if err != nil {
 		return Presented{}, fmt.Errorf("parse displayed amount: %w", err)
@@ -408,7 +420,7 @@ func (c Catalog) present(value recipe.Rational, unitID string, system Measuremen
 
 	unchanged := Presented{Amount: amount, Unit: unitID}
 	if unitID == "" || system == MeasureAsWritten {
-		if !normalize {
+		if !normalize || unitID == "volume.tablespoon.metric.culinary" && amount.Cmp(big.NewRat(1, 1)) > 0 {
 			return unchanged, nil
 		}
 
@@ -433,10 +445,14 @@ func (c Catalog) present(value recipe.Rational, unitID string, system Measuremen
 		return unchanged, nil
 	}
 
-	if shown, ok, err := c.presentFriendlyVolume(value, unitID, system); err != nil {
-		return unchanged, err
-	} else if ok {
-		return shown, nil
+	if upper == "" {
+		if shown, ok, err := c.presentFriendlyVolume(value, unitID, system); err != nil {
+			return unchanged, err
+		} else if ok {
+			return shown, nil
+		}
+
+		upper = value
 	}
 
 	rungs := ladders[system][unit.Dimension]
@@ -444,7 +460,7 @@ func (c Catalog) present(value recipe.Rational, unitID string, system Measuremen
 		return unchanged, nil
 	}
 
-	rung, err := c.rungFor(rungs, value, unitID)
+	rung, err := c.rungFor(rungs, upper, unitID)
 	if err != nil || authored && rung.Unit == unitID {
 		return unchanged, nil
 	}

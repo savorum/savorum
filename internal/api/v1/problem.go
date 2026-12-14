@@ -235,7 +235,7 @@ func contractErrors(ctx huma.Context, status string, value any) (any, error) {
 
 	if model.Status == http.StatusBadRequest && ctx != nil {
 		switch ctx.Operation().OperationID {
-		case "commit-import-preview", "update-import-preview-text":
+		case "commit-import-preview", "update-import-preview-text", "update-import-preview-step-ingredients":
 			code = "import-preview-invalid"
 		case "create-measurement-resolution-plan", "apply-measurement-resolution-plan", "delete-measurement-resolution-plan":
 			code = "measurement-resolution-invalid"

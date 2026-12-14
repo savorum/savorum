@@ -240,6 +240,7 @@ func (s *PreviewStore) createPreview(ctx context.Context, decoded []decodedCandi
 		session.order = append(session.order, id)
 		session.candidates[id] = candidate
 
+		view.StepAmountReviews = stepAmountReviews(view.Recipe, nil)
 		preview.Items = append(preview.Items, view)
 	}
 

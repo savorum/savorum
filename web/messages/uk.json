@@ -3704,5 +3704,7 @@
   "library_results_start_guide_cooklang": "Виберіть файли .cook або стисніть папку з рецептами в ZIP-архів.",
   "library_results_start_guide_other": "Експортуйте дані з поточного застосунку як архів рецептів, HTML, PDF або файл SREF.",
   "library_results_start_more_apps": "Більше застосунків",
-  "library_results_start_fewer_apps": "Менше застосунків"
+  "library_results_start_fewer_apps": "Менше застосунків",
+  "step_text_not_scaled": "Без перерахунку",
+  "cooking_options_scale_step_amounts": "Перераховувати кількості у кроках"
 }

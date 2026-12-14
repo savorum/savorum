@@ -1,0 +1,481 @@
+{
+  "locale": "es",
+  "between": [
+    "entre",
+    "y"
+  ],
+  "approximate": [
+    "aprox.",
+    "aprox",
+    "aproximadamente",
+    "unos",
+    "unas"
+  ],
+  "connective": "(?:de la|de los|de las|del|de)\\s+",
+  "range_words": [
+    "a"
+  ],
+  "or_words": [
+    "o"
+  ],
+  "optional": [
+    "opcional",
+    "opcionales"
+  ],
+  "inflected_modifiers_after": [
+    "colmada",
+    "colmadas",
+    "rasa",
+    "rasas"
+  ],
+  "number_words": {
+    "uno": "1",
+    "dos": "2",
+    "tres": "3",
+    "cuatro": "4",
+    "cinco": "5",
+    "seis": "6",
+    "siete": "7",
+    "ocho": "8",
+    "nueve": "9",
+    "diez": "10",
+    "medio": "1/2",
+    "media": "1/2",
+    "un cuarto": "1/4",
+    "cuarto": "1/4",
+    "un par de": "2",
+    "un par": "2"
+  },
+  "articles": [
+    "un",
+    "una"
+  ],
+  "vague": [
+    "unas",
+    "unos",
+    "algunas",
+    "algunos",
+    "un poco de"
+  ],
+  "sizes": [
+    "grande",
+    "grandes",
+    "mediana",
+    "mediano",
+    "medianas",
+    "medianos",
+    "pequeña",
+    "pequeño",
+    "pequeñas",
+    "pequeños"
+  ],
+  "unmeasured_notes": [
+    "al gusto",
+    "a gusto",
+    "para servir",
+    "para decorar",
+    "para",
+    "picado",
+    "picada",
+    "picados",
+    "rallado"
+  ],
+  "opaque": [
+    "taza",
+    "tazas",
+    "vaso",
+    "vasos",
+    "libra",
+    "libras",
+    "cucharada de postre",
+    "cucharadas de postre",
+    "cucharada de café",
+    "cucharadas de café",
+    "cucharada de té",
+    "cucharadas de té"
+  ],
+  "multipliers": {
+    "docena": "12",
+    "media docena": "6"
+  },
+  "mixed_fractions": {
+    "y medio": "1/2",
+    "y media": "1/2",
+    "y cuarto": "1/4",
+    "y un cuarto": "1/4",
+    "y un medio": "1/2"
+  },
+  "rate_words": [
+    "a la vez",
+    "cada uno",
+    "cada una",
+    "porción de",
+    "por tanda",
+    "de capacidad",
+    "por cada"
+  ],
+  "remainders": [
+    {
+      "before": [
+        "la"
+      ],
+      "units": [
+        "cucharada",
+        "cucharadita",
+        "taza"
+      ],
+      "after": [
+        "restante"
+      ]
+    },
+    {
+      "before": [
+        "la última"
+      ],
+      "units": [
+        "cucharada",
+        "cucharadita",
+        "taza"
+      ]
+    }
+  ],
+  "step_hundreds": [
+    "cien",
+    "doscientos",
+    "trescientos",
+    "cuatrocientos",
+    "quinientos",
+    "seiscientos",
+    "setecientos",
+    "ochocientos",
+    "novecientos"
+  ],
+  "number_parts": [
+    "once",
+    "doce",
+    "veinte",
+    "treinta",
+    "cuarenta",
+    "cincuenta",
+    "ciento",
+    "mil",
+    "cuartos",
+    "tercios"
+  ],
+  "fraction_of": [
+    "de una",
+    "de un",
+    "de"
+  ],
+  "step_mixed_joiner": "y",
+  "rate_before": [
+    "capacidad de",
+    "molde de",
+    "porciones de",
+    "porciones de unos",
+    "tarro de",
+    "tarros de",
+    "frasco de",
+    "frascos de",
+    "piezas de",
+    "bolas de",
+    "bolitas de",
+    "trozos de",
+    "capacidad para"
+  ],
+  "short_names": {
+    "aceite": [
+      "aceite de oliva",
+      "aceite de oliva virgen extra",
+      "aceite de girasol",
+      "aceite vegetal"
+    ],
+    "aceite de oliva": [
+      "aceite de oliva virgen extra"
+    ]
+  },
+  "paired_units": [
+    "galón",
+    "galones"
+  ],
+  "portion_markers": [
+    "cada",
+    "por plato",
+    "por vaso",
+    "por molde",
+    "por cada"
+  ],
+  "ratio_before": [
+    "por cada",
+    "por"
+  ],
+  "plus_words": [
+    "más"
+  ],
+  "step_unit_forms": {
+    "litro": {
+      "aliases": [
+        "lt"
+      ]
+    }
+  },
+  "food_names": [
+    "agua",
+    "agua de cocción",
+    "leche",
+    "mantequilla",
+    "harina",
+    "sal",
+    "azúcar",
+    "vinagre",
+    "caldo",
+    "miel"
+  ],
+  "batch_actions": [
+    "añade",
+    "añadir",
+    "agrega",
+    "agregar",
+    "incorpora",
+    "incorporar",
+    "reserva",
+    "reservar",
+    "reservando"
+  ],
+  "step_relations": {
+    "sequence": [
+      "y luego",
+      "y después",
+      "antes de",
+      "después de",
+      "luego",
+      "después",
+      "a continuación"
+    ],
+    "coat": [
+      "engrasar",
+      "engrasa",
+      "engrasamos",
+      "engrase",
+      "untar",
+      "unta",
+      "pincela",
+      "para engrasar"
+    ],
+    "surface": "moldes?|sartén|bandeja|fuente|plancha",
+    "surface_parts": [
+      "fondo",
+      "interior",
+      "bordes"
+    ],
+    "instrument": [
+      "con"
+    ],
+    "articles": [
+      "el",
+      "la",
+      "los",
+      "las"
+    ],
+    "and": [
+      "y",
+      "e"
+    ],
+    "each_before": [
+      "cada uno",
+      "cada una"
+    ],
+    "each_after": [
+      "de cada",
+      "cada uno de",
+      "cada una de"
+    ],
+    "per_serving": [
+      "por ración",
+      "por porción",
+      "por persona",
+      "por unidad",
+      "para cada ración",
+      "para cada porción"
+    ],
+    "total": [
+      "en total"
+    ],
+    "ingredient_nouns": [
+      "ingrediente",
+      "ingredientes"
+    ],
+    "post_modifiers": [
+      "molido",
+      "molida",
+      "molidos",
+      "molidas"
+    ]
+  },
+  "step_roles": {
+    "utensil_materials": [
+      "madera"
+    ],
+    "non_food_starts": [
+      "y",
+      "o",
+      "en",
+      "con",
+      "para"
+    ],
+    "mixtures": [
+      "relleno"
+    ],
+    "doughs": [
+      "masa"
+    ],
+    "mixture_excludes": [
+      "masa\\s+madre"
+    ],
+    "vessels": [
+      "molde",
+      "olla",
+      "frasco",
+      "bol",
+      "recipiente",
+      "cuenco",
+      "jarra",
+      "cacerola"
+    ],
+    "water": [
+      "agua"
+    ],
+    "water_modifiers": [
+      "fría",
+      "fria",
+      "caliente"
+    ],
+    "bath_additives": [
+      "sal",
+      "vinagre",
+      "aceite"
+    ],
+    "steam_bath_cues": [
+      "bandeja",
+      "temperatura\\s+vapor",
+      "baño\\s+maría"
+    ],
+    "boil_cues": [
+      "a\\s+ebullici[óo]n",
+      "agua\\s+abundante",
+      "cuece",
+      "hervir|hierv\\pL*"
+    ],
+    "drain_actions": [
+      "escurr\\pL*",
+      "(?:del|fuera\\s+del)\\s+agua",
+      "escúrr\\pL*"
+    ],
+    "drain_foods": [
+      "pasta",
+      "espaguet\\pL*",
+      "penne"
+    ],
+    "vessel_modifiers": [
+      "gran",
+      "pequeño",
+      "pequeña"
+    ],
+    "pots": [
+      "olla",
+      "cazuela"
+    ],
+    "reserve_liquid": [
+      "reserv\\pL*"
+    ],
+    "flour_wells": [
+      "hueco",
+      "volcán"
+    ],
+    "vessel_connectors": [
+      "de"
+    ],
+    "absorbed_liquids": [
+      "sopa",
+      "arroz",
+      "caldo",
+      "absorb(?:an?|en?|er|id[ao]s?|ió)|absorci[óo]n"
+    ],
+    "portioned": [
+      "en\\s+(?:porciones|bolas|discos)",
+      "en\\s+\\pN+\\s+(?:porciones|bolas|discos|partes)"
+    ],
+    "repeat_actions": [
+      "repetir|repit[ae]\\pL*"
+    ],
+    "application": {
+      "wrapper": [
+        "oblea",
+        "hoja",
+        "disco"
+      ],
+      "center": [
+        "centro"
+      ],
+      "close": [
+        "dobla",
+        "doble",
+        "doblar",
+        "cierra",
+        "sella"
+      ],
+      "serve": [
+        "servir",
+        "sirve",
+        "sirva",
+        "acompaña",
+        "decorar",
+        "por encima"
+      ],
+      "condition": [
+        "si"
+      ],
+      "brine": [
+        "salmuera"
+      ],
+      "pan": [
+        "sartén",
+        "plancha"
+      ],
+      "heat": [
+        "calienta",
+        "caliente",
+        "calentamos",
+        "calentar"
+      ],
+      "fat": [
+        "aceite",
+        "mantequilla",
+        "grasa"
+      ],
+      "with": [
+        "con"
+      ],
+      "layer": [
+        "capa",
+        "capas"
+      ],
+      "fill": [
+        "rellena",
+        "rellenar",
+        "formar",
+        "rellene"
+      ],
+      "cycle": [
+        "repite",
+        "repetir",
+        "alterna"
+      ],
+      "soak": [
+        "enjuagar",
+        "remojar",
+        "lavar"
+      ]
+    }
+  }
+}

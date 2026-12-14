@@ -132,6 +132,11 @@ type importPreviewTextInput struct {
 	Text string `json:"text"`
 }
 
+type importPreviewStepIngredientsInput struct {
+	StepID         string   `json:"step_id" minLength:"1"`
+	IngredientRefs []string `json:"ingredient_refs" maxItems:"1000"`
+}
+
 type (
 	previewPath struct {
 		PreviewID string `path:"preview_id"`
@@ -176,6 +181,28 @@ func registerPreview(api huma.API, service *exchange.Service) {
 	},
 	) (*bodyEnvelope[ImportPreviewResponse], error) {
 		preview, err := service.Previews.EditPreviewText(ctx, input.PreviewID, input.ItemID, input.Body.Text)
+		if err != nil {
+			return nil, mapImportError(err)
+		}
+
+		return &bodyEnvelope[ImportPreviewResponse]{Body: importPreviewResponse(preview)}, nil
+	})
+	huma.Register(api, huma.Operation{
+		Metadata: routecatalog.ScopeOperation(routecatalog.ScopeImportsWrite), OperationID: "update-import-preview-step-ingredients",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/recipes/import-previews/{preview_id}/items/{item_id}/step-ingredients",
+		Summary:     "Set preview step ingredients",
+		Description: "Populates step.ingredient_uses on a staged preview item so ambiguous step amounts scale cleanly when imported.",
+		Tags:        []string{"Import"},
+		Responses:   map[string]*huma.Response{"200": {Description: "The revised preview."}},
+		Errors:      withImportFailures(400), MaxBodyBytes: 256 << 10,
+	}, func(ctx context.Context, input *struct {
+		PreviewID string `path:"preview_id"`
+		ItemID    string `path:"item_id"`
+		Body      importPreviewStepIngredientsInput
+	},
+	) (*bodyEnvelope[ImportPreviewResponse], error) {
+		preview, err := service.Previews.UpdatePreviewStepIngredients(ctx, input.PreviewID, input.ItemID, input.Body.StepID, input.Body.IngredientRefs)
 		if err != nil {
 			return nil, mapImportError(err)
 		}
@@ -299,13 +326,14 @@ type ImportPreviewItem struct {
 	ID     string              `json:"id"`
 	Recipe ImportPreviewRecipe `json:"recipe"`
 	// Document is the recipe to save, omitted for untitled candidates.
-	Document    *RecipeDocument           `json:"document,omitempty"`
-	Source      ImportPreviewSource       `json:"source"`
-	Analysis    ImportPreviewAnalysis     `json:"analysis"`
-	Diagnostics []ImportPreviewDiagnostic `json:"diagnostics"`
-	Assets      ImportPreviewAssets       `json:"assets"`
-	AlreadyHere bool                      `json:"already_here"`
-	CanCommit   bool                      `json:"can_commit"`
+	Document          *RecipeDocument             `json:"document,omitempty"`
+	Source            ImportPreviewSource         `json:"source"`
+	Analysis          ImportPreviewAnalysis       `json:"analysis"`
+	Diagnostics       []ImportPreviewDiagnostic   `json:"diagnostics"`
+	StepAmountReviews []exchange.StepAmountReview `json:"step_amount_reviews,omitempty"`
+	Assets            ImportPreviewAssets         `json:"assets"`
+	AlreadyHere       bool                        `json:"already_here"`
+	CanCommit         bool                        `json:"can_commit"`
 }
 
 // ImportPreviewResponse is the API response for an import preview.
@@ -338,9 +366,10 @@ func importPreviewResponse(preview exchange.ImportPreview) ImportPreviewResponse
 
 	for _, item := range preview.Items {
 		mapped := ImportPreviewItem{
-			ID:          item.ID,
-			Recipe:      previewRecipe(item.Recipe, item.Source.Filename),
-			Diagnostics: make([]ImportPreviewDiagnostic, 0, len(item.Diagnostics)),
+			ID:                item.ID,
+			Recipe:            previewRecipe(item.Recipe, item.Source.Filename),
+			Diagnostics:       make([]ImportPreviewDiagnostic, 0, len(item.Diagnostics)),
+			StepAmountReviews: append([]exchange.StepAmountReview(nil), item.StepAmountReviews...),
 			Source: ImportPreviewSource{
 				FormatID: item.Source.FormatID, FormatName: item.Source.FormatName,
 				Filename: item.Source.Filename, URL: item.Source.URL, Attribution: item.Source.Attribution, CanRetain: item.Source.CanRetain,

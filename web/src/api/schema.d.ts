@@ -885,6 +885,7 @@ export interface components {
       id: string
       recipe: components["schemas"]["ImportPreviewRecipe"]
       source: components["schemas"]["ImportPreviewSource"]
+      step_amount_reviews?: components["schemas"]["StepAmountReview"][] | null
       [key: string]: unknown
     }
     ImportPreviewMatch: {
@@ -943,6 +944,10 @@ export interface components {
       shared_from?: string
       url?: string
       [key: string]: unknown
+    }
+    ImportPreviewStepIngredientsInput: {
+      ingredient_refs: string[] | null
+      step_id: string
     }
     ImportPreviewTextInput: {
       text: string
@@ -1157,6 +1162,10 @@ export interface components {
       /** Explicit scalable mass and volume spans inside step prose, keyed by step ID */
       readonly step_amounts?: {
         [key: string]: components["schemas"]["StepAmount"][] | null
+      }
+      /** Recognized unresolved measures left as written, by step ID. Each half-open range counts Unicode code points in the source text. Detection is not exhaustive. */
+      readonly step_amounts_as_written?: {
+        [key: string]: components["schemas"]["StepAmountRange"][] | null
       }
       /** Derived ingredient references for steps without authored ingredient_uses, keyed by step ID */
       readonly step_ingredients?: {
@@ -2261,9 +2270,28 @@ export interface components {
     }
     StepAmount: {
       end: number
+      /** On the first span of a compound measurement, the number of consecutive spans to display together, including this one. Keep the original group if any member cannot be displayed. */
+      group_size?: number
       ingredient_ref?: string
+      /** When true, keep the original span and append the formatted quantity in parentheses. Otherwise replace the span with the formatted quantity. */
+      preserve_wording?: boolean
       quantity: components["schemas"]["Quantity"]
       start: number
+      [key: string]: unknown
+    }
+    StepAmountRange: {
+      end: number
+      start: number
+      [key: string]: unknown
+    }
+    StepAmountReview: {
+      amounts: string[] | null
+      ingredient_refs?: string[] | null
+      resolved: boolean
+      section_title?: string
+      step_id: string
+      step_number: number
+      text: string
       [key: string]: unknown
     }
     SuggestionPageBookSelectionSummary: {
@@ -4496,6 +4524,20 @@ export interface paths {
         }
       }
       data: Blob
+      error: components["schemas"]["ErrorModel"]
+    }
+  }
+  "/api/v1/recipes/import-previews/{preview_id}/items/{item_id}/step-ingredients": {
+    /** Set preview step ingredients */
+    post: {
+      params: {
+        path: {
+          preview_id: string
+          item_id: string
+        }
+      }
+      body: components["schemas"]["ImportPreviewStepIngredientsInput"]
+      data: components["schemas"]["ImportPreviewResponse"]
       error: components["schemas"]["ErrorModel"]
     }
   }

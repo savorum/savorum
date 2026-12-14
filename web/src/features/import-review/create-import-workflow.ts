@@ -16,6 +16,7 @@ import {
   previewRecipeURL,
   previewRecipeURLs,
   readImportPreview,
+  updateImportPreviewStepIngredients,
 } from "@/api/import-previews"
 import type { ImportPhase } from "@/lib/import-progress"
 import { defaultOCRLanguage } from "@/lib/languages"
@@ -338,6 +339,31 @@ export function createImportWorkflow(
     }
   }
 
+  const updateStepIngredients = async (
+    itemID: string,
+    stepID: string,
+    ingredientRefs: readonly string[],
+  ) => {
+    const preview = importPreview()
+    if (!preview.id || !beginMutation()) return
+    const isCurrent = review.captureSession()
+    setImportError(undefined)
+    try {
+      const updated = await updateImportPreviewStepIngredients(
+        preview.id,
+        itemID,
+        stepID,
+        ingredientRefs,
+      )
+      if (!isCurrent()) return
+      review.refreshSession(updated)
+    } catch (error) {
+      if (isCurrent()) setImportError(error)
+    } finally {
+      endMutation()
+    }
+  }
+
   const closeImportPreview = async () => {
     if (previewing()) {
       previewController?.abort()
@@ -395,6 +421,7 @@ export function createImportWorkflow(
     fetchPastedURL,
     startSelectedImport,
     applyEditedText,
+    updateStepIngredients,
     closeImportPreview,
     cancelStaging,
   }

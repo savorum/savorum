@@ -1,0 +1,361 @@
+{
+  "locale": "nb",
+  "approximate": [
+    "ca.",
+    "ca",
+    "cirka"
+  ],
+  "range_words": [
+    "til"
+  ],
+  "or_words": [
+    "eller"
+  ],
+  "optional": [
+    "valgfritt",
+    "valgfri",
+    "eventuelt"
+  ],
+  "modifiers": [
+    "strøket",
+    "strøkne",
+    "toppet",
+    "toppede"
+  ],
+  "number_words": {
+    "to": "2",
+    "tre": "3",
+    "fire": "4",
+    "fem": "5",
+    "seks": "6",
+    "sju": "7",
+    "åtte": "8",
+    "ni": "9",
+    "ti": "10",
+    "halv": "1/2",
+    "halvt": "1/2",
+    "halve": "1/2",
+    "kvart": "1/4",
+    "én": "1",
+    "halvannen": "3/2",
+    "halvannet": "3/2"
+  },
+  "articles": [
+    "en",
+    "et",
+    "ei"
+  ],
+  "vague": [
+    "noen",
+    "litt",
+    "et par"
+  ],
+  "sizes": [
+    "stor",
+    "store",
+    "middels",
+    "liten",
+    "lite",
+    "små"
+  ],
+  "unmeasured_notes": [
+    "etter smak",
+    "til servering",
+    "til",
+    "hakket",
+    "revet"
+  ],
+  "opaque": [
+    "kopp",
+    "kopper",
+    "krus",
+    "glass",
+    "pund",
+    "dessertskje",
+    "kaffeskje",
+    "krm"
+  ],
+  "rate_words": [
+    "om gangen",
+    "av gangen",
+    "per",
+    "hver",
+    "pr",
+    "pr.",
+    "brødform"
+  ],
+  "step_hundreds": [
+    "hundre",
+    "to hundre",
+    "tre hundre",
+    "fire hundre",
+    "fem hundre",
+    "seks hundre",
+    "sju hundre",
+    "åtte hundre",
+    "ni hundre"
+  ],
+  "number_parts": [
+    "elleve",
+    "tolv",
+    "tjue",
+    "tretti",
+    "tusen",
+    "fjerdedel"
+  ],
+  "number_links": [
+    "av"
+  ],
+  "mixed_fractions": {
+    "og en halv": "1/2",
+    "og et halvt": "1/2"
+  },
+  "between": [
+    "mellom",
+    "og"
+  ],
+  "step_mixed_joiner": "og",
+  "rate_before": [
+    "rommer",
+    "porsjoner på",
+    "kuler på",
+    "biter på",
+    "form på",
+    "ovnen til",
+    "stekes ved",
+    "brødform på"
+  ],
+  "remainders": [
+    {
+      "before": [
+        "den siste"
+      ],
+      "units": [
+        "spiseskjeen"
+      ]
+    }
+  ],
+  "step_unit_forms": {
+    "spiseskje": {
+      "aliases": [
+        "spiseskjeen"
+      ]
+    },
+    "g": {
+      "aliases": [
+        "gr"
+      ]
+    }
+  },
+  "portion_markers": [
+    "hver",
+    "hvert",
+    "pr.",
+    "per"
+  ],
+  "step_modifiers": [
+    "revet",
+    "hakket",
+    "smeltet"
+  ],
+  "ratio_before": [
+    "pr.",
+    "per",
+    "for hver",
+    "for hvert"
+  ],
+  "plus_words": [
+    "pluss"
+  ],
+  "food_names": [
+    "vann",
+    "kokevann",
+    "melk",
+    "smør",
+    "mel",
+    "salt",
+    "sukker",
+    "olje",
+    "olivenolje",
+    "eddik",
+    "buljong",
+    "honning"
+  ],
+  "batch_actions": [
+    "tilsett",
+    "ha i",
+    "rør inn",
+    "hell i",
+    "smelt",
+    "varm"
+  ],
+  "step_relations": {
+    "sequence": [
+      "og deretter",
+      "deretter",
+      "før",
+      "etterpå",
+      "så"
+    ],
+    "coat": [
+      "smør",
+      "smøre",
+      "pensle",
+      "pensler"
+    ],
+    "surface": "(?:innsiden av )?\\pL*(?:form(?:en|a)?|panna|pannen|brettet)",
+    "instrument": [
+      "med"
+    ],
+    "and": [
+      "og"
+    ],
+    "each_before": [
+      "hver",
+      "hvert"
+    ],
+    "each_after": [
+      "av hver",
+      "av hvert",
+      "hver"
+    ],
+    "per_serving": [
+      "per porsjon",
+      "per person",
+      "pr. porsjon",
+      "pr. person",
+      "til hver porsjon"
+    ],
+    "total": [
+      "til sammen",
+      "totalt"
+    ],
+    "ingredient_nouns": [
+      "ingrediens",
+      "ingrediensene"
+    ],
+    "articles": [
+      "av"
+    ]
+  },
+  "step_roles": {
+    "utensil_materials": [],
+    "non_food_starts": [
+      "i",
+      "på",
+      "til",
+      "med",
+      "for",
+      "om",
+      "eller"
+    ],
+    "mixtures": [
+      "farse\\pL*"
+    ],
+    "vessel_after": [
+      "mål"
+    ],
+    "water": [
+      "vann"
+    ],
+    "bath_additives": [
+      "salt",
+      "eddik"
+    ],
+    "steam_bath_cues": [
+      "langpann\\pL*"
+    ],
+    "drain_actions": [
+      "hell\\pL*\\s+(?:vannet\\s+)?av|sil\\s+av"
+    ],
+    "drain_foods": [
+      "pasta",
+      "spagett\\pL*"
+    ],
+    "pots": [
+      "kjele"
+    ],
+    "vessels": [
+      "form",
+      "kjele",
+      "bolle",
+      "gryte"
+    ],
+    "vessel_connectors": [
+      "på"
+    ],
+    "portioned": [
+      "i\\s+\\pN+\\s+(?:biter|deler|kuler)"
+    ],
+    "repeat_actions": [
+      "gjenta"
+    ],
+    "absorbed_liquids": [
+      "absorber\\pL*|sugd\\s+opp"
+    ],
+    "boil_cues": [
+      "kok\\pL*\\s+opp"
+    ],
+    "application": {
+      "wrapper": [
+        "ark",
+        "plate",
+        "blad"
+      ],
+      "center": [
+        "midten"
+      ],
+      "close": [
+        "brett",
+        "lukk",
+        "rull"
+      ],
+      "serve": [
+        "server",
+        "servér",
+        "pynt"
+      ],
+      "condition": [
+        "hvis",
+        "dersom"
+      ],
+      "brine": [
+        "saltlake"
+      ],
+      "pan": [
+        "panne",
+        "pannen"
+      ],
+      "heat": [
+        "varm",
+        "oppvarmet"
+      ],
+      "fat": [
+        "olje",
+        "smør",
+        "fett"
+      ],
+      "with": [
+        "med"
+      ],
+      "layer": [
+        "lagene",
+        "laget"
+      ],
+      "fill": [
+        "fyll",
+        "form",
+        "rull"
+      ],
+      "cycle": [
+        "gjenta",
+        "vekselvis"
+      ],
+      "soak": [
+        "skyll",
+        "bløtlegg",
+        "vask"
+      ]
+    }
+  }
+}

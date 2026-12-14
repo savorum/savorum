@@ -744,6 +744,7 @@
 /** @typedef {{}} Cooking_NowInputs */
 /** @typedef {{}} Cooking_Options_Cooking_OptionsInputs */
 /** @typedef {{}} Cooking_Options_Keep_Screen_Awake_While_CookingInputs */
+/** @typedef {{}} Cooking_Options_Scale_Step_AmountsInputs */
 /** @typedef {{}} Cooking_Options_Start_OverInputs */
 /** @typedef {{}} Cooking_Options_While_You_CookInputs */
 /** @typedef {{}} Cooking_Remind_AtInputs */
@@ -2329,6 +2330,7 @@
 /** @typedef {{}} Step_Details_Temperature_ScaleInputs */
 /** @typedef {{}} Step_Details_This_Step_Has_No_Wording_YetInputs */
 /** @typedef {{}} Step_Details_Water_Or_Cooking_LiquidInputs */
+/** @typedef {{}} Step_Text_Not_ScaledInputs */
 /** @typedef {{ value1: NonNullable<unknown> }} Step_Timer_Check_InInputs */
 /** @typedef {{}} Step_Timer_Check_NowInputs */
 /** @typedef {{ remaining: NonNullable<unknown> }} Step_Timer_Check_RemainingInputs */
@@ -5451,6 +5453,10 @@ export const cooking_options_cooking_options = /** @type {(inputs: Cooking_Optio
 
 export const cooking_options_keep_screen_awake_while_cooking = /** @type {(inputs: Cooking_Options_Keep_Screen_Awake_While_CookingInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Keep screen awake while cooking`)
+};
+
+export const cooking_options_scale_step_amounts = /** @type {(inputs: Cooking_Options_Scale_Step_AmountsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Scale amounts in steps`)
 };
 
 export const cooking_options_start_over = /** @type {(inputs: Cooking_Options_Start_OverInputs) => LocalizedString} */ () => {
@@ -12012,6 +12018,10 @@ export const step_details_this_step_has_no_wording_yet = /** @type {(inputs: Ste
 
 export const step_details_water_or_cooking_liquid = /** @type {(inputs: Step_Details_Water_Or_Cooking_LiquidInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Water or cooking liquid`)
+};
+
+export const step_text_not_scaled = /** @type {(inputs: Step_Text_Not_ScaledInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Not scaled`)
 };
 
 export const step_timer_check_in = /** @type {(inputs: Step_Timer_Check_InInputs) => LocalizedString} */ (i) => {

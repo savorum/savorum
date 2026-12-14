@@ -15,7 +15,6 @@ import {
   ingredientsWithUnscaledAmounts,
   madeYieldLine,
   projectStepText,
-  stepAmountsActive,
   temperatureLine,
   visibleStepTitle,
   withNote,
@@ -937,14 +936,103 @@ test("step amount spans project inline only when scaled or converted", () => {
   ]
   const text = "Melt 2 tbsp butter."
 
-  assert.equal(stepAmountsActive({ s1: spans }, asWritten), false)
-  assert.deepEqual(projectStepText(text, spans, asWritten), [{ kind: "text", text }])
+  assert.deepEqual(projectStepText(text, spans, asWritten), {
+    segments: [{ kind: "text", text }],
+    kept: [],
+  })
 
   const doubled = { system: "original" as const, scale: rational(2n) }
-  assert.equal(stepAmountsActive({ s1: spans }, doubled), true)
-  assert.deepEqual(projectStepText(text, spans, doubled), [
+  assert.deepEqual(projectStepText(text, spans, doubled).segments, [
     { kind: "text", text: "Melt " },
     { kind: "amount", text: "¼\u202Fcup", original: "2 tbsp" },
     { kind: "text", text: " butter." },
   ])
+  const range = [
+    {
+      start: 4,
+      end: 12,
+      quantity: {
+        kind: "simple" as const,
+        amount: { min: "1", max: "2" },
+        unit: "volume.tablespoon.us.customary",
+      },
+    },
+  ]
+  assert.equal(
+    projectStepText("Use 1–2 tbsp oil.", range, doubled)
+      .segments.map((part) => part.text)
+      .join(""),
+    "Use 2–4\u202ftbsp oil.",
+  )
+  const french = "Ajouter la cuillère à soupe d’huile restante."
+  const remaining = [
+    {
+      start: 11,
+      end: 27,
+      preserve_wording: true,
+      quantity: {
+        kind: "simple" as const,
+        amount: { value: "1" },
+        unit: "volume.tablespoon.metric.culinary",
+      },
+    },
+  ]
+  assert.equal(
+    projectStepText(french, remaining, doubled)
+      .segments.map((segment) => segment.text)
+      .join(""),
+    "Ajouter la cuillère à soupe (2\u202Ftbsp) d’huile restante.",
+  )
+})
+
+test("a compound step amount stays together without blocking a later amount", () => {
+  const text = "🥣 10 g + 5 g, 3 g"
+  const gram = (
+    start: number,
+    end: number,
+    value: string,
+  ): components["schemas"]["StepAmount"] => ({
+    start,
+    end,
+    quantity: { kind: "simple", amount: { value }, unit: "mass.gram" },
+  })
+  const group = [{ ...gram(2, 6, "10"), group_size: 2 }, gram(9, 12, "5"), gram(14, 17, "3")]
+  const render = () =>
+    projectStepText(text, group, { system: "original", scale: rational(2n) })
+      .segments.map((part) => part.text)
+      .join("")
+  assert.equal(render(), "🥣 20\u202fg + 10\u202fg, 6\u202fg")
+  group[1] = gram(9, 100, "5")
+  assert.equal(render(), "🥣 10 g + 5 g, 6\u202fg")
+  group[1] = gram(9, 12, "?")
+  assert.equal(render(), "🥣 10 g + 5 g, 6\u202fg")
+  const doubled = { system: "original" as const, scale: rational(2n) }
+  assert.deepEqual(projectStepText(text, group, doubled).kept, ["10 g", "5 g"])
+  group[0] = { ...group[0]!, group_size: 0 }
+  assert.equal(render(), "🥣 20\u202fg + 5 g, 6\u202fg")
+  group[0] = { ...group[0]!, group_size: 4 }
+  assert.equal(render(), text)
+  assert.deepEqual(projectStepText(text, group, doubled).kept, ["10 g", "5 g", "3 g"])
+})
+
+test("step conversions mark rounding once and keep authored approximations", () => {
+  const spans: components["schemas"]["StepAmount"][] = [
+    {
+      start: 4,
+      end: 9,
+      group_size: 2,
+      quantity: { kind: "simple", unit: "volume.cup.us.customary", amount: { value: "1" } },
+    },
+    {
+      start: 17,
+      end: 22,
+      quantity: { kind: "simple", unit: "mass.gram", amount: { value: "200", approximate: true } },
+    },
+  ]
+  const render = (system: "us" | "metric") =>
+    projectStepText("Add 1 cup (about 200 g) of sugar.", spans, { ...asWritten, system })
+      .segments.map((part) => part.text)
+      .join("")
+  assert.equal(render("us"), "Add 1\u202fcup (about 7\u202foz) of sugar.")
+  assert.equal(render("metric"), "Add ≈ 240\u202fml (about 200\u202fg) of sugar.")
 })

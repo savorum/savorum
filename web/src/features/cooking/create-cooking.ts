@@ -55,41 +55,23 @@ export function createCooking(props: CreateCookingOptions) {
       if (!input.scope) return undefined
       const stored = activeCookingSession(input.id, input.scope)
       if (stored?.snapshot) {
-        if (stored.stepAmounts !== undefined || stored.stepIngredients !== undefined) {
-          return {
-            value: {
-              id: stored.recipeID,
-              recipe: stored.snapshot,
-              step_amounts: stored.stepAmounts,
-              step_ingredients: stored.stepIngredients,
-            },
-            revision: stored.recipeRevision ?? 0,
-            scope: input.scope,
+        if (!stored.stepAmounts && !stored.stepAmountsAsWritten && !stored.stepIngredients) {
+          try {
+            return { ...(await getRecipe(input.id)), scope: input.scope }
+          } catch {
+            // A pinned dish remains usable offline.
           }
         }
-        try {
-          const fresh = await getRecipe(input.id)
-          return {
-            value: {
-              id: stored.recipeID,
-              recipe: stored.snapshot,
-              step_amounts: fresh.value.step_amounts,
-              step_ingredients: fresh.value.step_ingredients,
-            },
-            revision: stored.recipeRevision ?? fresh.revision,
-            scope: input.scope,
-          }
-        } catch {
-          return {
-            value: {
-              id: stored.recipeID,
-              recipe: stored.snapshot,
-              step_amounts: undefined,
-              step_ingredients: undefined,
-            },
-            revision: stored.recipeRevision ?? 0,
-            scope: input.scope,
-          }
+        return {
+          value: {
+            id: stored.recipeID,
+            recipe: stored.snapshot,
+            step_amounts: stored.stepAmounts,
+            step_amounts_as_written: stored.stepAmountsAsWritten,
+            step_ingredients: stored.stepIngredients,
+          },
+          revision: stored.recipeRevision,
+          scope: input.scope,
         }
       }
       return { ...(await getRecipe(input.id)), scope: input.scope }
@@ -123,6 +105,7 @@ export function createCooking(props: CreateCookingOptions) {
           recipe,
           loaded.revision,
           cookingDisplay(),
+          loaded.value,
         )
       }),
     )
@@ -162,8 +145,7 @@ export function createCooking(props: CreateCookingOptions) {
             loaded.value.recipe,
             loaded.revision,
             cookingDisplay(),
-            loaded.value.step_amounts,
-            loaded.value.step_ingredients,
+            loaded.value,
           )
         }),
       )

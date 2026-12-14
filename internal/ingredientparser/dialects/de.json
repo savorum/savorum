@@ -1,0 +1,472 @@
+{
+  "locale": "de",
+  "between": [
+    "zwischen",
+    "und"
+  ],
+  "approximate": [
+    "ca.",
+    "circa",
+    "etwa",
+    "ungefähr",
+    "ungefaehr"
+  ],
+  "range_words": [
+    "bis"
+  ],
+  "or_words": [
+    "oder"
+  ],
+  "optional": [
+    "fakultativ"
+  ],
+  "modifiers": [
+    "gehäufter",
+    "gehäufte",
+    "gehäuft",
+    "gestrichener",
+    "gestrichene",
+    "gestrichen",
+    "knapper",
+    "knappe",
+    "knapp",
+    "guter",
+    "gute"
+  ],
+  "number_words": {
+    "zwei": "2",
+    "drei": "3",
+    "vier": "4",
+    "fünf": "5",
+    "sechs": "6",
+    "sieben": "7",
+    "acht": "8",
+    "neun": "9",
+    "zehn": "10",
+    "halb": "1/2",
+    "halbe": "1/2",
+    "halben": "1/2",
+    "halber": "1/2",
+    "halbes": "1/2",
+    "anderthalb": "3/2",
+    "eineinhalb": "3/2",
+    "viertel": "1/4",
+    "ein viertel": "1/4",
+    "zweieinhalb": "5/2"
+  },
+  "articles": [
+    "ein",
+    "eine",
+    "einen",
+    "einem",
+    "einer"
+  ],
+  "vague": [
+    "einige",
+    "etwas",
+    "ein paar",
+    "ein wenig"
+  ],
+  "sizes": [
+    "große",
+    "großer",
+    "großes",
+    "mittelgroße",
+    "mittelgroßer",
+    "mittelgroßes",
+    "kleine",
+    "kleiner",
+    "kleines"
+  ],
+  "unmeasured_notes": [
+    "nach Geschmack",
+    "nach Belieben",
+    "zum Servieren",
+    "zum Bestreuen",
+    "zum Garnieren",
+    "zum Braten",
+    "für",
+    "gehackt",
+    "fein gehackt",
+    "gerieben"
+  ],
+  "opaque": [
+    "tasse",
+    "tassen",
+    "becher",
+    "glas",
+    "gläser",
+    "pfund",
+    "pfd.",
+    "msp.",
+    "messerspitze",
+    "messerspitzen",
+    "schluck",
+    "kaffeelöffel",
+    "dessertlöffel"
+  ],
+  "senses": [
+    {
+      "words": [
+        "becher"
+      ],
+      "unit": "container.tub",
+      "name": "(?:sahne|schlagsahne|schmand|saure sahne|crème fraîche|creme fraiche|joghurt|jogurt|quark|frischkäse|skyr)"
+    }
+  ],
+  "multipliers": {
+    "dutzend": "12"
+  },
+  "rate_words": [
+    "auf einmal",
+    "pro",
+    "je",
+    "je ca.",
+    "je etwa",
+    "jeweils etwa",
+    "pro Person",
+    "pro Portion",
+    "fassungsvermögen",
+    "inhalt"
+  ],
+  "remainders": [
+    {
+      "before": [
+        "den restlichen",
+        "dem restlichen",
+        "den übrigen",
+        "dem übrigen",
+        "der restliche",
+        "der übrige"
+      ],
+      "units": [
+        "esslöffel",
+        "teelöffel",
+        "liter",
+        "el",
+        "tl"
+      ]
+    }
+  ],
+  "step_hundreds": [
+    "hundert",
+    "zweihundert",
+    "dreihundert",
+    "vierhundert",
+    "fünfhundert",
+    "sechshundert",
+    "siebenhundert",
+    "achthundert",
+    "neunhundert"
+  ],
+  "number_parts": [
+    "elf",
+    "zwölf",
+    "zwanzig",
+    "dreißig",
+    "tausend",
+    "drittel"
+  ],
+  "number_links": [
+    "von"
+  ],
+  "mixed_fractions": {
+    "und ein halb": "1/2",
+    "und einen halben": "1/2",
+    "und eine halbe": "1/2"
+  },
+  "rate_before": [
+    "mithilfe von",
+    "mit hilfe von",
+    "fassungsvermögen von",
+    "inhalt von",
+    "jeweils ca.",
+    "topfgröße",
+    "füllmenge",
+    "à"
+  ],
+  "step_mixed_joiner": "und",
+  "short_names": {
+    "öl": [
+      "olivenöl",
+      "sonnenblumenöl",
+      "rapsöl",
+      "pflanzenöl"
+    ]
+  },
+  "portion_markers": [
+    "jede",
+    "jedes",
+    "jeder",
+    "jedem",
+    "jeden",
+    "jeweils",
+    "pro",
+    "je schüssel",
+    "je teller",
+    "je glas"
+  ],
+  "step_modifiers": [
+    "frisch gemahlener",
+    "frisch gemahlenen",
+    "gemahlener",
+    "gemahlenen",
+    "geriebener",
+    "geriebenen",
+    "gehackte",
+    "gehackten",
+    "geschmolzene",
+    "gemahlenes"
+  ],
+  "ratio_before": [
+    "pro",
+    "je",
+    "für je"
+  ],
+  "step_unit_forms": {
+    "Esslöffel": {
+      "aliases": [
+        "esslöffeln"
+      ]
+    },
+    "Teelöffel": {
+      "aliases": [
+        "teelöffeln"
+      ]
+    },
+    "Liter": {
+      "aliases": [
+        "litern"
+      ]
+    }
+  },
+  "food_names": [
+    "wasser",
+    "nudelwasser",
+    "brühe",
+    "gemüsebrühe",
+    "milch",
+    "butter",
+    "mehl",
+    "salz",
+    "zucker",
+    "essig",
+    "honig"
+  ],
+  "batch_actions": [
+    "gib",
+    "geben sie",
+    "füge",
+    "erwärme",
+    "erhitze",
+    "schmelze"
+  ],
+  "step_relations": {
+    "sequence": [
+      "und dann",
+      "bevor",
+      "danach",
+      "dann",
+      "anschließend",
+      "anschliessend"
+    ],
+    "coat": [
+      "einfetten",
+      "fetten",
+      "fette",
+      "auspinseln",
+      "zum einfetten",
+      "bestreichen",
+      "bestreiche",
+      "einstreichen",
+      "ausstreichen"
+    ],
+    "surface": "\\pL*(?:form|blech|pfanne)",
+    "instrument": [
+      "mit"
+    ],
+    "articles": [
+      "der",
+      "die",
+      "das",
+      "den"
+    ],
+    "and": [
+      "und"
+    ],
+    "each_before": [
+      "je",
+      "jeweils"
+    ],
+    "each_after": [
+      "jeweils"
+    ],
+    "per_serving": [
+      "pro portion",
+      "pro person",
+      "pro stück",
+      "je portion",
+      "je person",
+      "für eine portion"
+    ],
+    "total": [
+      "insgesamt",
+      "gesamt"
+    ]
+  },
+  "step_roles": {
+    "utensil_materials": [
+      "holz"
+    ],
+    "non_food_starts": [
+      "und",
+      "oder",
+      "mit",
+      "in",
+      "auf",
+      "zu"
+    ],
+    "instrumental_before": [
+      "mit"
+    ],
+    "mixtures": [
+      "füllung\\pL*"
+    ],
+    "vessels": [
+      "form(?:en?)?",
+      "topf",
+      "schüssel",
+      "schale",
+      "glas",
+      "flasche",
+      "kanne"
+    ],
+    "package_containers": [
+      "packung"
+    ],
+    "water": [
+      "wasser"
+    ],
+    "water_modifiers": [
+      "kalte[sm]?",
+      "heiß\\pL*"
+    ],
+    "bath_additives": [
+      "salz",
+      "essig"
+    ],
+    "steam_bath_cues": [
+      "wasserbad"
+    ],
+    "boil_cues": [
+      "zum\\s+kochen\\s+bringen",
+      "aufkoch\\pL*"
+    ],
+    "drain_actions": [
+      "abgießen",
+      "abgiessen|gie(?:ss|ß)\\pL*\\s+(?:das\\s+wasser\\s+)?ab"
+    ],
+    "drain_foods": [
+      "pasta",
+      "nudeln",
+      "spaghetti"
+    ],
+    "vessel_modifiers": [
+      "großen",
+      "große",
+      "großer",
+      "großes",
+      "hohen",
+      "hohe",
+      "runde",
+      "runden",
+      "eckige",
+      "eckigen"
+    ],
+    "pots": [
+      "topf"
+    ],
+    "flour_wells": [
+      "mulde"
+    ],
+    "vessel_connectors": [
+      "mit",
+      "von"
+    ],
+    "absorbed_liquids": [
+      "\\pL*brühe",
+      "\\pL*suppe",
+      "reis",
+      "aufges(?:ogen|augt)|aufsaug\\pL*"
+    ],
+    "portioned": [
+      "in\\s+(?:\\pN+|\\pL+)\\s+(?:stücke|portionen|kugeln)"
+    ],
+    "repeat_actions": [
+      "wiederhol\\pL*"
+    ],
+    "application": {
+      "wrapper": [
+        "teigblatt",
+        "teigblätter",
+        "teigkreis"
+      ],
+      "center": [
+        "mitte"
+      ],
+      "close": [
+        "falten",
+        "verschließen",
+        "zusammenklappen"
+      ],
+      "serve": [
+        "servieren",
+        "anrichten",
+        "garnieren"
+      ],
+      "condition": [
+        "wenn",
+        "falls"
+      ],
+      "brine": [
+        "salzlake",
+        "lake"
+      ],
+      "pan": [
+        "pfanne"
+      ],
+      "heat": [
+        "erhitzen",
+        "heißen",
+        "heiße",
+        "vorgeheizten"
+      ],
+      "fat": [
+        "öl",
+        "butter",
+        "fett"
+      ],
+      "with": [
+        "mit"
+      ],
+      "layer": [
+        "schicht",
+        "schichten"
+      ],
+      "fill": [
+        "füllen",
+        "formen",
+        "testen"
+      ],
+      "cycle": [
+        "wiederholen",
+        "abwechselnd"
+      ],
+      "soak": [
+        "abspülen",
+        "einweichen",
+        "waschen"
+      ]
+    }
+  }
+}

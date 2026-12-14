@@ -142,6 +142,7 @@
             title: if numbered { step.at("title", default: "") } else { "" },
             text: part.join(" ") + if more { " " + continuation-mark } else { "" },
             phases: if more { () } else { step.at("phases", default: ()) },
+            as_written: if more { () } else { step.at("as_written", default: ()) },
           ),
           continued: not numbered,
         )

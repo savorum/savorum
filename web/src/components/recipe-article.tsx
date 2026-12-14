@@ -19,6 +19,8 @@ import { displayYield, otherYields } from "@/lib/recipe-facts"
 import {
   type Presentation,
   type StepAmountMap,
+  type StepAsWrittenMap,
+  projectSteps,
   recipeMeasurementRegion,
   yieldAmount,
   madeYieldLine,
@@ -119,6 +121,7 @@ export interface RecipeArticleProps {
    */
   entryID?: string
   stepAmounts?: StepAmountMap
+  stepAmountsAsWritten?: StepAsWrittenMap
   /** Navigation and actions rendered above the recipe. */
   toolbar?: JSX.Element
   /** Library organization rendered after the recipe. */
@@ -153,6 +156,9 @@ export const RecipeArticle = (props: RecipeArticleProps) => {
     scale: scale(),
     language: recipe().language,
   })
+  const steps = createMemo(() =>
+    projectSteps(recipe(), presentation(), props.stepAmounts, props.stepAmountsAsWritten),
+  )
   const assetByID = (id: string) => recipe().assets?.find((asset) => asset.id === id)
   const primaryImage = () =>
     recipe().primary_image ? assetByID(recipe().primary_image ?? "") : undefined
@@ -295,6 +301,7 @@ export const RecipeArticle = (props: RecipeArticleProps) => {
               class={layout().controls}
               interface={interfaceAttributes()}
               recipe={recipe()}
+              steps={steps()}
               yieldIndex={shownYield().index}
               onYieldIndexChange={props.onPreferredYieldChange}
               scale={props.scale}
@@ -335,7 +342,7 @@ export const RecipeArticle = (props: RecipeArticleProps) => {
         textDir={textDir()}
         recipe={recipe()}
         entryID={props.entryID}
-        stepAmounts={props.stepAmounts}
+        steps={steps()}
         layout={layout()}
         presentation={presentation()}
       />

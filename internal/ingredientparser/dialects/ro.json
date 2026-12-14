@@ -1,0 +1,341 @@
+{
+  "locale": "ro",
+  "approximate": [
+    "aprox.",
+    "aprox",
+    "aproximativ",
+    "circa"
+  ],
+  "connective": "de\\s+",
+  "range_words": [
+    "până la"
+  ],
+  "or_words": [
+    "sau"
+  ],
+  "optional": [
+    "opțional",
+    "opțională"
+  ],
+  "inflected_modifiers_after": [
+    "vârfuită",
+    "vârfuite",
+    "rasă",
+    "rase"
+  ],
+  "number_words": {
+    "unu": "1",
+    "una": "1",
+    "doi": "2",
+    "două": "2",
+    "trei": "3",
+    "patru": "4",
+    "cinci": "5",
+    "șase": "6",
+    "șapte": "7",
+    "opt": "8",
+    "nouă": "9",
+    "zece": "10",
+    "jumătate": "1/2",
+    "sfert": "1/4",
+    "doua": "2",
+    "o jumatate": "1/2",
+    "jumatate": "1/2"
+  },
+  "articles": [
+    "un",
+    "o"
+  ],
+  "vague": [
+    "câteva",
+    "câțiva",
+    "puțin",
+    "puțină"
+  ],
+  "unmeasured_notes": [
+    "după gust",
+    "pentru servire",
+    "pentru",
+    "tocat",
+    "tocată",
+    "ras"
+  ],
+  "opaque": [
+    "ceașcă",
+    "ceşcuță",
+    "cană",
+    "căni",
+    "pahar",
+    "pahare",
+    "livră",
+    "cana"
+  ],
+  "rate_words": [
+    "câte",
+    "cate",
+    "o dată"
+  ],
+  "step_hundreds": [
+    "o sută",
+    "două sute",
+    "trei sute",
+    "patru sute",
+    "cinci sute",
+    "șase sute",
+    "șapte sute",
+    "opt sute",
+    "nouă sute"
+  ],
+  "number_parts": [
+    "una",
+    "unu",
+    "unsprezece",
+    "douăsprezece",
+    "douăzeci",
+    "treizeci",
+    "sută",
+    "sute",
+    "mii"
+  ],
+  "number_links": [
+    "la"
+  ],
+  "mixed_fractions": {
+    "și jumătate": "1/2"
+  },
+  "between": [
+    "între",
+    "și"
+  ],
+  "step_mixed_joiner": "și",
+  "rate_before": [
+    "cu capacitatea de",
+    "porții de",
+    "borcane de",
+    "vas de",
+    "oală de",
+    "cratiță de",
+    "cratita de"
+  ],
+  "remainders": [
+    {
+      "before": [
+        "ultima",
+        "a doua"
+      ],
+      "units": [
+        "lingură",
+        "linguriță"
+      ]
+    }
+  ],
+  "paired_units": [
+    "cani"
+  ],
+  "portion_markers": [
+    "fiecare",
+    "fiecărei"
+  ],
+  "fraction_of": [
+    "de"
+  ],
+  "ratio_before": [
+    "la fiecare",
+    "pentru fiecare"
+  ],
+  "step_unit_forms": {
+    "lingurițe": {
+      "aliases": [
+        "linguriţe"
+      ]
+    },
+    "linguriță": {
+      "aliases": [
+        "linguriţă"
+      ]
+    }
+  },
+  "food_names": [
+    "apă",
+    "apa",
+    "lapte",
+    "unt",
+    "făină",
+    "sare",
+    "zahăr",
+    "ulei",
+    "ulei de măsline",
+    "oțet",
+    "miere"
+  ],
+  "batch_actions": [
+    "adaugă",
+    "adaugam",
+    "adăugăm",
+    "adăugați",
+    "toarnă",
+    "turnăm"
+  ],
+  "step_relations": {
+    "sequence": [
+      "apoi",
+      "după care",
+      "după aceea",
+      "înainte de"
+    ],
+    "coat": [
+      "unge",
+      "ungeți",
+      "ungeti",
+      "ungem",
+      "pentru uns",
+      "tapetează"
+    ],
+    "surface": "tav[ăa]|form[ăa]|tigaia|vasul|formele",
+    "instrument": [
+      "cu"
+    ],
+    "and": [
+      "și",
+      "si"
+    ],
+    "each_before": [
+      "câte",
+      "cate"
+    ],
+    "per_serving": [
+      "pe porție",
+      "pe portie",
+      "de persoană",
+      "pentru fiecare porție",
+      "pentru o porție"
+    ],
+    "total": [
+      "în total",
+      "in total"
+    ]
+  },
+  "step_roles": {
+    "utensil_materials": [
+      "lemn"
+    ],
+    "non_food_starts": [
+      "și",
+      "sau",
+      "în",
+      "cu",
+      "pe",
+      "la",
+      "de"
+    ],
+    "mixtures": [
+      "umplutur[ăa]"
+    ],
+    "water": [
+      "ap[ăa]",
+      "apei"
+    ],
+    "bath_additives": [
+      "sare"
+    ],
+    "boil_cues": [
+      "la\\s+fiert",
+      "d[ăa]\\s+[îi]n\\s+clocot"
+    ],
+    "drain_actions": [
+      "scurge\\pL*"
+    ],
+    "drain_foods": [
+      "paste"
+    ],
+    "pots": [
+      "oal[ăa]",
+      "cratiț\\pL*"
+    ],
+    "vessels": [
+      "vas",
+      "bol",
+      "oală",
+      "cratiță"
+    ],
+    "vessel_connectors": [
+      "de"
+    ],
+    "absorbed_liquids": [
+      "sup[ăa]",
+      "orez(?:ul)?",
+      "ciorb[ăa]",
+      "absorb\\pL*"
+    ],
+    "portioned": [
+      "în\\s+\\pN+\\s+(?:părți|bile|bucăți)"
+    ],
+    "repeat_actions": [
+      "repet\\pL*"
+    ],
+    "application": {
+      "wrapper": [
+        "foaie",
+        "disc"
+      ],
+      "center": [
+        "mijloc",
+        "mijlocul",
+        "centru"
+      ],
+      "close": [
+        "îndoaie",
+        "închide",
+        "rulează"
+      ],
+      "serve": [
+        "servește",
+        "serviți",
+        "ornează"
+      ],
+      "condition": [
+        "dacă"
+      ],
+      "brine": [
+        "saramură",
+        "saramura"
+      ],
+      "pan": [
+        "tigaie",
+        "tigaia"
+      ],
+      "heat": [
+        "încinge",
+        "încălzește",
+        "fierbinte"
+      ],
+      "fat": [
+        "ulei",
+        "unt",
+        "grăsime"
+      ],
+      "with": [
+        "cu"
+      ],
+      "layer": [
+        "strat",
+        "straturi"
+      ],
+      "fill": [
+        "umple",
+        "umpleți",
+        "formează"
+      ],
+      "cycle": [
+        "repetă",
+        "repetați",
+        "alternativ"
+      ],
+      "soak": [
+        "clătește",
+        "înmoaie",
+        "spală"
+      ]
+    }
+  }
+}

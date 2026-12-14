@@ -89,14 +89,15 @@ type PreviewAsset struct {
 // every source adapter. Recipe is the normalized candidate; diagnostics retain
 // the decisions and losses that must remain visible beside it.
 type ImportPreviewItem struct {
-	ID          string                 `json:"id"`
-	Recipe      recipe.Document        `json:"recipe"`
-	Source      ImportPreviewSource    `json:"source"`
-	Analysis    library.ImportAnalysis `json:"analysis"`
-	Diagnostics []ImportDiagnostic     `json:"diagnostics"`
-	Assets      ImportAssetSummary     `json:"assets"`
-	AlreadyHere bool                   `json:"already_here"`
-	CanCommit   bool                   `json:"can_commit"`
+	ID                string                 `json:"id"`
+	Recipe            recipe.Document        `json:"recipe"`
+	Source            ImportPreviewSource    `json:"source"`
+	Analysis          library.ImportAnalysis `json:"analysis"`
+	Diagnostics       []ImportDiagnostic     `json:"diagnostics"`
+	StepAmountReviews []StepAmountReview     `json:"step_amount_reviews,omitempty"`
+	Assets            ImportAssetSummary     `json:"assets"`
+	AlreadyHere       bool                   `json:"already_here"`
+	CanCommit         bool                   `json:"can_commit"`
 }
 
 // ImportPreview is a revisioned, expiring set of decoded candidates awaiting selection.
@@ -171,6 +172,7 @@ type previewSession struct {
 	// before their quantity can be stored, keyed by item and ingredient. They
 	// are review state, never part of a recipe.
 	pendingDecisions map[string]*pendingIngredientDecisions
+	reviewedSteps    map[string]map[string][]string
 	stagedRemote     map[string]stagedRemoteAsset
 	scope            string
 	assumed          *AssumedConvention
@@ -482,6 +484,7 @@ func (s *PreviewStore) EditPreviewText(ctx context.Context, previewID, itemID, t
 	}
 
 	session.candidates[itemID] = updated
+	delete(session.reviewedSteps, itemID)
 	session.revision++
 	session.resolutionPlans = map[string]*storedResolutionPlan{}
 	previousBytes := session.retainedBytes
@@ -550,7 +553,9 @@ func previewFromSession(id string, session *previewSession) ImportPreview {
 	preview := ImportPreview{ID: id, ExpiresAt: session.expiresAt, Revision: session.revision}
 	for _, itemID := range session.order {
 		if candidate := session.candidates[itemID]; candidate != nil {
-			preview.Items = append(preview.Items, candidate.view)
+			view := candidate.view
+			view.StepAmountReviews = stepAmountReviews(view.Recipe, session.reviewedSteps[itemID])
+			preview.Items = append(preview.Items, view)
 		}
 	}
 

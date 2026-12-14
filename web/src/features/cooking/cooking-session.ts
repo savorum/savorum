@@ -1,5 +1,5 @@
-import type { Recipe } from "@/api/client"
-import type { StepAmountMap, StepIngredientMap } from "@/lib/recipe-format"
+import type { LibraryEntry, Recipe } from "@/api/client"
+import type { StepAmountMap, StepAsWrittenMap, StepIngredientMap } from "@/lib/recipe-format"
 import type { MeasurementSystem } from "@/lib/units"
 
 import { formatRational, type Rational } from "../../lib/rational.ts"
@@ -27,6 +27,7 @@ export interface CookingSession {
   storageID?: string
   snapshot?: Recipe
   stepAmounts?: StepAmountMap
+  stepAmountsAsWritten?: StepAsWrittenMap
   stepIngredients?: StepIngredientMap
   recipeRevision?: number
   shoppingChoices?: string[]
@@ -71,6 +72,7 @@ function read(recipeID: string, scope?: CookingScope): CookingSession | undefine
       storageID: parsed.storageID,
       snapshot: parsed.snapshot,
       stepAmounts: parsed.stepAmounts,
+      stepAmountsAsWritten: parsed.stepAmountsAsWritten,
       stepIngredients: parsed.stepIngredients,
       recipeRevision: parsed.recipeRevision,
       shoppingChoices: parsed.shoppingChoices,
@@ -148,21 +150,33 @@ export function startCookingSession(
   snapshot?: Recipe,
   recipeRevision?: number,
   display?: CookingDisplay,
-  stepAmounts?: StepAmountMap,
-  stepIngredients?: StepIngredientMap,
+  steps?: Pick<LibraryEntry, "step_amounts" | "step_amounts_as_written" | "step_ingredients">,
 ): CookingSession {
+  const stepAmounts = steps?.step_amounts
+  const stepAmountsAsWritten = steps?.step_amounts_as_written
+  const stepIngredients = steps?.step_ingredients
   const existing = activeCookingSession(recipeID, scope)
   if (existing) {
+    // Step offsets belong to the pinned text. A timer can pin a recipe without its revision.
+    if (
+      existing.snapshot &&
+      (existing.recipeRevision === undefined
+        ? JSON.stringify(existing.snapshot) !== JSON.stringify(snapshot)
+        : existing.recipeRevision !== recipeRevision)
+    )
+      return existing
     if (
       (!existing.snapshot && snapshot) ||
       (!existing.display && display) ||
       (!existing.stepAmounts && stepAmounts) ||
+      (!existing.stepAmountsAsWritten && stepAmountsAsWritten) ||
       (!existing.stepIngredients && stepIngredients)
     )
       return write({
         ...existing,
         snapshot: existing.snapshot ?? (snapshot ? structuredClone(snapshot) : undefined),
         stepAmounts: existing.stepAmounts ?? stepAmounts,
+        stepAmountsAsWritten: existing.stepAmountsAsWritten ?? stepAmountsAsWritten,
         stepIngredients: existing.stepIngredients ?? stepIngredients,
         recipeRevision: existing.recipeRevision ?? recipeRevision,
         display: existing.display ?? display,
@@ -175,6 +189,7 @@ export function startCookingSession(
     scope,
     snapshot: snapshot ? structuredClone(snapshot) : undefined,
     stepAmounts,
+    stepAmountsAsWritten,
     stepIngredients,
     recipeRevision,
     display,

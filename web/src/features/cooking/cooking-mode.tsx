@@ -1,5 +1,14 @@
 import { ArrowLeft, Check, ChevronLeft } from "lucide-solid"
-import { type JSX, Show, createEffect, createMemo, onCleanup, onMount } from "solid-js"
+import {
+  type JSX,
+  Show,
+  createEffect,
+  createMemo,
+  createSignal,
+  on,
+  onCleanup,
+  onMount,
+} from "solid-js"
 import { css } from "styled-system/css"
 
 import type { Recipe } from "@/api/client"
@@ -18,7 +27,7 @@ import { keyTaken } from "@/lib/keyboard"
 import { shortcutsEnabled } from "@/lib/keyboard-shortcuts"
 import { measurementSystem } from "@/lib/preferences"
 import { formatRational, parseRational, rational } from "@/lib/rational"
-import type { Presentation, StepAmountMap, StepIngredientMap } from "@/lib/recipe-format"
+import { type Presentation, projectSteps } from "@/lib/recipe-format"
 
 import { m } from "../../lib/messages.ts"
 
@@ -109,8 +118,6 @@ export function CookingMode(props: {
   actions?: JSX.Element
   recipe: Recipe
   entryID: string
-  stepAmounts?: StepAmountMap
-  stepIngredients?: StepIngredientMap
   session: CookingSession
   onSession: (session: CookingSession) => void
   onExit: () => void
@@ -130,11 +137,31 @@ export function CookingMode(props: {
     scale: parseRational(props.session.scale) ?? rational(1n),
     language: props.recipe.language,
   })
+  const steps = createMemo(() =>
+    projectSteps(
+      props.recipe,
+      presentation(),
+      props.session.stepAmounts,
+      props.session.stepAmountsAsWritten,
+    ),
+  )
+  const [scaleStepAmounts, setScaleStepAmounts] = createSignal(true)
+  const canToggleStepAmounts = createMemo(() =>
+    [...steps().values()].some((step) =>
+      step.segments.some((part) => part.kind === "amount" || part.kind === "unscaled"),
+    ),
+  )
+  createEffect(
+    on(
+      () => [props.session.id, props.recipe.id] as const,
+      () => setScaleStepAmounts(true),
+    ),
+  )
   const stepIngredientUses = createMemo(() => {
     const step = current()?.step
     if (!step) return []
     if (step.ingredient_uses?.length) return step.ingredient_uses
-    const derived = props.stepIngredients?.[step.id]
+    const derived = props.session.stepIngredients?.[step.id]
     if (!derived?.length) return []
     return derived.map((ingredient_ref) => ({ ingredient_ref }))
   })
@@ -278,8 +305,12 @@ export function CookingMode(props: {
         <div class={css({ display: "flex", alignItems: "center", gap: "2" })}>
           <CookingOptions
             recipe={props.recipe}
+            steps={steps()}
             scale={presentation().scale}
             onScaleChange={(scale) => update({ scale: formatRational(scale) })}
+            canToggleStepAmounts={canToggleStepAmounts()}
+            scaleStepAmounts={scaleStepAmounts()}
+            onScaleStepAmounts={setScaleStepAmounts}
             keepAwake={props.session.keepAwake}
             onKeepAwake={setAwake}
             onStartOver={props.onStartOver}
@@ -302,8 +333,8 @@ export function CookingMode(props: {
             entryID={props.entryID}
             dishID={props.session.id}
             display={props.session.display}
-            presentation={presentation()}
-            stepAmounts={props.stepAmounts}
+            steps={steps()}
+            showOriginal={!scaleStepAmounts()}
             plan={plan()}
             current={current()}
             completedStepIDs={props.session.completedStepIDs}

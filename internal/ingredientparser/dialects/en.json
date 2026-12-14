@@ -1,0 +1,849 @@
+{
+  "locale": "en",
+  "approximate": [
+    "about",
+    "around",
+    "approximately",
+    "approx.",
+    "approx"
+  ],
+  "connective": "of\\s+",
+  "or_words": [
+    "or"
+  ],
+  "modifiers": [
+    "heaped",
+    "heaping",
+    "rounded",
+    "level",
+    "scant",
+    "generous",
+    "firmly packed",
+    "lightly packed",
+    "loosely packed",
+    "packed"
+  ],
+  "modifiers_after": [
+    "firmly packed",
+    "lightly packed",
+    "loosely packed",
+    "packed"
+  ],
+  "number_words": {
+    "eight": "8",
+    "eleven": "11",
+    "five": "5",
+    "four": "4",
+    "half": "1/2",
+    "nine": "9",
+    "one": "1",
+    "seven": "7",
+    "six": "6",
+    "ten": "10",
+    "three": "3",
+    "twelve": "12",
+    "two": "2",
+    "quarter": "1/4",
+    "three quarters": "3/4",
+    "three-quarters": "3/4",
+    "one-half": "1/2",
+    "one-quarter": "1/4",
+    "one third": "1/3",
+    "one-third": "1/3",
+    "two thirds": "2/3",
+    "two-thirds": "2/3",
+    "one fourth": "1/4",
+    "one-fourth": "1/4",
+    "fourth": "1/4",
+    "three fourths": "3/4",
+    "one eighth": "1/8",
+    "eighth": "1/8",
+    "one half": "1/2"
+  },
+  "articles": [
+    "a",
+    "an"
+  ],
+  "multipliers": {
+    "dozen": "12",
+    "baker's dozen": "13",
+    "pair": "2"
+  },
+  "vague": [
+    "a few",
+    "a couple of",
+    "several",
+    "some",
+    "a little",
+    "a bit of"
+  ],
+  "distributive": [
+    "each"
+  ],
+  "bounds": [
+    "up to",
+    "at least",
+    "at most",
+    "more than",
+    "less than",
+    "no more than",
+    "no less than"
+  ],
+  "between": [
+    "between",
+    "and"
+  ],
+  "minus_words": [
+    "minus",
+    "less"
+  ],
+  "fraction_of": [
+    "of an",
+    "of a",
+    "of",
+    "an",
+    "a"
+  ],
+  "parts": {
+    "juice": "juiced",
+    "zest": "zest"
+  },
+  "sizes": [
+    "extra-large",
+    "extra large",
+    "large",
+    "medium",
+    "small",
+    "jumbo",
+    "big"
+  ],
+  "descriptors": [
+    "whole",
+    "skin-on",
+    "skinless",
+    "boneless",
+    "bone-in"
+  ],
+  "portion_words": [
+    "rib",
+    "ribs",
+    "wedge",
+    "wedges",
+    "chunk",
+    "chunks"
+  ],
+  "liquids": [
+    "water",
+    "milk",
+    "buttermilk",
+    "cream",
+    "juice",
+    "stock",
+    "broth",
+    "wine",
+    "vinegar",
+    "oil",
+    "extract",
+    "syrup",
+    "sauce",
+    "liqueur",
+    "rum",
+    "brandy",
+    "vodka",
+    "whiskey",
+    "whisky",
+    "gin",
+    "beer",
+    "cider",
+    "coffee",
+    "tea"
+  ],
+  "unmeasured_notes": [
+    "to taste",
+    "as needed",
+    "as required",
+    "to serve",
+    "for",
+    "if desired",
+    "if needed",
+    "plus more",
+    "optional",
+    "divided",
+    "chopped",
+    "minced",
+    "sliced",
+    "diced",
+    "grated",
+    "finely",
+    "roughly",
+    "thinly",
+    "freshly",
+    "halved",
+    "quartered",
+    "peeled",
+    "crushed",
+    "shredded",
+    "torn",
+    "beaten",
+    "melted",
+    "softened",
+    "cubed",
+    "trimmed",
+    "drained",
+    "rinsed",
+    "toasted",
+    "coarsely",
+    "lightly",
+    "at room temperature"
+  ],
+  "opaque": [
+    "fistful",
+    "fistfuls",
+    "glug",
+    "glugs",
+    "gill",
+    "gills",
+    "ladleful",
+    "ladlefuls",
+    "capful",
+    "capfuls",
+    "wineglass",
+    "wineglasses",
+    "coffee cup",
+    "coffee cups",
+    "teacup",
+    "teacups",
+    "mug",
+    "mugs",
+    "scoop",
+    "scoops",
+    "dessertspoon",
+    "dessertspoons"
+  ],
+  "compounds": [
+    "egg white",
+    "egg whites",
+    "egg yolk",
+    "egg yolks",
+    "egg wash",
+    "egg noodles",
+    "whole chicken",
+    "whole wheat",
+    "whole milk",
+    "whole grain",
+    "whole grains"
+  ],
+  "mixed_joiner": "and",
+  "mixed_fractions": {
+    "and a half": "1/2",
+    "and a quarter": "1/4",
+    "and three quarters": "3/4",
+    "and three-quarter": "3/4",
+    "and a third": "1/3",
+    "and two thirds": "2/3",
+    "and one half": "1/2",
+    "and one-half": "1/2",
+    "and half": "1/2",
+    "and one fourth": "1/4",
+    "and one quarter": "1/4",
+    "and three fourths": "3/4",
+    "and one third": "1/3"
+  },
+  "rate_words": [
+    "at a time",
+    "per",
+    "apiece",
+    "each with",
+    "into each",
+    "for each",
+    "to each",
+    "on each",
+    "in each",
+    "over each",
+    "capacity",
+    "per cup",
+    "a time",
+    "as a side dish",
+    "as an entrée",
+    "as an entree",
+    "mounds"
+  ],
+  "singular_measures": [
+    "teaspoon",
+    "tablespoon",
+    "cup",
+    "pint",
+    "quart",
+    "gallon",
+    "ounce",
+    "fluid ounce",
+    "pound",
+    "gram",
+    "kilogram",
+    "kilo",
+    "liter",
+    "litre",
+    "milliliter",
+    "millilitre"
+  ],
+  "unit_determiners": [
+    "remaining",
+    "other",
+    "last",
+    "final",
+    "optional",
+    "extra",
+    "another"
+  ],
+  "step_hundreds": [
+    "one hundred",
+    "two hundred",
+    "three hundred",
+    "four hundred",
+    "five hundred",
+    "six hundred",
+    "seven hundred",
+    "eight hundred",
+    "nine hundred"
+  ],
+  "number_parts": [
+    "thirteen",
+    "fourteen",
+    "fifteen",
+    "sixteen",
+    "seventeen",
+    "eighteen",
+    "nineteen",
+    "twenty",
+    "thirty",
+    "forty",
+    "fifty",
+    "sixty",
+    "seventy",
+    "eighty",
+    "ninety",
+    "hundred",
+    "thousand",
+    "dozen",
+    "fourths",
+    "thirds",
+    "quarters",
+    "eighths"
+  ],
+  "number_links": [
+    "the",
+    "of the"
+  ],
+  "step_unit_forms": {
+    "cup": {
+      "aliases": [
+        "cupful",
+        "cupfuls"
+      ]
+    },
+    "teaspoon": {
+      "aliases": [
+        "teaspoonful",
+        "teaspoonfuls"
+      ]
+    },
+    "tablespoon": {
+      "aliases": [
+        "tablespoonful",
+        "tablespoonfuls"
+      ]
+    }
+  },
+  "rate_before": [
+    "capacity of",
+    "capacity is",
+    "each about",
+    "each weighing",
+    "serve",
+    "serving size",
+    "serving size is",
+    "serving size of",
+    "holds"
+  ],
+  "short_names": {
+    "oil": [
+      "olive oil",
+      "extra virgin olive oil",
+      "extra-virgin olive oil",
+      "vegetable oil",
+      "canola oil",
+      "sunflower oil",
+      "rapeseed oil",
+      "sesame oil",
+      "coconut oil",
+      "avocado oil",
+      "neutral oil",
+      "peanut oil",
+      "groundnut oil",
+      "grapeseed oil",
+      "toasted sesame oil",
+      "light olive oil",
+      "vegetable cooking oil",
+      "corn oil",
+      "safflower oil",
+      "refined coconut oil"
+    ],
+    "olive oil": [
+      "extra virgin olive oil",
+      "extra-virgin olive oil",
+      "light olive oil"
+    ],
+    "salt": [
+      "kosher salt",
+      "fine sea salt",
+      "sea salt",
+      "fine salt",
+      "table salt",
+      "coarse salt",
+      "coarse sea salt",
+      "fine kosher salt"
+    ],
+    "butter": [
+      "unsalted butter",
+      "salted butter",
+      "softened butter",
+      "melted butter",
+      "cold butter",
+      "softened unsalted butter",
+      "unsalted butter, softened",
+      "unsalted butter, melted",
+      "melted unsalted butter"
+    ],
+    "milk": [
+      "whole milk",
+      "low-fat milk",
+      "skim milk"
+    ],
+    "flour": [
+      "all-purpose flour",
+      "all purpose flour",
+      "plain flour",
+      "bread flour",
+      "whole wheat flour",
+      "wholemeal flour",
+      "unbleached all-purpose flour",
+      "cake flour",
+      "self-raising flour",
+      "self-rising flour"
+    ],
+    "sesame oil": [
+      "toasted sesame oil",
+      "dark sesame oil"
+    ],
+    "sugar": [
+      "granulated sugar",
+      "white sugar",
+      "caster sugar",
+      "white granulated sugar",
+      "superfine sugar"
+    ],
+    "stock": [
+      "chicken stock",
+      "beef stock",
+      "vegetable stock"
+    ]
+  },
+  "portion_markers": [
+    "each",
+    "for every",
+    "per"
+  ],
+  "step_modifiers": [
+    "freshly ground",
+    "ground",
+    "cold",
+    "warm",
+    "hot",
+    "finely chopped",
+    "freshly grated",
+    "coarsely chopped",
+    "chopped",
+    "shredded",
+    "grated",
+    "diced",
+    "minced",
+    "sliced",
+    "sifted",
+    "softened",
+    "melted",
+    "toasted",
+    "crushed"
+  ],
+  "ratio_before": [
+    "per",
+    "for each",
+    "for every"
+  ],
+  "food_names": [
+    "water",
+    "pasta water",
+    "cooking water",
+    "broth",
+    "vinegar",
+    "lemon juice",
+    "honey"
+  ],
+  "batch_actions": [
+    "add",
+    "reserve",
+    "stir in",
+    "mix in",
+    "whisk in",
+    "pour in",
+    "melt",
+    "heat",
+    "combine",
+    "scoop out",
+    "retaining"
+  ],
+  "step_relations": {
+    "sequence": [
+      "and then",
+      "then",
+      "before",
+      "after",
+      "while",
+      "until",
+      "afterwards",
+      "next"
+    ],
+    "coat": [
+      "grease",
+      "coat",
+      "dust",
+      "brush",
+      "sprinkle",
+      "for greasing",
+      "to grease",
+      "for dusting"
+    ],
+    "surface": "(?:(?:baking|cake|loaf|muffin|pie|springform) )?(?:pans?|skillet|tins?|tray|dish|moulds?|molds?|sheet|board|surface|ramekins?)",
+    "surface_parts": [
+      "inside",
+      "bottom",
+      "sides",
+      "base"
+    ],
+    "instrument": [
+      "with"
+    ],
+    "and": [
+      "and"
+    ],
+    "articles": [
+      "the"
+    ],
+    "each_before": [
+      "each"
+    ],
+    "each_after": [
+      "each"
+    ],
+    "per_serving": [
+      "per serving",
+      "per portion",
+      "per person",
+      "per bowl",
+      "per jar",
+      "per piece",
+      "for each serving",
+      "for each portion",
+      "for each person",
+      "for one serving",
+      "for one portion"
+    ],
+    "total": [
+      "in total",
+      "altogether",
+      "for the whole batch"
+    ],
+    "ingredient_nouns": [
+      "ingredient",
+      "ingredients"
+    ]
+  },
+  "step_roles": {
+    "utensil_materials": [
+      "wood$",
+      "wooden",
+      "metal$",
+      "steel$",
+      "silicone",
+      "plastic",
+      "bamboo$",
+      "paint",
+      "pressure"
+    ],
+    "non_food_starts": [
+      "to",
+      "into",
+      "in",
+      "on",
+      "onto",
+      "from",
+      "for",
+      "with",
+      "at",
+      "by",
+      "until",
+      "then",
+      "and",
+      "or"
+    ],
+    "vessel_after": [
+      "balls?",
+      "portions?",
+      "pieces?",
+      "patties",
+      "loaves",
+      "ramekins?",
+      "molds?",
+      "moulds?",
+      "jars?",
+      "bottles?",
+      "cans?",
+      "pouches?",
+      "tins?",
+      "packages?",
+      "bags?",
+      "sized",
+      "muffin (?:cups?|tins?|pans?)",
+      "loaf pans?",
+      "baking (?:dish|pan)",
+      "measuring cups?",
+      "measure",
+      "slow cookers?",
+      "dutch ovens?",
+      "stock\\s*pots?",
+      "saucepans?",
+      "skillets?",
+      "casseroles?",
+      "instant pots?",
+      "pressure cookers?",
+      "mixing bowls?",
+      "bowls?",
+      "pitchers?",
+      "carafes?",
+      "kettles?",
+      "pots?",
+      "pans?",
+      "containers?"
+    ],
+    "mixtures": [
+      "filling",
+      "batter",
+      "dough",
+      "stuffing"
+    ],
+    "vessels": [
+      "pot",
+      "pan",
+      "jar",
+      "tin",
+      "mold",
+      "mould",
+      "dish",
+      "vessel",
+      "cooker",
+      "casserole",
+      "bowl",
+      "pitcher",
+      "saucepan",
+      "bottle",
+      "container"
+    ],
+    "from_vessel": "from\\s+(?:the|a)\\s+(?:jar|can|tin|pot|pan|bowl|bottle)",
+    "package_containers": [
+      "pack(?:age|et)?"
+    ],
+    "water": [
+      "water"
+    ],
+    "water_modifiers": [
+      "hot",
+      "warm",
+      "cold",
+      "cool",
+      "boiling",
+      "salted"
+    ],
+    "bath_additives": [
+      "salt",
+      "vinegar",
+      "bicarbonat\\pL*",
+      "baking\\s+soda",
+      "oil"
+    ],
+    "steam_bath_cues": [
+      "bain[- ]marie",
+      "water\\s+bath",
+      "steamer"
+    ],
+    "absorbed_liquids": [
+      "rice",
+      "quinoa",
+      "couscous",
+      "oatmeal",
+      "oats",
+      "risotto",
+      "soup",
+      "broth",
+      "stock",
+      "stew",
+      "pickl\\pL*",
+      "brine",
+      "sugar",
+      "sauce",
+      "absorb(?:s|ed|ing)?|absorption"
+    ],
+    "boil_cues": [
+      "to\\s+(?:a\\s+)?boil",
+      "boil(?:ing)?"
+    ],
+    "drain_actions": [
+      "drain(?:ed|ing)?"
+    ],
+    "drain_foods": [
+      "pasta",
+      "spaghetti",
+      "penne",
+      "noodles?",
+      "dumplings?",
+      "poach(?:ed|ing)?"
+    ],
+    "vessel_modifiers": [
+      "glass",
+      "ceramic",
+      "stainless steel",
+      "steel",
+      "silicone",
+      "metal",
+      "plastic",
+      "cake",
+      "baking",
+      "loaf",
+      "mixing",
+      "springform",
+      "round",
+      "square"
+    ],
+    "pots": [
+      "pot",
+      "sauce\\s*pan",
+      "stockpot",
+      "kettle",
+      "casserole"
+    ],
+    "reserve_liquid": [
+      "reserv\\pL*",
+      "save",
+      "keep"
+    ],
+    "flour_wells": [
+      "well"
+    ],
+    "serving_option": [
+      "for\\s+\\p{Nd}+\\s+servings?(?:$|[^\\pL\\pM])"
+    ],
+    "vessel_connectors": [
+      "of",
+      "with a capacity of"
+    ],
+    "portioned": [
+      "(?:into|in)\\s+(?:\\pN+|\\pL+)\\s+(?:equal\\s+)?(?:portions|pieces|balls|dis[ck]s|rounds)"
+    ],
+    "repeat_actions": [
+      "repeat",
+      "repeating"
+    ],
+    "review_units": [
+      "spoon",
+      "spoons",
+      "spoonful",
+      "spoonfuls"
+    ],
+    "application": {
+      "wrapper": [
+        "wrapper",
+        "wrappers",
+        "skin",
+        "skins",
+        "disc",
+        "parcel",
+        "dumpling"
+      ],
+      "center": [
+        "center",
+        "centre",
+        "middle"
+      ],
+      "close": [
+        "fold",
+        "seal",
+        "roll"
+      ],
+      "serve": [
+        "serve",
+        "served",
+        "garnish"
+      ],
+      "condition": [
+        "if",
+        "unless"
+      ],
+      "brine": [
+        "brine",
+        "pickling liquid"
+      ],
+      "pan": [
+        "skillet",
+        "pan",
+        "griddle"
+      ],
+      "heat": [
+        "heat",
+        "preheat",
+        "hot",
+        "heated"
+      ],
+      "fat": [
+        "oil",
+        "butter",
+        "fat"
+      ],
+      "with": [
+        "with"
+      ],
+      "layer": [
+        "layer",
+        "layers"
+      ],
+      "fill": [
+        "fill",
+        "stuff",
+        "shape",
+        "scoop",
+        "form",
+        "test",
+        "portion"
+      ],
+      "cycle": [
+        "repeat",
+        "alternate",
+        "alternating"
+      ],
+      "soak": [
+        "rinse",
+        "rinsing",
+        "soak",
+        "soaking",
+        "wash"
+      ]
+    }
+  }
+}

@@ -95,13 +95,23 @@ func TestPresentStepsSuppressesTextLinkedTimingButPrintsSupplementalTiming(t *te
 }
 
 func TestPresentStepsScalesStatedStepAmounts(t *testing.T) {
+	three := recipe.Rational("3")
 	document := recipe.Document{
 		Language: "en-US",
+		IngredientSections: []recipe.IngredientSection{{Ingredients: []recipe.Ingredient{{
+			ID: "oil", Name: "oil",
+			Quantity: &recipe.Quantity{Kind: recipe.QuantitySimple, Amount: &recipe.Amount{Value: &three}, Unit: "volume.tablespoon.us.customary"},
+		}}}},
 		InstructionSections: []recipe.InstructionSection{{
-			Steps: []recipe.Step{{
-				ID:   "s1",
-				Text: "Melt 2 tbsp butter in a 9-inch pan and bake for 10 minutes.",
-			}},
+			Steps: []recipe.Step{
+				{ID: "s1", Text: "Melt 2 tbsp butter in a 9-inch pan and bake for 10 minutes."},
+				{ID: "s2", Text: "Add the remaining tablespoon of oil."},
+				{ID: "s3", Text: "Add one to two teaspoons of oil."},
+				{ID: "s4", Text: "Use 1–2 tbsp oil."},
+				{ID: "s5", Text: "🥣 10 g + 5 g, 3 g"},
+				{ID: "s6", Text: "For every 500 g flour, add 10 g salt."},
+				{ID: "s7", Text: "Add 1 cup (about 200 g) of sugar."},
+			},
 		}},
 	}
 
@@ -113,6 +123,80 @@ func TestPresentStepsScalesStatedStepAmounts(t *testing.T) {
 	atTwo := newPresenter(units.DefaultCatalog(), units.MeasureAsWritten, big.NewRat(2, 1)).presentSteps(document)
 	if got, want := atTwo[0].Steps[0].Text, "Melt ¼\u202fcup butter in a 9-inch pan and bake for 10 minutes."; got != want {
 		t.Fatalf("at 2x = %q, want %q", got, want)
+	}
+
+	if got, want := atTwo[0].Steps[1].Text, "Add the remaining tablespoon (2\u202ftbsp) of oil."; got != want {
+		t.Fatalf("at 2x = %q, want %q", got, want)
+	}
+
+	if got, want := atTwo[0].Steps[2].Text, "Add 2–4\u202ftsp of oil."; got != want {
+		t.Fatalf("range at 2x = %q, want %q", got, want)
+	}
+
+	for index, want := range []string{"Use 2–4\u202ftbsp oil.", "🥣 20\u202fg + 10\u202fg, 6\u202fg", "For every 500 g flour, add 10 g salt."} {
+		if got := atTwo[0].Steps[index+3].Text; got != want {
+			t.Errorf("at 2x got %q, want %q", got, want)
+		}
+	}
+
+	for system, want := range map[units.MeasurementSystem]string{
+		units.MeasureUS:     "Add 1\u202fcup (about 7\u202foz) of sugar.",
+		units.MeasureMetric: "Add ≈ 240\u202fml (about 200\u202fg) of sugar.",
+	} {
+		shown := newPresenter(units.DefaultCatalog(), system, big.NewRat(1, 1)).presentSteps(document)
+		if got := shown[0].Steps[6].Text; got != want {
+			t.Errorf("%s approximation = %q, want %q", system, got, want)
+		}
+	}
+
+	for _, tc := range []struct{ locale, oil, step, doubled string }{
+		{"de", "Öl", "Den restlichen Esslöffel Öl zugeben.", "Den restlichen Esslöffel (2\u202fEL) Öl zugeben."},
+		{"fr", "huile", "Ajouter la cuillère à soupe d’huile restante.", "Ajouter la cuillère à soupe (2\u202fc. à s.) d’huile restante."},
+	} {
+		document.Language = tc.locale
+		document.IngredientSections[0].Ingredients[0].Name = tc.oil
+		document.IngredientSections[0].Ingredients[0].Quantity.Unit = "volume.tablespoon.metric.culinary"
+
+		document.InstructionSections[0].Steps = []recipe.Step{{ID: "finish", Text: tc.step}}
+		for scale, want := range map[int64]string{1: tc.step, 2: tc.doubled} {
+			p := newPresenter(units.DefaultCatalog(), units.MeasureAsWritten, big.NewRat(scale, 1), tc.locale)
+			if got := p.presentSteps(document)[0].Steps[0].Text; got != want {
+				t.Errorf("%s at %dx: got %q, want %q", tc.locale, scale, got, want)
+			}
+		}
+	}
+
+	for _, tc := range []struct {
+		locale, heading, text, half, double string
+	}{
+		{
+			"pl", "", "Do każdego słoika o pojemności 500 ml dodaj 70 g cukru. Łącznie użyj 280 g cukru.",
+			"Do każdego słoika o pojemności 500 ml dodaj 70 g cukru. Łącznie użyj 140\u202fg cukru.",
+			"Do każdego słoika o pojemności 500 ml dodaj 70 g cukru. Łącznie użyj 560\u202fg cukru.",
+		},
+		{"en-US", "", "Add the remaining tablespoon of avocado oil.", "Add the remaining tablespoon (1½\u202ftsp) of avocado oil.", "Add the remaining tablespoon (2\u202ftbsp) of avocado oil."},
+		{"he-IL", "", "מוסיפים כפית מלח.", "מוסיפים ½\u202fכפית מלח.", "מוסיפים 2\u202fכפיות מלח."},
+		{"en-US", "", "Add 2 tbsp of oil and 1–2 of vinegar.", "Add 1\u202ftbsp of oil and ½–1\u202ftbsp of vinegar.", "Add ¼\u202fcup of oil and 2–4\u202ftbsp of vinegar."},
+		{"en-US", "Per serving", "Add 1 tbsp of oil.", "Add 1 tbsp of oil.", "Add 1 tbsp of oil."},
+		{"ar", "", "أضف 20 غ من السكر.", "أضف 10\u202fg من السكر.", "أضف 40\u202fg من السكر."},
+		{"ar-EG", "", "أضف 20 غ من السكر.", "أضف ١٠\u202fg من السكر.", "أضف ٤٠\u202fg من السكر."},
+		{"ar-EG-u-nu-latn", "", "أضف 20 غ من السكر.", "أضف 10\u202fg من السكر.", "أضف 40\u202fg من السكر."},
+		{"ru", "Пищевая ценность на 100 г", "15 г", "15 г", "15 г"},
+	} {
+		doc := recipe.Document{
+			Language:            tc.locale,
+			IngredientSections:  []recipe.IngredientSection{{Ingredients: []recipe.Ingredient{{ID: "oil", Name: "oil"}}}},
+			InstructionSections: []recipe.InstructionSection{{Title: tc.heading, Steps: []recipe.Step{{ID: "mix", Text: tc.text}}}},
+		}
+		for _, test := range []struct {
+			factor *big.Rat
+			want   string
+		}{{big.NewRat(1, 2), tc.half}, {big.NewRat(1, 1), tc.text}, {big.NewRat(2, 1), tc.double}} {
+			shown := newPresenter(units.DefaultCatalog(), units.MeasureAsWritten, test.factor, tc.locale).presentSteps(doc)
+			if got := shown[0].Steps[0].Text; got != test.want {
+				t.Errorf("%s at %s: got %q, want %q", tc.locale, test.factor, got, test.want)
+			}
+		}
 	}
 }
 

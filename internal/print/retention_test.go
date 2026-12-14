@@ -87,6 +87,49 @@ func TestPrintedBatchMarksOnlyWordingThatStatesAnAmount(t *testing.T) {
 	}
 }
 
+func TestPrintedStepIdentifiesUnresolvedBatchAmounts(t *testing.T) {
+	t.Parallel()
+
+	source := "🥣 Add 1 cup flour and 100 g sugar. Stir in 2 heaped teaspoons of cocoa."
+	compound := "10 g + 18446744073709551615 g, 3 g"
+	document := recipe.Document{
+		Language: "en",
+		InstructionSections: []recipe.InstructionSection{{
+			Steps: []recipe.Step{{ID: "mix", Text: source}, {ID: "sum", Text: compound}},
+		}},
+	}
+
+	for _, scale := range []int64{1, 2} {
+		p := newPresenter(units.DefaultCatalog(), units.MeasureAsWritten, big.NewRat(scale, 1), "en")
+		printed := p.present(RecipeSnapshot{Recipe: document}, Content{})
+		step := printed.StepGroups[0].Steps[0]
+		want := source
+
+		var notes []string
+
+		if scale == 2 {
+			want = "🥣 Add 1 cup flour and 200\u202fg sugar. Stir in 2 heaped teaspoons of cocoa."
+			notes = []string{"1 cup (amount as written)", "2 heaped teaspoons (amount as written)"}
+		}
+
+		if step.Text != want || !sameStrings(step.AsWritten, notes) || (printed.KeptAsWritten != "") != (scale == 2) {
+			t.Errorf("at %d× got %q, %v with report %q, want %q, %v", scale, step.Text, step.AsWritten, printed.KeptAsWritten, want, notes)
+		}
+
+		sum := printed.StepGroups[0].Steps[1]
+
+		want = compound
+		if scale == 2 {
+			want = "10 g + 18446744073709551615 g, 6\u202fg"
+			notes = []string{"10 g (amount as written)", "18446744073709551615 g (amount as written)"}
+		}
+
+		if sum.Text != want || !sameStrings(sum.AsWritten, notes) {
+			t.Errorf("at %d× got %q, %v, want %q, %v", scale, sum.Text, sum.AsWritten, want, notes)
+		}
+	}
+}
+
 func TestPrintedOptionalIngredientsSayTheyAreOptional(t *testing.T) {
 	t.Parallel()
 

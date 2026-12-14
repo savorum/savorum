@@ -1,6 +1,6 @@
 import { presentationContext } from "./locale-format.ts"
 import { type Rational, toNumber } from "./rational.ts"
-import { unitLabelLoaders } from "./unit-locales.generated.ts"
+import { singularVolumeFractions, unitLabelLoaders } from "./unit-locales.generated.ts"
 
 type Label = { forms: Partial<Record<Intl.LDMLPluralRule, string>> }
 const catalogs = new Map<string, Record<string, Label>>()
@@ -16,6 +16,15 @@ export function localizedUnitLabel(unit: string, amount?: Rational): string | un
   const locale = presentationContext().locale
   const label = catalogs.get(locale)?.[unit]
   if (!label) return undefined
+  if (
+    amount &&
+    amount.numerator > 0n &&
+    amount.numerator < amount.denominator &&
+    unit.startsWith("volume.") &&
+    singularVolumeFractions.has(locale)
+  ) {
+    return label.forms.one ?? label.forms.other
+  }
   let rules = pluralRules.get(locale)
   if (!rules) {
     rules = new Intl.PluralRules(locale, { maximumFractionDigits: 6 })
