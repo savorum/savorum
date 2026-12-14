@@ -2820,6 +2820,8 @@
   "shopping_combine_hint": "Birleştirilen öğe, her miktarın kaynağını korur.",
   "shopping_combine_confirm": "Birleştir",
   "shopping_separate": "Tarife göre ayır",
+  "shopping_share_text": "Metin olarak paylaş",
+  "shopping_include_headings": "Reyon başlıklarını ekle",
   "shopping_other_section": "Diğer",
   "shopping_activity": "Etkinlik",
   "shopping_activity_empty": "Henüz değişiklik yok.",

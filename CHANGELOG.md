@@ -8,6 +8,7 @@ Notable changes to Savorum Core. Each release publishes
 
 ### Added
 
+- Copy or share unbought shopping items as plain text with optional aisle headings.
 - Highlight unscaled step measurements inline when scaling a recipe, with an option to view original wording in the reader and cooking options.
 - Link ambiguous step measurements to recipe ingredients during import review so they scale reliably.
 

@@ -2821,6 +2821,8 @@
   "shopping_combine_hint": "Den sammanslagna varan behåller var varje mängd kom ifrån.",
   "shopping_combine_confirm": "Slå ihop",
   "shopping_separate": "Dela upp efter recept",
+  "shopping_share_text": "Dela som text",
+  "shopping_include_headings": "Inkludera rubriker för butiksgångar",
   "shopping_other_section": "Annat",
   "shopping_activity": "Aktivitet",
   "shopping_activity_empty": "Inga ändringar ännu.",

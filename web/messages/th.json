@@ -2671,6 +2671,8 @@
   "shopping_combine_hint": "รายการที่รวมแล้วจะเก็บข้อมูลว่าแต่ละปริมาณมาจากที่ใด",
   "shopping_combine_confirm": "รวม",
   "shopping_separate": "แยกตามสูตรอาหาร",
+  "shopping_share_text": "แชร์เป็นข้อความ",
+  "shopping_include_headings": "ใส่หัวข้อทางเดิน",
   "shopping_other_section": "อื่น ๆ",
   "shopping_activity": "กิจกรรม",
   "shopping_activity_empty": "ยังไม่มีการเปลี่ยนแปลง",

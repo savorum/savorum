@@ -2671,6 +2671,8 @@
   "shopping_combine_hint": "合併後的項目會保留每個數量的來源。",
   "shopping_combine_confirm": "合併",
   "shopping_separate": "依食譜拆分",
+  "shopping_share_text": "以文字分享",
+  "shopping_include_headings": "包含走道標題",
   "shopping_other_section": "其他",
   "shopping_activity": "活動",
   "shopping_activity_empty": "尚無變更。",

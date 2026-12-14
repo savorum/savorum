@@ -3243,6 +3243,8 @@
   "shopping_combine_hint": "Объединённая позиция сохраняет источник каждого количества.",
   "shopping_combine_confirm": "Объединить",
   "shopping_separate": "Разделить по рецептам",
+  "shopping_share_text": "Поделиться текстом",
+  "shopping_include_headings": "Включить названия отделов",
   "shopping_other_section": "Другое",
   "shopping_activity": "Действия",
   "shopping_activity_empty": "Изменений пока нет.",

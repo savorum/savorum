@@ -2821,6 +2821,8 @@
   "shopping_combine_hint": "Het samengevoegde item bewaart waar elke hoeveelheid vandaan kwam.",
   "shopping_combine_confirm": "Samenvoegen",
   "shopping_separate": "Per recept splitsen",
+  "shopping_share_text": "Deel als tekst",
+  "shopping_include_headings": "Gangpaden als koppen opnemen",
   "shopping_other_section": "Overig",
   "shopping_activity": "Activiteit",
   "shopping_activity_empty": "Nog geen wijzigingen.",

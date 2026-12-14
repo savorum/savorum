@@ -2815,6 +2815,8 @@
   "shopping_combine_hint": "Yhdistetty tuote säilyttää kunkin määrän alkuperätiedon.",
   "shopping_combine_confirm": "Yhdistä",
   "shopping_separate": "Erottele resepteittäin",
+  "shopping_share_text": "Jaa tekstinä",
+  "shopping_include_headings": "Sisällytä käytävien otsikot",
   "shopping_other_section": "Muu",
   "shopping_activity": "Tapahtumat",
   "shopping_activity_empty": "Ei vielä muutoksia.",

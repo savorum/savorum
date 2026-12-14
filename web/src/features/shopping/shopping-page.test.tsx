@@ -9,7 +9,7 @@ import {
 import { type JSX, splitProps } from "solid-js"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
-import { setAccount } from "@/features/account/account-state"
+import { account, setAccount } from "@/features/account/account-state"
 
 import { ShoppingPage } from "./shopping-page"
 import {
@@ -371,3 +371,70 @@ test("the list header keeps its actions quiet, and the pantry is a page of its o
   expect(dialog.getByRole("textbox", { name: "Item name" })).toBeTruthy()
   expect(dialog.getByRole("combobox", { name: "Location" })).toBeTruthy()
 })
+
+test.each([true, false])(
+  "share the current list as text (Web Share available: %s)",
+  async (available) => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    const share = vi.fn().mockResolvedValue(undefined)
+    const browser = new Proxy(navigator, {
+      get(target, key) {
+        if (key === "clipboard") return { writeText }
+        if (key === "share") return available ? share : undefined
+        return Reflect.get(target, key)
+      },
+    })
+    vi.stubGlobal("navigator", browser)
+    try {
+      const current = account()
+      if (!available && current) {
+        setAccount({ ...current, libraries: [{ id: "home", name: "Home", role: "viewer" }] })
+      }
+      server.items = [
+        {
+          id: "milk",
+          name: "Milk",
+          category: "Dairy",
+          buy: "1 gal",
+          needed: "",
+          note: "Organic",
+          bought: false,
+          deleted: false,
+          revision: 1,
+          fields: {},
+          sources: [],
+        },
+      ]
+      const view = render(() => <ShoppingPage view="list" />)
+      await view.findByRole("checkbox", { name: /Milk/ })
+      fireEvent.click(view.getByRole("button", { name: "More list actions" }))
+      fireEvent.click(await portal.findByRole("menuitem", { name: "Share as text" }))
+      const dialog = within(await portal.findByRole("dialog", { name: "Share as text" }))
+      const preview = dialog.getByRole("textbox") as HTMLTextAreaElement
+      expect(preview.value).toBe("1 gal Milk (Organic)")
+      fireEvent.click(dialog.getByRole("checkbox", { name: "Include aisle headings" }))
+      const text = "Dairy\n1 gal Milk (Organic)"
+      expect(preview.value).toBe(text)
+      fireEvent.click(dialog.getByRole("button", { name: "Copy" }))
+      await dialog.findByRole("button", { name: "Copied" })
+      expect(writeText).toHaveBeenCalledWith(text)
+      if (available) {
+        fireEvent.click(dialog.getByRole("button", { name: "Share" }))
+        expect(share).toHaveBeenCalledWith({ title: "Groceries", text })
+        fireEvent.click(dialog.getByRole("checkbox", { name: "Include aisle headings" }))
+        expect(preview.value).toBe("1 gal Milk (Organic)")
+        expect(dialog.getByRole("button", { name: "Copy" })).toBeTruthy()
+      } else {
+        expect(dialog.queryByRole("button", { name: "Share" })).toBeNull()
+        writeText.mockRejectedValueOnce(new DOMException("Blocked", "NotAllowedError"))
+        fireEvent.click(dialog.getByRole("button", { name: "Copied" }))
+        await waitFor(() => expect(document.activeElement).toBe(preview))
+        expect(dialog.getByRole("button", { name: "Copy" })).toBeTruthy()
+        expect(preview.value.slice(preview.selectionStart, preview.selectionEnd)).toBe(text)
+      }
+      expect(calls).toHaveLength(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  },
+)

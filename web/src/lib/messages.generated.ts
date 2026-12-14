@@ -6849,6 +6849,9 @@ export const shopping_from_plan: Messages["shopping_from_plan"] = /* @__PURE__ *
 export const shopping_groceries: Messages["shopping_groceries"] = /* @__PURE__ */ localized("shopping_groceries", () => {
 	return /** @type {LocalizedString} */ (`Groceries`)
 })
+export const shopping_include_headings: Messages["shopping_include_headings"] = /* @__PURE__ */ localized("shopping_include_headings", () => {
+	return /** @type {LocalizedString} */ (`Include aisle headings`)
+})
 export const shopping_item_name: Messages["shopping_item_name"] = /* @__PURE__ */ localized("shopping_item_name", () => {
 	return /** @type {LocalizedString} */ (`Item name`)
 })
@@ -6959,6 +6962,9 @@ export const shopping_select_meal: Messages["shopping_select_meal"] = /* @__PURE
 })
 export const shopping_separate: Messages["shopping_separate"] = /* @__PURE__ */ localized("shopping_separate", () => {
 	return /** @type {LocalizedString} */ (`Separate by recipe`)
+})
+export const shopping_share_text: Messages["shopping_share_text"] = /* @__PURE__ */ localized("shopping_share_text", () => {
+	return /** @type {LocalizedString} */ (`Share as text`)
 })
 export const shopping_shop_meals: Messages["shopping_shop_meals"] = /* @__PURE__ */ localized("shopping_shop_meals", () => {
 	return /** @type {LocalizedString} */ (`Shop for meals`)

@@ -15586,6 +15586,13 @@ export const shopping_groceries: ((inputs?: Shopping_GroceriesInputs, options?: 
 /**
 * | output |
 * | --- |
+* | "Include aisle headings" |
+*
+*/
+export const shopping_include_headings: ((inputs?: Shopping_Include_HeadingsInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Shopping_Include_HeadingsInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
+/**
+* | output |
+* | --- |
 * | "Item name" |
 *
 */
@@ -15842,6 +15849,13 @@ export const shopping_select_meal: ((inputs: Shopping_Select_MealInputs, options
 *
 */
 export const shopping_separate: ((inputs?: Shopping_SeparateInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Shopping_SeparateInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
+/**
+* | output |
+* | --- |
+* | "Share as text" |
+*
+*/
+export const shopping_share_text: ((inputs?: Shopping_Share_TextInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & __ParaglideMessageMetadata<Shopping_Share_TextInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>;
 /**
 * | output |
 * | --- |
@@ -19631,6 +19645,7 @@ export type Shopping_EmptyInputs = {};
 export type Shopping_Empty_ValueInputs = {};
 export type Shopping_From_PlanInputs = {};
 export type Shopping_GroceriesInputs = {};
+export type Shopping_Include_HeadingsInputs = {};
 export type Shopping_Item_NameInputs = {};
 export type Shopping_Keep_ListInputs = {};
 export type Shopping_Keep_MineInputs = {};
@@ -19668,6 +19683,7 @@ export type Shopping_SaveInputs = {};
 export type Shopping_Save_FailedInputs = {};
 export type Shopping_Select_MealInputs = { name: NonNullable<unknown> };
 export type Shopping_SeparateInputs = {};
+export type Shopping_Share_TextInputs = {};
 export type Shopping_Shop_MealsInputs = {};
 export type Shopping_Source_DatedInputs = { date: NonNullable<unknown>, label: NonNullable<unknown> };
 export type Shopping_Storage_FailedInputs = {};

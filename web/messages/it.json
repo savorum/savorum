@@ -2823,6 +2823,8 @@
   "shopping_combine_hint": "L’elemento unito mantiene la provenienza di ogni quantità.",
   "shopping_combine_confirm": "Unisci",
   "shopping_separate": "Separa per ricetta",
+  "shopping_share_text": "Condividi come testo",
+  "shopping_include_headings": "Includi i nomi delle corsie",
   "shopping_other_section": "Altro",
   "shopping_activity": "Attività",
   "shopping_activity_empty": "Nessuna modifica per ora.",

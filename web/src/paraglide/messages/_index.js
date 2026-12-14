@@ -2208,6 +2208,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Shopping_Empty_ValueInputs */
 /** @typedef {{}} Shopping_From_PlanInputs */
 /** @typedef {{}} Shopping_GroceriesInputs */
+/** @typedef {{}} Shopping_Include_HeadingsInputs */
 /** @typedef {{}} Shopping_Item_NameInputs */
 /** @typedef {{}} Shopping_Keep_ListInputs */
 /** @typedef {{}} Shopping_Keep_MineInputs */
@@ -2245,6 +2246,7 @@ import { getLocale, experimentalStaticLocale } from "../runtime.js"
 /** @typedef {{}} Shopping_Save_FailedInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Shopping_Select_MealInputs */
 /** @typedef {{}} Shopping_SeparateInputs */
+/** @typedef {{}} Shopping_Share_TextInputs */
 /** @typedef {{}} Shopping_Shop_MealsInputs */
 /** @typedef {{ date: NonNullable<unknown>, label: NonNullable<unknown> }} Shopping_Source_DatedInputs */
 /** @typedef {{}} Shopping_Storage_FailedInputs */
@@ -93091,6 +93093,47 @@ export const shopping_groceries = /** @type {((inputs?: Shopping_GroceriesInputs
 /**
 * | output |
 * | --- |
+* | "Include aisle headings" |
+*
+* @param {Shopping_Include_HeadingsInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const shopping_include_headings = /** @type {((inputs?: Shopping_Include_HeadingsInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Shopping_Include_HeadingsInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.shopping_include_headings(inputs)
+	if (locale === "cs") return __cs.shopping_include_headings(inputs)
+	if (locale === "da") return __da.shopping_include_headings(inputs)
+	if (locale === "de") return __de.shopping_include_headings(inputs)
+	if (locale === "el") return __el.shopping_include_headings(inputs)
+	if (locale === "es") return __es.shopping_include_headings(inputs)
+	if (locale === "fi") return __fi.shopping_include_headings(inputs)
+	if (locale === "fr") return __fr.shopping_include_headings(inputs)
+	if (locale === "he") return __he.shopping_include_headings(inputs)
+	if (locale === "hu") return __hu.shopping_include_headings(inputs)
+	if (locale === "id") return __id.shopping_include_headings(inputs)
+	if (locale === "it") return __it.shopping_include_headings(inputs)
+	if (locale === "ja") return __ja.shopping_include_headings(inputs)
+	if (locale === "ko") return __ko.shopping_include_headings(inputs)
+	if (locale === "nb") return __nb.shopping_include_headings(inputs)
+	if (locale === "nl") return __nl.shopping_include_headings(inputs)
+	if (locale === "pl") return __pl.shopping_include_headings(inputs)
+	if (locale === "pt-BR") return __pt_br2.shopping_include_headings(inputs)
+	if (locale === "pt-PT") return __pt_pt2.shopping_include_headings(inputs)
+	if (locale === "ro") return __ro.shopping_include_headings(inputs)
+	if (locale === "ru") return __ru.shopping_include_headings(inputs)
+	if (locale === "sv") return __sv.shopping_include_headings(inputs)
+	if (locale === "th") return __th.shopping_include_headings(inputs)
+	if (locale === "tr") return __tr.shopping_include_headings(inputs)
+	if (locale === "uk") return __uk.shopping_include_headings(inputs)
+	if (locale === "vi") return __vi.shopping_include_headings(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.shopping_include_headings(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.shopping_include_headings(inputs)
+	return __en.shopping_include_headings(inputs)
+});
+/**
+* | output |
+* | --- |
 * | "Item name" |
 *
 * @param {Shopping_Item_NameInputs} inputs
@@ -94604,6 +94647,47 @@ export const shopping_separate = /** @type {((inputs?: Shopping_SeparateInputs, 
 	if (locale === "zh-Hans") return __zh_hans1.shopping_separate(inputs)
 	if (locale === "zh-Hant") return __zh_hant1.shopping_separate(inputs)
 	return __en.shopping_separate(inputs)
+});
+/**
+* | output |
+* | --- |
+* | "Share as text" |
+*
+* @param {Shopping_Share_TextInputs} inputs
+* @param {{ locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }} options
+* @returns {LocalizedString}
+*/
+export const shopping_share_text = /** @type {((inputs?: Shopping_Share_TextInputs, options?: { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }) => LocalizedString) & import('../runtime.js').MessageMetadata<Shopping_Share_TextInputs, { locale?: "en" | "ar" | "cs" | "da" | "de" | "el" | "es" | "fi" | "fr" | "he" | "hu" | "id" | "it" | "ja" | "ko" | "nb" | "nl" | "pl" | "pt-BR" | "pt-PT" | "ro" | "ru" | "sv" | "th" | "tr" | "uk" | "vi" | "zh-Hans" | "zh-Hant" }, {}>} */ ((inputs = {}, options = {}) => {
+	const locale = experimentalStaticLocale ?? options.locale ?? getLocale()
+	if (locale === "ar") return __ar.shopping_share_text(inputs)
+	if (locale === "cs") return __cs.shopping_share_text(inputs)
+	if (locale === "da") return __da.shopping_share_text(inputs)
+	if (locale === "de") return __de.shopping_share_text(inputs)
+	if (locale === "el") return __el.shopping_share_text(inputs)
+	if (locale === "es") return __es.shopping_share_text(inputs)
+	if (locale === "fi") return __fi.shopping_share_text(inputs)
+	if (locale === "fr") return __fr.shopping_share_text(inputs)
+	if (locale === "he") return __he.shopping_share_text(inputs)
+	if (locale === "hu") return __hu.shopping_share_text(inputs)
+	if (locale === "id") return __id.shopping_share_text(inputs)
+	if (locale === "it") return __it.shopping_share_text(inputs)
+	if (locale === "ja") return __ja.shopping_share_text(inputs)
+	if (locale === "ko") return __ko.shopping_share_text(inputs)
+	if (locale === "nb") return __nb.shopping_share_text(inputs)
+	if (locale === "nl") return __nl.shopping_share_text(inputs)
+	if (locale === "pl") return __pl.shopping_share_text(inputs)
+	if (locale === "pt-BR") return __pt_br2.shopping_share_text(inputs)
+	if (locale === "pt-PT") return __pt_pt2.shopping_share_text(inputs)
+	if (locale === "ro") return __ro.shopping_share_text(inputs)
+	if (locale === "ru") return __ru.shopping_share_text(inputs)
+	if (locale === "sv") return __sv.shopping_share_text(inputs)
+	if (locale === "th") return __th.shopping_share_text(inputs)
+	if (locale === "tr") return __tr.shopping_share_text(inputs)
+	if (locale === "uk") return __uk.shopping_share_text(inputs)
+	if (locale === "vi") return __vi.shopping_share_text(inputs)
+	if (locale === "zh-Hans") return __zh_hans1.shopping_share_text(inputs)
+	if (locale === "zh-Hant") return __zh_hant1.shopping_share_text(inputs)
+	return __en.shopping_share_text(inputs)
 });
 /**
 * | output |

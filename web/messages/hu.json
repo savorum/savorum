@@ -2814,6 +2814,8 @@
   "shopping_combine_hint": "Az egyesített tétel megőrzi az egyes mennyiségek eredetét.",
   "shopping_combine_confirm": "Egyesítés",
   "shopping_separate": "Szétválasztás receptenként",
+  "shopping_share_text": "Megosztás szövegként",
+  "shopping_include_headings": "Sorok nevének feltüntetése",
   "shopping_other_section": "Egyéb",
   "shopping_activity": "Tevékenység",
   "shopping_activity_empty": "Még nincsenek módosítások.",

@@ -2821,6 +2821,8 @@
   "shopping_combine_hint": "Den sammenlagte vare bevarer, hvor hver mængde kom fra.",
   "shopping_combine_confirm": "Kombiner",
   "shopping_separate": "Opdel efter opskrift",
+  "shopping_share_text": "Del som tekst",
+  "shopping_include_headings": "Medtag gangoverskrifter",
   "shopping_other_section": "Andet",
   "shopping_activity": "Aktivitet",
   "shopping_activity_empty": "Ingen ændringer endnu.",

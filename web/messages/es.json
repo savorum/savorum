@@ -2823,6 +2823,8 @@
   "shopping_combine_hint": "El elemento combinado conserva de dónde procede cada cantidad.",
   "shopping_combine_confirm": "Combinar",
   "shopping_separate": "Separar por receta",
+  "shopping_share_text": "Compartir como texto",
+  "shopping_include_headings": "Incluir encabezados de pasillo",
   "shopping_other_section": "Otro",
   "shopping_activity": "Actividad",
   "shopping_activity_empty": "Aún no hay cambios.",

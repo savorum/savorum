@@ -2824,6 +2824,8 @@
   "shopping_combine_hint": "הפריט הממוזג שומר על המקור של כל כמות.",
   "shopping_combine_confirm": "מיזוג",
   "shopping_separate": "הפרדה לפי מתכון",
+  "shopping_share_text": "שיתוף כטקסט",
+  "shopping_include_headings": "כולל כותרות המעברים",
   "shopping_other_section": "אחר",
   "shopping_activity": "פעילות",
   "shopping_activity_empty": "עדיין אין שינויים.",

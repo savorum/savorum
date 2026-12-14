@@ -2677,6 +2677,8 @@
   "shopping_combine_hint": "Der zusammengeführte Eintrag behält die Herkunft jeder Menge bei.",
   "shopping_combine_confirm": "Zusammenführen",
   "shopping_separate": "Nach Rezept trennen",
+  "shopping_share_text": "Als Text teilen",
+  "shopping_include_headings": "Gangüberschriften einschließen",
   "shopping_other_section": "Sonstiges",
   "shopping_activity": "Aktivität",
   "shopping_activity_empty": "Noch keine Änderungen.",

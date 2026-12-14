@@ -2206,6 +2206,7 @@
 /** @typedef {{}} Shopping_Empty_ValueInputs */
 /** @typedef {{}} Shopping_From_PlanInputs */
 /** @typedef {{}} Shopping_GroceriesInputs */
+/** @typedef {{}} Shopping_Include_HeadingsInputs */
 /** @typedef {{}} Shopping_Item_NameInputs */
 /** @typedef {{}} Shopping_Keep_ListInputs */
 /** @typedef {{}} Shopping_Keep_MineInputs */
@@ -2243,6 +2244,7 @@
 /** @typedef {{}} Shopping_Save_FailedInputs */
 /** @typedef {{ name: NonNullable<unknown> }} Shopping_Select_MealInputs */
 /** @typedef {{}} Shopping_SeparateInputs */
+/** @typedef {{}} Shopping_Share_TextInputs */
 /** @typedef {{}} Shopping_Shop_MealsInputs */
 /** @typedef {{ date: NonNullable<unknown>, label: NonNullable<unknown> }} Shopping_Source_DatedInputs */
 /** @typedef {{}} Shopping_Storage_FailedInputs */
@@ -11524,6 +11526,10 @@ export const shopping_groceries = /** @type {(inputs: Shopping_GroceriesInputs) 
 	return /** @type {LocalizedString} */ (`Groceries`)
 };
 
+export const shopping_include_headings = /** @type {(inputs: Shopping_Include_HeadingsInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Include aisle headings`)
+};
+
 export const shopping_item_name = /** @type {(inputs: Shopping_Item_NameInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Item name`)
 };
@@ -11670,6 +11676,10 @@ export const shopping_select_meal = /** @type {(inputs: Shopping_Select_MealInpu
 
 export const shopping_separate = /** @type {(inputs: Shopping_SeparateInputs) => LocalizedString} */ () => {
 	return /** @type {LocalizedString} */ (`Separate by recipe`)
+};
+
+export const shopping_share_text = /** @type {(inputs: Shopping_Share_TextInputs) => LocalizedString} */ () => {
+	return /** @type {LocalizedString} */ (`Share as text`)
 };
 
 export const shopping_shop_meals = /** @type {(inputs: Shopping_Shop_MealsInputs) => LocalizedString} */ () => {

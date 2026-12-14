@@ -1,0 +1,28 @@
+[
+  {
+    "name": "first seen aisles, purchase overrides and list notes",
+    "items": [
+      {"name":"Paper towels","note":"(Bounty 12-pack)"},
+      {"name":"eggs","category":"Chilled","bought":true},
+      {"name":" whole\n\tmilk ","category":" Dairy ","buy":" 1\u202fgal ","needed":"2 cups","note":"cold\nHorizon Organic\n  large\tcarton","sources":[{"note":"cold\nshaken"}]},
+      {"name":"flour","needed":"1/4 kg","category":"Baking"},
+      {"name":"butter","category":"Dairy","needed":"11/50 cup","note":"melted","sources":[{"note":"melted"}]},
+      {"name":"salt","deleted":true},
+      {"name":"cream","merged_into":"milk"},
+      {"name":" \t ","category":"Produce"}
+    ],
+    "plain":"1 gal whole milk (Horizon Organic, large carton)\n3½ tbsp butter\n250 g flour\nPaper towels (Bounty 12-pack)",
+    "headed":"Dairy\n1 gal whole milk (Horizon Organic, large carton)\n3½ tbsp butter\n\nBaking\n250 g flour\n\nOther\nPaper towels (Bounty 12-pack)"
+  },
+  {
+    "name":"unnamed section, rounded counts, combined needs and literal amounts",
+    "items":[
+      {"name":"lemons","needed":"3/2","buy":" "},
+      {"name":"oil","needed":"1/4 kg + 11/50 cup or 1/2 tin"},
+      {"name":"soap","buy":"2\u00a0large\npacks"}
+    ],
+    "plain":"2 lemons\n250 g + 3½ tbsp or 1 tin oil\n2 large packs soap",
+    "headed":"2 lemons\n250 g + 3½ tbsp or 1 tin oil\n2 large packs soap"
+  },
+  {"name":"empty","items":[],"plain":"","headed":""}
+]

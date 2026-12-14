@@ -3243,6 +3243,8 @@
   "shopping_combine_hint": "Połączona pozycja zachowuje źródło każdej ilości.",
   "shopping_combine_confirm": "Scal",
   "shopping_separate": "Rozdziel według przepisu",
+  "shopping_share_text": "Udostępnij jako tekst",
+  "shopping_include_headings": "Dołącz nazwy alejek",
   "shopping_other_section": "Inne",
   "shopping_activity": "Aktywność",
   "shopping_activity_empty": "Nie ma jeszcze zmian.",

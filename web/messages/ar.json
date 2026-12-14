@@ -3516,6 +3516,8 @@
   "shopping_combine_hint": "يحتفظ العنصر المدمج بمصدر كل كمية.",
   "shopping_combine_confirm": "دمج",
   "shopping_separate": "الفصل حسب الوصفة",
+  "shopping_share_text": "مشاركة كنص",
+  "shopping_include_headings": "تضمين عناوين الممرات",
   "shopping_other_section": "أخرى",
   "shopping_activity": "النشاط",
   "shopping_activity_empty": "لا توجد تغييرات بعد.",
