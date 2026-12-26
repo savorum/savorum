@@ -80,9 +80,10 @@ func readLocalizedLabels() (map[string]map[string]LocalizedLabel, []string, lang
 			parts := strings.Split(id, ".")
 
 			forms := families[id]
-			if forms == nil && !(strings.HasSuffix(id, ".legal") && parts[1] != "cup") {
+			if forms == nil && (!strings.HasSuffix(id, ".legal") || parts[1] == "cup") {
 				forms = families[parts[1]]
 			}
+
 			if forms == nil {
 				continue
 			}
