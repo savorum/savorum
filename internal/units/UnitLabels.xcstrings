@@ -2,7 +2,7 @@
   "sourceLanguage": "en",
   "strings": {
     "container.bag %lf": {
-      "comment": "Culinary container unit: bag of an ingredient (e.g. flour, spinach, or chips). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary container unit: bag of an ingredient (e.g. flour, spinach, or chips). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -892,7 +892,7 @@
       }
     },
     "container.bottle %lf": {
-      "comment": "Culinary container unit: bottle of a liquid ingredient (e.g. wine or oil). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary container unit: bottle of a liquid ingredient (e.g. wine or oil). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -1782,7 +1782,7 @@
       }
     },
     "container.box %lf": {
-      "comment": "Culinary container unit: box of an ingredient (e.g. pasta or broth). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary container unit: box of an ingredient (e.g. pasta or broth). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -2672,7 +2672,7 @@
       }
     },
     "container.can %lf": {
-      "comment": "Culinary container unit: can of food (e.g. canned tomatoes or beans). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary container unit: can of food (e.g. canned tomatoes or beans). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -3562,7 +3562,7 @@
       }
     },
     "container.carton %lf": {
-      "comment": "Culinary container unit: carton of an ingredient (e.g. milk, cream, or eggs). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary container unit: carton of an ingredient (e.g. milk, cream, or eggs). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -4452,7 +4452,7 @@
       }
     },
     "container.envelope %lf": {
-      "comment": "Culinary container unit: envelope (flat paper packet, e.g. gelatin or dry yeast). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary container unit: envelope (flat paper packet, e.g. gelatin or dry yeast). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -5342,7 +5342,7 @@
       }
     },
     "container.jar %lf": {
-      "comment": "Culinary container unit: jar of an ingredient (e.g. sauce, jam, or spices). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary container unit: jar of an ingredient (e.g. sauce, jam, or spices). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -6232,7 +6232,7 @@
       }
     },
     "container.packet %lf": {
-      "comment": "Culinary container unit: packet (small sealed pouch, e.g. yeast or seasoning). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary container unit: packet (small sealed pouch, e.g. yeast or seasoning). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -7122,7 +7122,7 @@
       }
     },
     "container.pot %lf": {
-      "comment": "Culinary container unit: pot (small single-use container, e.g. UK pot of cream or yogurt). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary container unit: pot (small single-use container, e.g. UK pot of cream or yogurt). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -8012,7 +8012,7 @@
       }
     },
     "container.punnet %lf": {
-      "comment": "Culinary container unit: punnet (small basket or tray of berries or cherry tomatoes). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary container unit: punnet (small basket or tray of berries or cherry tomatoes). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -8902,7 +8902,7 @@
       }
     },
     "container.tin %lf": {
-      "comment": "Culinary container unit: tin of food (British/Commonwealth canned goods). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary container unit: tin of food (British/Commonwealth canned goods). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -9792,7 +9792,7 @@
       }
     },
     "container.tub %lf": {
-      "comment": "Culinary container unit: tub of an ingredient (e.g. yogurt, ricotta, or butter). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary container unit: tub of an ingredient (e.g. yogurt, ricotta, or butter). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -10682,7 +10682,7 @@
       }
     },
     "count.bunch %lf": {
-      "comment": "Culinary count unit: bunch of herbs, scallions, or greens. %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary count unit: bunch of herbs, scallions, or greens. %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -11572,7 +11572,7 @@
       }
     },
     "count.clove %lf": {
-      "comment": "Culinary count unit: clove (segment of garlic or shallot, not the spice). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary count unit: clove (segment of garlic or shallot, not the spice). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -12462,7 +12462,7 @@
       }
     },
     "count.cube %lf": {
-      "comment": "Culinary count unit: cube (e.g. bouillon cube or ice cube). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary count unit: cube (e.g. bouillon cube or ice cube). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -13352,7 +13352,7 @@
       }
     },
     "count.dash %lf": {
-      "comment": "Culinary count unit: dash (small quick shake of liquid or spice). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary count unit: dash (small quick shake of liquid or spice). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -14242,7 +14242,7 @@
       }
     },
     "count.drop %lf": {
-      "comment": "Culinary count unit: drop of a liquid flavoring or extract. %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary count unit: drop of a liquid flavoring or extract. %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -15132,7 +15132,7 @@
       }
     },
     "count.ear %lf": {
-      "comment": "Culinary count unit: ear of corn. %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary count unit: ear of corn. %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -16022,7 +16022,7 @@
       }
     },
     "count.egg %lf": {
-      "comment": "Culinary count unit: whole egg. %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary count unit: whole egg. %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -16912,7 +16912,7 @@
       }
     },
     "count.fillet %lf": {
-      "comment": "Culinary count unit: fillet of fish or meat. %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary count unit: fillet of fish or meat. %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -17802,7 +17802,7 @@
       }
     },
     "count.handful %lf": {
-      "comment": "Culinary count unit: handful of an ingredient (e.g. greens or nuts). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary count unit: handful of an ingredient (e.g. greens or nuts). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -18692,7 +18692,7 @@
       }
     },
     "count.head %lf": {
-      "comment": "Culinary count unit: whole head of a vegetable (e.g. garlic, cabbage, or lettuce). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary count unit: whole head of a vegetable (e.g. garlic, cabbage, or lettuce). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -19582,7 +19582,7 @@
       }
     },
     "count.item %lf": {
-      "comment": "Blank unit label for bare countable ingredients without a unit word (e.g. '2 apples'). %lf is the numeric quantity; leave empty unless the language requires a classifier.",
+      "comment": "Blank unit label for bare countable ingredients without a unit word (e.g. '2 apples'). Keep all forms empty. %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -20472,7 +20472,7 @@
       }
     },
     "count.knob %lf": {
-      "comment": "Culinary count unit: knob (small lump of butter or ginger). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary count unit: knob (small lump of butter or ginger). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -21362,7 +21362,7 @@
       }
     },
     "count.leaf %lf": {
-      "comment": "Culinary count unit: leaf (e.g. bay leaf or basil leaf). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary count unit: leaf (e.g. bay leaf or basil leaf). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -22252,7 +22252,7 @@
       }
     },
     "count.loaf %lf": {
-      "comment": "Culinary count unit: loaf of bread. %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary count unit: loaf of bread. %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -23142,7 +23142,7 @@
       }
     },
     "count.piece %lf": {
-      "comment": "Culinary count unit: piece of an ingredient. %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary count unit: piece of an ingredient. %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -24032,7 +24032,7 @@
       }
     },
     "count.pinch %lf": {
-      "comment": "Culinary count unit: pinch of a dry seasoning (e.g. salt or spice). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary count unit: pinch of a dry seasoning (e.g. salt or spice). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -24922,7 +24922,7 @@
       }
     },
     "count.rack %lf": {
-      "comment": "Culinary count unit: rack of ribs or lamb. %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary count unit: rack of ribs or lamb. %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -25812,7 +25812,7 @@
       }
     },
     "count.serving %lf": {
-      "comment": "Culinary count unit: serving or portion of a recipe. %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary count unit: serving or portion of a recipe. %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -26702,7 +26702,7 @@
       }
     },
     "count.sheet %lf": {
-      "comment": "Culinary count unit: sheet (e.g. pastry, nori, or gelatin sheet). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary count unit: sheet (e.g. pastry, nori, or gelatin sheet). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -27592,7 +27592,7 @@
       }
     },
     "count.slice %lf": {
-      "comment": "Culinary count unit: slice of bread, cheese, fruit, or meat. %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary count unit: slice of bread, cheese, fruit, or meat. %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -28482,7 +28482,7 @@
       }
     },
     "count.splash %lf": {
-      "comment": "Culinary count unit: splash (small pour of liquid such as vinegar or cream). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary count unit: splash (small pour of liquid such as vinegar or cream). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -29372,7 +29372,7 @@
       }
     },
     "count.sprig %lf": {
-      "comment": "Culinary count unit: sprig of fresh herbs (e.g. thyme or rosemary). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary count unit: sprig of fresh herbs (e.g. thyme or rosemary). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -30262,7 +30262,7 @@
       }
     },
     "count.square %lf": {
-      "comment": "Culinary count unit: square (e.g. baking chocolate square). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary count unit: square (e.g. baking chocolate square). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -31152,7 +31152,7 @@
       }
     },
     "count.stalk %lf": {
-      "comment": "Culinary count unit: stalk (e.g. celery or lemongrass). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary count unit: stalk (e.g. celery or lemongrass). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -32042,7 +32042,7 @@
       }
     },
     "count.stick %lf": {
-      "comment": "Culinary count unit: stick (e.g. stick of butter or cinnamon). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary count unit: stick (e.g. stick of butter or cinnamon). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -32932,7 +32932,7 @@
       }
     },
     "count.strip %lf": {
-      "comment": "Culinary count unit: strip (e.g. bacon or citrus zest strip). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary count unit: strip (e.g. bacon or citrus zest strip). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -33822,7 +33822,7 @@
       }
     },
     "count.wheel %lf": {
-      "comment": "Culinary count unit: wheel (e.g. wheel of cheese). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary count unit: wheel (e.g. wheel of cheese). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -34712,7 +34712,7 @@
       }
     },
     "length.centimeter %lf": {
-      "comment": "Culinary length unit: centimeter (metric, e.g. slice thickness or pan size). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary length unit: centimeter (metric, e.g. slice thickness or pan size). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -35602,7 +35602,7 @@
       }
     },
     "length.inch.international %lf": {
-      "comment": "Culinary length unit: inch (e.g. slice thickness, ginger piece, or pan diameter). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary length unit: inch (e.g. slice thickness, ginger piece, or pan diameter). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -36492,7 +36492,7 @@
       }
     },
     "length.millimeter %lf": {
-      "comment": "Culinary length unit: millimeter (metric, e.g. slice thickness or pan size). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary length unit: millimeter (metric, e.g. slice thickness or pan size). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -37382,7 +37382,7 @@
       }
     },
     "mass.decagram %lf": {
-      "comment": "Culinary mass unit: decagram (10 grams, metric). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary mass unit: decagram (10 grams, metric). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -38272,7 +38272,7 @@
       }
     },
     "mass.gram %lf": {
-      "comment": "Culinary mass unit: gram (metric). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary mass unit: gram (metric). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -39162,7 +39162,7 @@
       }
     },
     "mass.hectogram %lf": {
-      "comment": "Culinary mass unit: hectogram (100 grams, metric). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary mass unit: hectogram (100 grams, metric). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -40052,7 +40052,7 @@
       }
     },
     "mass.kilogram %lf": {
-      "comment": "Culinary mass unit: kilogram (metric). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary mass unit: kilogram (metric). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -40942,7 +40942,7 @@
       }
     },
     "mass.ounce.avoirdupois %lf": {
-      "comment": "Culinary mass unit: ounce (avoirdupois weight, not fluid ounce). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary mass unit: ounce (avoirdupois weight, not fluid ounce). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -41832,7 +41832,7 @@
       }
     },
     "mass.pound.avoirdupois %lf": {
-      "comment": "Culinary mass unit: pound (avoirdupois weight). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary mass unit: pound (avoirdupois weight). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -42722,7 +42722,7 @@
       }
     },
     "temperature.celsius %lf": {
-      "comment": "Culinary temperature unit: degrees Celsius. %lf is the numeric temperature selecting the plural form of the unit label.",
+      "comment": "Culinary temperature unit: degrees Celsius. %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -43612,7 +43612,7 @@
       }
     },
     "temperature.fahrenheit %lf": {
-      "comment": "Culinary temperature unit: degrees Fahrenheit. %lf is the numeric temperature selecting the plural form of the unit label.",
+      "comment": "Culinary temperature unit: degrees Fahrenheit. %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -44502,7 +44502,7 @@
       }
     },
     "volume.centiliter %lf": {
-      "comment": "Culinary volume unit: centiliter (10 ml, metric). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: centiliter (10 mL, metric). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -45392,7 +45392,7 @@
       }
     },
     "volume.cup.au %lf": {
-      "comment": "Culinary volume unit: Australian cup (250 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: Australian cup (250 mL). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -46282,7 +46282,7 @@
       }
     },
     "volume.cup.gr %lf": {
-      "comment": "Culinary volume unit: Greek culinary cup (240 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: Greek culinary cup (200 mL). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -47172,7 +47172,7 @@
       }
     },
     "volume.cup.jp %lf": {
-      "comment": "Culinary volume unit: Japanese measuring cup (200 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: Japanese measuring cup (200 mL). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -48062,7 +48062,7 @@
       }
     },
     "volume.cup.kr %lf": {
-      "comment": "Culinary volume unit: Korean measuring cup (200 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: Korean measuring cup (200 mL). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -48952,7 +48952,7 @@
       }
     },
     "volume.cup.metric.culinary %lf": {
-      "comment": "Culinary volume unit: metric cup (250 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: metric cup (250 mL). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -49842,7 +49842,7 @@
       }
     },
     "volume.cup.us.culinary %lf": {
-      "comment": "Culinary volume unit: US culinary cup (240 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: US culinary cup (approx. 240 mL). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -50732,7 +50732,7 @@
       }
     },
     "volume.cup.us.customary %lf": {
-      "comment": "Culinary volume unit: US customary cup (236.6 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: US customary cup (approx. 236.6 mL). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -51622,7 +51622,7 @@
       }
     },
     "volume.cup.us.legal %lf": {
-      "comment": "Culinary volume unit: US legal cup (240 ml, nutrition labeling standard). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: US legal cup (240 mL, nutrition labeling standard). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -52512,7 +52512,7 @@
       }
     },
     "volume.deciliter %lf": {
-      "comment": "Culinary volume unit: deciliter (100 ml, metric). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: deciliter (100 mL, metric). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -53402,7 +53402,7 @@
       }
     },
     "volume.fluidounce.imperial %lf": {
-      "comment": "Culinary volume unit: imperial fluid ounce (28.4 ml, UK/Commonwealth liquid measure). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: imperial fluid ounce (approx. 28.4 mL, UK/Commonwealth liquid measure). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -54292,7 +54292,7 @@
       }
     },
     "volume.fluidounce.us %lf": {
-      "comment": "Culinary volume unit: US fluid ounce (liquid measure, not weight ounce). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: US fluid ounce (liquid measure, not weight ounce). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -55182,7 +55182,7 @@
       }
     },
     "volume.gallon.imperial %lf": {
-      "comment": "Culinary volume unit: imperial gallon (4.546 L, UK/Commonwealth liquid measure). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: imperial gallon (approx. 4.546 L, UK/Commonwealth liquid measure). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -56072,7 +56072,7 @@
       }
     },
     "volume.gallon.us.liquid %lf": {
-      "comment": "Culinary volume unit: US liquid gallon (3.785 L). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: US liquid gallon (approx. 3.785 L). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -56962,7 +56962,7 @@
       }
     },
     "volume.go.jp %lf": {
-      "comment": "Culinary volume unit: Japanese gō (180 ml, traditional rice and liquid measure). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: Japanese gō (approx. 180 mL, traditional rice and liquid measure). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -57852,7 +57852,7 @@
       }
     },
     "volume.liter %lf": {
-      "comment": "Culinary volume unit: liter (metric). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: liter (metric). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -58742,7 +58742,7 @@
       }
     },
     "volume.milliliter %lf": {
-      "comment": "Culinary volume unit: milliliter (metric). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: milliliter (metric). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -59632,7 +59632,7 @@
       }
     },
     "volume.pint.imperial %lf": {
-      "comment": "Culinary volume unit: imperial pint (568 ml, UK/Commonwealth liquid measure). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: imperial pint (approx. 568 mL, UK/Commonwealth liquid measure). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -60522,7 +60522,7 @@
       }
     },
     "volume.pint.us.liquid %lf": {
-      "comment": "Culinary volume unit: US liquid pint (473 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: US liquid pint (approx. 473 mL). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -61412,7 +61412,7 @@
       }
     },
     "volume.quart.imperial %lf": {
-      "comment": "Culinary volume unit: imperial quart (1.137 L, UK/Commonwealth liquid measure). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: imperial quart (approx. 1.137 L, UK/Commonwealth liquid measure). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -62302,7 +62302,7 @@
       }
     },
     "volume.quart.us.liquid %lf": {
-      "comment": "Culinary volume unit: US liquid quart (946 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: US liquid quart (approx. 946 mL). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -63192,7 +63192,7 @@
       }
     },
     "volume.tablespoon.au %lf": {
-      "comment": "Culinary volume unit: Australian tablespoon (20 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: Australian tablespoon (20 mL). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -64082,7 +64082,7 @@
       }
     },
     "volume.tablespoon.metric.culinary %lf": {
-      "comment": "Culinary volume unit: metric tablespoon (15 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: metric tablespoon (15 mL). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -64972,7 +64972,7 @@
       }
     },
     "volume.tablespoon.us.culinary %lf": {
-      "comment": "Culinary volume unit: US culinary tablespoon (15 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: US culinary tablespoon (approx. 15 mL). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -65862,7 +65862,7 @@
       }
     },
     "volume.tablespoon.us.customary %lf": {
-      "comment": "Culinary volume unit: US customary tablespoon (14.8 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: US customary tablespoon (approx. 14.8 mL). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -66752,7 +66752,7 @@
       }
     },
     "volume.tablespoon.us.legal %lf": {
-      "comment": "Culinary volume unit: US legal tablespoon (15 ml, nutrition labeling standard). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: US legal tablespoon (15 mL, nutrition labeling standard). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -67642,7 +67642,7 @@
       }
     },
     "volume.teaspoon.au %lf": {
-      "comment": "Culinary volume unit: Australian teaspoon (5 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: Australian teaspoon (5 mL). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -68532,7 +68532,7 @@
       }
     },
     "volume.teaspoon.metric.culinary %lf": {
-      "comment": "Culinary volume unit: metric teaspoon (5 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: metric teaspoon (5 mL). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -69422,7 +69422,7 @@
       }
     },
     "volume.teaspoon.us.culinary %lf": {
-      "comment": "Culinary volume unit: US culinary teaspoon (5 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: US culinary teaspoon (approx. 5 mL). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -70312,7 +70312,7 @@
       }
     },
     "volume.teaspoon.us.customary %lf": {
-      "comment": "Culinary volume unit: US customary teaspoon (4.9 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: US customary teaspoon (approx. 4.9 mL). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
@@ -71202,7 +71202,7 @@
       }
     },
     "volume.teaspoon.us.legal %lf": {
-      "comment": "Culinary volume unit: US legal teaspoon (5 ml, nutrition labeling standard). %lf is the numeric quantity selecting the plural form of the unit label.",
+      "comment": "Culinary volume unit: US legal teaspoon (5 mL, nutrition labeling standard). %lf only selects the plural form; the number is displayed separately.",
       "extractionState": "manual",
       "localizations": {
         "ar": {
