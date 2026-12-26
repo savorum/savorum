@@ -274,5 +274,17 @@
     "few": "łubianki",
     "many": "łubianek",
     "other": "łubianki"
+  },
+  "volume.tablespoon.us.legal": {
+    "one": "łyżka prawna",
+    "few": "łyżki prawne",
+    "many": "łyżek prawnych",
+    "other": "łyżki prawnej"
+  },
+  "volume.teaspoon.us.legal": {
+    "one": "łyżeczka prawna",
+    "few": "łyżeczki prawne",
+    "many": "łyżeczek prawnych",
+    "other": "łyżeczki prawnej"
   }
 }

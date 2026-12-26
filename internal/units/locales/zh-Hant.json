@@ -182,5 +182,20 @@
   "punnet": {
     "one": "盒",
     "other": "盒"
+  },
+  "volume.tablespoon.us.legal": {
+    "other": "法定湯匙"
+  },
+  "volume.teaspoon.us.legal": {
+    "other": "法定茶匙"
+  },
+  "inch": {
+    "other": "英吋"
+  },
+  "ounce": {
+    "other": "盎司"
+  },
+  "pound": {
+    "other": "磅"
   }
 }

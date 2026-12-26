@@ -1,186 +1,242 @@
 {
   "serving": {
     "one": "portion",
-    "other": "portions"
+    "other": "portions",
+    "many": "portions"
   },
   "egg": {
     "one": "œuf",
-    "other": "œufs"
+    "other": "œufs",
+    "many": "œufs"
   },
   "clove": {
     "one": "gousse",
-    "other": "gousses"
+    "other": "gousses",
+    "many": "gousses"
   },
   "sprig": {
     "one": "brin",
-    "other": "brins"
+    "other": "brins",
+    "many": "brins"
   },
   "bunch": {
     "one": "botte",
-    "other": "bottes"
+    "other": "bottes",
+    "many": "bottes"
   },
   "pinch": {
     "one": "pincée",
-    "other": "pincées"
+    "other": "pincées",
+    "many": "pincées"
   },
   "handful": {
     "one": "poignée",
-    "other": "poignées"
+    "other": "poignées",
+    "many": "poignées"
   },
   "can": {
     "one": "boîte",
-    "other": "boîtes"
+    "other": "boîtes",
+    "many": "boîtes"
   },
   "tin": {
     "one": "boîte",
-    "other": "boîtes"
+    "other": "boîtes",
+    "many": "boîtes"
   },
   "packet": {
     "one": "sachet",
-    "other": "sachets"
+    "other": "sachets",
+    "many": "sachets"
   },
   "cup": {
     "one": "tasse",
-    "other": "tasses"
+    "other": "tasses",
+    "many": "tasses"
   },
   "go": {
     "one": "gō",
-    "other": "gō"
+    "other": "gō",
+    "many": "gō"
   },
   "tablespoon": {
     "one": "c. à s.",
-    "other": "c. à s."
+    "other": "c. à s.",
+    "many": "c. à s."
   },
   "teaspoon": {
     "one": "c. à c.",
-    "other": "c. à c."
+    "other": "c. à c.",
+    "many": "c. à c."
   },
   "pint": {
     "one": "pinte",
-    "other": "pintes"
+    "other": "pintes",
+    "many": "pintes"
   },
   "quart": {
     "one": "quart",
-    "other": "quarts"
+    "other": "quarts",
+    "many": "quarts"
   },
   "gallon": {
     "one": "gallon",
-    "other": "gallons"
+    "other": "gallons",
+    "many": "gallons"
   },
   "fluidounce": {
     "one": "oz liq.",
-    "other": "oz liq."
+    "other": "oz liq.",
+    "many": "oz liq."
   },
   "piece": {
     "one": "morceau",
-    "other": "morceaux"
+    "other": "morceaux",
+    "many": "morceaux"
   },
   "slice": {
     "one": "tranche",
-    "other": "tranches"
+    "other": "tranches",
+    "many": "tranches"
   },
   "stick": {
     "one": "bâton",
-    "other": "bâtons"
+    "other": "bâtons",
+    "many": "bâtons"
   },
   "stalk": {
     "one": "branche",
-    "other": "branches"
+    "other": "branches",
+    "many": "branches"
   },
   "head": {
     "one": "tête",
-    "other": "têtes"
+    "other": "têtes",
+    "many": "têtes"
   },
   "sheet": {
     "one": "feuille",
-    "other": "feuilles"
+    "other": "feuilles",
+    "many": "feuilles"
   },
   "leaf": {
     "one": "feuille",
-    "other": "feuilles"
+    "other": "feuilles",
+    "many": "feuilles"
   },
   "strip": {
     "one": "lanière",
-    "other": "lanières"
+    "other": "lanières",
+    "many": "lanières"
   },
   "fillet": {
     "one": "filet",
-    "other": "filets"
+    "other": "filets",
+    "many": "filets"
   },
   "cube": {
     "one": "cube",
-    "other": "cubes"
+    "other": "cubes",
+    "many": "cubes"
   },
   "knob": {
     "one": "noix",
-    "other": "noix"
+    "other": "noix",
+    "many": "noix"
   },
   "ear": {
     "one": "épi",
-    "other": "épis"
+    "other": "épis",
+    "many": "épis"
   },
   "loaf": {
     "one": "pain",
-    "other": "pains"
+    "other": "pains",
+    "many": "pains"
   },
   "dash": {
     "one": "trait",
-    "other": "traits"
+    "other": "traits",
+    "many": "traits"
   },
   "drop": {
     "one": "goutte",
-    "other": "gouttes"
+    "other": "gouttes",
+    "many": "gouttes"
   },
   "splash": {
     "one": "trait",
-    "other": "traits"
+    "other": "traits",
+    "many": "traits"
   },
   "square": {
     "one": "carré",
-    "other": "carrés"
+    "other": "carrés",
+    "many": "carrés"
   },
   "wheel": {
     "one": "meule",
-    "other": "meules"
+    "other": "meules",
+    "many": "meules"
   },
   "rack": {
     "one": "carré",
-    "other": "carrés"
+    "other": "carrés",
+    "many": "carrés"
   },
   "jar": {
     "one": "bocal",
-    "other": "bocaux"
+    "other": "bocaux",
+    "many": "bocaux"
   },
   "bottle": {
     "one": "bouteille",
-    "other": "bouteilles"
+    "other": "bouteilles",
+    "many": "bouteilles"
   },
   "bag": {
     "one": "sachet",
-    "other": "sachets"
+    "other": "sachets",
+    "many": "sachets"
   },
   "box": {
     "one": "boîte",
-    "other": "boîtes"
+    "other": "boîtes",
+    "many": "boîtes"
   },
   "carton": {
     "one": "brique",
-    "other": "briques"
+    "other": "briques",
+    "many": "briques"
   },
   "tub": {
     "one": "barquette",
-    "other": "barquettes"
+    "other": "barquettes",
+    "many": "barquettes"
   },
   "envelope": {
     "one": "sachet",
-    "other": "sachets"
+    "other": "sachets",
+    "many": "sachets"
   },
   "pot": {
     "one": "pot",
-    "other": "pots"
+    "other": "pots",
+    "many": "pots"
   },
   "punnet": {
     "one": "barquette",
-    "other": "barquettes"
+    "other": "barquettes",
+    "many": "barquettes"
+  },
+  "volume.tablespoon.us.legal": {
+    "one": "c. à s. légale",
+    "many": "c. à s. légales",
+    "other": "c. à s. légales"
+  },
+  "volume.teaspoon.us.legal": {
+    "one": "c. à c. légale",
+    "many": "c. à c. légales",
+    "other": "c. à c. légales"
   }
 }

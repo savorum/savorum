@@ -1,186 +1,242 @@
 {
   "serving": {
     "one": "porție",
-    "other": "porții"
+    "other": "porții",
+    "few": "porții"
   },
   "egg": {
     "one": "ou",
-    "other": "ouă"
+    "other": "ouă",
+    "few": "ouă"
   },
   "clove": {
     "one": "cățel",
-    "other": "căței"
+    "other": "căței",
+    "few": "căței"
   },
   "sprig": {
     "one": "fir",
-    "other": "fire"
+    "other": "fire",
+    "few": "fire"
   },
   "bunch": {
     "one": "legătură",
-    "other": "legături"
+    "other": "legături",
+    "few": "legături"
   },
   "pinch": {
     "one": "priză",
-    "other": "prize"
+    "other": "prize",
+    "few": "prize"
   },
   "handful": {
     "one": "mână",
-    "other": "mâini"
+    "other": "mâini",
+    "few": "mâini"
   },
   "can": {
     "one": "conservă",
-    "other": "conserve"
+    "other": "conserve",
+    "few": "conserve"
   },
   "tin": {
     "one": "conservă",
-    "other": "conserve"
+    "other": "conserve",
+    "few": "conserve"
   },
   "packet": {
     "one": "pachet",
-    "other": "pachete"
+    "other": "pachete",
+    "few": "pachete"
   },
   "cup": {
     "one": "cană",
-    "other": "căni"
+    "other": "căni",
+    "few": "căni"
   },
   "go": {
     "one": "gō",
-    "other": "gō"
+    "other": "gō",
+    "few": "gō"
   },
   "tablespoon": {
     "one": "lingură",
-    "other": "linguri"
+    "other": "linguri",
+    "few": "linguri"
   },
   "teaspoon": {
     "one": "linguriță",
-    "other": "lingurițe"
+    "other": "lingurițe",
+    "few": "lingurițe"
   },
   "pint": {
     "one": "pintă",
-    "other": "pinte"
+    "other": "pinte",
+    "few": "pinte"
   },
   "quart": {
     "one": "sfert de galon",
-    "other": "sferturi de galon"
+    "other": "sferturi de galon",
+    "few": "sferturi de galon"
   },
   "gallon": {
     "one": "galon",
-    "other": "galoane"
+    "other": "galoane",
+    "few": "galoane"
   },
   "fluidounce": {
     "one": "uncie lichidă",
-    "other": "uncii lichide"
+    "other": "uncii lichide",
+    "few": "uncii lichide"
   },
   "piece": {
     "one": "bucată",
-    "other": "bucăți"
+    "other": "bucăți",
+    "few": "bucăți"
   },
   "slice": {
     "one": "felie",
-    "other": "felii"
+    "other": "felii",
+    "few": "felii"
   },
   "stick": {
     "one": "baton",
-    "other": "batoane"
+    "other": "batoane",
+    "few": "batoane"
   },
   "stalk": {
     "one": "tulpină",
-    "other": "tulpini"
+    "other": "tulpini",
+    "few": "tulpini"
   },
   "head": {
     "one": "căpățână",
-    "other": "căpățâni"
+    "other": "căpățâni",
+    "few": "căpățâni"
   },
   "sheet": {
     "one": "foaie",
-    "other": "foi"
+    "other": "foi",
+    "few": "foi"
   },
   "leaf": {
     "one": "frunză",
-    "other": "frunze"
+    "other": "frunze",
+    "few": "frunze"
   },
   "strip": {
     "one": "fâșie",
-    "other": "fâșii"
+    "other": "fâșii",
+    "few": "fâșii"
   },
   "fillet": {
     "one": "file",
-    "other": "file"
+    "other": "file",
+    "few": "file"
   },
   "cube": {
     "one": "cub",
-    "other": "cuburi"
+    "other": "cuburi",
+    "few": "cuburi"
   },
   "knob": {
     "one": "bucățică",
-    "other": "bucățele"
+    "other": "bucățele",
+    "few": "bucățele"
   },
   "ear": {
     "one": "știulete",
-    "other": "știuleți"
+    "other": "știuleți",
+    "few": "știuleți"
   },
   "loaf": {
     "one": "pâine",
-    "other": "pâini"
+    "other": "pâini",
+    "few": "pâini"
   },
   "dash": {
     "one": "strop",
-    "other": "stropi"
+    "other": "stropi",
+    "few": "stropi"
   },
   "drop": {
     "one": "picătură",
-    "other": "picături"
+    "other": "picături",
+    "few": "picături"
   },
   "splash": {
     "one": "jet",
-    "other": "jeturi"
+    "other": "jeturi",
+    "few": "jeturi"
   },
   "square": {
     "one": "pătrățel",
-    "other": "pătrățele"
+    "other": "pătrățele",
+    "few": "pătrățele"
   },
   "wheel": {
     "one": "roată",
-    "other": "roți"
+    "other": "roți",
+    "few": "roți"
   },
   "rack": {
     "one": "cotlet",
-    "other": "cotlete"
+    "other": "cotlete",
+    "few": "cotlete"
   },
   "jar": {
     "one": "borcan",
-    "other": "borcane"
+    "other": "borcane",
+    "few": "borcane"
   },
   "bottle": {
     "one": "sticlă",
-    "other": "sticle"
+    "other": "sticle",
+    "few": "sticle"
   },
   "bag": {
     "one": "pungă",
-    "other": "pungi"
+    "other": "pungi",
+    "few": "pungi"
   },
   "box": {
     "one": "cutie",
-    "other": "cutii"
+    "other": "cutii",
+    "few": "cutii"
   },
   "carton": {
     "one": "cutie",
-    "other": "cutii"
+    "other": "cutii",
+    "few": "cutii"
   },
   "tub": {
     "one": "caserolă",
-    "other": "caserole"
+    "other": "caserole",
+    "few": "caserole"
   },
   "envelope": {
     "one": "plic",
-    "other": "plicuri"
+    "other": "plicuri",
+    "few": "plicuri"
   },
   "pot": {
     "one": "pahar",
-    "other": "pahare"
+    "other": "pahare",
+    "few": "pahare"
   },
   "punnet": {
     "one": "caserolă",
-    "other": "caserole"
+    "other": "caserole",
+    "few": "caserole"
+  },
+  "volume.tablespoon.us.legal": {
+    "one": "lingură legală",
+    "few": "linguri legale",
+    "other": "linguri legale"
+  },
+  "volume.teaspoon.us.legal": {
+    "one": "linguriță legală",
+    "few": "lingurițe legale",
+    "other": "lingurițe legale"
   }
 }

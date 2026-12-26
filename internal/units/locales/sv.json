@@ -182,5 +182,13 @@
   "punnet": {
     "one": "ask",
     "other": "askar"
+  },
+  "volume.tablespoon.us.legal": {
+    "one": "lagstadgad msk",
+    "other": "lagstadgad msk"
+  },
+  "volume.teaspoon.us.legal": {
+    "one": "lagstadgad tsk",
+    "other": "lagstadgad tsk"
   }
 }

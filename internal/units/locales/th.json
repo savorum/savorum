@@ -182,5 +182,20 @@
   "punnet": {
     "one": "กล่อง",
     "other": "กล่อง"
+  },
+  "volume.tablespoon.us.legal": {
+    "other": "ช้อนโต๊ะมาตรฐาน"
+  },
+  "volume.teaspoon.us.legal": {
+    "other": "ช้อนชามาตรฐาน"
+  },
+  "inch": {
+    "other": "นิ้ว"
+  },
+  "ounce": {
+    "other": "ออนซ์"
+  },
+  "pound": {
+    "other": "ปอนด์"
   }
 }

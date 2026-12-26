@@ -1,186 +1,242 @@
 {
   "serving": {
     "one": "ración",
-    "other": "raciones"
+    "other": "raciones",
+    "many": "raciones"
   },
   "egg": {
     "one": "huevo",
-    "other": "huevos"
+    "other": "huevos",
+    "many": "huevos"
   },
   "clove": {
     "one": "diente",
-    "other": "dientes"
+    "other": "dientes",
+    "many": "dientes"
   },
   "sprig": {
     "one": "ramita",
-    "other": "ramitas"
+    "other": "ramitas",
+    "many": "ramitas"
   },
   "bunch": {
     "one": "manojo",
-    "other": "manojos"
+    "other": "manojos",
+    "many": "manojos"
   },
   "pinch": {
     "one": "pizca",
-    "other": "pizcas"
+    "other": "pizcas",
+    "many": "pizcas"
   },
   "handful": {
     "one": "puñado",
-    "other": "puñados"
+    "other": "puñados",
+    "many": "puñados"
   },
   "can": {
     "one": "lata",
-    "other": "latas"
+    "other": "latas",
+    "many": "latas"
   },
   "tin": {
     "one": "lata",
-    "other": "latas"
+    "other": "latas",
+    "many": "latas"
   },
   "packet": {
     "one": "paquete",
-    "other": "paquetes"
+    "other": "paquetes",
+    "many": "paquetes"
   },
   "cup": {
     "one": "taza",
-    "other": "tazas"
+    "other": "tazas",
+    "many": "tazas"
   },
   "go": {
     "one": "gō",
-    "other": "gō"
+    "other": "gō",
+    "many": "gō"
   },
   "tablespoon": {
     "one": "cda.",
-    "other": "cda."
+    "other": "cda.",
+    "many": "cda."
   },
   "teaspoon": {
     "one": "cdta.",
-    "other": "cdta."
+    "other": "cdta.",
+    "many": "cdta."
   },
   "pint": {
     "one": "pinta",
-    "other": "pintas"
+    "other": "pintas",
+    "many": "pintas"
   },
   "quart": {
     "one": "cuarto",
-    "other": "cuartos"
+    "other": "cuartos",
+    "many": "cuartos"
   },
   "gallon": {
     "one": "galón",
-    "other": "galones"
+    "other": "galones",
+    "many": "galones"
   },
   "fluidounce": {
     "one": "oz líquidas",
-    "other": "oz líquidas"
+    "other": "oz líquidas",
+    "many": "oz líquidas"
   },
   "piece": {
     "one": "trozo",
-    "other": "trozos"
+    "other": "trozos",
+    "many": "trozos"
   },
   "slice": {
     "one": "rebanada",
-    "other": "rebanadas"
+    "other": "rebanadas",
+    "many": "rebanadas"
   },
   "stick": {
     "one": "barra",
-    "other": "barras"
+    "other": "barras",
+    "many": "barras"
   },
   "stalk": {
     "one": "tallo",
-    "other": "tallos"
+    "other": "tallos",
+    "many": "tallos"
   },
   "head": {
     "one": "cabeza",
-    "other": "cabezas"
+    "other": "cabezas",
+    "many": "cabezas"
   },
   "sheet": {
     "one": "lámina",
-    "other": "láminas"
+    "other": "láminas",
+    "many": "láminas"
   },
   "leaf": {
     "one": "hoja",
-    "other": "hojas"
+    "other": "hojas",
+    "many": "hojas"
   },
   "strip": {
     "one": "tira",
-    "other": "tiras"
+    "other": "tiras",
+    "many": "tiras"
   },
   "fillet": {
     "one": "filete",
-    "other": "filetes"
+    "other": "filetes",
+    "many": "filetes"
   },
   "cube": {
     "one": "cubo",
-    "other": "cubos"
+    "other": "cubos",
+    "many": "cubos"
   },
   "knob": {
     "one": "nuez",
-    "other": "nueces"
+    "other": "nueces",
+    "many": "nueces"
   },
   "ear": {
     "one": "mazorca",
-    "other": "mazorcas"
+    "other": "mazorcas",
+    "many": "mazorcas"
   },
   "loaf": {
     "one": "hogaza",
-    "other": "hogazas"
+    "other": "hogazas",
+    "many": "hogazas"
   },
   "dash": {
     "one": "chorrito",
-    "other": "chorritos"
+    "other": "chorritos",
+    "many": "chorritos"
   },
   "drop": {
     "one": "gota",
-    "other": "gotas"
+    "other": "gotas",
+    "many": "gotas"
   },
   "splash": {
     "one": "chorro",
-    "other": "chorros"
+    "other": "chorros",
+    "many": "chorros"
   },
   "square": {
     "one": "onza",
-    "other": "onzas"
+    "other": "onzas",
+    "many": "onzas"
   },
   "wheel": {
     "one": "rueda",
-    "other": "ruedas"
+    "other": "ruedas",
+    "many": "ruedas"
   },
   "rack": {
     "one": "costillar",
-    "other": "costillares"
+    "other": "costillares",
+    "many": "costillares"
   },
   "jar": {
     "one": "frasco",
-    "other": "frascos"
+    "other": "frascos",
+    "many": "frascos"
   },
   "bottle": {
     "one": "botella",
-    "other": "botellas"
+    "other": "botellas",
+    "many": "botellas"
   },
   "bag": {
     "one": "bolsa",
-    "other": "bolsas"
+    "other": "bolsas",
+    "many": "bolsas"
   },
   "box": {
     "one": "caja",
-    "other": "cajas"
+    "other": "cajas",
+    "many": "cajas"
   },
   "carton": {
     "one": "cartón",
-    "other": "cartones"
+    "other": "cartones",
+    "many": "cartones"
   },
   "tub": {
     "one": "tarrina",
-    "other": "tarrinas"
+    "other": "tarrinas",
+    "many": "tarrinas"
   },
   "envelope": {
     "one": "sobre",
-    "other": "sobres"
+    "other": "sobres",
+    "many": "sobres"
   },
   "pot": {
     "one": "bote",
-    "other": "botes"
+    "other": "botes",
+    "many": "botes"
   },
   "punnet": {
     "one": "tarrina",
-    "other": "tarrinas"
+    "other": "tarrinas",
+    "many": "tarrinas"
+  },
+  "volume.tablespoon.us.legal": {
+    "one": "cda. legal",
+    "many": "cda. legal",
+    "other": "cda. legal"
+  },
+  "volume.teaspoon.us.legal": {
+    "one": "cdta. legal",
+    "many": "cdta. legal",
+    "other": "cdta. legal"
   }
 }

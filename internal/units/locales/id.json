@@ -182,5 +182,11 @@
   "punnet": {
     "one": "kotak",
     "other": "kotak"
+  },
+  "volume.tablespoon.us.legal": {
+    "other": "sdm standar"
+  },
+  "volume.teaspoon.us.legal": {
+    "other": "sdt standar"
   }
 }

@@ -182,5 +182,13 @@
   "punnet": {
     "one": "bakke",
     "other": "bakker"
+  },
+  "volume.tablespoon.us.legal": {
+    "one": "lovmæssig spsk.",
+    "other": "lovmæssig spsk."
+  },
+  "volume.teaspoon.us.legal": {
+    "one": "lovmæssig tsk.",
+    "other": "lovmæssig tsk."
   }
 }
