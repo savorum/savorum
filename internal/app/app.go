@@ -112,6 +112,7 @@ type IntegrationStore interface {
 	automation.Repository
 	idempotency.Repository
 	event.Reader
+	event.Subscriber
 	api.CreationAuthority
 }
 
@@ -218,6 +219,7 @@ func New(stores Stores, catalog units.Catalog, options Options) (*Application, e
 		EventStreamShutdown: options.EventStreamShutdown,
 		Pantry:              stores.Planning,
 		Events:              stores.Integrations,
+		EventSubscriber:     stores.Integrations,
 		Idempotency:         idempotency.New(stores.Integrations),
 		Selection:           stores.Library,
 		CreationAuthority:   stores.Integrations,

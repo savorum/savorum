@@ -25,7 +25,7 @@ import (
 )
 
 type countingEventReader struct {
-	inner event.Reader
+	inner *sqlite.IntegrationStore
 	reads atomic.Int64
 }
 
@@ -35,12 +35,7 @@ func (c *countingEventReader) ReadEvents(ctx context.Context, after string, limi
 }
 
 func (c *countingEventReader) SubscribeEvents(ctx context.Context) (event.Subscription, error) {
-	subscriber, ok := c.inner.(event.Subscriber)
-	if !ok {
-		return nil, fmt.Errorf("reader does not implement event.Subscriber")
-	}
-
-	sub, err := subscriber.SubscribeEvents(ctx)
+	sub, err := c.inner.SubscribeEvents(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -130,12 +125,10 @@ func BenchmarkIdleSSEStreamsInteractiveReadLatency(b *testing.B) {
 
 	counter := &countingEventReader{inner: integrations}
 
-	var reader event.Reader = counter
-
 	mux := http.NewServeMux()
 	api := humago.New(mux, huma.DefaultConfig("bench", "1"))
 	shutdown := make(chan struct{})
-	registerEvents(api, reader, shutdown)
+	registerEventStream(api, counter, counter, shutdown)
 
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var idx int
