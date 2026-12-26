@@ -55,6 +55,8 @@ type core struct {
 	snapshots sync.RWMutex
 	// webhookPruned is when webhook retention last ran, in Unix nanoseconds.
 	webhookPruned atomic.Int64
+	// events wakes live SSE streams after committed domain-event or authority changes.
+	events *eventBroker
 }
 
 // DB is one open Savorum database: its lifecycle, health, backups, and
@@ -133,7 +135,7 @@ func Open(ctx context.Context, path string, options ...OpenOption) (*DB, error) 
 	database.SetMaxOpenConns(1)
 	database.SetMaxIdleConns(1)
 
-	store := &core{db: &writerDB{raw: database}, dsn: dsn, path: absolute, policy: settings.policy}
+	store := &core{db: &writerDB{raw: database}, dsn: dsn, path: absolute, policy: settings.policy, events: newEventBroker()}
 	if err := store.configureConnection(ctx); err != nil {
 		_ = database.Close()
 		return nil, err
@@ -187,7 +189,7 @@ func (s *core) installCapacityFence(settings openOptions) error {
 		return operationError("install SQLite capacity fence", err)
 	}
 
-	guarded := sql.OpenDB(&capacityConnector{dsn: s.dsn, path: s.path, base: s.db.raw.Driver(), budget: settings.budget, headroom: settings.headroom, reserve: settings.reserve})
+	guarded := sql.OpenDB(&capacityConnector{dsn: s.dsn, path: s.path, base: s.db.raw.Driver(), budget: settings.budget, headroom: settings.headroom, reserve: settings.reserve, events: s.events})
 	guarded.SetMaxOpenConns(1)
 	guarded.SetMaxIdleConns(1)
 
@@ -224,6 +226,8 @@ func (s *core) secureDatabaseFiles() error {
 
 // Close releases the database and its connections.
 func (s *DB) Close() error {
+	s.events.close()
+
 	if err := s.db.Close(); err != nil {
 		return fmt.Errorf("close SQLite store: %w", err)
 	}

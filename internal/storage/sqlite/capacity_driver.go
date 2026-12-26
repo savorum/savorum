@@ -128,6 +128,7 @@ type capacityConnector struct {
 	headroom  bool
 	reserve   func(string, uint64, uint64, uint64) (func(), error)
 	manifest  manifestCount
+	events    *eventBroker
 }
 
 // manifestCount is the native-manifest size as of the last commit. Write
@@ -546,6 +547,8 @@ func (c *capacityConn) manifestBound(ctx context.Context) error {
 }
 
 func (c *capacityConn) committed() {
+	c.policy.events.commitPending()
+
 	if c.policy.budget == nil || c.cleanup {
 		c.policy.manifest.invalidate()
 		return
@@ -621,6 +624,8 @@ func (c *capacityConn) manifestTotal(ctx context.Context, q string, total int64,
 }
 
 func (c *capacityConn) rollbackResult(err error) {
+	c.policy.events.discardPending()
+
 	if err != nil && !strings.Contains(err.Error(), "no transaction is active") {
 		c.discard = true
 	}
@@ -761,6 +766,9 @@ func (c *capacityConn) ExecContext(ctx context.Context, q string, args []driver.
 		}
 
 		r, err := c.exec(ctx, q, args)
+		if err == nil && c.release != nil {
+			c.stageBrokerWrite(command, args, r)
+		}
 
 		return r, c.memoryFailure(err)
 	}
@@ -776,6 +784,7 @@ func (c *capacityConn) ExecContext(ctx context.Context, q string, args []driver.
 
 	r, err := c.exec(ctx, q, args)
 	if err == nil {
+		c.stageBrokerWrite(command, args, r)
 		err = c.check(ctx)
 	}
 
