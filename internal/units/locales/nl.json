@@ -182,5 +182,13 @@
   "punnet": {
     "one": "bakje",
     "other": "bakjes"
+  },
+  "volume.tablespoon.us.legal": {
+    "one": "wettelijke el",
+    "other": "wettelijke el"
+  },
+  "volume.teaspoon.us.legal": {
+    "one": "wettelijke tl",
+    "other": "wettelijke tl"
   }
 }

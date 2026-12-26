@@ -182,5 +182,25 @@
   "punnet": {
     "one": "καλαθάκι",
     "other": "καλαθάκια"
+  },
+  "volume.tablespoon.us.legal": {
+    "one": "τυπ. κ.σ.",
+    "other": "τυπ. κ.σ."
+  },
+  "volume.teaspoon.us.legal": {
+    "one": "τυπ. κ.γ.",
+    "other": "τυπ. κ.γ."
+  },
+  "inch": {
+    "one": "ίντσα",
+    "other": "ίντσες"
+  },
+  "ounce": {
+    "one": "ουγγιά",
+    "other": "ουγγιές"
+  },
+  "pound": {
+    "one": "λίβρα",
+    "other": "λίβρες"
   }
 }

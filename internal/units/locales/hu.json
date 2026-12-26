@@ -182,5 +182,13 @@
   "punnet": {
     "one": "doboz",
     "other": "doboz"
+  },
+  "volume.tablespoon.us.legal": {
+    "one": "hivatalos ek.",
+    "other": "hivatalos ek."
+  },
+  "volume.teaspoon.us.legal": {
+    "one": "hivatalos tk.",
+    "other": "hivatalos tk."
   }
 }

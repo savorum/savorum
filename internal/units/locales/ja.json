@@ -182,5 +182,20 @@
   "punnet": {
     "one": "パック",
     "other": "パック"
+  },
+  "volume.tablespoon.us.legal": {
+    "other": "法定大さじ"
+  },
+  "volume.teaspoon.us.legal": {
+    "other": "法定小さじ"
+  },
+  "inch": {
+    "other": "インチ"
+  },
+  "ounce": {
+    "other": "オンス"
+  },
+  "pound": {
+    "other": "ポンド"
   }
 }

@@ -182,5 +182,13 @@
   "punnet": {
     "one": "kap",
     "other": "kap"
+  },
+  "volume.tablespoon.us.legal": {
+    "one": "yasal yemek kaşığı",
+    "other": "yasal yemek kaşığı"
+  },
+  "volume.teaspoon.us.legal": {
+    "one": "yasal çay kaşığı",
+    "other": "yasal çay kaşığı"
   }
 }

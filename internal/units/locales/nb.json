@@ -182,5 +182,13 @@
   "punnet": {
     "one": "kurv",
     "other": "kurver"
+  },
+  "volume.tablespoon.us.legal": {
+    "one": "lovfestet ss",
+    "other": "lovfestet ss"
+  },
+  "volume.teaspoon.us.legal": {
+    "one": "lovfestet ts",
+    "other": "lovfestet ts"
   }
 }

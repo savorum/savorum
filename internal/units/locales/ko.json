@@ -182,5 +182,20 @@
   "punnet": {
     "one": "팩",
     "other": "팩"
+  },
+  "volume.tablespoon.us.legal": {
+    "other": "법정 큰술"
+  },
+  "volume.teaspoon.us.legal": {
+    "other": "법정 작은술"
+  },
+  "inch": {
+    "other": "인치"
+  },
+  "ounce": {
+    "other": "온스"
+  },
+  "pound": {
+    "other": "파운드"
   }
 }

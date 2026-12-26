@@ -191,8 +191,57 @@ func writeLabelCatalog(entries []units.Entry, check bool) error {
 	return codegen.WriteArtifact(labelCatalogPath, data)
 }
 
+// cldrPluralCategories mirrors the Unicode CLDR cardinal plural categories
+// required by String Catalogs for each base language.
+var cldrPluralCategories = map[string][]string{
+	"ar": {"zero", "one", "two", "few", "many", "other"},
+	"cs": {"one", "few", "many", "other"},
+	"da": {"one", "other"},
+	"de": {"one", "other"},
+	"el": {"one", "other"},
+	"en": {"one", "other"},
+	"es": {"one", "many", "other"},
+	"fa": {"one", "other"},
+	"fi": {"one", "other"},
+	"fr": {"one", "many", "other"},
+	"he": {"one", "two", "other"},
+	"hi": {"one", "other"},
+	"hu": {"one", "other"},
+	"id": {"other"},
+	"it": {"one", "many", "other"},
+	"ja": {"other"},
+	"ko": {"other"},
+	"nb": {"one", "other"},
+	"nl": {"one", "other"},
+	"pl": {"one", "few", "many", "other"},
+	"pt": {"one", "many", "other"},
+	"ro": {"one", "few", "other"},
+	"ru": {"one", "few", "many", "other"},
+	"sv": {"one", "other"},
+	"th": {"other"},
+	"tr": {"one", "other"},
+	"uk": {"one", "few", "many", "other"},
+	"ur": {"one", "other"},
+	"vi": {"other"},
+	"zh": {"other"},
+}
+
 func categoryForms(forms map[string]string, locale string) map[string]string {
-	result := map[string]string{"other": forms["other"]}
+	other := forms["other"]
+	result := map[string]string{"other": other}
+
+	base, _, _ := strings.Cut(locale, "-")
+	if categories, found := cldrPluralCategories[base]; found {
+		for _, category := range categories {
+			if form, ok := forms[category]; ok {
+				result[category] = form
+			} else {
+				result[category] = other
+			}
+		}
+
+		return result
+	}
 
 	for numerator := int64(0); numerator <= 400; numerator++ {
 		category := units.PluralCategory(big.NewRat(numerator, 2), locale)

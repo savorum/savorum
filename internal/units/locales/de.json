@@ -182,5 +182,13 @@
   "punnet": {
     "one": "Schale",
     "other": "Schalen"
+  },
+  "volume.tablespoon.us.legal": {
+    "one": "gesetzl. EL",
+    "other": "gesetzl. EL"
+  },
+  "volume.teaspoon.us.legal": {
+    "one": "gesetzl. TL",
+    "other": "gesetzl. TL"
   }
 }

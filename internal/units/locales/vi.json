@@ -182,5 +182,11 @@
   "punnet": {
     "one": "hộp",
     "other": "hộp"
+  },
+  "volume.tablespoon.us.legal": {
+    "other": "thìa canh chuẩn"
+  },
+  "volume.teaspoon.us.legal": {
+    "other": "thìa cà phê chuẩn"
   }
 }

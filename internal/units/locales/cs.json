@@ -73,7 +73,9 @@
   },
   "tablespoon": {
     "one": "lžíce",
-    "other": "lžíce"
+    "few": "lžíce",
+    "many": "lžíce",
+    "other": "lžic"
   },
   "teaspoon": {
     "one": "lžička",
@@ -101,6 +103,8 @@
   },
   "fluidounce": {
     "one": "tek. oz",
+    "few": "tek. oz",
+    "many": "tek. oz",
     "other": "tek. oz"
   },
   "piece": {
@@ -270,5 +274,17 @@
     "few": "vaničky",
     "many": "vaničky",
     "other": "vaniček"
+  },
+  "volume.tablespoon.us.legal": {
+    "one": "norm. lžíce",
+    "few": "norm. lžíce",
+    "many": "norm. lžíce",
+    "other": "norm. lžic"
+  },
+  "volume.teaspoon.us.legal": {
+    "one": "norm. lžička",
+    "few": "norm. lžičky",
+    "many": "norm. lžičky",
+    "other": "norm. lžiček"
   }
 }
