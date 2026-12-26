@@ -152,8 +152,101 @@ type catalogLocalization struct {
 }
 
 type catalogEntry struct {
+	Comment         string                         `json:"comment"`
 	ExtractionState string                         `json:"extractionState"`
 	Localizations   map[string]catalogLocalization `json:"localizations"`
+}
+
+var unitLabelComments = map[string]string{
+	"mass.gram":                         "Culinary mass unit: gram (metric). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"mass.decagram":                     "Culinary mass unit: decagram (10 grams, metric). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"mass.hectogram":                    "Culinary mass unit: hectogram (100 grams, metric). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"mass.kilogram":                     "Culinary mass unit: kilogram (metric). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"mass.ounce.avoirdupois":            "Culinary mass unit: ounce (avoirdupois weight, not fluid ounce). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"mass.pound.avoirdupois":            "Culinary mass unit: pound (avoirdupois weight). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.milliliter":                 "Culinary volume unit: milliliter (metric). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.liter":                      "Culinary volume unit: liter (metric). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.deciliter":                  "Culinary volume unit: deciliter (100 ml, metric). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.centiliter":                 "Culinary volume unit: centiliter (10 ml, metric). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.teaspoon.us.legal":          "Culinary volume unit: US legal teaspoon (5 ml, nutrition labeling standard). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.teaspoon.metric.culinary":   "Culinary volume unit: metric teaspoon (5 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.tablespoon.us.legal":        "Culinary volume unit: US legal tablespoon (15 ml, nutrition labeling standard). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.tablespoon.metric.culinary": "Culinary volume unit: metric tablespoon (15 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.cup.metric.culinary":        "Culinary volume unit: metric cup (250 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.cup.us.customary":           "Culinary volume unit: US customary cup (236.6 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.tablespoon.us.customary":    "Culinary volume unit: US customary tablespoon (14.8 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.teaspoon.us.customary":      "Culinary volume unit: US customary teaspoon (4.9 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.cup.us.legal":               "Culinary volume unit: US legal cup (240 ml, nutrition labeling standard). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.fluidounce.us":              "Culinary volume unit: US fluid ounce (liquid measure, not weight ounce). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.pint.us.liquid":             "Culinary volume unit: US liquid pint (473 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.quart.us.liquid":            "Culinary volume unit: US liquid quart (946 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.gallon.us.liquid":           "Culinary volume unit: US liquid gallon (3.785 L). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.cup.us.culinary":            "Culinary volume unit: US culinary cup (240 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.tablespoon.us.culinary":     "Culinary volume unit: US culinary tablespoon (15 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.teaspoon.us.culinary":       "Culinary volume unit: US culinary teaspoon (5 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.cup.au":                     "Culinary volume unit: Australian cup (250 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.tablespoon.au":              "Culinary volume unit: Australian tablespoon (20 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.teaspoon.au":                "Culinary volume unit: Australian teaspoon (5 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.cup.jp":                     "Culinary volume unit: Japanese measuring cup (200 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.cup.gr":                     "Culinary volume unit: Greek culinary cup (240 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.go.jp":                      "Culinary volume unit: Japanese gō (180 ml, traditional rice and liquid measure). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.cup.kr":                     "Culinary volume unit: Korean measuring cup (200 ml). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.fluidounce.imperial":        "Culinary volume unit: imperial fluid ounce (28.4 ml, UK/Commonwealth liquid measure). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.pint.imperial":              "Culinary volume unit: imperial pint (568 ml, UK/Commonwealth liquid measure). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.quart.imperial":             "Culinary volume unit: imperial quart (1.137 L, UK/Commonwealth liquid measure). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"volume.gallon.imperial":            "Culinary volume unit: imperial gallon (4.546 L, UK/Commonwealth liquid measure). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"length.millimeter":                 "Culinary length unit: millimeter (metric, e.g. slice thickness or pan size). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"length.centimeter":                 "Culinary length unit: centimeter (metric, e.g. slice thickness or pan size). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"length.inch.international":         "Culinary length unit: inch (e.g. slice thickness, ginger piece, or pan diameter). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"temperature.celsius":               "Culinary temperature unit: degrees Celsius. %lf is the numeric temperature selecting the plural form of the unit label.",
+	"temperature.fahrenheit":            "Culinary temperature unit: degrees Fahrenheit. %lf is the numeric temperature selecting the plural form of the unit label.",
+	"count.item":                        "Blank unit label for bare countable ingredients without a unit word (e.g. '2 apples'). %lf is the numeric quantity; leave empty unless the language requires a classifier.",
+	"count.serving":                     "Culinary count unit: serving or portion of a recipe. %lf is the numeric quantity selecting the plural form of the unit label.",
+	"count.egg":                         "Culinary count unit: whole egg. %lf is the numeric quantity selecting the plural form of the unit label.",
+	"count.clove":                       "Culinary count unit: clove (segment of garlic or shallot, not the spice). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"count.sprig":                       "Culinary count unit: sprig of fresh herbs (e.g. thyme or rosemary). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"count.bunch":                       "Culinary count unit: bunch of herbs, scallions, or greens. %lf is the numeric quantity selecting the plural form of the unit label.",
+	"count.pinch":                       "Culinary count unit: pinch of a dry seasoning (e.g. salt or spice). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"count.handful":                     "Culinary count unit: handful of an ingredient (e.g. greens or nuts). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"count.piece":                       "Culinary count unit: piece of an ingredient. %lf is the numeric quantity selecting the plural form of the unit label.",
+	"count.slice":                       "Culinary count unit: slice of bread, cheese, fruit, or meat. %lf is the numeric quantity selecting the plural form of the unit label.",
+	"count.stick":                       "Culinary count unit: stick (e.g. stick of butter or cinnamon). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"count.stalk":                       "Culinary count unit: stalk (e.g. celery or lemongrass). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"count.head":                        "Culinary count unit: whole head of a vegetable (e.g. garlic, cabbage, or lettuce). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"count.sheet":                       "Culinary count unit: sheet (e.g. pastry, nori, or gelatin sheet). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"count.leaf":                        "Culinary count unit: leaf (e.g. bay leaf or basil leaf). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"count.strip":                       "Culinary count unit: strip (e.g. bacon or citrus zest strip). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"count.fillet":                      "Culinary count unit: fillet of fish or meat. %lf is the numeric quantity selecting the plural form of the unit label.",
+	"count.cube":                        "Culinary count unit: cube (e.g. bouillon cube or ice cube). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"count.knob":                        "Culinary count unit: knob (small lump of butter or ginger). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"count.ear":                         "Culinary count unit: ear of corn. %lf is the numeric quantity selecting the plural form of the unit label.",
+	"count.loaf":                        "Culinary count unit: loaf of bread. %lf is the numeric quantity selecting the plural form of the unit label.",
+	"count.dash":                        "Culinary count unit: dash (small quick shake of liquid or spice). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"count.drop":                        "Culinary count unit: drop of a liquid flavoring or extract. %lf is the numeric quantity selecting the plural form of the unit label.",
+	"count.splash":                      "Culinary count unit: splash (small pour of liquid such as vinegar or cream). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"count.square":                      "Culinary count unit: square (e.g. baking chocolate square). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"count.wheel":                       "Culinary count unit: wheel (e.g. wheel of cheese). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"count.rack":                        "Culinary count unit: rack of ribs or lamb. %lf is the numeric quantity selecting the plural form of the unit label.",
+	"container.can":                     "Culinary container unit: can of food (e.g. canned tomatoes or beans). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"container.tin":                     "Culinary container unit: tin of food (British/Commonwealth canned goods). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"container.packet":                  "Culinary container unit: packet (small sealed pouch, e.g. yeast or seasoning). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"container.jar":                     "Culinary container unit: jar of an ingredient (e.g. sauce, jam, or spices). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"container.bottle":                  "Culinary container unit: bottle of a liquid ingredient (e.g. wine or oil). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"container.bag":                     "Culinary container unit: bag of an ingredient (e.g. flour, spinach, or chips). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"container.box":                     "Culinary container unit: box of an ingredient (e.g. pasta or broth). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"container.carton":                  "Culinary container unit: carton of an ingredient (e.g. milk, cream, or eggs). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"container.tub":                     "Culinary container unit: tub of an ingredient (e.g. yogurt, ricotta, or butter). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"container.envelope":                "Culinary container unit: envelope (flat paper packet, e.g. gelatin or dry yeast). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"container.pot":                     "Culinary container unit: pot (small single-use container, e.g. UK pot of cream or yogurt). %lf is the numeric quantity selecting the plural form of the unit label.",
+	"container.punnet":                  "Culinary container unit: punnet (small basket or tray of berries or cherry tomatoes). %lf is the numeric quantity selecting the plural form of the unit label.",
+}
+
+func unitLabelComment(entry units.Entry) string {
+	if comment, ok := unitLabelComments[entry.Unit.ID]; ok {
+		return comment
+	}
+
+	return fmt.Sprintf("Culinary %s unit (%s). %%lf is the numeric quantity selecting the plural form of the unit label.", entry.Unit.Kind, entry.Unit.ID)
 }
 
 func writeLabelCatalog(entries []units.Entry, check bool) error {
@@ -175,7 +268,11 @@ func writeLabelCatalog(entries []units.Entry, check bool) error {
 			localizations[locale] = pluralLocalization(categoryForms(forms, locale))
 		}
 
-		labels[id+" %lf"] = catalogEntry{ExtractionState: "manual", Localizations: localizations}
+		labels[id+" %lf"] = catalogEntry{
+			Comment:         unitLabelComment(entry),
+			ExtractionState: "manual",
+			Localizations:   localizations,
+		}
 	}
 
 	data, err := json.MarshalIndent(map[string]any{"sourceLanguage": "en", "strings": labels, "version": "1.0"}, "", "  ")
