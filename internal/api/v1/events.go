@@ -3,6 +3,7 @@ package v1
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"sync"
@@ -36,19 +37,47 @@ func registerEvents(api huma.API, reader event.Reader, shutdown <-chan struct{})
 			after = in.After
 		}
 
-		page, err := reader.ReadEvents(ctx, after, 100)
+		var (
+			sub  event.Subscription
+			page event.Page
+			err  error
+		)
+
+		if subscriber, ok := reader.(event.Subscriber); ok {
+			sub, err = subscriber.SubscribeEvents(ctx)
+			if err != nil {
+				return nil, mapError(err)
+			}
+
+			page, err = sub.ReadEvents(ctx, after, 100)
+		} else {
+			page, err = reader.ReadEvents(ctx, after, 100)
+		}
+
 		if err != nil {
+			if sub != nil {
+				sub.Close()
+			}
+
 			return nil, mapError(err)
 		}
 
 		p, _ := identity.FromContext(ctx)
 
 		if !connections.acquire(p.UserID) {
+			if sub != nil {
+				sub.Close()
+			}
+
 			return nil, problem(429, "event-stream-limit", "Close another live connection and retry")
 		}
 
 		return &huma.StreamResponse{Body: func(hctx huma.Context) {
 			defer connections.release(p.UserID)
+
+			if sub != nil {
+				defer sub.Close()
+			}
 
 			ctx, cancel := context.WithCancel(ctx)
 			defer cancel()
@@ -64,7 +93,7 @@ func registerEvents(api huma.API, reader event.Reader, shutdown <-chan struct{})
 			}
 
 			_, w := humago.Unwrap(hctx)
-			streamEvents(ctx, w, reader, page, after)
+			streamEvents(ctx, w, reader, sub, page, after)
 		}}, nil
 	})
 }
@@ -137,11 +166,16 @@ func (s eventWriter) page(page event.Page) error {
 	return nil
 }
 
-func streamEvents(ctx context.Context, w http.ResponseWriter, reader event.Reader, page event.Page, after string) {
+func streamEvents(ctx context.Context, w http.ResponseWriter, reader event.Reader, sub event.Subscription, page event.Page, after string) {
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Accel-Buffering", "no")
 	writer := eventWriter{writer: w, control: http.NewResponseController(w)}
+
+	if sub != nil {
+		streamSubscribedEvents(ctx, w, writer, sub, page, after)
+		return
+	}
 
 	ticker := time.NewTicker(time.Second)
 	defer ticker.Stop()
@@ -180,5 +214,92 @@ func streamEvents(ctx context.Context, w http.ResponseWriter, reader event.Reade
 		if err != nil {
 			return
 		}
+	}
+}
+
+func streamSubscribedEvents(ctx context.Context, w http.ResponseWriter, writer eventWriter, sub event.Subscription, page event.Page, after string) {
+	const (
+		heartbeatInterval = 15 * time.Second
+		maxLifetime       = 5 * time.Minute
+	)
+
+	now := time.Now()
+	lifetimeDeadline := now.Add(maxLifetime)
+	heartbeatDeadline := now.Add(heartbeatInterval)
+	flushed := false
+
+	for {
+		if err := writer.page(page); err != nil {
+			return
+		}
+
+		if page.Resync || len(page.Events) > 0 {
+			flushed = true
+		}
+
+		if page.Cursor != after {
+			if err := writer.send("cursor", page.Cursor, struct{}{}); err != nil {
+				return
+			}
+
+			heartbeatDeadline = time.Now().Add(heartbeatInterval)
+			flushed = true
+		} else if !flushed {
+			w.WriteHeader(http.StatusOK)
+
+			if err := writer.control.Flush(); err != nil {
+				return
+			}
+
+			flushed = true
+		}
+
+		after = page.Cursor
+
+		var ok bool
+
+		heartbeatDeadline, ok = waitForEventOrHeartbeat(ctx, writer, sub, after, lifetimeDeadline, heartbeatDeadline, heartbeatInterval)
+		if !ok {
+			return
+		}
+
+		var err error
+
+		page, err = sub.ReadEvents(ctx, after, 100)
+		if err != nil {
+			return
+		}
+	}
+}
+
+func waitForEventOrHeartbeat(ctx context.Context, writer eventWriter, sub event.Subscription, after string, lifetimeDeadline, heartbeatDeadline time.Time, heartbeatInterval time.Duration) (time.Time, bool) {
+	for {
+		nextDeadline := heartbeatDeadline
+		if lifetimeDeadline.Before(nextDeadline) {
+			nextDeadline = lifetimeDeadline
+		}
+
+		waitCtx, cancel := context.WithDeadline(ctx, nextDeadline)
+		err := sub.Wait(waitCtx)
+
+		cancel()
+
+		if ctx.Err() != nil {
+			return heartbeatDeadline, false
+		}
+
+		if err == nil {
+			return heartbeatDeadline, time.Now().Before(lifetimeDeadline)
+		}
+
+		if !errors.Is(err, context.DeadlineExceeded) || !time.Now().Before(lifetimeDeadline) {
+			return heartbeatDeadline, false
+		}
+
+		if err := writer.send("cursor", after, struct{}{}); err != nil {
+			return heartbeatDeadline, false
+		}
+
+		heartbeatDeadline = time.Now().Add(heartbeatInterval)
 	}
 }

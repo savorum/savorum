@@ -37,14 +37,92 @@ func appendDomainEvent(ctx context.Context, tx *sql.Tx, kind, libraryID, resourc
 // ReadEvents filters before returning bytes and rechecks membership and token
 // grants. A missing cursor is an explicit resync, never silent replay loss.
 func (s *IntegrationStore) ReadEvents(ctx context.Context, after string, limit int) (event.Page, error) {
-	result := event.Page{Events: []event.Envelope{}}
-	if err := s.authorizeScope(ctx, access.Viewer); err != nil {
-		return result, operationError("ReadEvents", err)
+	page, _, _, err := s.readEvents(ctx, after, limit)
+	return page, err
+}
+
+// SubscribeEvents returns a push-based subscription backed by the store's
+// in-process event broker.
+func (s *IntegrationStore) SubscribeEvents(ctx context.Context) (event.Subscription, error) {
+	if _, ok := identity.FromContext(ctx); !ok {
+		return nil, operationError("SubscribeEvents", access.ErrForbidden)
 	}
 
-	administrator, scopes, err := s.eventAuthority(ctx)
+	return &eventSubscription{
+		store:     s,
+		libraryID: scopeID(ctx),
+	}, nil
+}
+
+type eventSubscription struct {
+	store     *IntegrationStore
+	libraryID string
+	state     brokerSnapshot
+	expiresAt time.Time
+	hasMore   bool
+}
+
+func (sub *eventSubscription) ReadEvents(ctx context.Context, after string, limit int) (event.Page, error) {
+	sub.state = sub.store.events.snapshot(sub.libraryID)
+
+	page, expiresAt, hasMore, err := sub.store.readEvents(ctx, after, limit)
 	if err != nil {
-		return result, err
+		return page, err
+	}
+
+	sub.expiresAt = expiresAt
+	sub.hasMore = hasMore
+
+	return page, nil
+}
+
+func (sub *eventSubscription) Wait(ctx context.Context) error {
+	if sub.hasMore {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+
+		return nil
+	}
+
+	var expiryCh <-chan time.Time
+
+	if !sub.expiresAt.IsZero() {
+		// Wait slightly past the integer second boundary so SQLite's unixepoch()
+		// observes the expired timestamp on the immediate authority recheck.
+		delay := time.Until(sub.expiresAt.Add(25 * time.Millisecond))
+		if delay <= 0 {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+
+			return nil
+		}
+
+		timer := time.NewTimer(delay)
+		defer timer.Stop()
+
+		expiryCh = timer.C
+	}
+
+	return sub.store.events.wait(ctx, sub.libraryID, sub.state, expiryCh)
+}
+
+func (*eventSubscription) Close() {}
+
+type eventAuth struct {
+	administrator bool
+	owner         bool
+	scopes        []string
+	expiresAt     time.Time
+}
+
+func (s *IntegrationStore) readEvents(ctx context.Context, after string, limit int) (event.Page, time.Time, bool, error) {
+	result := event.Page{Events: []event.Envelope{}}
+
+	auth, err := s.readEventAuthority(ctx)
+	if err != nil {
+		return result, time.Time{}, false, operationError("ReadEvents", err)
 	}
 
 	if limit < 1 || limit > 100 {
@@ -53,74 +131,125 @@ func (s *IntegrationStore) ReadEvents(ctx context.Context, after string, limit i
 
 	result, cursor, err := s.eventCursor(ctx, after)
 	if err != nil || result.Resync {
-		return result, err
+		return result, auth.expiresAt, false, err
 	}
-
-	owner := scopes == nil && s.authorizeScope(ctx, access.Owner) == nil
 
 	rows, err := s.db.QueryContext(ctx, `SELECT envelope_json FROM domain_events WHERE library_id=? AND sequence>? AND occurred_at>unixepoch()-604800 ORDER BY sequence LIMIT ?`, scopeID(ctx), cursor, limit)
 	if err != nil {
-		return result, operationError("ReadEvents", err)
+		return result, time.Time{}, false, operationError("ReadEvents", err)
 	}
 	defer rows.Close()
 
 	result.Cursor = after
+	scanned := 0
 
 	for rows.Next() {
 		var data string
 		if err := rows.Scan(&data); err != nil {
-			return result, operationError("ReadEvents", err)
+			return result, time.Time{}, false, operationError("ReadEvents", err)
 		}
 
 		var value event.Envelope
 		if err := json.Unmarshal([]byte(data), &value); err != nil {
-			return result, operationError("ReadEvents", err)
+			return result, time.Time{}, false, operationError("ReadEvents", err)
 		}
 
-		if eventVisible(event.ReadCapability(value.Type), scopes, administrator, owner) {
+		if eventVisible(event.ReadCapability(value.Type), auth.scopes, auth.administrator, auth.owner) {
 			result.Events = append(result.Events, value)
 		}
 
 		result.Cursor = value.ID
+		scanned++
 	}
 
-	return result, operationError("ReadEvents", rows.Err())
+	return result, auth.expiresAt, scanned == limit, operationError("ReadEvents", rows.Err())
 }
 
-func (s *core) eventAuthority(ctx context.Context) (bool, []string, error) {
+// readEventAuthority checks active user status, instance_admin, library role,
+// and credential liveness in at most two queries (one when no credential ID is set).
+func (s *core) readEventAuthority(ctx context.Context) (eventAuth, error) {
 	p, ok := identity.FromContext(ctx)
 	if !ok {
-		return false, nil, access.ErrForbidden
+		return eventAuth{}, access.ErrForbidden
+	}
+
+	libID := access.LibraryID(ctx)
+
+	var (
+		auth eventAuth
+		rank int
+	)
+
+	err := s.db.QueryRowContext(ctx, `SELECT u.instance_admin, COALESCE(MAX(CASE m.role WHEN 'owner' THEN 3 WHEN 'editor' THEN 2 ELSE 1 END), 0)
+ FROM users u JOIN library_memberships m ON m.user_id=u.id JOIN libraries l ON l.id=m.library_id
+ WHERE u.id=? AND u.status='active' AND m.library_id=? AND l.deleted_at IS NULL
+ GROUP BY u.id`, p.UserID, libID).Scan(&auth.administrator, &rank)
+	if errors.Is(err, sql.ErrNoRows) {
+		return eventAuth{}, access.ErrForbidden
+	}
+
+	if err != nil {
+		return eventAuth{}, operationError("ReadEvents", err)
+	}
+
+	if rank < 1 {
+		return eventAuth{}, access.ErrForbidden
+	}
+
+	auth.owner = rank >= 3
+
+	if strings.HasPrefix(p.CredentialID, "pat:") {
+		var (
+			scopes, libraries string
+			expiresAt         int64
+		)
+
+		err := s.db.QueryRowContext(ctx, `SELECT t.scopes,t.libraries,t.expires_at FROM personal_tokens t WHERE t.id=? AND t.user_id=? AND `+livePersonalToken, p.CredentialID, p.UserID).Scan(&scopes, &libraries, &expiresAt)
+		if errors.Is(err, sql.ErrNoRows) {
+			return eventAuth{}, access.ErrForbidden
+		}
+
+		if err != nil {
+			return eventAuth{}, operationError("ReadEvents", err)
+		}
+
+		var t identity.PersonalToken
+		if err := decodeTokenRestrictions(&t, scopes, libraries); err != nil {
+			return eventAuth{}, operationError("ReadEvents", err)
+		}
+
+		if len(t.Libraries) > 0 && !slices.Contains(t.Libraries, libID) {
+			return eventAuth{}, access.ErrForbidden
+		}
+
+		auth.scopes = t.Scopes
+		auth.owner = false
+
+		if expiresAt > 0 {
+			auth.expiresAt = time.Unix(expiresAt, 0)
+		}
+
+		return auth, nil
 	}
 
 	if p.CredentialID != "" && p.Method != "token" {
-		// Personal tokens are rechecked by authorizeScope; sessions also expire
-		// while a connection is open.
-		if len(p.CredentialID) < 4 || p.CredentialID[:4] != "pat:" {
-			var active bool
+		var expiresAt int64
 
-			err := s.db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM browser_sessions b WHERE b.id=? AND b.user_id=? AND `+liveBrowserSession+`)`, p.CredentialID, p.UserID).Scan(&active)
-			if err != nil {
-				return false, nil, operationError("ReadEvents", err)
-			}
+		err := s.db.QueryRowContext(ctx, `SELECT MIN(b.idle_expires, b.absolute_expires) FROM browser_sessions b WHERE b.id=? AND b.user_id=? AND `+liveBrowserSession, p.CredentialID, p.UserID).Scan(&expiresAt)
+		if errors.Is(err, sql.ErrNoRows) {
+			return eventAuth{}, access.ErrForbidden
+		}
 
-			if !active {
-				return false, nil, access.ErrForbidden
-			}
+		if err != nil {
+			return eventAuth{}, operationError("ReadEvents", err)
+		}
+
+		if expiresAt > 0 {
+			auth.expiresAt = time.Unix(expiresAt, 0)
 		}
 	}
 
-	var administrator bool
-	if err := s.db.QueryRowContext(ctx, `SELECT instance_admin FROM users WHERE id=? AND status='active'`, p.UserID).Scan(&administrator); err != nil {
-		return false, nil, access.ErrForbidden
-	}
-
-	scopes, err := tokenScopes(ctx, s.db)
-	if err != nil {
-		return false, nil, operationError("ReadEvents", err)
-	}
-
-	return administrator, scopes, nil
+	return auth, nil
 }
 
 // eventVisible decides one event for a session (nil scopes) or a token.

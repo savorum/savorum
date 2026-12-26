@@ -66,6 +66,20 @@ type Reader interface {
 	ReadEvents(context.Context, string, int) (Page, error)
 }
 
+// Subscription waits for committed library events or authority changes that
+// require re-reading from the authoritative store.
+type Subscription interface {
+	ReadEvents(ctx context.Context, after string, limit int) (Page, error)
+	Wait(ctx context.Context) error
+	Close()
+}
+
+// Subscriber is an optional interface implemented by Readers that support
+// push-based wake-ups instead of periodic polling.
+type Subscriber interface {
+	SubscribeEvents(ctx context.Context) (Subscription, error)
+}
+
 // ReadCapability maps facts to existing resource grants, never an implicit new scope.
 func ReadCapability(kind string) string {
 	switch {
