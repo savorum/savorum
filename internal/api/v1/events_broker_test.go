@@ -74,7 +74,7 @@ func newSSETestHarness(t *testing.T, principalFn func(*http.Request) (identity.P
 
 	mux := http.NewServeMux()
 	api := humago.New(mux, huma.DefaultConfig("sse-test", "1"))
-	registerEvents(api, counter, shutdown)
+	registerEventStream(api, counter, counter, shutdown)
 
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p, libID := owner, "default"

@@ -29,6 +29,10 @@ type eventConnections struct {
 }
 
 func registerEvents(api huma.API, reader event.Reader, shutdown <-chan struct{}) {
+	registerEventStream(api, reader, nil, shutdown)
+}
+
+func registerEventStream(api huma.API, reader event.Reader, subscriber event.Subscriber, shutdown <-chan struct{}) {
 	connections := &eventConnections{users: map[string]int{}}
 
 	huma.Register(api, huma.Operation{OperationID: "get-library-events", Metadata: routecatalog.ScopeOperation(routecatalog.ScopeAny), Method: http.MethodGet, Path: "/api/v1/events", Summary: "Follow library changes", Description: "Authorized server-sent events use the versioned domain envelope. Send Last-Event-ID (or after) to resume up to seven days of retained history. A resync event requires a normal API refresh; cursor events advance past irrelevant facts. Authorization is rechecked every second. There are at most four streams per account, 1024 per instance, 100 events per page, 15-second heartbeats, and five-minute connections. Reconnect with backoff; correctness never depends on this connection. Tokens are accepted only in Authorization, never query parameters.", Tags: []string{"Events"}, Responses: map[string]*huma.Response{"200": {Description: "Bounded, resumable event stream", Content: map[string]*huma.MediaType{"text/event-stream": {Schema: &huma.Schema{Type: "string"}}}}}}, func(ctx context.Context, in *eventInput) (*huma.StreamResponse, error) {
@@ -43,7 +47,7 @@ func registerEvents(api huma.API, reader event.Reader, shutdown <-chan struct{})
 			err  error
 		)
 
-		if subscriber, ok := reader.(event.Subscriber); ok {
+		if subscriber != nil {
 			sub, err = subscriber.SubscribeEvents(ctx)
 			if err != nil {
 				return nil, mapError(err)

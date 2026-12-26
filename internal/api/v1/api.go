@@ -79,6 +79,9 @@ type Options struct {
 	Automation        *automation.Service
 	Idempotency       *idempotency.Coordinator
 	Events            event.Reader
+	// EventSubscriber enables push-based SSE wake-ups instead of 1-second
+	// polling when supplied by the composition root.
+	EventSubscriber event.Subscriber
 	// Exchange is supplied when the composition root already holds one,
 	// because a background import job and this API must be reviewing the same
 	// staged previews rather than each holding their own.
@@ -280,8 +283,8 @@ func New(service *library.Services, health HealthChecker, printer PrintService, 
 		registerAutomation(api, service.Catalog, options)
 	}
 
-	if options.Events != nil {
-		registerEvents(api, options.Events, options.EventStreamShutdown)
+	if options.Events != nil || options.EventSubscriber != nil {
+		registerEventStream(api, options.Events, options.EventSubscriber, options.EventStreamShutdown)
 	}
 
 	if options.Webhooks != nil {
