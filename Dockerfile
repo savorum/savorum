@@ -41,7 +41,7 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 go run -trimpath -tags nodynamic ./cmd/savorum admin compatibility > /out/savorum-compatibility.json
 RUN mkdir -p /out/data /out/tmp && chmod 0750 /out/data && chmod 1777 /out/tmp
 
-FROM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS runtime
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS runtime
 ARG VERSION=development
 ARG REVISION=
 ARG WEB_BUNDLE_SHA256=
@@ -83,7 +83,7 @@ CMD ["serve"]
 # while keeping the main savorum binary CGO-free.
 FROM golang:${GO_VERSION}-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS go-alpine
 
-FROM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS ocr-build
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS ocr-build
 COPY --from=go-alpine /usr/local/go /usr/local/go
 ENV PATH="/usr/local/go/bin:${PATH}"
 RUN apk add --no-cache \
@@ -97,7 +97,7 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
     -ldflags="-s -w" \
     -o /out/savorum-ocr ./cmd/savorum-ocr
 
-FROM --platform=$BUILDPLATFORM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS ocr-models
+FROM --platform=$BUILDPLATFORM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS ocr-models
 RUN apk add --no-cache \
        ca-certificates-bundle=20261020-r0 \
        curl=8.23.0-r0
